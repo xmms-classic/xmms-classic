@@ -64,9 +64,13 @@ test-audio-corrupt:
 test-audio-output:
     @sh tools/dev-just.sh test-suite audio-output
 
-# Run the local verification gate: build, focused tests, lint, and smoke tests.
+# Run the local verification gate: build, lint, and smoke tests.
 check:
     @sh tools/dev-just.sh check
+
+# Run the deterministic offline final-revision preflight on an incremental build.
+preflight *args:
+    @sh tools/preflight.sh "$@"
 
 # Run the full required verification with the same commands as GitHub Actions.
 ci:

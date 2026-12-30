@@ -138,12 +138,26 @@ cmd_tooling_tests()
 	sh tests/test-quality-tools.sh "$root"
 	sh tests/test-ci-wait.sh "$root"
 	sh tests/test-dual-ci.sh "$root"
+	sh tests/test-result-report.sh "$root"
 	python3 -m unittest tools/opencode/test_session_report.py
 }
 
 cmd_lint()
 {
 	sh tools/run-c-lint.sh
+}
+
+record_phase()
+{
+	_rec_dir=$1
+	_rec_phase=$2
+	_rec_status=$3
+	_rec_elapsed=$4
+	mkdir -p "$_rec_dir" 2>/dev/null || :
+	printf '%s phase=%s status=%s elapsed=%ss\n' \
+		"$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+		"$_rec_phase" "$_rec_status" "$_rec_elapsed" \
+		>> "$_rec_dir/phases.log" 2>/dev/null || :
 }
 
 cmd_meson_setup()
@@ -160,23 +174,50 @@ cmd_meson_setup()
 	# of failing on an already-configured directory.
 	set -- -Dgtk-mcp=disabled -Daac=enabled -Dffaudio=enabled \
 		--buildtype=debugoptimized --wrap-mode=nodownload
+	_started=$(date +%s)
+	printf 'ci-steps: phase=setup status=start dir=%s\n' "$_mdir"
+	_status=0
 	if [ -f "$_mdir/build.ninja" ]; then
 		if [ -n "$_mcc" ]; then
-			CC=$_mcc meson setup "$_mdir" --reconfigure "$@"
+			CC=$_mcc meson setup "$_mdir" --reconfigure "$@" ||
+				_status=$?
 		else
-			meson setup "$_mdir" --reconfigure "$@"
+			meson setup "$_mdir" --reconfigure "$@" || _status=$?
 		fi
 	elif [ -n "$_mcc" ]; then
-		CC=$_mcc meson setup "$_mdir" "$@"
+		CC=$_mcc meson setup "$_mdir" "$@" || _status=$?
 	else
-		meson setup "$_mdir" "$@"
+		meson setup "$_mdir" "$@" || _status=$?
 	fi
+	_elapsed=$(($(date +%s) - _started))
+	if [ "$_status" -eq 0 ]; then
+		printf 'ci-steps: phase=setup status=done elapsed=%ss\n' "$_elapsed"
+		record_phase "$_mdir/verification-logs" setup done "$_elapsed"
+	else
+		printf 'ci-steps: phase=setup status=failed elapsed=%ss repro="sh tools/ci-steps.sh meson-setup %s"\n' \
+			"$_elapsed" "$_mdir"
+		record_phase "$_mdir/verification-logs" setup failed "$_elapsed"
+	fi
+	return "$_status"
 }
 
 cmd_meson_build()
 {
 	[ "$#" -ge 1 ] && [ "$#" -le 2 ] || usage
-	meson compile -C "$1" -j"$(jobs_for "${2:-}")"
+	_started=$(date +%s)
+	printf 'ci-steps: phase=build status=start dir=%s\n' "$1"
+	_status=0
+	meson compile -C "$1" -j"$(jobs_for "${2:-}")" || _status=$?
+	_elapsed=$(($(date +%s) - _started))
+	if [ "$_status" -eq 0 ]; then
+		printf 'ci-steps: phase=build status=done elapsed=%ss\n' "$_elapsed"
+		record_phase "$1/verification-logs" build done "$_elapsed"
+	else
+		printf 'ci-steps: phase=build status=failed elapsed=%ss repro="sh tools/ci-steps.sh meson-build %s"\n' \
+			"$_elapsed" "$1"
+		record_phase "$1/verification-logs" build failed "$_elapsed"
+	fi
+	return "$_status"
 }
 
 cmd_meson_rebuild()
@@ -189,31 +230,119 @@ cmd_meson_rebuild()
 	meson compile -C "$1"
 }
 
+report_test_results()
+{
+	_rep_build=$1
+	_rep_selection=$2
+	_rep_logdir=$3
+	shift 3
+	_rep_rc=0
+	mkdir -p "$_rep_logdir" 2>/dev/null || :
+	python3 tools/test-report.py \
+		--label "test selection $_rep_selection" \
+		--build-dir "$_rep_build" \
+		--phase tests \
+		--evidence "$_rep_logdir" \
+		--repro "sh tools/ci-steps.sh meson-test $_rep_build $_rep_selection" \
+		--previous-results-dir "$_rep_logdir/failures" \
+		"$@" > "$_rep_logdir/report.txt" 2>&1 || _rep_rc=$?
+	cat "$_rep_logdir/report.txt" 2>/dev/null || :
+	return "$_rep_rc"
+}
+
+save_failed_results()
+{
+	_save_logdir=$1
+	shift
+	_save_stamp=$(date -u +%Y%m%dT%H%M%SZ)-$$
+	mkdir -p "$_save_logdir/failures" 2>/dev/null || :
+	for _save_file in "$@"; do
+		[ -f "$_save_file" ] || continue
+		cp "$_save_file" \
+			"$_save_logdir/failures/$_save_stamp-$(basename "$_save_file")" \
+			2>/dev/null || :
+	done
+	if [ -f "$_save_logdir/report.txt" ]; then
+		cp "$_save_logdir/report.txt" \
+			"$_save_logdir/failures/$_save_stamp-report.txt" \
+			2>/dev/null || :
+	fi
+}
+
 cmd_meson_test()
 {
 	[ "$#" -ge 1 ] && [ "$#" -le 2 ] || usage
+	_mdir=$1
 	_selection=${2:-full}
+	_logdir=$_mdir/verification-logs
+	_started=$(date +%s)
+	printf 'ci-steps: phase=tests status=start selection=%s dir=%s\n' \
+		"$_selection" "$_mdir"
+	_status=0
+	export XMMS_TEST_EVIDENCE_DIR="$_logdir/runner"
 	case $_selection in
 		pr)
-			sh tools/meson-test-selection.sh "$1" pr
-			python3 tools/check-ffmpeg-results.py enabled \
-				--results "$1/meson-logs/pr-audio-fast.json" \
-				--require-suite audio-fast
+			sh tools/meson-test-selection.sh "$_mdir" pr || _status=$?
+			if [ "$_status" -eq 0 ]; then
+				python3 tools/check-ffmpeg-results.py enabled \
+					--results "$_mdir/meson-logs/pr-audio-fast.json" \
+					--require-suite audio-fast || _status=$?
+			fi
+			_report_rc=0
+			report_test_results "$_mdir" "$_selection" "$_logdir" \
+				--results "core=$_mdir/meson-logs/pr-core.json" \
+				--results "audio-fast=$_mdir/meson-logs/pr-audio-fast.json" \
+				|| _report_rc=$?
+			_current_logs="$_mdir/meson-logs/pr-core.json $_mdir/meson-logs/pr-audio-fast.json"
 			;;
 		full)
-			sh tools/meson-test-selection.sh "$1" full
+			sh tools/meson-test-selection.sh "$_mdir" full || _status=$?
+			_report_rc=0
+			report_test_results "$_mdir" "$_selection" "$_logdir" \
+				--results "full=$_mdir/meson-logs/testlog.json" \
+				|| _report_rc=$?
+			_current_logs="$_mdir/meson-logs/testlog.json"
 			;;
 		audio-fast)
-			meson test -C "$1" --suite audio-fast --print-errorlogs \
-				--logbase ci-audio-fast
-			python3 tools/check-ffmpeg-results.py enabled \
-				--results "$1/meson-logs/ci-audio-fast.json" \
-				--require-suite audio-fast
+			meson test -C "$_mdir" --suite audio-fast --print-errorlogs \
+				--logbase ci-audio-fast || _status=$?
+			if [ "$_status" -eq 0 ]; then
+				python3 tools/check-ffmpeg-results.py enabled \
+					--results "$_mdir/meson-logs/ci-audio-fast.json" \
+					--require-suite audio-fast || _status=$?
+			fi
+			_report_rc=0
+			report_test_results "$_mdir" "$_selection" "$_logdir" \
+				--results "audio-fast=$_mdir/meson-logs/ci-audio-fast.json" \
+				|| _report_rc=$?
+			_current_logs="$_mdir/meson-logs/ci-audio-fast.json"
 			;;
 		*)
-			meson test -C "$1" --suite "$_selection" --print-errorlogs
+			meson test -C "$_mdir" --suite "$_selection" --print-errorlogs \
+				|| _status=$?
+			_report_rc=0
+			report_test_results "$_mdir" "$_selection" "$_logdir" \
+				--results "suite=$_mdir/meson-logs/testlog.json" \
+				|| _report_rc=$?
+			_current_logs="$_mdir/meson-logs/testlog.json"
 			;;
 	esac
+	if [ "$_status" -eq 0 ] && [ "$_report_rc" -ne 0 ]; then
+		_status=$_report_rc
+	fi
+	_elapsed=$(($(date +%s) - _started))
+	if [ "$_status" -eq 0 ]; then
+		printf 'ci-steps: phase=tests status=done elapsed=%ss selection=%s\n' \
+			"$_elapsed" "$_selection"
+		record_phase "$_logdir" tests done "$_elapsed"
+	else
+		printf 'ci-steps: phase=tests status=failed elapsed=%ss selection=%s repro="sh tools/ci-steps.sh meson-test %s %s" evidence=%s\n' \
+			"$_elapsed" "$_selection" "$_mdir" "$_selection" "$_logdir/report.txt"
+		record_phase "$_logdir" tests failed "$_elapsed"
+		# shellcheck disable=SC2086
+		save_failed_results "$_logdir" $_current_logs
+	fi
+	return "$_status"
 }
 
 cmd_ffmpeg_enabled()

@@ -80,9 +80,13 @@ require_text tools/dev-just.sh 'UndefinedBehaviorSanitizer smoke suite' \
 require_text tools/dev-just.sh 'coverage unit suite and reports' 'runs coverage in deep-check'
 require_text tools/dev-just.sh 'ThreadSanitizer smoke suite' 'offers TSan in deep-check'
 require_text tools/dev-just.sh 'Valgrind memcheck smoke suite' 'offers Valgrind in deep-check'
-require_text tools/dev-just.sh 'focused tests (debug profile)' 'runs focused tests in check'
 require_text tools/dev-just.sh 'lint (Cppcheck and changed-code checks)' 'runs lint in check'
 require_text tools/dev-just.sh 'smoke suite (debug profile)' 'runs smoke in check'
+if ! grep -F 'focused tests (debug profile)' "$tools/dev-just.sh" >/dev/null; then
+	ok 'does not repeat focused smoke tests as a separate check step'
+else
+	not_ok 'does not repeat focused smoke tests as a separate check step'
+fi
 
 require_text meson.build 'warning_level=1' 'keeps warning_level=1'
 require_text meson.build "'-Wpointer-arith'" 'keeps the legacy pointer-arith warning'
@@ -170,8 +174,9 @@ if ! command -v just >/dev/null 2>&1 ||
 	! command -v flock >/dev/null 2>&1 ||
 	! command -v timeout >/dev/null 2>&1 ||
 	! command -v python3 >/dev/null 2>&1; then
-	ok "just check runs build, focused tests, lint, and smoke in order (skipped: host tools not available)"
+	ok "just check runs build, lint, and smoke in order without repeating focused smoke tests (skipped: host tools not available)"
 	ok "just check propagates step failures and stops early (skipped: host tools not available)"
+	ok "just check propagates a smoke failure after build and lint (skipped: host tools not available)"
 	ok "just deep-check runs sanitizers, coverage, warning policy, tsan, and valgrind (skipped: host tools not available)"
 	ok "just deep-check propagates failures and keeps optional skips honest (skipped: host tools not available)"
 	ok "warning-policy skips a missing compiler without failing (skipped: host tools not available)"
@@ -418,21 +423,20 @@ rc=0
 out=$(run_just_in "$repo_check" "$fakebin" "$data_check" "$cache_check" \
 	"$sched_check" check 2>&1) || rc=$?
 first_compile=$(line_of '^meson compile -C .*build/debug -j 6$')
-focused_line=$(line_of '^meson test -C .*build/debug --no-rebuild --print-errorlogs test-xentry test-util-header test-xmms-paths$')
 lint_line=$(line_of '^python3 .*run-quality.py lint$')
 smoke_line=$(line_of '^meson test -C .*build/debug --no-rebuild --print-errorlogs --suite smoke$')
 if [ "$rc" -eq 0 ] &&
-	[ -n "$first_compile" ] && [ -n "$focused_line" ] &&
-	[ -n "$lint_line" ] && [ -n "$smoke_line" ] &&
-	[ "$first_compile" -lt "$focused_line" ] &&
-	[ "$focused_line" -lt "$lint_line" ] &&
+	[ -n "$first_compile" ] && [ -n "$lint_line" ] && [ -n "$smoke_line" ] &&
+	[ "$first_compile" -lt "$lint_line" ] &&
 	[ "$lint_line" -lt "$smoke_line" ] &&
-	printf '%s\n' "$out" | grep -q 'dev-just: check: step 1/4: build (debug profile)' &&
-	printf '%s\n' "$out" | grep -q 'dev-just: check: step 4/4 passed: smoke suite (debug profile)' &&
-	printf '%s\n' "$out" | grep -q 'dev-just: check passed'; then
-	ok "just check runs build, focused tests, lint, and smoke in order"
+	printf '%s\n' "$out" | grep -q 'dev-just: check: step 1/3: build (debug profile)' &&
+	printf '%s\n' "$out" | grep -q 'dev-just: check: step 3/3 passed: smoke suite (debug profile)' &&
+	printf '%s\n' "$out" | grep -q 'dev-just: check passed' &&
+	[ "$(grep -c '^meson test ' "$STUB_LOG")" -eq 1 ] &&
+	! grep -q 'test-xentry test-util-header test-xmms-paths' "$STUB_LOG"; then
+	ok "just check runs build, lint, and smoke in order without repeating focused smoke tests"
 else
-	not_ok "just check runs build, focused tests, lint, and smoke in order (rc $rc)"
+	not_ok "just check runs build, lint, and smoke in order without repeating focused smoke tests (rc $rc)"
 fi
 
 : >"$STUB_LOG"
@@ -440,7 +444,7 @@ rc=0
 out=$(STUB_FAIL=compile run_just_in "$repo_check" "$fakebin" "$data_check" \
 	"$cache_check" "$sched_check" check 2>&1) || rc=$?
 if [ "$rc" -ne 0 ] &&
-	printf '%s\n' "$out" | grep -q 'check failed at step 1/4' &&
+	printf '%s\n' "$out" | grep -q 'check failed at step 1/3' &&
 	! grep -q '^meson test ' "$STUB_LOG" &&
 	! grep -q 'run-quality.py' "$STUB_LOG"; then
 	ok "just check fails fast when the build step fails"
@@ -453,12 +457,26 @@ rc=0
 out=$(STUB_LINT_RC=3 run_just_in "$repo_check" "$fakebin" "$data_check" \
 	"$cache_check" "$sched_check" check 2>&1) || rc=$?
 if [ "$rc" -ne 0 ] &&
-	printf '%s\n' "$out" | grep -q 'check failed at step 3/4' &&
-	grep -q -- '--print-errorlogs test-xentry test-util-header test-xmms-paths' "$STUB_LOG" &&
+	printf '%s\n' "$out" | grep -q 'check failed at step 2/3' &&
+	grep -q '^meson compile -C .*build/debug -j 6$' "$STUB_LOG" &&
 	! grep -q -- '--suite smoke' "$STUB_LOG"; then
 	ok "just check propagates lint failure and stops before smoke"
 else
 	not_ok "just check propagates lint failure and stops before smoke (rc $rc)"
+fi
+
+: >"$STUB_LOG"
+rc=0
+out=$(STUB_FAIL=smoke run_just_in "$repo_check" "$fakebin" "$data_check" \
+	"$cache_check" "$sched_check" check 2>&1) || rc=$?
+if [ "$rc" -ne 0 ] &&
+	printf '%s\n' "$out" | grep -q 'check failed at step 3/3' &&
+	grep -q '^meson compile -C .*build/debug -j 6$' "$STUB_LOG" &&
+	grep -q '^python3 .*run-quality.py lint$' "$STUB_LOG" &&
+	! printf '%s\n' "$out" | grep -q 'check passed'; then
+	ok "just check propagates a smoke failure after build and lint"
+else
+	not_ok "just check propagates a smoke failure after build and lint (rc $rc)"
 fi
 
 repo_deep=$dir/repo-deep

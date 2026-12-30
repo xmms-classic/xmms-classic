@@ -355,4 +355,40 @@ if command -v mkfifo >/dev/null 2>&1; then
 	assert_no_leftovers "killed runner"
 fi
 
+cat > "$base/failure.sh" <<'EOF'
+#!/bin/sh
+printf 'drag-check' > "$XMMS_TEST_PHASE_FILE"
+printf 'drag diagnostic marker: stationary-press\n' >&2
+exit 3
+EOF
+chmod 600 "$base/failure.sh"
+mkdir -p "$base/evidence"
+status=0
+XMMS_TEST_EVIDENCE_DIR=$base/evidence XMMS_PROFILE=debug \
+	run_bounded "$runner" --timeout 5 -- sh "$base/failure.sh" \
+	> "$base/failure.out" 2> "$base/failure.err" || status=$?
+if [ "$status" -ne 3 ]; then
+	echo "failing test returned status $status instead of 3" >&2
+	exit 1
+fi
+if ! grep -q 'run-test.sh: FAILURE: status=3 ' "$base/failure.err" ||
+	! grep -q 'phase=drag-check' "$base/failure.err" ||
+	! grep -q 'display=' "$base/failure.err" ||
+	! grep -q 'profile=debug' "$base/failure.err" ||
+	! grep -q 'load=' "$base/failure.err" ||
+	! grep -Fq 'drag diagnostic marker: stationary-press' "$base/failure.err"; then
+	echo "failing test did not report structured failure diagnostics:" >&2
+	cat "$base/failure.err" >&2
+	exit 1
+fi
+if ! grep -q 'result=FAILURE' "$base"/evidence/runner-*.log ||
+	! grep -q 'status=3' "$base"/evidence/runner-*.log ||
+	! grep -q 'phase=drag-check' "$base"/evidence/runner-*.log; then
+	echo "failing test did not preserve runner evidence:" >&2
+	cat "$base"/evidence/runner-*.log >&2
+	exit 1
+fi
+assert_no_leftovers "failing test"
+
+sh "$script_dir/test-result-report.sh" "$script_dir/.."
 echo "test-runner-timeout: timeout, phase, Xvfb and process-tree cleanup verified"

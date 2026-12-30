@@ -462,9 +462,11 @@ if [ -f .github/workflows/ci.yml ]; then
 		'shares the step commands with ci.yml'
 	require_text .github/workflows/ci.yml 'tools/classify-changes.sh' \
 		'shares the changed-path classifier with ci.yml'
-	require_text .github/workflows/ci.yml 'meson-test build/ci audio-fast' \
-		'runs the shared fast audio selection on pull requests'
-	for job in ffmpeg-enabled ffmpeg-minimal meson; do
+	require_text .github/workflows/ci.yml 'meson-rebuild build/ffmpeg-enabled' \
+		'keeps the incremental rebuild check in the consolidated enabled job'
+	require_absent_text .github/workflows/ci.yml 'meson-test build/ci audio-fast' \
+		'does not repeat the enabled fast audio suite in a duplicate CI job'
+	for job in ffmpeg-enabled ffmpeg-minimal; do
 		if [ "$(job_gate .github/workflows/ci.yml "$job")" = gated ]; then
 			ok "gates the heavy CI job $job on the classifier"
 		else
@@ -481,8 +483,9 @@ if [ -f .github/workflows/ci.yml ]; then
 else
 	ok "shares the step commands with ci.yml (skipped: not shipped in this tree)"
 	ok "shares the changed-path classifier with ci.yml (skipped: not shipped in this tree)"
-	ok "runs the shared fast audio selection on pull requests (skipped: not shipped in this tree)"
-	for job in ffmpeg-enabled ffmpeg-minimal meson; do
+	ok "keeps the incremental rebuild check in the consolidated enabled job (skipped: not shipped in this tree)"
+	ok "does not repeat the enabled fast audio suite in a duplicate CI job (skipped: not shipped in this tree)"
+	for job in ffmpeg-enabled ffmpeg-minimal; do
 		ok "gates the heavy CI job $job on the classifier (skipped: not shipped in this tree)"
 	done
 	for job in encoding comment-ratio file-length; do
