@@ -700,8 +700,8 @@ PY
 		printf '%s\n' "$out" | grep -q 'pr core (33 tests)' &&
 		printf '%s\n' "$out" | grep -q 'pr suites (20 tests)' &&
 		printf '%s\n' "$out" | grep -q 'pr total (53 tests)' &&
-		printf '%s\n' "$out" | grep -q 'full (226 tests)' &&
-		printf '%s\n' "$out" | grep -q 'deferred from PR (173 tests)' &&
+		printf '%s\n' "$out" | grep -q 'full (227 tests)' &&
+		printf '%s\n' "$out" | grep -q 'deferred from PR (174 tests)' &&
 		printf '%s\n' "$out" | grep -q 'launch-and-control: test-bare-launch' &&
 		printf '%s\n' "$out" | grep -q 'comparison OK: PR selection is a subset of full'; then
 		ok 'selection report prints and compares the PR and full selections'
@@ -756,9 +756,13 @@ def entry(name, drop_case=False, skip=False):
         "stderr": "",
     }
 
+quarantine_tests = sorted(
+    item["test"] for item in inventory.get("quarantine", {}).get("entries", [])
+)
 for filename, names in (
     ("pr-core.json", core),
     ("pr-audio-fast.json", suite_tests),
+    ("pr-quarantine.json", quarantine_tests),
 ):
     with (logs / filename).open("w", encoding="utf-8") as stream:
         for index, name in enumerate(names):
@@ -855,7 +859,7 @@ PY
 	out=$(PATH="$realbin" sh "$tools/meson-test-selection.sh" \
 		"$full_build" full --check-deferred 2>&1) || rc=$?
 	if [ "$rc" -eq 0 ] &&
-		printf '%s\n' "$out" | grep -q 'deferred coverage OK: 173 deferred tests' &&
+		printf '%s\n' "$out" | grep -q 'deferred coverage OK: 174 deferred tests' &&
 		printf '%s\n' "$out" | grep -q 'pr-deferred windows 4/4 OK'; then
 		ok 'deferred coverage check proves the PR-deferred scenarios execute in full'
 	else

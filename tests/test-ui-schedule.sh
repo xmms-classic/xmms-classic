@@ -212,10 +212,14 @@ def record(name, dropped=""):
         "stderr": "",
     }
 
+quarantine_tests = sorted(
+    item["test"] for item in inventory.get("quarantine", {}).get("entries", [])
+)
 if kind == "pr":
     for filename, names in (
         ("pr-core.json", core),
         ("pr-audio-fast.json", suite_tests),
+        ("pr-quarantine.json", quarantine_tests),
     ):
         with (logs / filename).open("w", encoding="utf-8") as stream:
             for name in names:

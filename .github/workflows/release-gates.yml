@@ -323,6 +323,11 @@ jobs:
         timeout-minutes: 20
         run: sh tools/ci-steps.sh meson-test "$BUILD_DIR" "$TEST_SELECTION"
 
+      - name: Report quarantined tests
+        if: always()
+        timeout-minutes: 5
+        run: sh tools/meson-test-selection.sh "$BUILD_DIR" "$TEST_SELECTION" --report-quarantine
+
       - name: Upload Clang verification logs
         if: always()
         # actions/upload-artifact v7.0.1
