@@ -164,6 +164,31 @@ inventory or Meson registration, or if the PR selection is not a subset of
 the full selection. CI runs the same report in the release-gates Meson worker
 and nightly job.
 
+Pull-request changes also select targeted tests for the affected areas:
+`window`, `audio`, `plugins`, `packaging`, `ci` and `build`.
+`tools/classify-changes.sh --areas` maps changed paths to those areas and
+falls back to all areas for unknown player paths, empty input and
+non-pull-request events; docs and isolated agent-tooling paths select none.
+`tests/expected-inventory.json` maps each area under `pr.areas` to targeted
+tests, which are added to the explicit PR core only when that area changes.
+The base core, `audio-fast` suite and full selection stay unchanged.
+
+CI triage prints the classifier's `--explain` reasons and deferred areas, and
+passes the selected areas through `XMMS_CHANGE_AREAS` to the same selection
+helper. `just checks-for-diff` prints the matching local areas, path reasons,
+selection plan and deferred tests through `tools/check-scope.sh`. Inspect a
+plan without building or running tests:
+
+```sh
+sh tools/meson-test-selection.sh --plan window audio
+sh tools/classify-changes.sh --explain pull_request xmms/mainwin.c
+```
+
+The strict result check rejects an omitted selected area test. To roll back
+the targeted additions, remove `XMMS_CHANGE_AREAS` from the release-gates
+Meson job or remove the `pr.areas` mapping; the existing base PR selection
+and full/nightly coverage remain.
+
 ### Representative UI schedule
 
 Window and interaction checks that repeat work across scales, windows or
