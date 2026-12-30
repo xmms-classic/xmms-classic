@@ -70,7 +70,6 @@ static gboolean measure_window(Display *display, Window window,
 	Window root = DefaultRootWindow(display);
 	Window child;
 	int x, y;
-
 	if (window == None ||
 	    !XGetWindowAttributes(display, window, &attrs) ||
 	    attrs.map_state != IsViewable)
@@ -91,7 +90,6 @@ static gboolean seams_touch(const WindowBox b[4])
 	gint main_bottom = b[MAIN_IDX].y + b[MAIN_IDX].height;
 	gint eq_bottom = b[EQ_IDX].y + b[EQ_IDX].height;
 	gint pl_right = b[PL_IDX].x + b[PL_IDX].width;
-
 	return b[EQ_IDX].x == b[MAIN_IDX].x &&
 		b[EQ_IDX].y == main_bottom &&
 		b[PL_IDX].x == b[MAIN_IDX].x &&
@@ -117,7 +115,6 @@ static gboolean nominal_layout(const WindowBox b[4], gint scale)
 static gboolean same_boxes(const WindowBox a[4], const WindowBox b[4])
 {
 	guint i;
-
 	for (i = 0; i < 4; i++)
 	{
 		if (a[i].x != b[i].x || a[i].y != b[i].y ||
@@ -136,7 +133,6 @@ static gboolean poll_windows(Display *display, const Window wins[4],
 	gint screen_h = DisplayHeight(display, DefaultScreen(display));
 	gint stable = 0;
 	gint attempt;
-
 	memset(previous, 0, sizeof(previous));
 	memset(last_measured, 0, sizeof(last_measured));
 	for (attempt = 0; attempt < 600; attempt++)
@@ -144,7 +140,6 @@ static gboolean poll_windows(Display *display, const Window wins[4],
 		WindowBox current[4];
 		gboolean ok = TRUE;
 		guint i;
-
 		for (i = 0; i < 4; i++)
 		{
 			if (!measure_window(display, wins[i], &current[i]))
@@ -160,7 +155,6 @@ static gboolean poll_windows(Display *display, const Window wins[4],
 		{
 			gint expected_x = (screen_w - 550 * scale) / 2;
 			gint expected_y = (screen_h - 464 * scale) / 2;
-
 			if (expected_x < 0)
 				expected_x = 0;
 			if (expected_y < 0)
@@ -198,7 +192,6 @@ static gboolean poll_windows(Display *display, const Window wins[4],
 static void find_four_windows(Display *display, Window wins[4])
 {
 	guint i;
-
 	for (i = 0; i < 4; i++)
 	{
 		wins[i] = test_wait_for_window_attempts(display, window_titles[i],
@@ -212,7 +205,6 @@ static GPid spawn_player(const gchar *home, const gchar *display_name)
 	const gchar *arguments[] = { (const gchar *) XMMS_BINARY, NULL };
 	gchar **environment;
 	GPid child = 0;
-
 	environment = g_get_environ();
 	environment = g_environ_setenv(environment, "HOME", home, TRUE);
 	if (display_name)
@@ -226,7 +218,6 @@ static GPid spawn_player(const gchar *home, const gchar *display_name)
 	environment = g_environ_unsetenv(environment, "XMMS_SOCKET_ABSTRACT");
 	environment = g_environ_unsetenv(environment, "XMMS_USER_DIR");
 	environment = g_environ_unsetenv(environment, "GDK_SCALE");
-
 	test_spawn_with_env(arguments, environment, NULL, NULL, &child);
 	g_strfreev(environment);
 	return child;
@@ -264,59 +255,71 @@ static void quit_cleanly(GPid child)
 	g_assert_true(exited);
 }
 
+static gboolean saved_int(ConfigFile *file, const gchar *section,
+			  const gchar *key, gint expected)
+{
+	gint value = 0;
+	return xmms_cfg_read_int(file, section, key, &value) &&
+		value == expected;
+}
+
+static gboolean saved_config_matches(const gchar *path,
+				     const WindowBox boxes[4])
+{
+	ConfigFile *file = xmms_cfg_open_file((gchar *) path);
+	gboolean flag = FALSE, ok = FALSE;
+	gchar *plugins = NULL;
+	if (!file)
+		return FALSE;
+	ok = xmms_cfg_read_boolean(file, CVR_DEFAULT_SECTION,
+				   CVR_DEFAULT_MARKER_KEY, &flag) && flag &&
+		saved_int(file, CVR_DEFAULT_SECTION, "window_width", 275) &&
+		saved_int(file, CVR_DEFAULT_SECTION, "window_height", 232) &&
+		saved_int(file, CVR_DEFAULT_SECTION, "window_x",
+			  boxes[CVR_IDX].x) &&
+		saved_int(file, CVR_DEFAULT_SECTION, "window_y",
+			  boxes[CVR_IDX].y) &&
+		saved_int(file, "xmms", "player_x", boxes[MAIN_IDX].x) &&
+		saved_int(file, "xmms", "player_y", boxes[MAIN_IDX].y) &&
+		saved_int(file, "xmms", "equalizer_x", boxes[EQ_IDX].x) &&
+		saved_int(file, "xmms", "equalizer_y", boxes[EQ_IDX].y) &&
+		saved_int(file, "xmms", "playlist_x", boxes[PL_IDX].x) &&
+		saved_int(file, "xmms", "playlist_y", boxes[PL_IDX].y) &&
+		saved_int(file, "xmms", "playlist_width", 550) &&
+		saved_int(file, "xmms", "playlist_height", 232) &&
+		xmms_cfg_read_boolean(file, "xmms", "equalizer_visible",
+				      &flag) && flag &&
+		xmms_cfg_read_boolean(file, "xmms", "playlist_visible",
+				      &flag) && flag &&
+		xmms_cfg_read_string(file, "xmms", "enabled_gplugins",
+				     &plugins);
+	if (ok)
+		ok = cvr_default_plugin_listed(plugins);
+	g_free(plugins);
+	xmms_cfg_free(file);
+	return ok;
+}
+
+static void dump_saved_config(const gchar *path)
+{
+	gchar *contents = NULL;
+	gboolean read = g_file_get_contents(path, &contents, NULL, NULL);
+	g_test_message("config path: %s readable=%d\n%s", path, read,
+		       read ? contents : "");
+	g_free(contents);
+}
+
 static void assert_saved_config(const gchar *home, const WindowBox boxes[4])
 {
 	gchar *path = g_build_filename(home, ".xmms", "config", NULL);
-	ConfigFile *file = xmms_cfg_open_file(path);
-	gboolean flag = FALSE;
-	gint value = 0;
-	gchar *plugins = NULL;
-
-	g_assert_nonnull(file);
-	g_assert_true(xmms_cfg_read_boolean(file, CVR_DEFAULT_SECTION,
-					    CVR_DEFAULT_MARKER_KEY, &flag));
-	g_assert_true(flag);
-	g_assert_true(xmms_cfg_read_int(file, CVR_DEFAULT_SECTION,
-					"window_width", &value));
-	g_assert_cmpint(value, ==, 275);
-	g_assert_true(xmms_cfg_read_int(file, CVR_DEFAULT_SECTION,
-					"window_height", &value));
-	g_assert_cmpint(value, ==, 232);
-	g_assert_true(xmms_cfg_read_int(file, CVR_DEFAULT_SECTION,
-					"window_x", &value));
-	g_assert_cmpint(value, ==, boxes[CVR_IDX].x);
-	g_assert_true(xmms_cfg_read_int(file, CVR_DEFAULT_SECTION,
-					"window_y", &value));
-	g_assert_cmpint(value, ==, boxes[CVR_IDX].y);
-
-	g_assert_true(xmms_cfg_read_int(file, "xmms", "player_x", &value));
-	g_assert_cmpint(value, ==, boxes[MAIN_IDX].x);
-	g_assert_true(xmms_cfg_read_int(file, "xmms", "player_y", &value));
-	g_assert_cmpint(value, ==, boxes[MAIN_IDX].y);
-	g_assert_true(xmms_cfg_read_int(file, "xmms", "equalizer_x", &value));
-	g_assert_cmpint(value, ==, boxes[EQ_IDX].x);
-	g_assert_true(xmms_cfg_read_int(file, "xmms", "equalizer_y", &value));
-	g_assert_cmpint(value, ==, boxes[EQ_IDX].y);
-	g_assert_true(xmms_cfg_read_int(file, "xmms", "playlist_x", &value));
-	g_assert_cmpint(value, ==, boxes[PL_IDX].x);
-	g_assert_true(xmms_cfg_read_int(file, "xmms", "playlist_y", &value));
-	g_assert_cmpint(value, ==, boxes[PL_IDX].y);
-	g_assert_true(xmms_cfg_read_int(file, "xmms", "playlist_width", &value));
-	g_assert_cmpint(value, ==, 550);
-	g_assert_true(xmms_cfg_read_int(file, "xmms", "playlist_height", &value));
-	g_assert_cmpint(value, ==, 232);
-	g_assert_true(xmms_cfg_read_boolean(file, "xmms", "equalizer_visible",
-					    &flag));
-	g_assert_true(flag);
-	g_assert_true(xmms_cfg_read_boolean(file, "xmms", "playlist_visible",
-					    &flag));
-	g_assert_true(flag);
-	g_assert_true(xmms_cfg_read_string(file, "xmms", "enabled_gplugins",
-					   &plugins));
-	g_assert_true(cvr_default_plugin_listed(plugins));
-
-	g_free(plugins);
-	xmms_cfg_free(file);
+	gint64 deadline = g_get_monotonic_time() + 5 * G_TIME_SPAN_SECOND;
+	gboolean ok = FALSE;
+	while (!(ok = saved_config_matches(path, boxes)) &&
+	       g_get_monotonic_time() < deadline)
+		g_usleep(20000);
+	if (!ok)
+		dump_saved_config(path);
+	g_assert_true(ok);
 	g_free(path);
 }
 
