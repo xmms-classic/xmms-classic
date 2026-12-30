@@ -122,6 +122,12 @@ static void apply_config_done(PrefsClient *client, GPtrArray *results,
 	}
 	if (error)
 	{
+		if (results)
+		{
+			prefs_options_apply_conflicts(window->options, results);
+			prefs_equalizer_apply_conflicts(window->equalizer,
+							results);
+		}
 		prefs_async_state_record(&context->state, error);
 		apply_commit_done(FALSE, context);
 		return;
