@@ -29,7 +29,7 @@ owner.
   `9883c5953c68050b60adf08513fcf65b0a01b5e9` and
   `3a985229fad6ba27acf46f0eb6bb38a0fe39a65d`.
 - Final integrated tree tested:
-  `56e23c7667fedff7eefc1d194cb11c407ba0941d`.
+  `b5278ddd43695a1d9189ad93367c3e970cb9bd0c`.
 
 Environment: Ubuntu 24.04, GCC 15.3.0, Meson 1.10.1, Ninja 1.13.2, GTK 4.24.1,
 GLib 2.90.0, Cppcheck 2.21.0, just 1.45.0. The debug profile used
@@ -45,6 +45,7 @@ GLib 2.90.0, Cppcheck 2.21.0, just 1.45.0. The debug profile used
 | Fallback output and legacy fallback suite | `just test test-christmas-tree-fallback test-vis-christmas-tree-isolation` | Passed |
 | Final integrated focused checks | `just test test-playlist-model test-ffaudio-playlist test-vis-keep-awake test-vis-christmas-dialogs test-vis-window-keep-awake test-vis-christmas-tree test-christmas-tree-fallback test-christmas-tree-effects test-vis-christmas-tree-fallback test-vis-christmas-tree-isolation test-popup-interaction` | Passed, 11 tests, 0 failures, 0 skips |
 | C quality | `just lint` | Passed; Cppcheck 2.21.0 baseline and changed Meson/just formatting ok |
+| Pinned C lint | `podman run --init --rm --network=none -e LC_ALL=C.UTF-8 -v /src -w /src ghcr.io/xmms-classic/xmms-classic/ci-noble@sha256:7dc77834c54234b00e33c7ae78ce3d486748527ca25d9c6e8023c8526a96ad15 bash -ec 'sh tools/ci-steps.sh lint'` | Passed with Cppcheck 2.13.0 |
 | Guards | `sh tools/ci-steps.sh file-length-guard`; `sh tools/ci-steps.sh comment-ratio-guard`; `sh tools/ci-steps.sh encoding-guard`; `sh tools/ci-steps.sh architecture-guard` | Passed |
 
 ## Skips and limits
