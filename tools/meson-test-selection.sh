@@ -5,8 +5,18 @@ set -eu
 usage()
 {
 	echo "usage: meson-test-selection.sh <build-dir> <pr|full> [meson-test args ...]" >&2
+	echo "       meson-test-selection.sh <build-dir> <pr|full> --list" >&2
+	echo "       meson-test-selection.sh <build-dir> pr --check-results" >&2
+	echo "       meson-test-selection.sh <build-dir> full --check-deferred" >&2
 	exit 2
 }
+
+case $0 in
+	*/*) script_dir=${0%/*} ;;
+	*) script_dir=. ;;
+esac
+script_dir=$(CDPATH='' cd -- "$script_dir" && pwd -P) || exit 1
+root=$(CDPATH='' cd -- "$script_dir/.." && pwd -P) || exit 1
 
 dump_failed_logs()
 {
@@ -46,6 +56,482 @@ for entry in failed:
 PY
 }
 
+selection_tool()
+{
+	python3 - "$root" "$@" <<'PY'
+import json
+import re
+import shutil
+import sys
+import textwrap
+from pathlib import Path
+
+ROOT = Path(sys.argv[1])
+COMMAND = sys.argv[2]
+SELECTION = sys.argv[3] if len(sys.argv) > 3 else ""
+BUILD_DIR = Path(sys.argv[4]) if len(sys.argv) > 4 else None
+TAP_CASE_RE = re.compile(
+    r"^(ok|not ok)\s+\d+\s+(/\S+)(?:\s+#\s*(SKIP|TODO)\b\s*(.*))?$"
+)
+
+
+def fail(errors, message):
+    errors.append(message)
+
+
+def normalize_meson_name(name):
+    if " - " in name:
+        name = name.split(" - ", 1)[1]
+    if ":" in name:
+        name = name.split(":", 1)[1]
+    if " / " in name:
+        name = name.rsplit(" / ", 1)[1]
+    return name.strip()
+
+
+def strip_suite_prefix(name):
+    return name.split(":", 1)[1] if ":" in name else name
+
+
+def load_inventory(required=True):
+    path = ROOT / "tests" / "expected-inventory.json"
+    if not path.is_file():
+        if required:
+            raise SystemExit(
+                f"meson-test-selection: missing expected inventory {path}"
+            )
+        return None, None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise SystemExit(f"meson-test-selection: cannot read {path}: {exc}")
+    return data.get("tests"), data.get("pr")
+
+
+def compute_pr_selection(tests, pr):
+    errors = []
+    if not isinstance(tests, dict) or not tests:
+        fail(errors, "expected inventory has no tests mapping")
+        return [], [], {}, errors
+    if not isinstance(pr, dict):
+        fail(errors, "expected inventory has no pr selection mapping")
+        return [], [], {}, errors
+    core = pr.get("core")
+    if not isinstance(core, list) or not core or not all(
+        isinstance(name, str) and name for name in core
+    ):
+        fail(errors, "pr selection has no valid core test list")
+        core = []
+    seen = set()
+    for name in core:
+        if name in seen:
+            fail(errors, f"duplicate PR core test: {name}")
+        seen.add(name)
+        if name not in tests:
+            fail(errors, f"PR core test is not in the inventory: {name}")
+    suites = pr.get("suites")
+    if not isinstance(suites, list) or not suites or not all(
+        isinstance(suite, str) and suite for suite in suites
+    ):
+        fail(errors, "pr selection has no valid suite list")
+        suites = []
+    suite_tests = []
+    seen_suite = set()
+    for suite in suites:
+        matches = sorted(
+            name
+            for name, entry in tests.items()
+            if suite in entry.get("suites", [])
+        )
+        if not matches:
+            fail(errors, f"PR suite selects no inventory tests: {suite}")
+        for name in matches:
+            if name in seen_suite:
+                fail(errors, f"PR test is in more than one PR suite: {name}")
+            seen_suite.add(name)
+        suite_tests.extend(matches)
+    overlap = sorted(set(core) & set(suite_tests))
+    for name in overlap:
+        fail(errors, f"PR test is selected twice by core and suite: {name}")
+    selected = set(core) | set(suite_tests)
+    behaviours = pr.get("behaviours")
+    if not isinstance(behaviours, dict) or not behaviours:
+        fail(errors, "pr selection has no behaviour mapping")
+        behaviours = {}
+    for behaviour, spec in behaviours.items():
+        if not isinstance(spec, dict):
+            fail(errors, f"PR behaviour {behaviour} is not an object")
+            continue
+        mapped = spec.get("tests")
+        if not isinstance(mapped, list) or not mapped or not all(
+            isinstance(name, str) and name for name in mapped
+        ):
+            fail(errors, f"PR behaviour {behaviour} has no valid test list")
+            continue
+        for name in mapped:
+            if name not in tests:
+                fail(
+                    errors,
+                    f"PR behaviour {behaviour} maps unknown test: {name}",
+                )
+            elif name not in selected:
+                fail(
+                    errors,
+                    f"PR behaviour {behaviour} maps unselected test: {name}",
+                )
+    return core, suite_tests, behaviours, errors
+
+
+def load_registered(build_dir):
+    path = build_dir / "meson-info" / "intro-tests.json"
+    if not path.is_file():
+        raise SystemExit(
+            f"meson-test-selection: missing Meson introspection {path}; "
+            "run meson setup"
+        )
+    try:
+        entries = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise SystemExit(f"meson-test-selection: cannot read {path}: {exc}")
+    registered = {}
+    for entry in entries:
+        name = normalize_meson_name(str(entry.get("name", "")))
+        if not name:
+            continue
+        registered[name] = sorted(
+            strip_suite_prefix(s) for s in entry.get("suite", [])
+        )
+    return registered
+
+
+def load_results(path):
+    if not path.is_file():
+        return {}, [f"missing result log: {path}"]
+    results = {}
+    errors = []
+    try:
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError as exc:
+        return {}, [f"cannot read result log {path}: {exc}"]
+    for lineno, raw in enumerate(lines, 1):
+        line = raw.strip()
+        if not line:
+            continue
+        try:
+            entry = json.loads(line)
+        except json.JSONDecodeError as exc:
+            errors.append(f"{path}:{lineno}: invalid test log JSON: {exc}")
+            continue
+        name = normalize_meson_name(str(entry.get("name", "")))
+        if not name:
+            errors.append(f"{path}:{lineno}: test entry has no name")
+            continue
+        if name in results:
+            errors.append(f"{path}:{lineno}: duplicate result for {name}")
+            continue
+        results[name] = entry
+    if not results and not errors:
+        errors.append(f"result log is empty: {path}")
+    return results, errors
+
+
+def parse_tap(entry):
+    cases = {}
+    failures = []
+    duplicates = []
+    text = entry.get("stdout") or ""
+    for raw in text.splitlines():
+        match = TAP_CASE_RE.match(raw.strip())
+        if not match:
+            continue
+        status, case, directive, reason = match.groups()
+        if case in cases:
+            duplicates.append(case)
+        if status == "not ok":
+            failures.append(case)
+        if directive == "SKIP":
+            cases[case] = ("skip", (reason or "").strip())
+        else:
+            cases[case] = ("ok", "")
+    return cases, failures, duplicates
+
+
+def skip_reason(entry):
+    text = (entry.get("stderr") or "").strip() or (entry.get("stdout") or "").strip()
+    lines = text.splitlines()
+    return lines[-1].strip() if lines else ""
+
+
+def check_ok_entry(name, entry, baseline, errors, reject_case_skips=True):
+    status = str(entry.get("result", ""))
+    if status == "SKIP":
+        fail(errors, f"unexpected skip for {name}: {skip_reason(entry)}")
+        return False
+    if status != "OK":
+        fail(errors, f"required PR test {name} result is {status!r}")
+        return False
+    cases, failures, duplicates = parse_tap(entry)
+    for case in duplicates:
+        fail(errors, f"{name}: duplicate TAP case {case}")
+    for case in failures:
+        fail(errors, f"{name}: failed TAP case {case}")
+    allowed_case_skips = {
+        item["case"]: item["reason"]
+        for item in baseline.get("allowed_case_skips", [])
+    }
+    for case, (case_status, reason) in cases.items():
+        if case_status != "skip":
+            continue
+        if reject_case_skips or case not in allowed_case_skips:
+            fail(errors, f"{name}: unexpected skipped TAP case {case}: {reason}")
+        elif allowed_case_skips[case] != reason:
+            fail(
+                errors,
+                f"{name}: skip reason changed for {case}: expected "
+                f"{allowed_case_skips[case]!r}, got {reason!r}",
+            )
+    for case in baseline.get("required_cases", []):
+        if case not in cases:
+            fail(errors, f"{name}: omitted required TAP case {case}")
+        elif cases[case][0] == "skip":
+            fail(errors, f"{name}: required TAP case skipped {case}")
+    if baseline.get("exact_cases"):
+        for case in sorted(set(cases) - set(baseline.get("required_cases", []))):
+            fail(errors, f"{name}: unlisted executed TAP case {case}")
+    return True
+
+
+def format_names(names, width=100):
+    return textwrap.wrap(
+        " ".join(names),
+        width=width,
+        break_long_words=False,
+        break_on_hyphens=False,
+    )
+
+
+def command_core():
+    tests, pr = load_inventory()
+    core, _suite, _behaviours, errors = compute_pr_selection(tests, pr)
+    if errors:
+        for message in errors:
+            print(f"meson-test-selection: error: {message}", file=sys.stderr)
+        return 1
+    print(" ".join(core))
+    return 0
+
+
+def command_report():
+    tests, pr = load_inventory()
+    core, suite_tests, behaviours, errors = compute_pr_selection(tests, pr)
+    registered = load_registered(BUILD_DIR)
+    full = sorted(registered)
+    full_set = set(full)
+    for name in sorted(set(tests) - full_set):
+        fail(errors, f"inventory test is not registered in Meson: {name}")
+    for name in sorted(full_set - set(tests)):
+        fail(errors, f"registered Meson test is not in the inventory: {name}")
+    for name in core + suite_tests:
+        if name not in full_set:
+            fail(errors, f"PR test is not in the full selection: {name}")
+    pr_set = set(core) | set(suite_tests)
+    deferred = sorted(full_set - pr_set)
+    if errors:
+        for message in errors:
+            print(f"meson-test-selection: error: {message}", file=sys.stderr)
+        print(
+            f"meson-test-selection: PR selection check FAILED with "
+            f"{len(errors)} problem{'' if len(errors) == 1 else 's'}",
+            file=sys.stderr,
+        )
+        return 1
+    print(f"meson-test-selection: pr core ({len(core)} tests):")
+    for line in format_names(core):
+        print(f"  {line}")
+    print(f"meson-test-selection: pr suites ({len(suite_tests)} tests):")
+    for line in format_names(suite_tests):
+        print(f"  {line}")
+    print(f"meson-test-selection: pr total ({len(pr_set)} tests)")
+    print(f"meson-test-selection: full ({len(full)} tests):")
+    for line in format_names(full):
+        print(f"  {line}")
+    print(f"meson-test-selection: deferred from PR ({len(deferred)} tests):")
+    for line in format_names(deferred):
+        print(f"  {line}")
+    print("meson-test-selection: mapped behaviours:")
+    for behaviour, spec in behaviours.items():
+        print(
+            f"  {behaviour}: {' '.join(spec['tests'])}"
+            + (f" -- {spec['description']}" if spec.get("description") else "")
+        )
+    print(
+        f"meson-test-selection: comparison OK: PR selection is a subset of "
+        f"full ({len(pr_set)} of {len(full)} tests, {len(deferred)} deferred, "
+        f"{len(behaviours)} behaviours covered)"
+    )
+    return 0
+
+
+def command_check_pr():
+    tests, pr = load_inventory()
+    core, suite_tests, _behaviours, errors = compute_pr_selection(tests, pr)
+    logs = BUILD_DIR / "meson-logs"
+    core_results, core_errors = load_results(logs / "pr-core.json")
+    audio_results, audio_errors = load_results(logs / "pr-audio-fast.json")
+    errors.extend(core_errors)
+    errors.extend(audio_errors)
+    for name in core:
+        if name not in core_results and not core_errors:
+            fail(errors, f"omitted required PR core test result: {name}")
+    for name in suite_tests:
+        if name not in audio_results and not audio_errors:
+            fail(errors, f"omitted required PR suite test result: {name}")
+    for name in sorted(set(core_results) - set(core)):
+        fail(errors, f"unexpected PR core test result: {name}")
+    for name in sorted(set(audio_results) - set(suite_tests)):
+        fail(errors, f"unexpected PR suite test result: {name}")
+    required_cases = 0
+    for name in core:
+        if name in core_results:
+            check_ok_entry(name, core_results[name], tests.get(name, {}), errors)
+            required_cases += len(tests.get(name, {}).get("required_cases", []))
+    for name in suite_tests:
+        if name in audio_results:
+            check_ok_entry(name, audio_results[name], tests.get(name, {}), errors)
+            required_cases += len(tests.get(name, {}).get("required_cases", []))
+    if errors:
+        for message in errors:
+            print(f"meson-test-selection: error: {message}", file=sys.stderr)
+        print(
+            f"meson-test-selection: PR result check FAILED with "
+            f"{len(errors)} problem{'' if len(errors) == 1 else 's'}",
+            file=sys.stderr,
+        )
+        return 1
+    print(
+        f"meson-test-selection: PR results OK: {len(core)} core tests, "
+        f"{len(suite_tests)} fast-audio tests, {required_cases} required "
+        f"TAP cases, no skips"
+    )
+    return 0
+
+
+def artifact_exists(build_dir, artifacts):
+    for relative in artifacts:
+        if (build_dir / relative).exists():
+            return relative
+    return None
+
+
+def command_check_deferred():
+    tests, pr = load_inventory()
+    _core, _suite, _behaviours, errors = compute_pr_selection(tests, pr)
+    pr_set = set(_core) | set(_suite)
+    deferred = sorted(set(tests) - pr_set)
+    deferred_set = set(deferred)
+    pr_deferred_tests = [
+        name for name in deferred if "pr-deferred" in tests[name].get("suites", [])
+    ]
+    results, result_errors = load_results(
+        BUILD_DIR / "meson-logs" / "testlog.json"
+    )
+    errors.extend(result_errors)
+    ok_count = 0
+    skip_count = 0
+    pr_deferred_ok = 0
+    for name in deferred:
+        if name not in results:
+            if not result_errors:
+                fail(errors, f"deferred test did not execute: {name}")
+            continue
+        baseline = tests[name]
+        entry = results[name]
+        status = str(entry.get("result", ""))
+        is_window = name in pr_deferred_tests
+        before = len(errors)
+        if is_window:
+            if check_ok_entry(
+                name, entry, baseline, errors, reject_case_skips=True
+            ):
+                pr_deferred_ok += 1
+        elif status == "OK":
+            check_ok_entry(
+                name, entry, baseline, errors, reject_case_skips=False
+            )
+        elif status == "SKIP":
+            reason = skip_reason(entry)
+            if baseline.get("policy") != "optional":
+                fail(errors, f"required deferred test was skipped: {name}: {reason}")
+            else:
+                matched = next(
+                    (
+                        item
+                        for item in baseline.get("skip_policies", [])
+                        if item.get("reason") == reason
+                    ),
+                    None,
+                )
+                if matched is None:
+                    fail(
+                        errors,
+                        f"{name}: undocumented skip reason: {reason!r}",
+                    )
+                else:
+                    command = matched.get("missing_command")
+                    if command and shutil.which(command):
+                        fail(
+                            errors,
+                            f"{name}: skipped although {command} is available: {reason}",
+                        )
+                    artifacts = matched.get("absent_artifacts", [])
+                    present = artifact_exists(BUILD_DIR, artifacts)
+                    if artifacts and present:
+                        fail(
+                            errors,
+                            f"{name}: skipped although prerequisite is built "
+                            f"({present}): {reason}",
+                        )
+                    skip_count += 1
+        elif status in ("FAIL", "TIMEOUT", "UNEXPECTEDPASS", "ERROR"):
+            fail(errors, f"deferred test failed: {name} ({status})")
+        else:
+            fail(errors, f"deferred test {name} has unknown result {status!r}")
+        if before == len(errors) and status == "OK":
+            ok_count += 1
+    for name in sorted(set(results) - deferred_set - pr_set):
+        fail(errors, f"unexpected result outside full selection: {name}")
+    if errors:
+        for message in errors:
+            print(f"meson-test-selection: error: {message}", file=sys.stderr)
+        print(
+            f"meson-test-selection: deferred coverage check FAILED with "
+            f"{len(errors)} problem{'' if len(errors) == 1 else 's'}",
+            file=sys.stderr,
+        )
+        return 1
+    print(
+        f"meson-test-selection: deferred coverage OK: {len(deferred)} deferred "
+        f"tests ({ok_count} executed OK, {skip_count} documented optional "
+        f"skips); pr-deferred windows {pr_deferred_ok}/"
+        f"{len(pr_deferred_tests)} OK"
+    )
+    return 0
+
+
+if COMMAND == "core":
+    sys.exit(command_core())
+if COMMAND == "report":
+    sys.exit(command_report())
+if COMMAND == "check-pr":
+    sys.exit(command_check_pr())
+if COMMAND == "check-deferred":
+    sys.exit(command_check_deferred())
+print(f"meson-test-selection: unknown selection tool command {COMMAND!r}",
+      file=sys.stderr)
+sys.exit(2)
+PY
+}
+
 run_selection()
 {
 	log_json=$1
@@ -65,28 +551,53 @@ selection=$2
 shift 2
 
 case $selection in
+	pr|full)
+		;;
+	*)
+		usage
+		;;
+esac
+
+if [ "$#" -ge 1 ]; then
+	case $1 in
+		--list|--compare)
+			[ "$#" -eq 1 ] || usage
+			selection_tool report "$selection" "$build_dir"
+			exit 0
+			;;
+		--check-results)
+			[ "$#" -eq 1 ] && [ "$selection" = pr ] || usage
+			selection_tool check-pr "$selection" "$build_dir"
+			exit 0
+			;;
+		--check-deferred)
+			[ "$#" -eq 1 ] && [ "$selection" = full ] || usage
+			selection_tool check-deferred "$selection" "$build_dir"
+			exit 0
+			;;
+	esac
+fi
+
+case $selection in
 	pr)
 		# Keep the PR gate explicit and stable. Full and nightly run the rest.
+		core_tests=$(selection_tool core "$selection" "$build_dir")
 		echo "meson-test-selection: pr core"
+		# shellcheck disable=SC2086
 		run_selection "$build_dir/meson-logs/pr-core.json" \
-			"$@" \
-			test-charset-repair test-ctrlproto test-ctrlsocket-address \
-			test-eq-state test-jtf-search test-text-filter test-util-header \
-			test-vis-frame test-xentry test-xmms-paths test-config-sync \
-			test-golden-parity test-prefsclient test-prefsclient-baseline \
-			test-window-geometry test-window-layout test-window-recovery \
+			"$@" $core_tests \
 			--print-errorlogs --logbase pr-core
 		echo "meson-test-selection: pr audio-fast (--suite audio-fast)"
 		run_selection "$build_dir/meson-logs/pr-audio-fast.json" \
 			"$@" --suite audio-fast \
 			--print-errorlogs --logbase pr-audio-fast
+		if [ "${XMMS_PR_REQUIRE_RESULTS:-0}" = 1 ]; then
+			selection_tool check-pr "$selection" "$build_dir"
+		fi
 		;;
 	full)
 		echo "meson-test-selection: full"
 		run_selection "$build_dir/meson-logs/testlog.json" \
 			"$@" --print-errorlogs
-		;;
-	*)
-		usage
 		;;
 esac
