@@ -1,5 +1,9 @@
 # Testing XMMS Classic
 
+For the planned division of local, PR, nightly and release checks, see the
+[testing strategy](testing-strategy.md). The commands below describe the
+current implementation.
+
 Tests are registered in [`tests/meson.build`](../tests/meson.build) with the
 expected inventory in [`tests/expected-inventory.json`](../tests/expected-inventory.json).
 Suites are `unit`, `integration`, `plugins`, `audio`, `ui`, `pixel`, `smoke`,
