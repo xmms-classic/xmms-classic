@@ -78,7 +78,10 @@ they use the per-worktree build lock and the shared native slot from
 [`tools/dev-scheduler.sh`](../../tools/dev-scheduler.sh), so parallel worktrees
 share one native build (up to six jobs) instead of oversubscribing the host.
 A direct `build/debug/xmms/xmms-classic` launch may run stale code after a
-checkout or merge; run `just run` or `just build` first.
+checkout or merge; run `just run` or `just build` first. Direct uninstalled
+launches and debugger sessions resolve the same worktree development profile
+as `just run` before reading settings or sending commands; installed and
+packaged binaries keep the normal user profile.
 
 ### Runtime plugin locations
 

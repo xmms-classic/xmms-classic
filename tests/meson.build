@@ -22,7 +22,7 @@ test_common_c_args = [
 ]
 # The headless test environment keeps GTK_A11Y=none and disables
 # MALLOC_PERTURB_ for the Santa DJ GL tests.
-test_env = ['GTK_A11Y=none', 'MALLOC_PERTURB_=0']
+test_env = ['GTK_A11Y=none', 'MALLOC_PERTURB_=0', 'XMMS_TEST_ISOLATION=1']
 test_timeout = 180
 
 # Audio selections nest: PR fast tests also run in the standard and full local

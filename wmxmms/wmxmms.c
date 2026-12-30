@@ -32,6 +32,7 @@
 #include "config.h"
 #include "libxmms/xmmsctrl.h"
 #include "libxmms/xmms_paths.h"
+#include "libxmms/xmms_worktree_profile.h"
 #include "xmms-dock-master.xpm"
 
 #include "getopt.h"
@@ -330,6 +331,19 @@ int main(int argc, char **argv)
 	GMainLoop *loop;
 	int c;
 
+	{
+		GError *profile_error = NULL;
+
+		if (!xmms_worktree_profile_apply(argc > 0 ? argv[0] : NULL,
+						 &profile_error))
+		{
+			g_printerr("%s: %s\n",
+				   argc > 0 ? argv[0] : "wmxmms",
+				   profile_error->message);
+			g_clear_error(&profile_error);
+			return 1;
+		}
+	}
 	setlocale(LC_ALL, "");
 #ifdef ENABLE_NLS
 	bindtextdomain(PACKAGE, XMMS_LOCALE_DIR);

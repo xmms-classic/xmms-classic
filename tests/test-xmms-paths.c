@@ -7,6 +7,7 @@
 #define LOCALEDIR "/fallback/locale"
 
 #include "libxmms/xmms_paths.h"
+#include "libxmms/xmms_worktree_profile.h"
 
 static void test_fallbacks(void)
 {
@@ -285,6 +286,145 @@ static void test_spaces_and_unicode_paths(void)
 	g_free(root);
 }
 
+
+static void test_worktree_profile_overrides(void)
+{
+	g_unsetenv("XMMS_TEST_ISOLATION");
+	g_unsetenv("XMMS_USER_DIR");
+	g_unsetenv("XMMS_CONFIG");
+	g_assert_false(xmms_worktree_profile_env_overridden());
+
+	g_setenv("XMMS_TEST_ISOLATION", "1", TRUE);
+	g_assert_true(xmms_worktree_profile_env_overridden());
+	g_unsetenv("XMMS_TEST_ISOLATION");
+
+	g_setenv("XMMS_USER_DIR", "/profile/user", TRUE);
+	g_assert_true(xmms_worktree_profile_env_overridden());
+	g_setenv("XMMS_USER_DIR", "", TRUE);
+	g_assert_false(xmms_worktree_profile_env_overridden());
+	g_unsetenv("XMMS_USER_DIR");
+
+	g_setenv("XMMS_CONFIG", "/profile/config", TRUE);
+	g_assert_true(xmms_worktree_profile_env_overridden());
+	g_unsetenv("XMMS_CONFIG");
+}
+
+static void test_worktree_profile_build_path(void)
+{
+	g_assert_true(xmms_worktree_profile_path_is_build(
+		"/work tree/build/debug/xmms/xmms-classic",
+		"/work tree/build/debug"));
+	g_assert_true(xmms_worktree_profile_path_is_build(
+		"/work tree/build/debug/prefs/xmms-prefs",
+		"/work tree/build/debug"));
+	g_assert_false(xmms_worktree_profile_path_is_build(
+		"/work tree/build/debug-other/xmms/xmms-classic",
+		"/work tree/build/debug"));
+	g_assert_false(xmms_worktree_profile_path_is_build(
+		"/work tree/build/debug",
+		"/work tree/build/debug"));
+	g_assert_false(xmms_worktree_profile_path_is_build(
+		"/usr/bin/xmms-classic", "/work tree/build/debug"));
+	g_assert_false(xmms_worktree_profile_path_is_build(
+		"/work tree/build/debug", ""));
+}
+
+static void test_worktree_profile_parse(void)
+{
+	gchar *root = g_dir_make_tmp("xmms profile ü-XXXXXX", NULL);
+	gchar *user = g_build_filename(root, "user dir", NULL);
+	gchar *tmp = g_build_filename(root, "tmp dir", NULL);
+	gchar *file = g_build_filename(root, "not-a-dir", NULL);
+	gchar *out;
+	gchar *parsed_user = NULL;
+	gchar *parsed_tmp = NULL;
+	gboolean written;
+
+	g_assert_nonnull(root);
+	g_assert_cmpint(g_mkdir(user, 0700), ==, 0);
+	g_assert_cmpint(g_mkdir(tmp, 0700), ==, 0);
+	written = g_file_set_contents(file, "x", 1, NULL);
+	g_assert_true(written);
+
+	out = g_strdup_printf("id=abc123\nuser_dir=%s\ntmp_dir=%s\n",
+			      user, tmp);
+	g_assert_true(xmms_worktree_profile_parse(out, &parsed_user,
+						  &parsed_tmp));
+	g_assert_cmpstr(parsed_user, ==, user);
+	g_assert_cmpstr(parsed_tmp, ==, tmp);
+	g_free(parsed_user);
+	g_free(parsed_tmp);
+	g_free(out);
+
+	out = g_strdup_printf("user_dir=%s\ntmp_dir=%s\n", user, tmp);
+	g_assert_false(xmms_worktree_profile_parse(out, &parsed_user,
+						   &parsed_tmp));
+	g_assert_null(parsed_user);
+	g_assert_null(parsed_tmp);
+	g_free(out);
+
+	out = g_strdup_printf("id=abc\nuser_dir=relative\ntmp_dir=%s\n", tmp);
+	g_assert_false(xmms_worktree_profile_parse(out, &parsed_user,
+						   &parsed_tmp));
+	g_free(out);
+
+	out = g_strdup_printf("id=abc\nuser_dir=%s\ntmp_dir=%s\n", file, tmp);
+	g_assert_false(xmms_worktree_profile_parse(out, &parsed_user,
+						   &parsed_tmp));
+	g_free(out);
+
+	out = g_strdup_printf("id=abc\nuser_dir=%s\ntmp_dir=%s\n", user, user);
+	g_assert_false(xmms_worktree_profile_parse(out, &parsed_user,
+						   &parsed_tmp));
+	g_free(out);
+
+	g_remove(file);
+	g_rmdir(user);
+	g_rmdir(tmp);
+	g_rmdir(root);
+	g_free(file);
+	g_free(tmp);
+	g_free(user);
+	g_free(root);
+}
+
+static void test_worktree_profile_environment(void)
+{
+	gchar *old_user = g_strdup(g_getenv("XMMS_USER_DIR"));
+	gchar *old_tmp = g_strdup(g_getenv("TMPDIR"));
+	gboolean had_abstract = g_getenv("XMMS_SOCKET_ABSTRACT") != NULL;
+	gchar *old_abstract = g_strdup(g_getenv("XMMS_SOCKET_ABSTRACT"));
+	const gchar *value;
+
+	g_setenv("XMMS_USER_DIR", "/old/user", TRUE);
+	g_setenv("TMPDIR", "/old/tmp", TRUE);
+	g_setenv("XMMS_SOCKET_ABSTRACT", "1", TRUE);
+	xmms_worktree_profile_apply_environment("/new/user dir",
+						"/new/tmp dir");
+	value = g_getenv("XMMS_USER_DIR");
+	g_assert_cmpstr(value, ==, "/new/user dir");
+	value = g_getenv("TMPDIR");
+	g_assert_cmpstr(value, ==, "/new/tmp dir");
+	value = g_getenv("XMMS_SOCKET_ABSTRACT");
+	g_assert_null(value);
+
+	if (old_user)
+		g_setenv("XMMS_USER_DIR", old_user, TRUE);
+	else
+		g_unsetenv("XMMS_USER_DIR");
+	if (old_tmp)
+		g_setenv("TMPDIR", old_tmp, TRUE);
+	else
+		g_unsetenv("TMPDIR");
+	if (had_abstract)
+		g_setenv("XMMS_SOCKET_ABSTRACT", old_abstract, TRUE);
+	else
+		g_unsetenv("XMMS_SOCKET_ABSTRACT");
+	g_free(old_abstract);
+	g_free(old_tmp);
+	g_free(old_user);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -294,6 +434,14 @@ int main(int argc, char **argv)
 	g_test_add_func("/paths/helper-build-path", test_helper_build_path);
 	g_test_add_func("/paths/vis-plugin-assets", test_vis_plugin_asset_paths);
 	g_test_add_func("/paths/user-dir", test_user_dir);
+	g_test_add_func("/paths/worktree-overrides",
+			test_worktree_profile_overrides);
+	g_test_add_func("/paths/worktree-build-path",
+			test_worktree_profile_build_path);
+	g_test_add_func("/paths/worktree-parse",
+			test_worktree_profile_parse);
+	g_test_add_func("/paths/worktree-environment",
+			test_worktree_profile_environment);
 	g_test_add_func("/paths/spaces-and-unicode",
 			test_spaces_and_unicode_paths);
 	return g_test_run();

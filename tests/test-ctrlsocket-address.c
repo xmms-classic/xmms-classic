@@ -9,6 +9,8 @@
 #include <unistd.h>
 
 #include "../libxmms/xmmsctrl.h"
+#include "../libxmms/xmms_paths.h"
+#include "../libxmms/xmms_worktree_profile.h"
 #include "../libxmms/xmmsctrl_internal.h"
 #include "../xmms/control_reactor.h"
 #include "../xmms/control_server.h"
@@ -408,9 +410,67 @@ static void test_abstract_partial_header(void)
 
 void register_ctrlsocket_v2_tests(void);
 
+static int run_worktree_profile_child(void)
+{
+	const gchar *user = g_getenv("XMMS_TEST_PROFILE_USER");
+	const gchar *tmp = g_getenv("XMMS_TEST_PROFILE_TMP");
+	struct sockaddr_un address;
+	g_autofree gchar *expected = NULL;
+
+	g_setenv("XMMS_USER_DIR", "/sentinel/user", TRUE);
+	g_setenv("TMPDIR", "/sentinel/tmp", TRUE);
+	g_setenv("XMMS_SOCKET_ABSTRACT", "1", TRUE);
+	xmms_worktree_profile_apply_environment(user, tmp);
+	if (g_strcmp0(g_getenv("XMMS_USER_DIR"), user) != 0 ||
+	    g_strcmp0(g_getenv("TMPDIR"), tmp) != 0 ||
+	    xmms_ctrl_socket_is_abstract() ||
+	    xmms_ctrl_socket_address(7, &address) != sizeof (address))
+		return 1;
+	expected = g_strdup_printf("%s/xmms_%s.7", tmp, g_get_user_name());
+	return g_strcmp0(address.sun_path, expected) != 0;
+}
+
+static void test_worktree_profile_socket_identity(void)
+{
+	g_autofree gchar *root = g_dir_make_tmp("xmms socket profile-XXXXXX", NULL);
+	g_autofree gchar *user = g_build_filename(root, "user", NULL);
+	g_autofree gchar *tmp = g_build_filename(root, "tmp", NULL);
+	g_autofree gchar *exe = g_file_read_link("/proc/self/exe", NULL);
+	g_auto(GStrv) environment = g_get_environ();
+	g_autoptr(GError) error = NULL;
+	gint wait_status = 0;
+	const gchar *argv[] = { exe, NULL };
+	gboolean spawned;
+	gboolean ok;
+
+	g_assert_cmpint(g_mkdir(user, 0700), ==, 0);
+	g_assert_cmpint(g_mkdir(tmp, 0700), ==, 0);
+	environment = g_environ_setenv(environment, "XMMS_TEST_PROFILE_CHILD",
+				       "1", TRUE);
+	environment = g_environ_setenv(environment, "XMMS_TEST_PROFILE_USER",
+				       user, TRUE);
+	environment = g_environ_setenv(environment, "XMMS_TEST_PROFILE_TMP",
+				       tmp, TRUE);
+	spawned = g_spawn_sync(NULL, (gchar **) argv, environment,
+			       G_SPAWN_DEFAULT, NULL, NULL, NULL, NULL,
+			       &wait_status, &error);
+	g_assert_no_error(error);
+	g_assert_true(spawned);
+	ok = g_spawn_check_wait_status(wait_status, &error);
+	g_assert_no_error(error);
+	g_assert_true(ok);
+	g_rmdir(tmp);
+	g_rmdir(user);
+	g_rmdir(root);
+}
+
 int main(int argc, char **argv)
 {
+	if (g_getenv("XMMS_TEST_PROFILE_CHILD"))
+		return run_worktree_profile_child();
 	g_test_init(&argc, &argv, NULL);
+	g_test_add_func("/ctrlsocket-address/worktree-profile-identity",
+			test_worktree_profile_socket_identity);
 	g_test_add_func("/ctrlsocket-address/filesystem",
 			test_filesystem_address);
 	g_test_add_func("/ctrlsocket-address/filesystem-zero-flag",
