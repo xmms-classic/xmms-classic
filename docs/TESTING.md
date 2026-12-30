@@ -158,6 +158,33 @@ gate, while `just ci` defaults to `full`. Direct archive verification accepts
 `XMMS_ARCHIVE_TEST_SELECTION=pr`; `just dist` and archive verification default
 to `full`.
 
+### Diagnosable test failures
+
+Ticket `xmms-classic-aec` records the silent `test-bare-launch` failure
+seen in release-gates run `51766425524`, job `160033430334`. The
+Meson 1.3.2 job log showed only `ok - bare --version runs and prints the
+version` before exit 1 because `tests/meson/run-test.sh`'s `release_lock`
+closed the Xvfb lock with `exec 9>&- 2>/dev/null`. With no command word,
+that redirection changed the runner shell's own stderr to `/dev/null` for
+every `--xvfb` test, discarding the script's `not ok` lines and final
+failure count. The original intermittent probe failure was therefore not
+recoverable from that log, and no product change was made without a
+reproduction.
+
+The runner now closes fd 9 without redirecting stderr, and
+`test-runner-xvfb` checks that a `--xvfb` child's stderr reaches the caller.
+`test-bare-launch.sh` traces captured stderr, reports its phase, failure
+count, child exit status and renderer logs through an exit trap, and logs
+the failing command when a probe aborts unexpectedly. The shared
+`tools/meson-test-selection.sh` helper also prints the failed test's full
+stdout and stderr from Meson's JSON test log on any failure, so Meson's
+failure snippet cannot truncate or omit them in CI, the archive check, or
+local runs. Local checks on 2026-12-30: `just test test-bare-launch
+test-runner-xvfb test-runner-env test-dual-ci test-source-archive` passed
+5/5, `sh tests/test-runner-xvfb.sh` passed, and a fake failing launch
+printed its `not ok` lines, child exit status, phase and trace through
+`run-test.sh --xvfb`.
+
 ### Warm-build measurements
 
 Warm, no-rebuild samples on 2026-12-24 used GCC 15.3.0, Meson 1.10.1,

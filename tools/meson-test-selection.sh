@@ -8,6 +8,52 @@ usage()
 	exit 2
 }
 
+dump_failed_logs()
+{
+	log_json=$1
+	test -f "$log_json" || return 0
+	python3 - "$log_json" <<'PY' || :
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8", errors="replace") as stream:
+    entries = []
+    for line in stream:
+        try:
+            entries.append(json.loads(line))
+        except ValueError:
+            continue
+failed = [entry for entry in entries if entry.get("is_fail")]
+if not failed:
+    print("meson-test-selection: no failed entry in %s" % sys.argv[1],
+          file=sys.stderr)
+for entry in failed:
+    print("meson-test-selection: full log for failed test %s (%s)" %
+          (entry.get("name", "<unknown>"), entry.get("result", "FAIL")),
+          file=sys.stderr)
+    for label in ("stdout", "stderr"):
+        text = entry.get(label) or ""
+        if text:
+            print("--- %s ---" % label, file=sys.stderr)
+            sys.stderr.write(text)
+            if not text.endswith("\n"):
+                sys.stderr.write("\n")
+PY
+}
+
+run_selection()
+{
+	log_json=$1
+	shift
+	if meson test -C "$build_dir" "$@"; then
+		return 0
+	else
+		status=$?
+		dump_failed_logs "$log_json"
+		return "$status"
+	fi
+}
+
 [ "$#" -ge 2 ] || usage
 build_dir=$1
 selection=$2
@@ -16,15 +62,18 @@ shift 2
 case $selection in
 	pr)
 		echo "meson-test-selection: pr non-audio (--no-suite audio)"
-		meson test -C "$build_dir" "$@" --no-suite audio \
+		run_selection "$build_dir/meson-logs/pr-non-audio.json" \
+			"$@" --no-suite audio \
 			--print-errorlogs --logbase pr-non-audio
 		echo "meson-test-selection: pr audio-fast (--suite audio-fast)"
-		meson test -C "$build_dir" "$@" --suite audio-fast \
+		run_selection "$build_dir/meson-logs/pr-audio-fast.json" \
+			"$@" --suite audio-fast \
 			--print-errorlogs --logbase pr-audio-fast
 		;;
 	full)
 		echo "meson-test-selection: full"
-		meson test -C "$build_dir" "$@" --print-errorlogs
+		run_selection "$build_dir/meson-logs/testlog.json" \
+			"$@" --print-errorlogs
 		;;
 	*)
 		usage

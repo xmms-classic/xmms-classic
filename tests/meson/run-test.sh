@@ -87,7 +87,7 @@ release_lock()
 		lock_held=0
 	fi
 	if [ "$lock_fd_open" -eq 1 ]; then
-		exec 9>&- 2>/dev/null || :
+		exec 9>&- || :
 		lock_fd_open=0
 	fi
 }

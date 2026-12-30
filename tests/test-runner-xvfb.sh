@@ -71,10 +71,15 @@ assert_no_leftovers()
 	done
 }
 
-# A normal run passes its status through and releases everything.
+# A normal run passes its status and stderr through and releases everything.
 if ! run_bounded "$runner" --xvfb -- \
-	sh -c 'printf "%s\n" "$DISPLAY" > "$1"' sh "$base/normal"; then
+	sh -c 'printf "%s\n" "$DISPLAY" > "$1"; echo runner-stderr >&2' \
+	sh "$base/normal" 2> "$base/normal.err"; then
 	echo "normal run did not exit with status 0" >&2
+	exit 1
+fi
+if ! grep -qx 'runner-stderr' "$base/normal.err"; then
+	echo "normal run swallowed test stderr" >&2
 	exit 1
 fi
 normal_display=$(cat "$base/normal")

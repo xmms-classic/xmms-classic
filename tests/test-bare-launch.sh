@@ -16,9 +16,10 @@
 # discriminated only on a Wayland session.
 set -eu
 
-top_builddir=$(cd "${1:?usage: test-bare-launch.sh <top_builddir>}" && pwd -P)
-xmms=$top_builddir/xmms/xmms-classic
 failures=0
+phase=setup
+home=
+child=
 
 ok()
 {
@@ -31,20 +32,51 @@ not_ok()
 	failures=$((failures + 1))
 }
 
-home=$(mktemp -d)
-child=
-
 cleanup()
 {
 	if test -n "$child"; then
 		kill "$child" 2>/dev/null || :
 	fi
-	rm -rf "$home"
+	if test -n "$home"; then
+		rm -rf "$home" 2>/dev/null || :
+	fi
 }
-trap cleanup EXIT INT TERM
+
+on_exit()
+{
+	status=$?
+	if test "$status" -ne 0; then
+		echo "test-bare-launch: exit status=$status phase=$phase failures=$failures child=${child:-none}" >&2
+		if test -n "$home"; then
+			for log in "$home"/renderer-*/renderer.log; do
+				if test -f "$log"; then
+					echo "test-bare-launch: $log:" >&2
+					cat "$log" >&2 2>/dev/null || :
+				fi
+			done
+		fi
+	fi
+	cleanup
+}
+trap on_exit EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+# Captured stderr keeps a shell trace so an unexpected exit names the
+# failing command. Interactive terminal runs stay quiet unless asked.
+if test ! -t 2 || test "${XMMS_BARE_LAUNCH_TRACE:-0}" = 1; then
+	PS4='+ '
+	set -x
+fi
+
+top_builddir=$(cd "${1:?usage: test-bare-launch.sh <top_builddir>}" && pwd -P)
+xmms=$top_builddir/xmms/xmms-classic
+home=$(mktemp -d)
 
 # 1. --version with no environment prefixes: the wrapper must find its
 # libraries and run without any help from LD_LIBRARY_PATH.
+phase=version
 if version=$(env -u LD_LIBRARY_PATH -u GDK_BACKEND HOME="$home" TMPDIR="$home" \
 	"$xmms" --version 2>&1) &&
 	printf '%s\n' "$version" | grep '^xmms-classic ' >/dev/null; then
@@ -58,6 +90,7 @@ fi
 # tree's libxmms. Without the X11 backend default a Wayland session
 # segfaults here and no window ever appears; without the wrapper's
 # RUNPATH the process loads the system's stale, GTK2-era libxmms.
+phase=launch
 if test -z "${DISPLAY:-}"; then
 	not_ok "DISPLAY is set (run just test under Xvfb)"
 elif ! command -v xwininfo >/dev/null 2>&1; then
@@ -96,11 +129,16 @@ else
 			not_ok "running process resolved the in-tree libxmms"
 		fi
 	else
-		not_ok "bare launch process stays alive"
+		child_status=0
+		wait "$child" 2>/dev/null || child_status=$?
+		child=
+		not_ok "bare launch process stays alive (exit status=$child_status)"
 	fi
-	kill "$child" 2>/dev/null || :
-	wait "$child" 2>/dev/null || :
-	child=
+	if test -n "$child"; then
+		kill "$child" 2>/dev/null || :
+		wait "$child" 2>/dev/null || :
+		child=
+	fi
 fi
 
 # 3. Main player defaults GSK_RENDERER to cairo (like the Snap and AppImage
@@ -112,6 +150,7 @@ renderer_probe()
 	label=$2
 	expected=$3
 	renderer_env=$4
+	phase=renderer-$slug
 	probe_home="$home/renderer-$slug"
 	log="$probe_home/renderer.log"
 	mkdir -p "$probe_home"
