@@ -61,16 +61,45 @@ static void measure(Display *dpy, Window w, Rect *r)
 	r->viewable = at.map_state == IsViewable;
 }
 
+static void emit_boxes(const gchar *label, const Rect r[4])
+{
+	g_test_message("%s M %d,%d %dx%d EQ %d,%d %dx%d PL %d,%d %dx%d CVR %d,%d %dx%d",
+		       label,
+		       r[0].x, r[0].y, r[0].w, r[0].h,
+		       r[1].x, r[1].y, r[1].w, r[1].h,
+		       r[2].x, r[2].y, r[2].w, r[2].h,
+		       r[3].x, r[3].y, r[3].w, r[3].h);
+}
+
 static void find_windows(Case *c)
 {
 	const gchar *names[4] = { "XMMS", "XMMS Equalizer", "XMMS Playlist",
 				  "CoverViewerXP" };
+	gint64 deadline = g_get_monotonic_time() + 10 * G_TIME_SPAN_SECOND;
 	gint i;
 
 	for (i = 0; i < 4; i++)
-		c->win[i] = test_wait_for_window_attempts(c->dpy, names[i], 200);
+	{
+		while (g_get_monotonic_time() < deadline && c->win[i] == None)
+		{
+			c->win[i] = test_find_mapped_window(c->dpy,
+							    DefaultRootWindow(c->dpy),
+							    names[i]);
+			if (c->win[i] == None)
+				g_usleep(20000);
+		}
+	}
+	if (c->win[W_MAIN] == None || c->win[W_EQ] == None ||
+	    c->win[W_PL] == None || c->win[W_CVR] == None)
+	{
+		Rect got[4] = { 0 };
+
+		for (i = 0; i < 4; i++)
+			measure(c->dpy, c->win[i], &got[i]);
+		emit_boxes("window timeout:", got);
+	}
 	g_assert_true(c->win[W_MAIN] != None && c->win[W_EQ] != None &&
-		      c->win[W_PL] != None);
+		      c->win[W_PL] != None && c->win[W_CVR] != None);
 }
 
 static gchar *case_config(void)
@@ -202,9 +231,10 @@ static gboolean same_rects(const Rect a[4], const Rect b[4])
 static void wait_for_boxes(Case *c, const Rect want[4])
 {
 	Rect got[4] = { 0 };
-	gint attempt, stable = 0;
+	gint64 deadline = g_get_monotonic_time() + 10 * G_TIME_SPAN_SECOND;
+	gint stable = 0;
 
-	for (attempt = 0; attempt < 150 && stable < 3; attempt++)
+	while (g_get_monotonic_time() < deadline && stable < 3)
 	{
 		measure_all(c, got);
 		stable = same_rects(got, want) ? stable + 1 : 0;
@@ -222,6 +252,61 @@ static void wait_for_boxes(Case *c, const Rect want[4])
 	g_assert_true(stable >= 3);
 }
 
+static Window wait_for_cover_window(Case *c)
+{
+	gint64 deadline = g_get_monotonic_time() + 10 * G_TIME_SPAN_SECOND;
+	Window w = None;
+
+	while (g_get_monotonic_time() < deadline)
+	{
+		w = test_find_mapped_window(c->dpy, DefaultRootWindow(c->dpy),
+					    "CoverViewerXP");
+		if (w != None)
+		{
+			c->win[W_CVR] = w;
+			return w;
+		}
+		g_usleep(20000);
+	}
+	{
+		Rect got[4] = { 0 };
+		gint i;
+
+		c->win[W_CVR] = None;
+		for (i = 0; i < 4; i++)
+			measure(c->dpy, c->win[i], &got[i]);
+		emit_boxes("cover timeout:", got);
+	}
+	g_assert_true(w != None);
+	return w;
+}
+
+static void wait_for_entry(Case *c, Rect out[4])
+{
+	gint64 deadline = g_get_monotonic_time() + 10 * G_TIME_SPAN_SECOND;
+	gint stable = 0;
+
+	memset(out, 0, 4 * sizeof (*out));
+	while (g_get_monotonic_time() < deadline)
+	{
+		Rect next[4] = { 0 };
+
+		measure_all(c, next);
+		if (entry_matches(next) &&
+		    (stable == 0 || same_rects(next, out)))
+			stable++;
+		else
+			stable = 0;
+		memcpy(out, next, sizeof (next));
+		if (stable >= 3)
+			return;
+		g_usleep(20000);
+	}
+	measure_all(c, out);
+	emit_boxes("entry timeout:", out);
+	g_assert_true(stable >= 3);
+}
+
 static void test_entry_docks_and_exit_restores(void)
 {
 	Case c;
@@ -230,8 +315,7 @@ static void test_entry_docks_and_exit_restores(void)
 	start_case(&c);
 	measure_all(&c, base);
 	send_ctrl_d(&c);
-	g_usleep(1200000);
-	measure_all(&c, want);
+	wait_for_entry(&c, want);
 	g_test_message("entry rects: M %d,%d %dx%d EQ %d,%d PL %d,%d CVR %d,%d",
 		       want[0].x, want[0].y, want[0].w, want[0].h,
 		       want[1].x, want[1].y, want[2].x, want[2].y,
@@ -279,12 +363,11 @@ static void test_ctrl_d_from_cover_window(void)
 
 	start_case(&c);
 	measure_all(&c, base);
-	send_ctrl_d_to(&c, c.win[W_CVR]);
-	g_usleep(1200000);
-	measure_all(&c, entry);
+	send_ctrl_d_to(&c, wait_for_cover_window(&c));
+	wait_for_entry(&c, entry);
 	g_assert_true(entry_matches(entry));
 
-	send_ctrl_d_to(&c, c.win[W_CVR]);
+	send_ctrl_d_to(&c, wait_for_cover_window(&c));
 	wait_for_boxes(&c, base);
 	stop_case(&c);
 }

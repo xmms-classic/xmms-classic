@@ -178,12 +178,11 @@ static void test_stale_snapshot_detected(void)
 		g_assert_cmpint(locked, ==, 0);
 	}
 	cfg.snap_distance = 40;
-	save_config();
-	g_usleep(100000);
-	set_int_value(path, "snap_distance", 25);
-	close(lock_fd);
 	g_test_expect_message(NULL, G_LOG_LEVEL_WARNING,
 			      "*Shared setting conflict for xmms.snap_distance*");
+	save_config();
+	set_int_value(path, "snap_distance", 25);
+	close(lock_fd);
 	g_assert_true(config_save_flush());
 	g_test_assert_expected_messages();
 	assert_config_int(path, "snap_distance", 25);
