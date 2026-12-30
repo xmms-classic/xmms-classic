@@ -1,0 +1,992 @@
+{
+  "generated_at": "2026-12-30T16:19:31Z",
+  "github": {
+    "aggregate": {
+      "cancellation_count": 35,
+      "cancellations": [
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "job": "Meson build with Clang (ubuntu-24.04)",
+          "revision": "390b8d3b3bc8e684492fb899c1677a4db116a95b",
+          "workflow": "Release gates"
+        },
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "job": "gates (noble pinned image)",
+          "revision": "390b8d3b3bc8e684492fb899c1677a4db116a95b",
+          "workflow": "Release gates"
+        },
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "job": "Meson setup, build and smoke",
+          "revision": "4d17e80cb9475a35922ebcc2a625c05903a98a28",
+          "workflow": "CI"
+        },
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "job": "FFmpeg 6.1 enabled build (ubuntu-24.04)",
+          "revision": "4d17e80cb9475a35922ebcc2a625c05903a98a28",
+          "workflow": "CI"
+        },
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "job": "FFmpeg minimal build (ubuntu-24.04)",
+          "revision": "4d17e80cb9475a35922ebcc2a625c05903a98a28",
+          "workflow": "CI"
+        },
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "job": "FFmpeg 8 enabled build (ubuntu-26.04)",
+          "revision": "4d17e80cb9475a35922ebcc2a625c05903a98a28",
+          "workflow": "CI"
+        },
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "job": "Meson build with Clang (ubuntu-24.04)",
+          "revision": "4d17e80cb9475a35922ebcc2a625c05903a98a28",
+          "workflow": "Release gates"
+        },
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "job": "C lint (noble pinned image)",
+          "revision": "4d17e80cb9475a35922ebcc2a625c05903a98a28",
+          "workflow": "Release gates"
+        },
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "job": "Offline archive (ubuntu-24.04)",
+          "revision": "4d17e80cb9475a35922ebcc2a625c05903a98a28",
+          "workflow": "Release gates"
+        },
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "job": "gates (noble pinned image)",
+          "revision": "4d17e80cb9475a35922ebcc2a625c05903a98a28",
+          "workflow": "Release gates"
+        },
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "job": "Meson setup, build and smoke",
+          "revision": "528a3c33dcdb265245d3a607932dd33ba3a5a8cd",
+          "workflow": "CI"
+        },
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "job": "FFmpeg 6.1 enabled build (ubuntu-24.04)",
+          "revision": "528a3c33dcdb265245d3a607932dd33ba3a5a8cd",
+          "workflow": "CI"
+        },
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "job": "FFmpeg minimal build (ubuntu-24.04)",
+          "revision": "528a3c33dcdb265245d3a607932dd33ba3a5a8cd",
+          "workflow": "CI"
+        },
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "job": "FFmpeg 8 enabled build (ubuntu-26.04)",
+          "revision": "528a3c33dcdb265245d3a607932dd33ba3a5a8cd",
+          "workflow": "CI"
+        },
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "job": "Offline archive (ubuntu-24.04)",
+          "revision": "528a3c33dcdb265245d3a607932dd33ba3a5a8cd",
+          "workflow": "Release gates"
+        },
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "job": "Meson build with Clang (ubuntu-24.04)",
+          "revision": "528a3c33dcdb265245d3a607932dd33ba3a5a8cd",
+          "workflow": "Release gates"
+        },
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "job": "gates (noble pinned image)",
+          "revision": "528a3c33dcdb265245d3a607932dd33ba3a5a8cd",
+          "workflow": "Release gates"
+        },
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "job": "Meson build with Clang (ubuntu-24.04)",
+          "revision": "86e65d4ecb1f717710c03d8b6b29502fc56e81c6",
+          "workflow": "Release gates"
+        },
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "job": "Offline archive (ubuntu-24.04)",
+          "revision": "86e65d4ecb1f717710c03d8b6b29502fc56e81c6",
+          "workflow": "Release gates"
+        },
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "job": "gates (noble pinned image)",
+          "revision": "86e65d4ecb1f717710c03d8b6b29502fc56e81c6",
+          "workflow": "Release gates"
+        },
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "job": "Offline archive (ubuntu-24.04)",
+          "revision": "9e28565074ce765018ab65fdce5ee7e140e9b022",
+          "workflow": "Release gates"
+        },
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "job": "Meson build with Clang (ubuntu-24.04)",
+          "revision": "9e28565074ce765018ab65fdce5ee7e140e9b022",
+          "workflow": "Release gates"
+        },
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "job": "gates (noble pinned image)",
+          "revision": "9e28565074ce765018ab65fdce5ee7e140e9b022",
+          "workflow": "Release gates"
+        },
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "job": "FFmpeg minimal build (ubuntu-24.04)",
+          "revision": "b5278ddd43695a1d9189ad93367c3e970cb9bd0c",
+          "workflow": "CI"
+        },
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "job": "FFmpeg 6.1 enabled build (ubuntu-24.04)",
+          "revision": "b5278ddd43695a1d9189ad93367c3e970cb9bd0c",
+          "workflow": "CI"
+        },
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "job": "FFmpeg 8 enabled build (ubuntu-26.04)",
+          "revision": "b5278ddd43695a1d9189ad93367c3e970cb9bd0c",
+          "workflow": "CI"
+        },
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "job": "Meson setup, build and smoke",
+          "revision": "b5278ddd43695a1d9189ad93367c3e970cb9bd0c",
+          "workflow": "CI"
+        },
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "job": "Offline archive (ubuntu-24.04)",
+          "revision": "b5278ddd43695a1d9189ad93367c3e970cb9bd0c",
+          "workflow": "Release gates"
+        },
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "job": "Meson build with Clang (ubuntu-24.04)",
+          "revision": "b5278ddd43695a1d9189ad93367c3e970cb9bd0c",
+          "workflow": "Release gates"
+        },
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "job": "gates (noble pinned image)",
+          "revision": "b5278ddd43695a1d9189ad93367c3e970cb9bd0c",
+          "workflow": "Release gates"
+        },
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "job": "Meson build with Clang (ubuntu-24.04)",
+          "revision": "b8c8fe734c06a184f1f94967d1db809cc49ba322",
+          "workflow": "Release gates"
+        },
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "job": "gates (noble pinned image)",
+          "revision": "b8c8fe734c06a184f1f94967d1db809cc49ba322",
+          "workflow": "Release gates"
+        },
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "job": "Offline archive (ubuntu-24.04)",
+          "revision": "b8c8fe734c06a184f1f94967d1db809cc49ba322",
+          "workflow": "Release gates"
+        },
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "job": "Meson build with Clang (ubuntu-24.04)",
+          "revision": "b8c8fe734c06a184f1f94967d1db809cc49ba322",
+          "workflow": "Release gates"
+        },
+        {
+          "attempt": 1,
+          "conclusion": "cancelled",
+          "job": "gates (noble pinned image)",
+          "revision": "b8c8fe734c06a184f1f94967d1db809cc49ba322",
+          "workflow": "Release gates"
+        }
+      ],
+      "cancelled_revision_count": 7,
+      "cancelled_revisions": [
+        "390b8d3b3bc8e684492fb899c1677a4db116a95b",
+        "4d17e80cb9475a35922ebcc2a625c05903a98a28",
+        "528a3c33dcdb265245d3a607932dd33ba3a5a8cd",
+        "86e65d4ecb1f717710c03d8b6b29502fc56e81c6",
+        "9e28565074ce765018ab65fdce5ee7e140e9b022",
+        "b5278ddd43695a1d9189ad93367c3e970cb9bd0c",
+        "b8c8fe734c06a184f1f94967d1db809cc49ba322"
+      ],
+      "first_attempt_failure_count": 12,
+      "first_attempt_failure_denominator": 17,
+      "first_attempt_failure_rate": 0.7058823529411765,
+      "first_attempt_failure_revisions": [
+        {
+          "branch": "integration/xmms-classic-krf14",
+          "first_failures": [
+            {
+              "attempt": 1,
+              "conclusion": "failure",
+              "job": "Meson build with Clang (ubuntu-24.04)",
+              "job_id": "163323714073",
+              "run_id": "52767538082",
+              "signature": "Release gates / Meson build with Clang (ubuntu-24.04) Test suite job-failure: failure step test suite",
+              "signature_id": "c861de1b5412",
+              "step": "Test suite",
+              "workflow": "Release gates"
+            },
+            {
+              "attempt": 1,
+              "conclusion": "failure",
+              "job": "C lint (noble pinned image)",
+              "job_id": "163323714283",
+              "run_id": "52767538082",
+              "signature": "Release gates / C lint (noble pinned image) C lint job-failure: failure step c lint",
+              "signature_id": "f0f1fe652314",
+              "step": "C lint",
+              "workflow": "Release gates"
+            },
+            {
+              "attempt": 1,
+              "conclusion": "failure",
+              "job": "gates (noble pinned image)",
+              "job_id": "163327083069",
+              "run_id": "52767538082",
+              "signature": "Release gates / gates (noble pinned image) Evaluate gates job-failure: failure step evaluate gates",
+              "signature_id": "da69fe40e829",
+              "step": "Evaluate gates",
+              "workflow": "Release gates"
+            }
+          ],
+          "revision": "1e63f3c60466114273b2be0eee5163cf1433a657"
+        },
+        {
+          "branch": "fix/xmms-classic-pr-relief",
+          "first_failures": [
+            {
+              "attempt": 1,
+              "conclusion": "failure",
+              "job": "Meson build with Clang (ubuntu-24.04)",
+              "job_id": "163300324298",
+              "run_id": "52760652262",
+              "signature": "Release gates / Meson build with Clang (ubuntu-24.04) Test suite job-failure: failure step test suite",
+              "signature_id": "c861de1b5412",
+              "step": "Test suite",
+              "workflow": "Release gates"
+            },
+            {
+              "attempt": 1,
+              "conclusion": "failure",
+              "job": "gates (noble pinned image)",
+              "job_id": "163308535577",
+              "run_id": "52760652262",
+              "signature": "Release gates / gates (noble pinned image) Evaluate gates job-failure: failure step evaluate gates",
+              "signature_id": "da69fe40e829",
+              "step": "Evaluate gates",
+              "workflow": "Release gates"
+            }
+          ],
+          "revision": "2d485b01f9fdddab3c5497b863924101d0289fda"
+        },
+        {
+          "branch": "integration/xmms-classic-krf14",
+          "first_failures": [
+            {
+              "attempt": 1,
+              "conclusion": "failure",
+              "job": "C lint (noble pinned image)",
+              "job_id": "163296834341",
+              "run_id": "52759605994",
+              "signature": "Release gates / C lint (noble pinned image) C lint job-failure: failure step c lint",
+              "signature_id": "f0f1fe652314",
+              "step": "C lint",
+              "workflow": "Release gates"
+            },
+            {
+              "attempt": 1,
+              "conclusion": "failure",
+              "job": "Meson build with Clang (ubuntu-24.04)",
+              "job_id": "163296834349",
+              "run_id": "52759605994",
+              "signature": "Release gates / Meson build with Clang (ubuntu-24.04) Test suite job-failure: failure step test suite",
+              "signature_id": "c861de1b5412",
+              "step": "Test suite",
+              "workflow": "Release gates"
+            },
+            {
+              "attempt": 1,
+              "conclusion": "failure",
+              "job": "Offline archive (ubuntu-24.04)",
+              "job_id": "163296834374",
+              "run_id": "52759605994",
+              "signature": "Release gates / Offline archive (ubuntu-24.04) Offline archive verification job-failure: failure step offline archive verification",
+              "signature_id": "33b2a869d4d0",
+              "step": "Offline archive verification",
+              "workflow": "Release gates"
+            },
+            {
+              "attempt": 1,
+              "conclusion": "failure",
+              "job": "gates (noble pinned image)",
+              "job_id": "163306559279",
+              "run_id": "52759605994",
+              "signature": "Release gates / gates (noble pinned image) Evaluate gates job-failure: failure step evaluate gates",
+              "signature_id": "da69fe40e829",
+              "step": "Evaluate gates",
+              "workflow": "Release gates"
+            }
+          ],
+          "revision": "464fa0afebc0f184745780bb8c028b7b7e9f2f65"
+        },
+        {
+          "branch": "integration/xmms-classic-krf",
+          "first_failures": [
+            {
+              "attempt": 1,
+              "conclusion": "failure",
+              "job": "C lint (noble pinned image)",
+              "job_id": "163076148929",
+              "run_id": "52693625544",
+              "signature": "Release gates / C lint (noble pinned image) C lint job-failure: failure step c lint",
+              "signature_id": "f0f1fe652314",
+              "step": "C lint",
+              "workflow": "Release gates"
+            },
+            {
+              "attempt": 1,
+              "conclusion": "failure",
+              "job": "Offline archive (ubuntu-24.04)",
+              "job_id": "163076148963",
+              "run_id": "52693625544",
+              "signature": "Release gates / Offline archive (ubuntu-24.04) Offline archive verification job-failure: failure step offline archive verification",
+              "signature_id": "33b2a869d4d0",
+              "step": "Offline archive verification",
+              "workflow": "Release gates"
+            },
+            {
+              "attempt": 1,
+              "conclusion": "failure",
+              "job": "Meson build with Clang (ubuntu-24.04)",
+              "job_id": "163076148971",
+              "run_id": "52693625544",
+              "signature": "Release gates / Meson build with Clang (ubuntu-24.04) Test suite job-failure: failure step test suite",
+              "signature_id": "c861de1b5412",
+              "step": "Test suite",
+              "workflow": "Release gates"
+            },
+            {
+              "attempt": 1,
+              "conclusion": "failure",
+              "job": "gates (noble pinned image)",
+              "job_id": "163083376521",
+              "run_id": "52693625544",
+              "signature": "Release gates / gates (noble pinned image) Evaluate gates job-failure: failure step evaluate gates",
+              "signature_id": "da69fe40e829",
+              "step": "Evaluate gates",
+              "workflow": "Release gates"
+            }
+          ],
+          "revision": "567690840b74ff8bac0f4bed563c96c71c325194"
+        },
+        {
+          "branch": "integration/xmms-classic-krf",
+          "first_failures": [
+            {
+              "attempt": 1,
+              "conclusion": "failure",
+              "job": "Meson build with Clang (ubuntu-24.04)",
+              "job_id": "163013861563",
+              "run_id": "52674609565",
+              "signature": "Release gates / Meson build with Clang (ubuntu-24.04) Test suite job-failure: failure step test suite",
+              "signature_id": "c861de1b5412",
+              "step": "Test suite",
+              "workflow": "Release gates"
+            },
+            {
+              "attempt": 1,
+              "conclusion": "failure",
+              "job": "gates (noble pinned image)",
+              "job_id": "163019815355",
+              "run_id": "52674609565",
+              "signature": "Release gates / gates (noble pinned image) Evaluate gates job-failure: failure step evaluate gates",
+              "signature_id": "da69fe40e829",
+              "step": "Evaluate gates",
+              "workflow": "Release gates"
+            }
+          ],
+          "revision": "5846fa072d5b3c4b2b8f8c44cb0142ab890822d6"
+        },
+        {
+          "branch": "integration/xmms-classic-shared-preferences",
+          "first_failures": [
+            {
+              "attempt": 1,
+              "conclusion": "failure",
+              "job": "Meson setup, build and smoke",
+              "job_id": "163164105897",
+              "run_id": "52720274290",
+              "signature": "CI / Meson setup, build and smoke Fast audio suite job-failure: failure step fast audio suite",
+              "signature_id": "b43b896609b9",
+              "step": "Fast audio suite",
+              "workflow": "CI"
+            },
+            {
+              "attempt": 1,
+              "conclusion": "failure",
+              "job": "Meson build with Clang (ubuntu-24.04)",
+              "job_id": "163164240991",
+              "run_id": "52720274044",
+              "signature": "Release gates / Meson build with Clang (ubuntu-24.04) Test suite job-failure: failure step test suite",
+              "signature_id": "c861de1b5412",
+              "step": "Test suite",
+              "workflow": "Release gates"
+            },
+            {
+              "attempt": 1,
+              "conclusion": "failure",
+              "job": "Offline archive (ubuntu-24.04)",
+              "job_id": "163164241013",
+              "run_id": "52720274044",
+              "signature": "Release gates / Offline archive (ubuntu-24.04) Offline archive verification job-failure: failure step offline archive verification",
+              "signature_id": "33b2a869d4d0",
+              "step": "Offline archive verification",
+              "workflow": "Release gates"
+            },
+            {
+              "attempt": 1,
+              "conclusion": "failure",
+              "job": "gates (noble pinned image)",
+              "job_id": "163172672499",
+              "run_id": "52720274044",
+              "signature": "Release gates / gates (noble pinned image) Evaluate gates job-failure: failure step evaluate gates",
+              "signature_id": "da69fe40e829",
+              "step": "Evaluate gates",
+              "workflow": "Release gates"
+            }
+          ],
+          "revision": "74a65cd2c94376de08f621cd36f6b6c2e1bb7b71"
+        },
+        {
+          "branch": "integration/xmms-classic-krf",
+          "first_failures": [
+            {
+              "attempt": 1,
+              "conclusion": "failure",
+              "job": "Offline archive (ubuntu-24.04)",
+              "job_id": "163103282172",
+              "run_id": "52701897489",
+              "signature": "Release gates / Offline archive (ubuntu-24.04) Offline archive verification job-failure: failure step offline archive verification",
+              "signature_id": "33b2a869d4d0",
+              "step": "Offline archive verification",
+              "workflow": "Release gates"
+            },
+            {
+              "attempt": 1,
+              "conclusion": "failure",
+              "job": "gates (noble pinned image)",
+              "job_id": "163111644473",
+              "run_id": "52701897489",
+              "signature": "Release gates / gates (noble pinned image) Evaluate gates job-failure: failure step evaluate gates",
+              "signature_id": "da69fe40e829",
+              "step": "Evaluate gates",
+              "workflow": "Release gates"
+            }
+          ],
+          "revision": "8482532b0043b248484ebb086342f52cfb9f3b7c"
+        },
+        {
+          "branch": "fix/xmms-classic-pr-relief",
+          "first_failures": [
+            {
+              "attempt": 1,
+              "conclusion": "failure",
+              "job": "Meson build with Clang (ubuntu-24.04)",
+              "job_id": "163309883618",
+              "run_id": "52763449371",
+              "signature": "Release gates / Meson build with Clang (ubuntu-24.04) Test suite job-failure: failure step test suite",
+              "signature_id": "c861de1b5412",
+              "step": "Test suite",
+              "workflow": "Release gates"
+            },
+            {
+              "attempt": 1,
+              "conclusion": "failure",
+              "job": "gates (noble pinned image)",
+              "job_id": "163319328319",
+              "run_id": "52763449371",
+              "signature": "Release gates / gates (noble pinned image) Evaluate gates job-failure: failure step evaluate gates",
+              "signature_id": "da69fe40e829",
+              "step": "Evaluate gates",
+              "workflow": "Release gates"
+            }
+          ],
+          "revision": "c841533d05866d3f83248d6058516dc2ec97ac8a"
+        },
+        {
+          "branch": "integration/xmms-classic-krf",
+          "first_failures": [
+            {
+              "attempt": 1,
+              "conclusion": "failure",
+              "job": "Meson build with Clang (ubuntu-24.04)",
+              "job_id": "163007399906",
+              "run_id": "52672631320",
+              "signature": "Release gates / Meson build with Clang (ubuntu-24.04) Test suite job-failure: failure step test suite",
+              "signature_id": "c861de1b5412",
+              "step": "Test suite",
+              "workflow": "Release gates"
+            },
+            {
+              "attempt": 1,
+              "conclusion": "failure",
+              "job": "Offline archive (ubuntu-24.04)",
+              "job_id": "163007399971",
+              "run_id": "52672631320",
+              "signature": "Release gates / Offline archive (ubuntu-24.04) Offline archive verification job-failure: failure step offline archive verification",
+              "signature_id": "33b2a869d4d0",
+              "step": "Offline archive verification",
+              "workflow": "Release gates"
+            },
+            {
+              "attempt": 1,
+              "conclusion": "failure",
+              "job": "C lint (noble pinned image)",
+              "job_id": "163007399994",
+              "run_id": "52672631320",
+              "signature": "Release gates / C lint (noble pinned image) C lint job-failure: failure step c lint",
+              "signature_id": "f0f1fe652314",
+              "step": "C lint",
+              "workflow": "Release gates"
+            },
+            {
+              "attempt": 1,
+              "conclusion": "failure",
+              "job": "gates (noble pinned image)",
+              "job_id": "163013277956",
+              "run_id": "52672631320",
+              "signature": "Release gates / gates (noble pinned image) Evaluate gates job-failure: failure step evaluate gates",
+              "signature_id": "da69fe40e829",
+              "step": "Evaluate gates",
+              "workflow": "Release gates"
+            }
+          ],
+          "revision": "ddc9d2a6a3033005df2c4ef77519d0019e0183b6"
+        },
+        {
+          "branch": "fix/build-warnings",
+          "first_failures": [
+            {
+              "attempt": 1,
+              "conclusion": "failure",
+              "job": "Offline archive (ubuntu-24.04)",
+              "job_id": "163236298864",
+              "run_id": "52741692164",
+              "signature": "Release gates / Offline archive (ubuntu-24.04) Offline archive verification job-failure: failure step offline archive verification",
+              "signature_id": "33b2a869d4d0",
+              "step": "Offline archive verification",
+              "workflow": "Release gates"
+            },
+            {
+              "attempt": 1,
+              "conclusion": "failure",
+              "job": "gates (noble pinned image)",
+              "job_id": "163244216170",
+              "run_id": "52741692164",
+              "signature": "Release gates / gates (noble pinned image) Evaluate gates job-failure: failure step evaluate gates",
+              "signature_id": "da69fe40e829",
+              "step": "Evaluate gates",
+              "workflow": "Release gates"
+            }
+          ],
+          "revision": "f237e5118b18c99db17bab19133d78b4ae710a1f"
+        },
+        {
+          "branch": "integration/xmms-classic-shared-preferences",
+          "first_failures": [
+            {
+              "attempt": 1,
+              "conclusion": "failure",
+              "job": "Offline archive (ubuntu-24.04)",
+              "job_id": "163185574382",
+              "run_id": "52726605330",
+              "signature": "Release gates / Offline archive (ubuntu-24.04) Offline archive verification job-failure: failure step offline archive verification",
+              "signature_id": "33b2a869d4d0",
+              "step": "Offline archive verification",
+              "workflow": "Release gates"
+            },
+            {
+              "attempt": 1,
+              "conclusion": "failure",
+              "job": "gates (noble pinned image)",
+              "job_id": "163195572905",
+              "run_id": "52726605330",
+              "signature": "Release gates / gates (noble pinned image) Evaluate gates job-failure: failure step evaluate gates",
+              "signature_id": "da69fe40e829",
+              "step": "Evaluate gates",
+              "workflow": "Release gates"
+            }
+          ],
+          "revision": "f91fbf85d12820b6095f009bd3dfa2f9363800b7"
+        },
+        {
+          "branch": "integration/xmms-classic-dj1",
+          "first_failures": [
+            {
+              "attempt": 1,
+              "conclusion": "failure",
+              "job": "Meson setup, build and smoke",
+              "job_id": "163050310341",
+              "run_id": "52685727317",
+              "signature": "CI / Meson setup, build and smoke Fast audio suite job-failure: failure step fast audio suite",
+              "signature_id": "b43b896609b9",
+              "step": "Fast audio suite",
+              "workflow": "CI"
+            }
+          ],
+          "revision": "fb6d2f8d1e2a6c6eca91057dbed0a7c201bba097"
+        }
+      ],
+      "green_sample_size": 10,
+      "missing_data": [],
+      "non_player_revision_count": 1,
+      "player_first_attempt_median_seconds": 919.0,
+      "player_first_attempt_p95_seconds": 1123.0,
+      "player_revision_count": 24,
+      "player_sample_size": 17,
+      "queue_median_seconds": 3.0,
+      "queue_p95_seconds": 20.0,
+      "queue_sample_size": 17,
+      "retried_revisions": [
+        "5846fa072d5b3c4b2b8f8c44cb0142ab890822d6",
+        "8482532b0043b248484ebb086342f52cfb9f3b7c",
+        "b8c8fe734c06a184f1f94967d1db809cc49ba322",
+        "f237e5118b18c99db17bab19133d78b4ae710a1f",
+        "f91fbf85d12820b6095f009bd3dfa2f9363800b7",
+        "fb6d2f8d1e2a6c6eca91057dbed0a7c201bba097"
+      ],
+      "retry_count": 9,
+      "sample_size_revisions": 25,
+      "time_to_green_median_seconds": 1049.0,
+      "time_to_green_p95_seconds": 3465.0
+    }
+  },
+  "missing_data": [
+    "quarantine unknown: no quarantine manifest supplied",
+    "no local result directory supplied",
+    "local phase durations unknown (no phases.log)"
+  ],
+  "overnight_regressions": {
+    "failures": [
+      {
+        "attempt": 1,
+        "case": null,
+        "conclusion": "failure",
+        "expired_quarantine": false,
+        "in_baseline": null,
+        "job": "Nightly offline archive (ubuntu-24.04)",
+        "new_vs_baseline": null,
+        "overnight_regression": true,
+        "quarantined": false,
+        "revision": "b96e9212cacb569915b5f8c883bbf5b610c1721a",
+        "run_id": "52769652979",
+        "seen_in_pr_sample": false,
+        "signature": "Nightly development build / Nightly offline archive (ubuntu-24.04) Verify the offline source archive job-failure: failure step verify the offline source archive",
+        "signature_id": "0fd1eb5b9937",
+        "source": "github",
+        "step": "Verify the offline source archive",
+        "test": null,
+        "workflow": "Nightly development build"
+      },
+      {
+        "attempt": 1,
+        "case": null,
+        "conclusion": "failure",
+        "expired_quarantine": false,
+        "in_baseline": null,
+        "job": "Nightly Meson build (ubuntu-24.04)",
+        "new_vs_baseline": null,
+        "overnight_regression": true,
+        "quarantined": false,
+        "revision": "b96e9212cacb569915b5f8c883bbf5b610c1721a",
+        "run_id": "52769652979",
+        "seen_in_pr_sample": false,
+        "signature": "Nightly development build / Nightly Meson build (ubuntu-24.04) Test suite job-failure: failure step test suite",
+        "signature_id": "a20d5bca7b11",
+        "source": "github",
+        "step": "Test suite",
+        "test": null,
+        "workflow": "Nightly development build"
+      },
+      {
+        "attempt": 1,
+        "case": null,
+        "conclusion": "failure",
+        "expired_quarantine": false,
+        "in_baseline": null,
+        "job": "Warm Clang compiler cache (ubuntu-24.04)",
+        "new_vs_baseline": null,
+        "overnight_regression": true,
+        "quarantined": false,
+        "revision": "b96e9212cacb569915b5f8c883bbf5b610c1721a",
+        "run_id": "52769652979",
+        "seen_in_pr_sample": false,
+        "signature": "Nightly development build / Warm Clang compiler cache (ubuntu-24.04) Configure and build with Clang job-failure: failure step configure and build with clang",
+        "signature_id": "6d0595321349",
+        "source": "github",
+        "step": "Configure and build with Clang",
+        "test": null,
+        "workflow": "Nightly development build"
+      },
+      {
+        "attempt": 1,
+        "case": null,
+        "conclusion": "failure",
+        "expired_quarantine": false,
+        "in_baseline": null,
+        "job": "Nightly Meson build (ubuntu-24.04)",
+        "new_vs_baseline": null,
+        "overnight_regression": true,
+        "quarantined": false,
+        "revision": "9ac4450d7e0d2033e3a4384172bcf40882d8f56a",
+        "run_id": "52735585284",
+        "seen_in_pr_sample": false,
+        "signature": "Nightly development build / Nightly Meson build (ubuntu-24.04) Test suite job-failure: failure step test suite",
+        "signature_id": "a20d5bca7b11",
+        "source": "github",
+        "step": "Test suite",
+        "test": null,
+        "workflow": "Nightly development build"
+      },
+      {
+        "attempt": 1,
+        "case": null,
+        "conclusion": "failure",
+        "expired_quarantine": false,
+        "in_baseline": null,
+        "job": "Nightly Meson build (ubuntu-24.04)",
+        "new_vs_baseline": null,
+        "overnight_regression": true,
+        "quarantined": false,
+        "revision": "034872e0a4f1d7d10efd4d71b36aff4851b6fd2b",
+        "run_id": "52509862696",
+        "seen_in_pr_sample": false,
+        "signature": "Nightly development build / Nightly Meson build (ubuntu-24.04) Test suite job-failure: failure step test suite",
+        "signature_id": "a20d5bca7b11",
+        "source": "github",
+        "step": "Test suite",
+        "test": null,
+        "workflow": "Nightly development build"
+      }
+    ],
+    "latest_nightly_green": null,
+    "missing": [],
+    "nightly_attempt_count": 3,
+    "status": "known"
+  },
+  "required_workflows": [
+    "CI",
+    "Release gates"
+  ],
+  "schema": 1,
+  "signatures": [
+    {
+      "case": "Evaluate gates",
+      "count": 13,
+      "detail": "Release gates / gates (noble pinned image) Evaluate gates job-failure: failure step evaluate gates",
+      "id": "6bf97ee28b2f",
+      "kind": "job-failure",
+      "phase": "ci",
+      "quarantined": false,
+      "revisions": [
+        "1e63f3c60466114273b2be0eee5163cf1433a657",
+        "c841533d05866d3f83248d6058516dc2ec97ac8a",
+        "2d485b01f9fdddab3c5497b863924101d0289fda",
+        "464fa0afebc0f184745780bb8c028b7b7e9f2f65",
+        "f237e5118b18c99db17bab19133d78b4ae710a1f",
+        "f91fbf85d12820b6095f009bd3dfa2f9363800b7",
+        "74a65cd2c94376de08f621cd36f6b6c2e1bb7b71",
+        "8482532b0043b248484ebb086342f52cfb9f3b7c",
+        "567690840b74ff8bac0f4bed563c96c71c325194",
+        "5846fa072d5b3c4b2b8f8c44cb0142ab890822d6",
+        "ddc9d2a6a3033005df2c4ef77519d0019e0183b6"
+      ],
+      "signature": "Release gates / gates (noble pinned image) Evaluate gates job-failure: release gates / gates (noble pinned image) evaluate gates job-failure: failure step evaluate gates",
+      "sources": [
+        "github:1e63f3c60466114273b2be0eee5163cf1433a657",
+        "github:c841533d05866d3f83248d6058516dc2ec97ac8a",
+        "github:2d485b01f9fdddab3c5497b863924101d0289fda",
+        "github:464fa0afebc0f184745780bb8c028b7b7e9f2f65",
+        "github:f237e5118b18c99db17bab19133d78b4ae710a1f",
+        "github:f91fbf85d12820b6095f009bd3dfa2f9363800b7",
+        "github:74a65cd2c94376de08f621cd36f6b6c2e1bb7b71",
+        "github:8482532b0043b248484ebb086342f52cfb9f3b7c",
+        "github:567690840b74ff8bac0f4bed563c96c71c325194",
+        "github:5846fa072d5b3c4b2b8f8c44cb0142ab890822d6",
+        "github:ddc9d2a6a3033005df2c4ef77519d0019e0183b6"
+      ],
+      "test": "Release gates / gates (noble pinned image)"
+    },
+    {
+      "case": "Test suite",
+      "count": 10,
+      "detail": "Release gates / Meson build with Clang (ubuntu-24.04) Test suite job-failure: failure step test suite",
+      "id": "015ed4488fca",
+      "kind": "job-failure",
+      "phase": "ci",
+      "quarantined": false,
+      "revisions": [
+        "1e63f3c60466114273b2be0eee5163cf1433a657",
+        "c841533d05866d3f83248d6058516dc2ec97ac8a",
+        "2d485b01f9fdddab3c5497b863924101d0289fda",
+        "464fa0afebc0f184745780bb8c028b7b7e9f2f65",
+        "74a65cd2c94376de08f621cd36f6b6c2e1bb7b71",
+        "567690840b74ff8bac0f4bed563c96c71c325194",
+        "5846fa072d5b3c4b2b8f8c44cb0142ab890822d6",
+        "ddc9d2a6a3033005df2c4ef77519d0019e0183b6"
+      ],
+      "signature": "Release gates / Meson build with Clang (ubuntu-24.04) Test suite job-failure: release gates / meson build with clang (ubuntu-24.04) test suite job-failure: failure step test suite",
+      "sources": [
+        "github:1e63f3c60466114273b2be0eee5163cf1433a657",
+        "github:c841533d05866d3f83248d6058516dc2ec97ac8a",
+        "github:2d485b01f9fdddab3c5497b863924101d0289fda",
+        "github:464fa0afebc0f184745780bb8c028b7b7e9f2f65",
+        "github:74a65cd2c94376de08f621cd36f6b6c2e1bb7b71",
+        "github:567690840b74ff8bac0f4bed563c96c71c325194",
+        "github:5846fa072d5b3c4b2b8f8c44cb0142ab890822d6",
+        "github:ddc9d2a6a3033005df2c4ef77519d0019e0183b6"
+      ],
+      "test": "Release gates / Meson build with Clang (ubuntu-24.04)"
+    },
+    {
+      "case": "Offline archive verification",
+      "count": 7,
+      "detail": "Release gates / Offline archive (ubuntu-24.04) Offline archive verification job-failure: failure step offline archive verification",
+      "id": "58330832fa14",
+      "kind": "job-failure",
+      "phase": "ci",
+      "quarantined": false,
+      "revisions": [
+        "464fa0afebc0f184745780bb8c028b7b7e9f2f65",
+        "f237e5118b18c99db17bab19133d78b4ae710a1f",
+        "f91fbf85d12820b6095f009bd3dfa2f9363800b7",
+        "74a65cd2c94376de08f621cd36f6b6c2e1bb7b71",
+        "8482532b0043b248484ebb086342f52cfb9f3b7c",
+        "567690840b74ff8bac0f4bed563c96c71c325194",
+        "ddc9d2a6a3033005df2c4ef77519d0019e0183b6"
+      ],
+      "signature": "Release gates / Offline archive (ubuntu-24.04) Offline archive verification job-failure: release gates / offline archive (ubuntu-24.04) offline archive verification job-failure: failure step offline archive verification",
+      "sources": [
+        "github:464fa0afebc0f184745780bb8c028b7b7e9f2f65",
+        "github:f237e5118b18c99db17bab19133d78b4ae710a1f",
+        "github:f91fbf85d12820b6095f009bd3dfa2f9363800b7",
+        "github:74a65cd2c94376de08f621cd36f6b6c2e1bb7b71",
+        "github:8482532b0043b248484ebb086342f52cfb9f3b7c",
+        "github:567690840b74ff8bac0f4bed563c96c71c325194",
+        "github:ddc9d2a6a3033005df2c4ef77519d0019e0183b6"
+      ],
+      "test": "Release gates / Offline archive (ubuntu-24.04)"
+    },
+    {
+      "case": "C lint",
+      "count": 4,
+      "detail": "Release gates / C lint (noble pinned image) C lint job-failure: failure step c lint",
+      "id": "6e4fd9bd7fa8",
+      "kind": "job-failure",
+      "phase": "ci",
+      "quarantined": false,
+      "revisions": [
+        "1e63f3c60466114273b2be0eee5163cf1433a657",
+        "464fa0afebc0f184745780bb8c028b7b7e9f2f65",
+        "567690840b74ff8bac0f4bed563c96c71c325194",
+        "ddc9d2a6a3033005df2c4ef77519d0019e0183b6"
+      ],
+      "signature": "Release gates / C lint (noble pinned image) C lint job-failure: release gates / c lint (noble pinned image) c lint job-failure: failure step c lint",
+      "sources": [
+        "github:1e63f3c60466114273b2be0eee5163cf1433a657",
+        "github:464fa0afebc0f184745780bb8c028b7b7e9f2f65",
+        "github:567690840b74ff8bac0f4bed563c96c71c325194",
+        "github:ddc9d2a6a3033005df2c4ef77519d0019e0183b6"
+      ],
+      "test": "Release gates / C lint (noble pinned image)"
+    },
+    {
+      "case": "Fast audio suite",
+      "count": 2,
+      "detail": "CI / Meson setup, build and smoke Fast audio suite job-failure: failure step fast audio suite",
+      "id": "f3dc0ec6f3f1",
+      "kind": "job-failure",
+      "phase": "ci",
+      "quarantined": false,
+      "revisions": [
+        "74a65cd2c94376de08f621cd36f6b6c2e1bb7b71",
+        "fb6d2f8d1e2a6c6eca91057dbed0a7c201bba097"
+      ],
+      "signature": "CI / Meson setup, build and smoke Fast audio suite job-failure: ci / meson setup, build and smoke fast audio suite job-failure: failure step fast audio suite",
+      "sources": [
+        "github:74a65cd2c94376de08f621cd36f6b6c2e1bb7b71",
+        "github:fb6d2f8d1e2a6c6eca91057dbed0a7c201bba097"
+      ],
+      "test": "CI / Meson setup, build and smoke"
+    },
+    {
+      "case": "FFmpeg enabled offline build and tests",
+      "count": 1,
+      "detail": "CI / FFmpeg 6.1 enabled build (ubuntu-24.04) FFmpeg enabled offline build and tests job-failure: failure step ffmpeg enabled offline build and tests",
+      "id": "10583643875b",
+      "kind": "job-failure",
+      "phase": "ci",
+      "quarantined": false,
+      "revisions": [
+        "b8c8fe734c06a184f1f94967d1db809cc49ba322"
+      ],
+      "signature": "CI / FFmpeg 6.1 enabled build (ubuntu-24.04) FFmpeg enabled offline build and tests job-failure: ci / ffmpeg 6.1 enabled build (ubuntu-24.04) ffmpeg enabled offline build and tests job-failure: failure step ffmpeg enabled offline build and tests",
+      "sources": [
+        "github:b8c8fe734c06a184f1f94967d1db809cc49ba322"
+      ],
+      "test": "CI / FFmpeg 6.1 enabled build (ubuntu-24.04)"
+    }
+  ]
+}

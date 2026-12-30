@@ -56,6 +56,7 @@ jobs:
       code: ${{ steps.classify.outputs.code }}
       scope: ${{ steps.classify.outputs.scope }}
       packages: ${{ steps.classify.outputs.packages }}
+      areas: ${{ steps.classify.outputs.areas }}
     steps:
       - name: Check out the pull request merge commit
         # actions/checkout v7.0.1
@@ -80,9 +81,13 @@ jobs:
             *) code=false ;;
           esac
           packages=$(printf '%s\n' "$files" | sh tools/classify-changes.sh --packages "${{ github.event_name }}")
+          explain=$(printf '%s\n' "$files" | sh tools/classify-changes.sh --explain "${{ github.event_name }}")
+          printf '%s\n' "$explain"
+          areas=$(printf '%s\n' "$files" | sh tools/classify-changes.sh --areas "${{ github.event_name }}")
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "scope=$scope" >> "$GITHUB_OUTPUT"
           echo "packages=$packages" >> "$GITHUB_OUTPUT"
+          echo "areas=$areas" >> "$GITHUB_OUTPUT"
 
   tooling:
     name: Tooling contract tests (ubuntu-24.04)
@@ -229,6 +234,7 @@ jobs:
       BUILD_DIR: build/ci-clang
       LC_ALL: C.UTF-8
       TEST_SELECTION: ${{ github.event_name == 'pull_request' && 'pr' || 'full' }}
+      XMMS_CHANGE_AREAS: ${{ needs.triage.outputs.areas }}
       XMMS_PR_REQUIRE_RESULTS: '1'
       XMMS_CI_CCACHE: '1'
       CCACHE_DIR: ${{ github.workspace }}/.ccache
@@ -316,6 +322,11 @@ jobs:
       - name: Test suite
         timeout-minutes: 20
         run: sh tools/ci-steps.sh meson-test "$BUILD_DIR" "$TEST_SELECTION"
+
+      - name: Report quarantined tests
+        if: always()
+        timeout-minutes: 5
+        run: sh tools/meson-test-selection.sh "$BUILD_DIR" "$TEST_SELECTION" --report-quarantine
 
       - name: Upload Clang verification logs
         if: always()

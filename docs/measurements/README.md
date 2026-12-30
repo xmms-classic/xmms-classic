@@ -26,6 +26,12 @@ only aggregates and representative traces in git.
 CoverViewerXP and wmxmms. The [raw trace](2026-12-26-input.jsonl) includes
 all three panel visibility cases.
 
+[Verification metrics baseline](2026-12-30-verification-metrics-baseline.md)
+records the pre-batch-one PR timing, retry and cancellation baseline, the
+round-trip format and the before/after comparison procedure for
+`tools/verification-metrics.py`. The aggregate baseline is
+`2026-12-30-verification-metrics-baseline.json`.
+
 [Visualizer baseline](2026-12-26-visualizers.md) compares classic callbacks,
 direct GL and offscreen EGL. [Raw traces](vis-2026-12-26/) cover all three runs.
 

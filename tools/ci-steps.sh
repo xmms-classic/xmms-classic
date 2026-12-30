@@ -139,6 +139,9 @@ cmd_tooling_tests()
 	sh tests/test-ci-wait.sh "$root"
 	sh tests/test-dual-ci.sh "$root"
 	sh tests/test-result-report.sh "$root"
+	sh tests/test-verification-metrics.sh "$root"
+	sh tests/test-nightly-report.sh "$root"
+	sh tests/test-nightly-workflow.sh "$root"
 	python3 -m unittest tools/opencode/test_session_report.py
 }
 
@@ -245,9 +248,35 @@ report_test_results()
 		--evidence "$_rep_logdir" \
 		--repro "sh tools/ci-steps.sh meson-test $_rep_build $_rep_selection" \
 		--previous-results-dir "$_rep_logdir/failures" \
+		--json-output "$_rep_logdir/report.json" \
 		"$@" > "$_rep_logdir/report.txt" 2>&1 || _rep_rc=$?
 	cat "$_rep_logdir/report.txt" 2>/dev/null || :
 	return "$_rep_rc"
+}
+
+write_metrics_summary()
+{
+	_met_logdir=$1
+	[ -f "$root/tools/verification-metrics.py" ] || return 0
+	python3 "$root/tools/verification-metrics.py" \
+		--local-dir "$_met_logdir" \
+		--format markdown > "$_met_logdir/summary.md" 2>&1 || :
+	if [ -n "${GITHUB_STEP_SUMMARY:-}" ] &&
+		[ -s "$_met_logdir/summary.md" ]; then
+		cat "$_met_logdir/summary.md" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || :
+	fi
+}
+
+preserve_result_logs()
+{
+	_pre_logdir=$1
+	shift
+	mkdir -p "$_pre_logdir/results" 2>/dev/null || :
+	for _pre_file in "$@"; do
+		[ -f "$_pre_file" ] || continue
+		cp "$_pre_file" "$_pre_logdir/results/$(basename "$_pre_file")" \
+			2>/dev/null || :
+	done
 }
 
 save_failed_results()
@@ -342,6 +371,9 @@ cmd_meson_test()
 		# shellcheck disable=SC2086
 		save_failed_results "$_logdir" $_current_logs
 	fi
+	# shellcheck disable=SC2086
+	preserve_result_logs "$_logdir" $_current_logs
+	write_metrics_summary "$_logdir"
 	return "$_status"
 }
 
