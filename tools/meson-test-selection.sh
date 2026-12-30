@@ -8,6 +8,7 @@ usage()
 	echo "       meson-test-selection.sh <build-dir> <pr|full> --list" >&2
 	echo "       meson-test-selection.sh <build-dir> pr --check-results" >&2
 	echo "       meson-test-selection.sh <build-dir> full --check-deferred" >&2
+	echo "       meson-test-selection.sh --plan [areas]" >&2
 	exit 2
 }
 
@@ -60,6 +61,7 @@ selection_tool()
 {
 	python3 - "$root" "$@" <<'PY'
 import json
+import os
 import re
 import shutil
 import sys
@@ -180,6 +182,139 @@ def compute_pr_selection(tests, pr):
                     f"PR behaviour {behaviour} maps unselected test: {name}",
                 )
     return core, suite_tests, behaviours, errors
+
+
+AREA_KEYS = ("window", "audio", "plugins", "packaging", "ci", "build")
+
+
+def validate_area_mapping(tests, pr, errors):
+    mapping = pr.get("areas")
+    if not isinstance(mapping, dict) or not mapping:
+        fail(errors, "pr selection has no areas mapping")
+        return {}
+    ordered = {}
+    for name in list(AREA_KEYS) + sorted(set(mapping) - set(AREA_KEYS)):
+        if name not in mapping:
+            continue
+        if name not in AREA_KEYS:
+            fail(errors, f"PR area has unknown name: {name}")
+        spec = mapping[name]
+        if not isinstance(spec, dict):
+            fail(errors, f"PR area {name} is not an object")
+            continue
+        description = spec.get("description")
+        if not isinstance(description, str) or not description.strip():
+            fail(errors, f"PR area {name} has no description")
+        names = spec.get("tests")
+        if not isinstance(names, list) or not names or not all(
+            isinstance(item, str) and item for item in names
+        ):
+            fail(errors, f"PR area {name} has no valid test list")
+            continue
+        seen = set()
+        for item in names:
+            if item in seen:
+                fail(errors, f"PR area {name} has duplicate test: {item}")
+            seen.add(item)
+            if item not in tests:
+                fail(errors, f"PR area {name} maps unknown test: {item}")
+            elif "pr-deferred" in tests[item].get("suites", []):
+                fail(errors, f"PR area {name} selects deferred test: {item}")
+        ordered[name] = spec
+    return ordered
+
+
+def parse_change_areas(pr, raw, errors):
+    mapping = pr.get("areas")
+    if not isinstance(mapping, dict):
+        return []
+    tokens = [token for token in re.split(r"[\s,]+", (raw or "").strip()) if token]
+    if not tokens:
+        return []
+    selected = []
+    fallback = False
+    for token in tokens:
+        if token in mapping:
+            if token not in selected:
+                selected.append(token)
+        elif token in ("all", "fallback", "*"):
+            fallback = True
+        else:
+            print(
+                f"meson-test-selection: warning: unknown change area {token!r}; "
+                "selecting all areas",
+                file=sys.stderr,
+            )
+            fallback = True
+    if fallback:
+        return list(mapping.keys())
+    return selected
+
+
+def apply_area_selection(tests, pr, core, suite_tests, raw_areas, errors):
+    mapping = validate_area_mapping(tests, pr, errors)
+    selected = [
+        area
+        for area in parse_change_areas(pr, raw_areas, errors)
+        if area in mapping
+    ]
+    suite_set = set(suite_tests)
+    base_core = set(core)
+    added = set()
+    for area in selected:
+        for name in mapping[area].get("tests", []):
+            if name in base_core or name in suite_set or name in added:
+                continue
+            added.add(name)
+    final_core = list(core) + sorted(added)
+    selected_set = set(final_core) | suite_set
+    deferred_area_tests = {}
+    for area in mapping:
+        deferred_area_tests[area] = [
+            name
+            for name in mapping[area].get("tests", [])
+            if name not in selected_set
+        ]
+    return (
+        final_core,
+        selected,
+        sorted(added),
+        deferred_area_tests,
+        mapping,
+    )
+
+
+def print_area_details(selected, added, deferred_area_tests, mapping, plan=False):
+    deferred_areas = [area for area in mapping if area not in selected]
+    if plan:
+        print(
+            f"meson-test-selection: plan areas ({len(selected)}): "
+            + (" ".join(selected) if selected else "none")
+        )
+    print(
+        "meson-test-selection: change areas "
+        f"(selected: {' '.join(selected) if selected else 'none'}; "
+        f"deferred: {' '.join(deferred_areas) if deferred_areas else 'none'}):"
+    )
+    for area in selected:
+        print(
+            f"meson-test-selection: reason: {area} -- "
+            f"{mapping[area].get('description', '')}"
+        )
+    print(f"meson-test-selection: added area tests ({len(added)} tests):")
+    for line in format_names(added):
+        print(f"  {line}")
+    deferred_count = sum(len(names) for names in deferred_area_tests.values())
+    print(
+        f"meson-test-selection: deferred area tests ({deferred_count} tests):"
+    )
+    for area in mapping:
+        names = deferred_area_tests.get(area, [])
+        if not names:
+            continue
+        print(f"  {area} ({len(names)} tests):")
+        for line in format_names(names, width=92):
+            print(f"    {line}")
 
 
 def validate_ui_case_sets(tests, pr, ui_sets, errors):
@@ -371,18 +506,69 @@ def format_names(names, width=100):
 
 def command_core():
     tests, pr, _ui_sets = load_inventory()
-    core, _suite, _behaviours, errors = compute_pr_selection(tests, pr)
+    core, suite_tests, _behaviours, errors = compute_pr_selection(tests, pr)
+    final_core, _selected, _added, _deferred, _mapping = apply_area_selection(
+        tests,
+        pr,
+        core,
+        suite_tests,
+        os.environ.get("XMMS_CHANGE_AREAS", ""),
+        errors,
+    )
     if errors:
         for message in errors:
             print(f"meson-test-selection: error: {message}", file=sys.stderr)
         return 1
-    print(" ".join(core))
+    print(" ".join(final_core))
+    return 0
+
+
+def command_plan(raw_areas):
+    tests, pr, _ui_case_sets = load_inventory()
+    core, suite_tests, _behaviours, errors = compute_pr_selection(tests, pr)
+    final_core, selected, added, deferred_area, mapping = apply_area_selection(
+        tests, pr, core, suite_tests, raw_areas, errors
+    )
+    if errors:
+        for message in errors:
+            print(f"meson-test-selection: error: {message}", file=sys.stderr)
+        print(
+            f"meson-test-selection: plan check FAILED with "
+            f"{len(errors)} problem{'' if len(errors) == 1 else 's'}",
+            file=sys.stderr,
+        )
+        return 1
+    print_area_details(selected, added, deferred_area, mapping, plan=True)
+    print(f"meson-test-selection: pr core ({len(final_core)} tests):")
+    for line in format_names(final_core):
+        print(f"  {line}")
+    print(f"meson-test-selection: pr suites ({len(suite_tests)} tests):")
+    for line in format_names(suite_tests):
+        print(f"  {line}")
+    pr_set = set(final_core) | set(suite_tests)
+    deferred = sorted(set(tests) - pr_set)
+    print(f"meson-test-selection: deferred from PR ({len(deferred)} tests):")
+    for line in format_names(deferred):
+        print(f"  {line}")
+    print(
+        f"meson-test-selection: plan OK: {len(final_core)} core tests "
+        f"({len(added)} area-targeted), {len(suite_tests)} fast-audio tests, "
+        f"{len(deferred)} deferred"
+    )
     return 0
 
 
 def command_report():
     tests, pr, ui_case_sets = load_inventory()
     core, suite_tests, behaviours, errors = compute_pr_selection(tests, pr)
+    final_core, selected, added, deferred_area, mapping = apply_area_selection(
+        tests,
+        pr,
+        core,
+        suite_tests,
+        os.environ.get("XMMS_CHANGE_AREAS", ""),
+        errors,
+    )
     ui_sets = validate_ui_case_sets(tests, pr, ui_case_sets, errors)
     registered = load_registered(BUILD_DIR)
     full = sorted(registered)
@@ -391,10 +577,10 @@ def command_report():
         fail(errors, f"inventory test is not registered in Meson: {name}")
     for name in sorted(full_set - set(tests)):
         fail(errors, f"registered Meson test is not in the inventory: {name}")
-    for name in core + suite_tests:
+    for name in final_core + suite_tests:
         if name not in full_set:
             fail(errors, f"PR test is not in the full selection: {name}")
-    pr_set = set(core) | set(suite_tests)
+    pr_set = set(final_core) | set(suite_tests)
     deferred = sorted(full_set - pr_set)
     if errors:
         for message in errors:
@@ -405,8 +591,9 @@ def command_report():
             file=sys.stderr,
         )
         return 1
-    print(f"meson-test-selection: pr core ({len(core)} tests):")
-    for line in format_names(core):
+    print_area_details(selected, added, deferred_area, mapping)
+    print(f"meson-test-selection: pr core ({len(final_core)} tests):")
+    for line in format_names(final_core):
         print(f"  {line}")
     print(f"meson-test-selection: pr suites ({len(suite_tests)} tests):")
     for line in format_names(suite_tests):
@@ -456,23 +643,31 @@ def command_report():
 def command_check_pr():
     tests, pr, _ui_case_sets = load_inventory()
     core, suite_tests, _behaviours, errors = compute_pr_selection(tests, pr)
+    final_core, selected, added, _deferred, _mapping = apply_area_selection(
+        tests,
+        pr,
+        core,
+        suite_tests,
+        os.environ.get("XMMS_CHANGE_AREAS", ""),
+        errors,
+    )
     logs = BUILD_DIR / "meson-logs"
     core_results, core_errors = load_results(logs / "pr-core.json")
     audio_results, audio_errors = load_results(logs / "pr-audio-fast.json")
     errors.extend(core_errors)
     errors.extend(audio_errors)
-    for name in core:
+    for name in final_core:
         if name not in core_results and not core_errors:
             fail(errors, f"omitted required PR core test result: {name}")
     for name in suite_tests:
         if name not in audio_results and not audio_errors:
             fail(errors, f"omitted required PR suite test result: {name}")
-    for name in sorted(set(core_results) - set(core)):
+    for name in sorted(set(core_results) - set(final_core)):
         fail(errors, f"unexpected PR core test result: {name}")
     for name in sorted(set(audio_results) - set(suite_tests)):
         fail(errors, f"unexpected PR suite test result: {name}")
     required_cases = 0
-    for name in core:
+    for name in final_core:
         if name in core_results:
             check_ok_entry(name, core_results[name], tests.get(name, {}), errors)
             required_cases += len(tests.get(name, {}).get("required_cases", []))
@@ -489,10 +684,15 @@ def command_check_pr():
             file=sys.stderr,
         )
         return 1
+    area_note = (
+        f", areas {' '.join(selected)} ({len(added)} added)"
+        if selected
+        else ""
+    )
     print(
-        f"meson-test-selection: PR results OK: {len(core)} core tests, "
-        f"{len(suite_tests)} fast-audio tests, {required_cases} required "
-        f"TAP cases, no skips"
+        f"meson-test-selection: PR results OK: {len(final_core)} core tests"
+        f"{area_note}, {len(suite_tests)} fast-audio tests, {required_cases} "
+        f"required TAP cases, no skips"
     )
     return 0
 
@@ -507,8 +707,16 @@ def artifact_exists(build_dir, artifacts):
 def command_check_deferred():
     tests, pr, ui_case_sets = load_inventory()
     _core, _suite, _behaviours, errors = compute_pr_selection(tests, pr)
+    final_core, _selected, _added, _deferred_area, _mapping = apply_area_selection(
+        tests,
+        pr,
+        _core,
+        _suite,
+        os.environ.get("XMMS_CHANGE_AREAS", ""),
+        errors,
+    )
     ui_sets = validate_ui_case_sets(tests, pr, ui_case_sets, errors)
-    pr_set = set(_core) | set(_suite)
+    pr_set = set(final_core) | set(_suite)
     deferred = sorted(set(tests) - pr_set)
     deferred_set = set(deferred)
     pr_deferred_tests = [
@@ -624,6 +832,8 @@ def command_check_deferred():
 
 if COMMAND == "core":
     sys.exit(command_core())
+if COMMAND == "plan":
+    sys.exit(command_plan(SELECTION))
 if COMMAND == "report":
     sys.exit(command_report())
 if COMMAND == "check-pr":
@@ -648,6 +858,13 @@ run_selection()
 		return "$status"
 	fi
 }
+
+if [ "${1:-}" = --plan ]; then
+	shift
+	[ "$#" -le 1 ] || usage
+	selection_tool plan "${1:-${XMMS_CHANGE_AREAS:-}}"
+	exit $?
+fi
 
 [ "$#" -ge 2 ] || usage
 build_dir=$1

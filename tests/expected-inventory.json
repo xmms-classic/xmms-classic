@@ -203,6 +203,87 @@
           "test-jtf-search-ui-representative"
         ]
       }
+    },
+    "areas": {
+      "window": {
+        "description": "Window placement, layout, docking and interaction behaviour",
+        "tests": [
+          "test-window-positions",
+          "test-window-drag",
+          "test-dock-move",
+          "test-dock-resnap",
+          "test-window-monitor-recovery-e2e",
+          "test-window-recovery-behavior-e2e",
+          "test-hidpi-scale",
+          "test-equalizer-window"
+        ]
+      },
+      "audio": {
+        "description": "Audio decoding, probing, metadata and simulated output",
+        "tests": [
+          "test-output-core",
+          "test-output-drain",
+          "test-output-convert",
+          "test-alsa-volume",
+          "test-alsa-mixer-probe",
+          "test-audio-library",
+          "test-id3-edit",
+          "test-mpg123-file-duration",
+          "test-mpg123-fileinfo",
+          "test-mpg123-stream-position",
+          "test-disk-writer-naming"
+        ]
+      },
+      "plugins": {
+        "description": "Plugin loading, lifecycle, ABI linkage and visualization hosts",
+        "tests": [
+          "test-pluginenum",
+          "test-outputplugin",
+          "test-plugin-config-writer-guard",
+          "test-vis-host-plugin",
+          "test-vis-host-plugins",
+          "test-vis-host-lifecycle",
+          "test-vis-host-early-exit",
+          "test-vis-host-restore",
+          "test-vis-opengl-isolation"
+        ]
+      },
+      "packaging": {
+        "description": "Packaging, installation, source archive and release inputs",
+        "tests": [
+          "test-audio-hardware",
+          "test-build-parity",
+          "test-intl-generated-sources",
+          "test-package-commands",
+          "test-package-gate",
+          "test-package-prereqs",
+          "test-package-recipes",
+          "test-release-tools",
+          "test-source-archive"
+        ]
+      },
+      "ci": {
+        "description": "Shared CI, guard and local verification contract tests",
+        "tests": [
+          "test-dual-ci",
+          "test-verification-gates",
+          "test-ci-wait",
+          "test-quality-tools",
+          "test-dev-just",
+          "test-dev-scheduler"
+        ]
+      },
+      "build": {
+        "description": "Meson build definition, inventory and installed layout",
+        "tests": [
+          "test-build-parity",
+          "test-intl-generated-sources",
+          "test-cleanup-legacy-autotools",
+          "test-installed-headers",
+          "test-hook-no-build",
+          "test-inventory"
+        ]
+      }
     }
   },
   "ui_case_sets": {
