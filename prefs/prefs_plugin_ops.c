@@ -67,6 +67,37 @@ static gint output_current(void)
 	return -1;
 }
 
+static gchar *output_status(void)
+{
+	PrefsPluginEntry *selected = NULL;
+	PrefsPluginEntry *active = NULL;
+	PrefsPluginEntry *failed = NULL;
+	PrefsPluginEntry *entry;
+	guint i;
+
+	for (i = 0; i < prefs_plugin_count(PREF_PLUGIN_OUTPUT); i++)
+	{
+		entry = prefs_plugin_at(PREF_PLUGIN_OUTPUT, (gint) i);
+		if (entry->flags & XMMS_CTRL_PLUGIN_SELECTED)
+			selected = entry;
+		if (entry->flags & XMMS_CTRL_PLUGIN_ACTIVE)
+			active = entry;
+		if (entry->flags & XMMS_CTRL_PLUGIN_FAILED)
+			failed = entry;
+	}
+	if (failed)
+		return g_strdup_printf(
+			_("The output device for %s could not be opened. Your "
+			  "selection was kept; fix the device or choose "
+			  "another output, then start playback again."),
+			failed->description ? failed->description : "");
+	if (selected && active && selected != active)
+		return g_strdup(
+			_("Pending output change. The new selection takes "
+			  "effect when the next playback starts."));
+	return NULL;
+}
+
 typedef struct
 {
 	gint index;
@@ -170,6 +201,7 @@ static const PrefPluginOps output_ops = {
 	.about_async = output_about_async,
 	.current = output_current,
 	.commit_async = output_commit_async,
+	.status = output_status,
 	.error = plugin_error,
 };
 

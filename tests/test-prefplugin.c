@@ -477,9 +477,12 @@ static void test_list_page_commit_is_noop(void)
 	g_assert_cmpint(commit_calls, ==, 0);
 }
 
+void prefplugin_status_test(void);
+
 int main(void)
 {
 	gtk_init();
+	prefplugin_status_test();
 
 	test_rows_and_checkboxes();
 	test_empty_list_disables_all();

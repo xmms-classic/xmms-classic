@@ -1114,6 +1114,7 @@ exe = executable(
   'test-output-core',
   files(
     'test-output-core.c',
+    'test-output-core-recovery.c',
     '../Output/core/output_core.c',
     '../Output/core/output_convert.c',
     '../Output/core/output_pump.c',
@@ -1408,7 +1409,7 @@ test(
 
 exe = executable(
   'test-prefplugin',
-  files('test-prefplugin.c'),
+  files('test-prefplugin.c', 'test-prefplugin-status.c'),
   include_directories: test_include_dirs,
   dependencies: common_deps,
   c_args: test_common_c_args,
@@ -4834,10 +4835,12 @@ if have_ffaudio
       'test-ffaudio-playlist-identity.c',
       'test-ffaudio-playlist-song-change.c',
       'test-ffaudio-playlist-eof.c',
+      'test-ffaudio-playlist-output.c',
       '../General/song_change/song_change_core.c',
       'test-ffaudio-fixture.c',
       'input-harness.c',
       '../xmms/input.c',
+      '../xmms/output.c',
       '../xmms/vis_frame.c',
       '../xmms/vis_format.c',
       '../xmms/fft.c',

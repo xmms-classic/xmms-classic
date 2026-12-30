@@ -32,20 +32,6 @@ void xmms_trace_stage(const gchar *stage, const gchar *detail)
 void xmms_trace_stage_waited(const gchar *stage, gint64 started)
 { (void) stage; (void) started; }
 
-OutputPlugin *get_current_output_plugin(void)
-{
-	return input_harness_output_plugin();
-}
-
-GtkWidget *xmms_show_message(gchar *title, gchar *text, gchar *button,
-			     gboolean modal, GCallback action, gpointer data)
-{
-	(void) title; (void) text; (void) button; (void) modal;
-	(void) action; (void) data;
-	return NULL;
-}
-
-void mainwin_stop_pushed(void) {}
 void mainwin_set_info_text(void) {}
 void mainwin_set_song_info(gint rate, gint freq, gint nch)
 {
@@ -202,6 +188,7 @@ void setup_host(InputPlugin **plugin)
 	host_thread = g_thread_self();
 	playlist_notify_init(pthread_self());
 	ip_data = g_new0(struct InputPluginData, 1);
+	output_test_setup();
 	*plugin = input_harness_open_host(FFAUDIO_MODULE, &capture);
 	input_harness_set_check_vis(&capture, FALSE);
 	(*plugin)->set_info = playlist_set_info;
@@ -218,6 +205,7 @@ void teardown_host(InputPlugin *plugin)
 	g_free(ip_data);
 	ip_data = NULL;
 	input_harness_close();
+	output_test_teardown();
 	(void) plugin;
 }
 
@@ -494,5 +482,6 @@ int main(int argc, char **argv)
 	playlist_ffaudio_identity_register_tests();
 	playlist_ffaudio_song_change_register_tests();
 	playlist_ffaudio_eof_register_tests();
+	output_test_register_tests();
 	return g_test_run();
 }

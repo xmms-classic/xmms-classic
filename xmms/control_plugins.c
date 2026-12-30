@@ -161,12 +161,16 @@ GPtrArray *core_plugin_list(gpointer data, guint16 category)
 		for (node = get_output_list(); node; node = node->next)
 		{
 			OutputPlugin *op = node->data;
+			guint16 flags = plugin_flags(
+				FALSE, op == get_current_output_plugin(),
+				op->configure != NULL, op->about != NULL);
 
-			append_plugin(result, index++, category,
-				      plugin_flags(FALSE,
-						   op == get_current_output_plugin(),
-						   op->configure != NULL,
-						   op->about != NULL),
+			if (op == get_active_output_plugin())
+				flags |= XMMS_CTRL_PLUGIN_ACTIVE;
+			if (output_init_failed() &&
+			    op == get_active_output_plugin())
+				flags |= XMMS_CTRL_PLUGIN_FAILED;
+			append_plugin(result, index++, category, flags,
 				      op->description, op->filename);
 		}
 		break;

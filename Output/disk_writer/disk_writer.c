@@ -355,6 +355,8 @@ static gint disk_get_output_time(void)
 {
 	if (!core)
 		return 0;
+	if (output_core_failed(core))
+		return -2;
 	return output_core_output_time(core);
 }
 

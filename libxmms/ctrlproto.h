@@ -171,6 +171,8 @@ enum
 #define XMMS_CTRL_PLUGIN_SELECTED	(1 << 1)
 #define XMMS_CTRL_PLUGIN_CONFIGURABLE	(1 << 2)
 #define XMMS_CTRL_PLUGIN_ABOUTABLE	(1 << 3)
+#define XMMS_CTRL_PLUGIN_ACTIVE		(1 << 4)
+#define XMMS_CTRL_PLUGIN_FAILED		(1 << 5)
 
 #include "ctrlproto_vis.h"
 

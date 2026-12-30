@@ -79,6 +79,15 @@ OutputPlugin *get_current_output_plugin(void)
 	return &output;
 }
 
+OutputPlugin *get_active_output_plugin(void)
+{
+	return &output;
+}
+
+void output_activate_selected(void) {}
+void output_report_init_failure(void) {}
+gboolean output_init_failed(void) { return FALSE; }
+
 GtkWidget *xmms_show_message(gchar *title, gchar *text, gchar *button,
 			     gboolean modal, GCallback action, gpointer data)
 {

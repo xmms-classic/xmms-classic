@@ -209,7 +209,11 @@ static int alsa_device_buffer_used(void *ctx)
 
 int alsa_get_output_time(void)
 {
-	if (!core || !output_core_is_going(core) || alsa_pcm == NULL)
+	if (!core)
+		return 0;
+	if (output_core_failed(core))
+		return -2;
+	if (!output_core_is_going(core) || alsa_pcm == NULL)
 		return 0;
 
 	return output_core_output_time(core);

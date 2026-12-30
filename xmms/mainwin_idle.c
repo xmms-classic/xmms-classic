@@ -21,20 +21,36 @@
 #include "libxmms/trace_input.h"
 #include "main_internal.h"
 
+static void output_retry_clicked(GtkButton *button, gpointer data)
+{
+	(void) button;
+	(void) data;
+	playlist_play();
+}
+
 static void output_failed(void)
 {
 	static GtkWidget *infobox;
+	OutputPlugin *active = get_active_output_plugin();
+	const gchar *name = active && active->description ?
+		active->description : _("selected output plugin");
+	gchar *text;
+
 	if (!infobox)
 	{
+		text = g_strdup_printf(
+			_("The %s could not initialize the audio device.\n\n"
+			  "Your output selection has not been changed. Check "
+			  "the device or choose another output plugin in "
+			  "Preferences, then retry playback."), name);
 		infobox = xmms_show_message(
-			_("Couldn't open audio"),
-			_("Please check that:\n\n"
-			  "Your soundcard is configured properly\n"
-			  "You have the correct output plugin selected\n"
-			  "No other program is blocking the soundcard"),
-			_("OK"), FALSE, NULL, NULL);
-		g_signal_connect(infobox, "destroy",
-				 G_CALLBACK(mainwin_widget_destroyed), &infobox);
+			_("Couldn't open audio"), text, _("Retry"), FALSE,
+			G_CALLBACK(output_retry_clicked), NULL);
+		g_free(text);
+		if (infobox)
+			g_signal_connect(infobox, "destroy",
+					 G_CALLBACK(mainwin_widget_destroyed),
+					 &infobox);
 	}
 	else
 	{
@@ -102,6 +118,7 @@ gint idle_func(gpointer data)
 		}
 		else if (time == -2)
 		{
+			output_report_init_failure();
 			output_failed();
 			mainwin_stop_pushed();
 		}

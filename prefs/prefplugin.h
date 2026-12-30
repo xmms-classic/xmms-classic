@@ -59,6 +59,7 @@ typedef struct {
 			    gpointer data, GCancellable *cancel);
 	void (*commit_async)(gint index, PrefPluginAsyncDone done,
 			     gpointer data, GCancellable *cancel);
+	gchar *(*status)(void);
 	void (*error)(const gchar *message);
 } PrefPluginOps;
 

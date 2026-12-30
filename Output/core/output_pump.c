@@ -36,6 +36,7 @@ static gboolean read_chunk(output_core *core, int budget)
 		if (written <= 0)
 		{
 			core->going = FALSE;
+			core->failed = TRUE;
 			break;
 		}
 
