@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "libxmms/visclient.h"
+#include "christmas-tree-fallback-host.h"
 #include "audio_analysis.h"
 #include "placeholder.h"
 
@@ -20,99 +21,12 @@
 
 typedef struct
 {
-	guint width;
-	guint height;
-	guint8 *pixels;
-	guint presented_width;
-	guint presented_height;
-	guint present_count;
-	gboolean accept;
-	gboolean keep_awake_known;
-	gboolean keep_awake_requested;
-	guint keep_awake_calls;
-} FakeHost;
-
-typedef struct
-{
 	guint green;
 	guint sky;
 	guint warm;
 	guint snow;
 	guint bright;
 } ColourCounts;
-
-static gboolean fake_present(gpointer user_data, const guint8 *pixels,
-			     guint width, guint height, guint stride)
-{
-	FakeHost *fake = user_data;
-
-	if (!fake->accept)
-		return FALSE;
-	g_free(fake->pixels);
-	fake->pixels = g_malloc((gsize) width * height * 4);
-	if (stride == width * 4)
-		memcpy(fake->pixels, pixels, (gsize) width * height * 4);
-	else
-	{
-		guint row;
-
-		for (row = 0; row < height; row++)
-			memcpy(fake->pixels + (gsize) row * width * 4,
-			       pixels + (gsize) row * stride,
-			       (gsize) width * 4);
-	}
-	fake->presented_width = width;
-	fake->presented_height = height;
-	fake->present_count++;
-	return TRUE;
-}
-
-static void fake_get_size(gpointer user_data, guint *width, guint *height)
-{
-	FakeHost *fake = user_data;
-
-	*width = fake->width;
-	*height = fake->height;
-}
-
-static void fake_request_keep_awake(gpointer user_data, gboolean enabled)
-{
-	FakeHost *fake = user_data;
-
-	fake->keep_awake_known = TRUE;
-	fake->keep_awake_requested = enabled;
-	fake->keep_awake_calls++;
-}
-
-static void setup_host(XmmsVisClientHost *host, FakeHost *fake,
-		       guint width, guint height)
-{
-	memset(fake, 0, sizeof (*fake));
-	fake->width = width;
-	fake->height = height;
-	fake->accept = TRUE;
-	memset(host, 0, sizeof (*host));
-	host->size = sizeof (*host);
-	host->abi_version = XMMS_VIS_CLIENT_ABI_VERSION;
-	host->width = width;
-	host->height = height;
-	host->user_data = fake;
-	host->present_rgba = fake_present;
-	host->get_size = fake_get_size;
-	host->gl_available = FALSE;
-	host->request_keep_awake = fake_request_keep_awake;
-}
-
-static void fill_frame(XmmsVisClientFrame *frame, gint16 *freq,
-		       gboolean valid)
-{
-	memset(frame, 0, sizeof (*frame));
-	frame->wants = XMMS_VIS_CLIENT_WANT_FREQ;
-	frame->freq_channels = 1;
-	frame->freq[0] = freq;
-	frame->freq_bins = XMMS_VIS_CLIENT_FREQ_BINS;
-	frame->flags = valid ? XMMS_VIS_CLIENT_FRAME_VALID : 0;
-}
 
 static ColourCounts count_colours(const guint8 *pixels, guint width,
 				  guint height, guint stride)
@@ -253,7 +167,8 @@ static void test_offscreen_buffer_path_smoke(void)
 	guint i;
 
 	g_unsetenv("XMMS_DATA_DIR");
-	info = xmms_vis_client_module_open(VIS_CHRISTMAS_TREE_MODULE, &module, &error);
+	info = xmms_vis_client_module_open(VIS_CHRISTMAS_TREE_MODULE,
+					   &module, &error);
 	g_assert_no_error(error);
 	g_assert_nonnull(info);
 	memset(freq, 0, sizeof (freq));
@@ -314,7 +229,8 @@ static void test_egl_failure_fallback(void)
 		return;
 	}
 	g_unsetenv("XMMS_DATA_DIR");
-	info = xmms_vis_client_module_open(VIS_CHRISTMAS_TREE_MODULE, &module, &error);
+	info = xmms_vis_client_module_open(VIS_CHRISTMAS_TREE_MODULE,
+					   &module, &error);
 	g_assert_no_error(error);
 	g_assert_nonnull(info);
 	memset(freq, 0, sizeof (freq));
@@ -355,7 +271,8 @@ static void run_missing_or_corrupt_fallback(gboolean corrupt)
 	if (corrupt)
 		write_corrupt_asset(root);
 	g_setenv("XMMS_DATA_DIR", root, TRUE);
-	info = xmms_vis_client_module_open(VIS_CHRISTMAS_TREE_MODULE, &module, &error);
+	info = xmms_vis_client_module_open(VIS_CHRISTMAS_TREE_MODULE,
+					   &module, &error);
 	g_assert_no_error(error);
 	g_assert_nonnull(info);
 	memset(freq, 0, sizeof (freq));
@@ -407,17 +324,23 @@ static void test_corrupt_asset_fallback(void)
 {
 	run_missing_or_corrupt_fallback(TRUE);
 }
-static gboolean render_until_keep_awake(const XmmsVisClient *info, const XmmsVisClientFrame *frame,
+
+static gboolean render_until_keep_awake(const XmmsVisClient *info,
+				       const XmmsVisClientFrame *frame,
 				       FakeHost *fake, gboolean expected)
 {
-	for (guint i = 0; i < 600; i++) {
-		while (g_main_context_iteration(NULL, FALSE));
+	for (guint i = 0; i < 600; i++)
+	{
+		while (g_main_context_iteration(NULL, FALSE))
+			;
 		info->render(frame);
-		if (fake->keep_awake_requested == expected) return TRUE;
+		if (fake->keep_awake_requested == expected)
+			return TRUE;
 		g_usleep(2000);
 	}
 	return FALSE;
 }
+
 static void test_keep_awake_preference(void)
 {
 	GError *error = NULL;
@@ -428,12 +351,15 @@ static void test_keep_awake_preference(void)
 	FakeHost fake;
 	XmmsVisClientFrame frame;
 	gint16 freq[XMMS_VIS_CLIENT_FREQ_BINS];
-	gchar *config_dir = g_build_filename(g_get_user_config_dir(), "xmms-classic", NULL);
-	gchar *path = g_build_filename(config_dir, "santa-dj-keep-awake", NULL);
+	gchar *config_dir = g_build_filename(g_get_user_config_dir(),
+					     "xmms-classic", NULL);
+	gchar *path = g_build_filename(config_dir, "santa-dj-keep-awake",
+				       NULL);
 	gchar *contents = NULL;
 	gboolean saved;
 	g_unsetenv("XMMS_DATA_DIR");
-	info = xmms_vis_client_module_open(VIS_CHRISTMAS_TREE_MODULE, &module, &error);
+	info = xmms_vis_client_module_open(VIS_CHRISTMAS_TREE_MODULE,
+					   &module, &error);
 	g_assert_no_error(error);
 	g_assert_nonnull(info);
 	memset(freq, 0, sizeof (freq));
