@@ -146,6 +146,13 @@ map_tooling_path()
 		tools/verification-metrics.py | tests/test-verification-metrics.sh)
 			add_tooling_check "sh tests/test-verification-metrics.sh ."
 			;;
+		tools/nightly-report.py | tests/test-nightly-report.sh)
+			add_tooling_check "sh tests/test-nightly-report.sh ."
+			;;
+		tools/nightly-status.sh | tools/nightly-stress.sh | \
+			tests/test-nightly-workflow.sh)
+			add_tooling_check "sh tests/test-nightly-workflow.sh ."
+			;;
 		tests/test-verification-gates.sh)
 			add_tooling_check "sh tests/test-verification-gates.sh ."
 			;;

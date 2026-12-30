@@ -216,10 +216,11 @@ The complete mapping, representative cases, full cases and matrix counts are
 recorded in `tests/expected-inventory.json` under `ui_case_sets` and printed
 by `sh tools/meson-test-selection.sh <build-dir> pr --list`. The four checks
 temporarily deferred from PRs by `xmms-classic-9fbp.17` keep their
-`pr-deferred` suite and nightly/full coverage; their representative aliases
-are separate PR entries and do not replace the deferred full tests. Nightly
-`--check-deferred` requires every UI full matrix source to execute all
-`full_cases` without skips and still reports `pr-deferred` windows 4/4.
+`pr-deferred` suite, dated quarantine entries until 2027-01-13 UTC, and
+nightly/full coverage; their representative aliases are separate PR entries
+and do not replace the deferred full tests. Nightly `--check-deferred` requires
+every UI full matrix source to execute all `full_cases` without skips and
+still reports `pr-deferred` windows 4/4.
 `tests/test-ui-schedule.sh` guards the mapping, deferral markers, case
 parity and selection checks. To roll back the split, restore the previous `pr`
 core list in `tests/expected-inventory.json` (or remove the representative
@@ -241,7 +242,9 @@ Other suites run locally for relevant changes and in `just test-suite full`.
 Developers and agents must run affected checks before submitting UI, audio,
 window or shared changes. `just test-suite ui` runs the complete UI suite.
 `just test-suite pr-deferred` groups four known intermittent window checks
-for focused investigation and local coverage:
+for focused investigation and local coverage. Each one has a dated entry in
+the top-level `quarantine` list in `tests/expected-inventory.json`; see
+[Temporary test quarantine](#temporary-test-quarantine).
 
 | Changed behaviour | Local command | Investigation |
 |---|---|---|
@@ -266,6 +269,47 @@ inventory, CI and packaging scripts) take the broader player fallback and run
 the PR selection. To roll back the selection contract, restore the previous
 `pr` mapping in `tests/expected-inventory.json`; the helper, local commands
 and workflows read that one mapping.
+
+### Temporary test quarantine
+
+Quarantine is separate from optional-feature skips. A quarantined test keeps
+its `pr-deferred` marker and stays in the full and nightly selections; its
+exemption from required PR coverage is recorded in the top-level `quarantine`
+entries of `tests/expected-inventory.json`. Optional-feature tests continue to
+use their documented `skip_policies`, and a quarantined test that skips in the
+full selection still fails deferred coverage.
+
+Each quarantine entry must name the test, a non-empty `owner`, defect `issue`,
+UTC `expires` date (`YYYY-MM-DD`, active through that date), `evidence` with at
+least one observed failure in `observed_failures`, an `assessment` of the
+change, equivalent `protection` for critical behaviours, and a local
+reproduction `local_command`. A passing retry cannot create or justify an
+entry: evidence must cite an observed failure, and unsupported evidence fields
+are rejected. Active entries are excluded from required PR core and suite
+invocations and run in a separate `meson test --logbase pr-quarantine`
+invocation. Their pass, fail and skip results are printed and kept in
+`meson-logs/pr-quarantine.json`; a failure does not fail the required PR
+result, while a missing quarantine result does fail strict PR result checking.
+Full and nightly runs still execute the tests, and `--check-deferred` requires
+active quarantined tests to execute without skips. Expired entries are
+rejected and the tests return to the required PR selection, restoring blocking
+coverage. Removing an entry after a verified fix restores the test to the PR
+core through its `pr-deferred` marker; restore or remove that marker and update
+`pr.core` as needed. To roll back quarantine reporting, remove the `quarantine`
+entries and restore the affected tests to `pr.core`; the existing selection
+helper and full/nightly coverage remain.
+
+Inspect and validate quarantine metadata without running tests:
+
+```sh
+sh tools/meson-test-selection.sh --check-quarantine
+sh tools/meson-test-selection.sh build/ci pr --report-quarantine
+sh tools/meson-test-selection.sh build/ci full --report-quarantine
+```
+
+`XMMS_QUARANTINE_NOW=YYYY-MM-DD` overrides the UTC clock for deterministic
+expiry checks. Release gates run `--report-quarantine` after the test step even
+when it fails, and nightly runs `--report-quarantine` after deferred coverage.
 
 The Clang worker uses ccache with a restored Actions cache. Cached objects
 do not replace compilation and tests still run on the clean checkout.
@@ -335,6 +379,25 @@ logs show active work, and incomplete logs or missing required results fail the
 check. `tools/source-archive.sh` and `tools/ci-steps.sh` distinguish phases,
 preserve failed results and write reports before cleanup; `run-test.sh` emits
 structured `FAILURE` diagnostics with the same context.
+
+`tools/verification-metrics.py` reads local result logs, reports and phase
+records, GitHub run/attempt/job metadata, nightly reports and quarantine
+manifests. It reports player-only median and p95 time to required results,
+queue time, time to green with retries, first failures, cancellations, slow
+tests and overnight regressions separately, without summing parallel worker
+durations. Missing data stays explicit:
+
+```sh
+python3 tools/verification-metrics.py --local-dir build/ci/verification-logs
+python3 tools/verification-metrics.py \
+    --baseline docs/measurements/2026-12-30-verification-metrics-baseline.json
+```
+
+Quarantine entries live in `tests/expected-inventory.json` under
+`quarantine.entries` with owner, issue, expiry, intermittency evidence,
+change assessment, equivalent protection and local reproduction command.
+Active entries still run separately on PRs and report failures; expired or
+unsupported entries fail validation and return tests to required PR coverage.
 
 ### Runner timeouts and stuck-test diagnostics
 
@@ -679,6 +742,106 @@ just warning-policy
 
 These use isolated profiles under `build/<profile>/`; details, suppression
 files and report locations are in [diagnostics.md](diagnostics.md).
+
+## Nightly coverage report
+
+The [nightly workflow](../.github/workflows/nightly.yml) keeps the existing
+GCC full test run and adds comprehensive development coverage without
+becoming release automation:
+
+- GCC full selection on Ubuntu 24.04 (`Nightly Meson build`), including the
+  deferred UI matrices, audio full/corrupt/output suites and the 100k UI
+  search. The existing `--check-deferred` and `--report-quarantine` checks
+  remain.
+- Clang full selection with the shared compiler cache (`Nightly Clang full
+  suite`), covering the compiler compatibility matrix.
+- FFmpeg 6.1 enabled on Ubuntu 24.04 and FFmpeg 8 enabled on Ubuntu 26.04
+  (`Nightly FFmpeg * enabled`) plus the minimal-dependency build without
+  optional FFmpeg, ALSA, OpenGL, MikMod or Vorbis plugins
+  (`Nightly minimal dependencies`).
+- The offline source archive on Ubuntu 24.04 (`Nightly offline archive`).
+- Bounded ASan and UBSan smoke stress checks (`Nightly stress and
+  sanitizers`). Extended audio corruption, repetition and leak matrices stay
+  coordinated with `xmms-classic-tqz.34` and extend this job when available.
+- Package rehearsals continue in their separate nightly workflow.
+
+Every nightly check records a short-lived status artifact named
+`nightly-status-<id>` with the real GitHub job status. The `Nightly coverage
+report` job runs with `if: always()` after all checks, downloads the `nightly-*`
+artifacts, and runs `tools/nightly-report.py` with the inventory metadata in
+[`tests/expected-inventory.json`](../tests/expected-inventory.json). All
+nightly artifacts expire after 7 days, the workflow permissions stay
+read-only (`actions: read` only looks up the last successful nightly run), and
+no step publishes a release, package or store artifact.
+
+The report prints and uploads `nightly-coverage-report` (JSON, Markdown and
+text) and appends the Markdown to the run summary. It shows selected versus
+executed tests and cases (selected versus executed) for each full or
+compatibility selection, the last
+good revision from the previous successful nightly run (`unknown` when none
+exists), all moved cases and whether each actually ran, and the check status
+table. A simulated missing check, a failed job, a skipped or missing test or
+case, or a moved case that did not execute produces a visible failure with its
+evidence path, owner, tracking path (`beads:<issue>`) and local reproduction
+command. The report step exits non-zero when anything is missing or failed.
+Owners and tracking paths come from the inventory `nightly.checks` metadata
+and the active `quarantine` entries.
+
+Inspect or replay the report locally against saved logs:
+
+```sh
+python3 tools/nightly-report.py \
+  --inventory tests/expected-inventory.json \
+  --results build/ci/meson-logs/testlog.json \
+  --revision "$(git rev-parse HEAD)" \
+  --last-good-revision <previous-green-sha>
+sh tests/test-nightly-report.sh .
+sh tests/test-nightly-workflow.sh .
+```
+
+`sh tests/test-nightly-report.sh .` simulates a healthy run, a missing check,
+a failed compatibility job, a failed test, a missing required case, a missing
+selected test and an unexecuted moved case, and checks that
+`tools/verification-metrics.py` can consume the report as nightly evidence.
+
+<a id="nightly-coverage-and-restoring-pr-coverage"></a>
+### Restoring PR coverage and rollback
+
+Verify that moved cases run in every full selection through the report and
+`sh tools/meson-test-selection.sh build/ci full --check-deferred`. If nightly
+execution is missing (a required check has no status artifact or reports
+failure/cancelled/skipped), treat the coverage gap as a failure rather than
+silencing it and restore PR coverage for the affected case: use the report's
+owner and tracking path, restore the affected
+case to required PR coverage by removing its `pr-deferred` marker and dated
+`quarantine` entry, or add the full-matrix source test or failing case to the
+PR representative `required_cases` and `pr.core` mapping in
+`tests/expected-inventory.json`. Run
+`sh tools/meson-test-selection.sh --check-quarantine`,
+`sh tests/test-ui-schedule.sh .`, and the strict PR result check with
+`XMMS_PR_REQUIRE_RESULTS=1`, then dispatch
+`gh workflow run nightly.yml --ref <branch>` to confirm nightly execution.
+
+When a regression escapes to nightly, compare the report and
+`tools/verification-metrics.py --nightly-report` with the last good revision,
+add the failing test or case to required PR coverage as above, and keep the
+nightly full matrix running. Temporary deferral needs the existing quarantine
+evidence with an owner, defect issue, expiry, assessment, protection and local
+reproduction command; a passing retry is not evidence. Keep the failing case
+in nightly and restore PR blocking when the fix lands.
+
+Before this batch, nightly ran the GCC full suite, archive verification and a
+Clang cache warm without a unified coverage report, compatibility/dependency
+or bounded stress jobs. After it, those matrices run nightly and the report
+proves moved cases executed. Retained coverage is the GCC full suite, archive
+and quarantine/deferred checks plus the new Clang, FFmpeg 6.1/8, minimal and
+stress checks. Rollback is limited to removing the added jobs and
+`nightly-coverage-report` step from `.github/workflows/nightly.yml`, the
+`nightly` metadata in `tests/expected-inventory.json`, and
+`tools/nightly-report.py`, `tools/nightly-status.sh`,
+`tools/nightly-stress.sh` and `tests/test-nightly-*.sh`; the existing GCC
+full, archive, Clang cache, quarantine and deferred-selection behaviour remain
+intact, and PR selection is unchanged.
 
 ## Real audio hardware and live radio
 

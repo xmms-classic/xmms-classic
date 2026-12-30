@@ -1260,10 +1260,12 @@ EOF
 		if [ "$rc" -eq 0 ] &&
 			[ -f "$repo_t/build/debug/meson-logs/pr-core.json" ] &&
 			[ -f "$repo_t/build/debug/meson-logs/pr-audio-fast.json" ] &&
-			printf '%s\n' "$out" | grep -q 'passed: Ok: 2, Fail: 0, Skipped: 2' &&
+			[ -f "$repo_t/build/debug/meson-logs/pr-quarantine.json" ] &&
+			printf '%s\n' "$out" | grep -q 'passed: Ok: 3, Fail: 0, Skipped: 3' &&
 			printf '%s\n' "$out" | grep -q '^dev-just: skipped: test-ffaudio$' &&
 			printf '%s\n' "$out" | grep -q '^dev-just: log: build/debug/meson-logs/pr-core.txt$' &&
 			printf '%s\n' "$out" | grep -q '^dev-just: log: build/debug/meson-logs/pr-audio-fast.txt$' &&
+			printf '%s\n' "$out" | grep -q '^dev-just: log: build/debug/meson-logs/pr-quarantine.txt$' &&
 			printf '%s\n' "$out" | grep -q 'opt-in features disabled in build/debug' &&
 			! printf '%s\n' "$out" | grep -q 'Full log written to'; then
 			ok "just test-suite pr prints skip hints from its pr-* logs"
@@ -1289,7 +1291,8 @@ EOF
 		rm -rf "$repo_t/build/debug/meson-info" \
 			"$repo_t/build/debug/meson-logs/testlog.json" \
 			"$repo_t/build/debug/meson-logs/pr-core.json" \
-			"$repo_t/build/debug/meson-logs/pr-audio-fast.json"
+			"$repo_t/build/debug/meson-logs/pr-audio-fast.json" \
+			"$repo_t/build/debug/meson-logs/pr-quarantine.json"
 	else
 		ok "just test prints a re-enable hint for skipped opt-in tests (skipped: python3 not available)"
 		ok "just test-suite full prints skip hints from its testlog (skipped: python3 not available)"
