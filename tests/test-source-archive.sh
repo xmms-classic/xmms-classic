@@ -305,6 +305,7 @@ fi
 
 # An unrelated drag assertion must not abort PR archive validation, and it
 # must still fail the full extracted-source check with its diagnostics.
+rm -rf "$dir/archive-logs"
 printf "test('test-first-drag-e2e', find_program('drag-failure.sh'))\n" \
 	>> "$good/xmms-0.1.0/meson.build"
 archive_fixture "$good/xmms-0.1.0" "$dir/pr.tar.gz"

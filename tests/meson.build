@@ -22,7 +22,7 @@ test_common_c_args = [
 ]
 # The headless test environment keeps GTK_A11Y=none and disables
 # MALLOC_PERTURB_ for the Santa DJ GL tests.
-test_env = ['GTK_A11Y=none', 'MALLOC_PERTURB_=0', 'XMMS_TEST_ISOLATION=1']
+test_env = ['GTK_A11Y=none', 'MALLOC_PERTURB_=0', 'XMMS_TEST_ISOLATION=1', 'XMMS_CHANGE_AREAS=', 'XMMS_PR_REQUIRE_RESULTS=']
 test_ui_representative_env = test_env + ['XMMS_UI_CASE_SET=representative']
 test_timeout = 180
 # Long tests keep their Meson budgets and matching runner deadlines, ten
