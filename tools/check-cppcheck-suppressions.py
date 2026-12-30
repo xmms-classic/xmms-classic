@@ -122,6 +122,11 @@ def main():
     parser.add_argument("--root", type=Path, default=default_root)
     parser.add_argument("--suppressions", type=Path)
     parser.add_argument("--diagnostics", type=Path)
+    parser.add_argument(
+        "--reject-unsuppressed",
+        action="store_true",
+        help="fail when the diagnostics log contains an unsuppressed finding",
+    )
     args = parser.parse_args()
 
     root = args.root.resolve()
@@ -133,11 +138,18 @@ def main():
             errors.append(f"missing diagnostics log {args.diagnostics}")
         else:
             active = parse_diagnostics(args.diagnostics)
+            suppressed = set(entries)
             for diag_id, rel_path, line in entries:
                 if (diag_id, rel_path, line) not in active:
                     errors.append(
                         f"stale suppression '{diag_id}:{rel_path}:{line}': "
                         "no active Cppcheck diagnostic"
+                    )
+            if args.reject_unsuppressed:
+                for diag_id, rel_path, line in sorted(active - suppressed):
+                    errors.append(
+                        f"new Cppcheck diagnostic '{diag_id}:{rel_path}:{line}' "
+                        "is not in the suppression baseline"
                     )
     if errors:
         for error in errors:

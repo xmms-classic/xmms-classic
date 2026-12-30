@@ -155,6 +155,13 @@ jobs:
           set -euo pipefail
           sh tools/ffmpeg-build-check.sh enabled build/ffmpeg-enabled "${{ matrix.series }}"
 
+      - name: Incremental rebuild
+        if: matrix.series == '6.1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sh tools/ci-steps.sh meson-rebuild build/ffmpeg-enabled
+
   ffmpeg-minimal:
     name: FFmpeg minimal build (ubuntu-24.04)
     needs: triage
@@ -201,107 +208,3 @@ jobs:
         run: |
           set -euo pipefail
           sh tools/ffmpeg-build-check.sh minimal build/ffmpeg-minimal
-
-  meson:
-    # Fast Meson signal on every pull request (xmms-classic-9bj.9.3): the
-    # blocking enforcement lives in release-gates.yml, whose required
-    # gates summary gates on the Meson GCC/Clang workers and the offline
-    # archive worker. This job runs the shared tools/ci-steps.sh commands
-    # that `just ci` runs locally, offline (wrap_mode=nodownload, no
-    # subprojects) in its own build tree under build/. -Dwerror stays with
-    # the controlled warning-policy check (docs/diagnostics.md) until the
-    # ci profile passes cleanly at -O2.
-    name: Meson setup, build and smoke
-    needs: triage
-    if: needs.triage.outputs.code == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    steps:
-      - name: Check out the repository
-        # actions/checkout v7.0.1
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-
-      - name: Install Meson and build dependencies
-        # xmms-classic-tyg: run 51744828544 stalled >19 min inside plain
-        # apt-get update (a stuck mirror with no transfer timeout) and
-        # never reached a failure, so only the job cap stopped it.
-        # ci-apt.sh sets Acquire timeouts and retries; the step cap
-        # leaves room for a slow mirror while still failing a hang
-        # before the job cap.
-        timeout-minutes: 15
-        shell: bash
-        run: |
-          set -euo pipefail
-          # The same package set as ci/Dockerfile (plus Meson and Ninja), so
-          # the feature probes match the release-gates environment.
-          sh tools/ci-apt.sh install \
-            binutils \
-            build-essential \
-            ca-certificates \
-            cppcheck \
-            dbus-x11 \
-            debhelper-compat \
-            dpkg-dev \
-            file \
-            ffmpeg \
-            gettext \
-            glib-networking \
-            libasound2-dev \
-            libavcodec-dev \
-            libavformat-dev \
-            libavutil-dev \
-            libegl-dev \
-            libgl-dev \
-            libgtk-4-dev \
-            libmikmod-dev \
-            libsm-dev \
-            libswresample-dev \
-            libvorbis-dev \
-            libwayland-dev \
-            libx11-dev \
-            libxext-dev \
-            libxtst-dev \
-            libxxf86vm-dev \
-            lintian \
-            meson \
-            ninja-build \
-            pkg-config \
-            x11-utils \
-            xauth \
-            xfonts-base \
-            xvfb \
-            zlib1g-dev
-
-      - name: Offline setup (separate build tree)
-        shell: bash
-        run: |
-          set -euo pipefail
-          # nodownload plus the empty subproject set keeps setup offline;
-          # this job never downloads after the package install above.
-          sh tools/ci-steps.sh meson-setup build/ci
-
-      - name: Build
-        shell: bash
-        run: |
-          set -euo pipefail
-          sh tools/ci-steps.sh meson-build build/ci
-
-      - name: Incremental rebuild
-        shell: bash
-        run: |
-          set -euo pipefail
-          # A no-op build must see an up-to-date tree, then one changed
-          # translation unit must rebuild and relink, not the whole tree.
-          sh tools/ci-steps.sh meson-rebuild build/ci
-
-      - name: Smoke suite
-        shell: bash
-        run: |
-          set -euo pipefail
-          sh tools/ci-steps.sh meson-test build/ci smoke
-
-      - name: Fast audio suite
-        shell: bash
-        run: |
-          set -euo pipefail
-          sh tools/ci-steps.sh meson-test build/ci audio-fast
