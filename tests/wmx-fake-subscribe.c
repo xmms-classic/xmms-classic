@@ -173,4 +173,3 @@ void wmx_fake_subscription_loop(WmxFakeServer *server, gint fd,
 		g_free(position);
 	}
 }
-

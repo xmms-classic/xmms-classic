@@ -87,9 +87,9 @@ static gchar *output_status(void)
 	}
 	if (failed)
 		return g_strdup_printf(
-			_("The output device for %s could not be opened. Your "
-			  "selection was kept; fix the device or choose "
-			  "another output, then start playback again."),
+			_("The output device for %s failed. Your selection "
+			  "was kept; fix the device or choose another "
+			  "output, then start playback again."),
 			failed->description ? failed->description : "");
 	if (selected && active && selected != active)
 		return g_strdup(

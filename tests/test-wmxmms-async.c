@@ -4,6 +4,7 @@
 
 #include "test-ctrlserver-subscriptions.h"
 #include "wmx-fake-server.h"
+#include "wmx-fake-test.h"
 #include "wmxmms/async_client.h"
 
 enum
@@ -19,6 +20,7 @@ enum
 static gboolean wait_state(WmxAsyncClient *client, gint kind)
 {
 	WmxClientState state;
+	WmxPlaybackState *playback = &state.playback;
 	gint64 deadline = g_get_monotonic_time() + 5 * G_TIME_SPAN_SECOND;
 
 	while (g_get_monotonic_time() < deadline)
@@ -26,21 +28,23 @@ static gboolean wait_state(WmxAsyncClient *client, gint kind)
 		wmx_async_client_get_state(client, &state);
 		if (kind == WAIT_SUBSCRIBED_INITIAL && state.running &&
 		    state.mode == WMX_PLAYBACK_MODE_SUBSCRIBED &&
-		    state.playlist_pos == 2 && state.volume_left == 30 &&
-		    state.track_len == 10000 && state.playing &&
-		    g_strcmp0(state.title, "Initial") == 0)
+		    playback->playlist_pos == 2 &&
+		    playback->volume_left == 30 &&
+		    state.track_len == 10000 && playback->playing &&
+		    g_strcmp0(playback->title, "Initial") == 0)
 			return TRUE;
-		if (kind == WAIT_POSITION_400 && state.time_ms == 400)
+		if (kind == WAIT_POSITION_400 && playback->time_ms == 400)
 			return TRUE;
-		if (kind == WAIT_POSITION_199 && state.time_ms == 199)
+		if (kind == WAIT_POSITION_199 && playback->time_ms == 199)
 			return TRUE;
 		if (kind == WAIT_LEGACY_INITIAL && state.running &&
 		    state.mode == WMX_PLAYBACK_MODE_FALLBACK &&
-		    state.playing && state.volume_left == 25 &&
-		    state.playlist_pos == 1 && state.track_len == 8000 &&
-		    state.time_ms == 500 && g_strcmp0(state.title, "Legacy") == 0)
+		    playback->playing && playback->volume_left == 25 &&
+		    playback->playlist_pos == 1 && state.track_len == 8000 &&
+		    playback->time_ms == 500 &&
+		    g_strcmp0(playback->title, "Legacy") == 0)
 			return TRUE;
-		if (kind == WAIT_POSITION_900 && state.time_ms == 900)
+		if (kind == WAIT_POSITION_900 && playback->time_ms == 900)
 			return TRUE;
 		if (kind == WAIT_NOT_RUNNING && !state.running)
 			return TRUE;
@@ -49,22 +53,9 @@ static gboolean wait_state(WmxAsyncClient *client, gint kind)
 	return FALSE;
 }
 
-typedef gboolean (*FakePredicate)(WmxFakeServer *fake);
-
-static gboolean wait_fake(FakePredicate predicate, WmxFakeServer *fake,
-			  gint timeout_ms)
-{
-	gint64 deadline = g_get_monotonic_time() +
-		(gint64) timeout_ms * 1000;
-
-	while (g_get_monotonic_time() < deadline)
-	{
-		if (predicate(fake))
-			return TRUE;
-		g_usleep(5000);
-	}
-	return predicate(fake);
-}
+static const guint16 async_order_commands[] = {
+	CMD_PLAYLIST_NEXT, CMD_PLAY, CMD_PAUSE, CMD_STOP, CMD_PLAYLIST_PREV
+};
 
 static gboolean subscribed_complete(WmxFakeServer *fake)
 {
@@ -81,36 +72,6 @@ static gboolean legacy_complete(WmxFakeServer *fake)
 static gboolean volume_seen(WmxFakeServer *fake)
 {
 	return wmx_fake_server_count(fake, CMD_SET_VOLUME) >= 1;
-}
-
-static gboolean check_button_order(WmxFakeServer *fake,
-				   const guint16 *expected,
-				   guint expected_count)
-{
-	guint16 seen[16];
-	guint seen_count = 0;
-	guint index;
-
-	for (index = 0; index < wmx_fake_server_command_count(fake); index++)
-	{
-		guint16 command;
-		gint value;
-		gchar *text = NULL;
-
-		g_assert_true(wmx_fake_server_command_at(fake, index, &command,
-							 &value, &text));
-		g_free(text);
-		if (command == CMD_PLAYLIST_NEXT || command == CMD_PLAY ||
-		    command == CMD_PAUSE || command == CMD_STOP ||
-		    command == CMD_PLAYLIST_PREV)
-		{
-			g_assert_cmpuint(seen_count, <, G_N_ELEMENTS(seen));
-			seen[seen_count++] = command;
-		}
-	}
-	if (seen_count != expected_count)
-		return FALSE;
-	return memcmp(seen, expected, expected_count * sizeof (seen[0])) == 0;
 }
 
 static void test_subscribed_position_while_volume_delayed(void)
@@ -134,7 +95,7 @@ static void test_subscribed_position_while_volume_delayed(void)
 	wmx_fake_server_reset_commands(fake);
 	wmx_async_client_set_volume(client, 10);
 	wmx_async_client_set_volume(client, 20);
-	g_assert_true(wait_fake(volume_seen, fake, 1000));
+	g_assert_true(wmx_fake_wait(volume_seen, fake, 1000));
 	for (i = 0; i < 100; i++)
 		wmx_fake_server_push_position(fake, (guint32) (100 + i));
 	g_assert_true(wait_state(client, WAIT_POSITION_199));
@@ -171,11 +132,12 @@ static void test_subscribed_volume_coalesce_and_order(void)
 	wmx_async_client_play(client);
 	wmx_async_client_pause(client);
 	wmx_async_client_stop(client);
-	g_assert_true(wait_fake(subscribed_complete, fake, 6000));
+	g_assert_true(wmx_fake_wait(subscribed_complete, fake, 6000));
 	g_assert_cmpuint(wmx_fake_server_count(fake, CMD_SET_VOLUME), <=, 3);
 	g_assert_cmpint(wmx_fake_server_last_volume(fake), ==, 60);
-	g_assert_true(check_button_order(fake, expected,
-					 G_N_ELEMENTS(expected)));
+	g_assert_true(wmx_fake_check_order(
+		fake, async_order_commands, G_N_ELEMENTS(async_order_commands),
+		expected, G_N_ELEMENTS(expected)));
 	wmx_async_client_free(client);
 	wmx_fake_server_stop(fake);
 	wmx_fake_server_free(fake);
@@ -211,11 +173,12 @@ static void test_legacy_fallback_async(void)
 	wmx_async_client_stop(client);
 	wmx_fake_server_set_output_time(fake, 900);
 	g_assert_true(wait_state(client, WAIT_POSITION_900));
-	g_assert_true(wait_fake(legacy_complete, fake, 6000));
+	g_assert_true(wmx_fake_wait(legacy_complete, fake, 6000));
 	g_assert_cmpuint(wmx_fake_server_count(fake, CMD_SET_VOLUME), <=, 3);
 	g_assert_cmpint(wmx_fake_server_last_volume(fake), ==, 80);
-	g_assert_true(check_button_order(fake, expected,
-					 G_N_ELEMENTS(expected)));
+	g_assert_true(wmx_fake_check_order(
+		fake, async_order_commands, G_N_ELEMENTS(async_order_commands),
+		expected, G_N_ELEMENTS(expected)));
 	wmx_async_client_free(client);
 	wmx_fake_server_stop(fake);
 	wmx_fake_server_free(fake);

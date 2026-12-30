@@ -28,19 +28,8 @@ typedef struct
 {
 	gboolean running;
 	WmxPlaybackMode mode;
-	gboolean playing;
-	gboolean paused;
-	gint volume_left;
-	gint volume_right;
-	gint playlist_pos;
-	gint playlist_length;
-	gint time_ms;
 	gint track_len;
-	guint64 playback_id;
-	guint64 generation;
-	gboolean replaced;
-	gboolean shutdown;
-	gchar title[XMMS_CTRL_PLAYBACK_TITLE_MAX];
+	WmxPlaybackState playback;
 }
 WmxClientState;
 

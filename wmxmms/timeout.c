@@ -37,6 +37,7 @@ int timeout_func(gpointer data)
 {
 	XMMS_TRACE_CALLBACK("dock.poll");
 	WmxClientState playback;
+	WmxPlaybackState *state;
 	int new_pos;
 	gboolean running, playing;
 
@@ -53,6 +54,7 @@ int timeout_func(gpointer data)
 	if (!wmx_client)
 		return TRUE;
 	wmx_async_client_get_state(wmx_client, &playback);
+	state = &playback.playback;
 	running = playback.running;
 	if (running)
 	{
@@ -65,8 +67,8 @@ int timeout_func(gpointer data)
 		}
 		if (!volslider_dragging)
 		{
-			int peak = playback.volume_left > playback.volume_right ?
-				playback.volume_left : playback.volume_right;
+			int peak = state->volume_left > state->volume_right ?
+				state->volume_left : state->volume_right;
 
 			new_pos = (peak * 40) / 100;
 			if (new_pos < 0)
@@ -79,8 +81,8 @@ int timeout_func(gpointer data)
 				redraw_window();
 			}
 		}
-		update_tooltip_snapshot(playback.playlist_pos, playback.title);
-		playing = playback.playing;
+		update_tooltip_snapshot(state->playlist_pos, state->title);
+		playing = state->playing;
 		if (!playing && seekslider_visible)
 		{
 			seekslider_visible = FALSE;
@@ -103,7 +105,7 @@ int timeout_func(gpointer data)
 			{
 				seekslider_visible = TRUE;
 				if (len != 0)
-					new_pos = (playback.time_ms *
+					new_pos = (state->time_ms *
 						   SEEKSLIDER_MAX) / len;
 				else
 					new_pos = 0;

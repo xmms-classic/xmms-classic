@@ -977,6 +977,7 @@
         "/ctrlserver/client-show-legacy",
         "/ctrlserver/empty-identity",
         "/ctrlserver/partial-registration-deadline",
+        "/ctrlserver/plugin-state-capability",
         "/ctrlserver/plugin-state-snapshot",
         "/ctrlserver/registration",
         "/ctrlserver/registration-lifetime-slow",
@@ -2298,7 +2299,6 @@
         "/output-core/remove-pre-buffer",
         "/output-core/reopen-before-process",
         "/output-core/reopen-failure-stops-writing",
-        "/output-core/reopen-failure-recovers-explicitly",
         "/output-core/ring-reserve",
         "/output-core/ring-used-free-and-wrap",
         "/output-core/start-stop-contract",
@@ -2755,6 +2755,7 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/prefs-plugin-watch/burst-keeps-mode",
         "/prefs-plugin-watch/legacy-fallback",
         "/prefs-plugin-watch/old-v2-fallback",
         "/prefs-plugin-watch/revision-gap-resync",

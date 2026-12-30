@@ -17,10 +17,10 @@
 #include "ctrlproto.h"
 #include "ctrlproto_v2_internal.h"
 #include "xmmsctrl.h"
+
 #define SUBSCRIBE_CAPS (XMMS_CTRL_V2_CAP_PING | \
 			XMMS_CTRL_V2_CAP_SUBSCRIPTIONS | \
 			XMMS_CTRL_V2_CAP_PLUGIN_STATE)
-
 struct XmmsCtrlSubscription
 {
 	gint session;

@@ -9,6 +9,12 @@ static gchar *shown_title, *shown_text, *shown_button;
 static GCallback shown_action;
 static gpointer shown_action_data;
 static gint stop_pushed_calls;
+static gint plugin_changed_calls;
+
+void ctrlsocket_backend_plugins_changed(void)
+{
+	plugin_changed_calls++;
+}
 
 GtkWidget *xmms_show_message(gchar *title, gchar *text, gchar *button,
 			     gboolean modal, GCallback action, gpointer data)
@@ -142,6 +148,7 @@ void output_test_setup(void)
 	op_data->current_output_plugin = input_harness_output_plugin();
 	op_data->active_output_plugin = input_harness_output_plugin();
 	op_data->failed_output_plugin = NULL;
+	plugin_changed_calls = 0;
 	reset_alt_output();
 }
 
@@ -222,8 +229,10 @@ static void test_active_output_controls_route_to_active(void)
 
 	alt.output_ms = 654;
 	alt.capacity = 0;
+	plugin_changed_calls = 0;
 	playlist_play();
 	g_assert_true(wait_alt_opens(1));
+	g_assert_cmpint(plugin_changed_calls, ==, 1);
 	g_assert_true(get_active_output_plugin() == &alt_output);
 	g_assert_true(get_current_output_plugin() == &alt_output);
 	g_assert_cmpint(capture.opens, ==, 1);
@@ -281,8 +290,10 @@ static void test_open_failure_reports_and_recovers_without_rerouting(void)
 	g_assert_cmpint(capture.opens, ==, 0);
 
 	stop_pushed_calls = 0;
+	plugin_changed_calls = 0;
 	idle_func(NULL);
 	g_assert_cmpint(stop_pushed_calls, ==, 1);
+	g_assert_cmpint(plugin_changed_calls, ==, 1);
 	g_assert_cmpstr(shown_title, ==, "Couldn't open audio");
 	g_assert_nonnull(shown_text);
 	g_assert_nonnull(strstr(shown_text, "alternate fixture output"));
@@ -305,8 +316,10 @@ static void test_open_failure_reports_and_recovers_without_rerouting(void)
 
 	input_harness_set_capacity(&capture, 0);
 	input_harness_set_output_clock(&capture, 246);
+	plugin_changed_calls = 0;
 	playlist_play();
 	g_assert_cmpint(capture.opens, ==, 1);
+	g_assert_cmpint(plugin_changed_calls, ==, 1);
 	g_assert_true(get_active_output_plugin() ==
 		      input_harness_output_plugin());
 	g_assert_false(output_init_failed());

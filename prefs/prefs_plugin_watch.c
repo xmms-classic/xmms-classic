@@ -94,14 +94,36 @@ static void schedule_dispatch_locked(PrefsPluginWatch *watch)
 	g_source_unref(source);
 }
 
+static void drop_dispatch_locked(PrefsPluginWatch *watch, guint index)
+{
+	guint i;
+
+	dispatch_clear(&watch->queue[(watch->head + index) %
+				     WATCH_DISPATCH_CAPACITY]);
+	for (i = index; i + 1 < watch->count; i++)
+		watch->queue[(watch->head + i) % WATCH_DISPATCH_CAPACITY] =
+			watch->queue[(watch->head + i + 1) %
+				     WATCH_DISPATCH_CAPACITY];
+	watch->count--;
+}
+
 static WatchDispatch *reserve_dispatch_locked(PrefsPluginWatch *watch)
 {
 	if (watch->count == WATCH_DISPATCH_CAPACITY)
 	{
-		WatchDispatch *old = &watch->queue[watch->head];
-		dispatch_clear(old);
-		watch->head = (watch->head + 1) % WATCH_DISPATCH_CAPACITY;
-		watch->count--;
+		guint drop = 0;
+		guint i;
+
+		for (i = 0; i < watch->count; i++)
+		{
+			if (watch->queue[(watch->head + i) %
+					 WATCH_DISPATCH_CAPACITY].has_state)
+			{
+				drop = i;
+				break;
+			}
+		}
+		drop_dispatch_locked(watch, drop);
 	}
 	return &watch->queue[(watch->head + watch->count++) %
 			     WATCH_DISPATCH_CAPACITY];

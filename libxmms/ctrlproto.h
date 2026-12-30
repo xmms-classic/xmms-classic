@@ -127,8 +127,9 @@ static inline gboolean xmms_ctrl_batch_command(guint32 command)
 
 static inline gboolean xmms_ctrl_subscription_command(guint32 command)
 {
-	return command >= CMD_SUBSCRIBE &&
-	       command <= CMD_PLAYBACK_SNAPSHOT;
+	return (command >= CMD_SUBSCRIBE &&
+		command <= CMD_PLAYBACK_SNAPSHOT) ||
+	       command == CMD_PLUGIN_STATE_SNAPSHOT;
 }
 
 static inline gboolean xmms_ctrl_event_command(guint32 command)
@@ -147,8 +148,7 @@ static inline gboolean xmms_ctrl_v1_request_command(guint32 command)
 		return TRUE;
 	return (command >= CMD_PLUGIN_LIST_IDENTITIES &&
 		command <= CMD_OUTPUT_SELECT_IDENTITY) ||
-	       xmms_ctrl_batch_command(command) || command == CMD_CLIENT_SHOW ||
-	       command == CMD_PLUGIN_STATE_SNAPSHOT;
+	       xmms_ctrl_batch_command(command) || command == CMD_CLIENT_SHOW;
 }
 
 static inline gboolean xmms_ctrl_v2_request_command(guint32 command)

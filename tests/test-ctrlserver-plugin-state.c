@@ -220,9 +220,113 @@ static void test_plugin_state_snapshot(void)
 	hub_stop(&hub);
 }
 
+static gboolean read_v2_reply(gint fd, XmmsCtrlV2Reader *reader,
+			      XmmsCtrlV2FrameHeader *reply, gpointer *data)
+{
+	gint64 deadline = g_get_monotonic_time() + 2 * G_USEC_PER_SEC;
+
+	for (;;)
+	{
+		struct pollfd pfd = { fd, POLLIN, 0 };
+		gint64 left = deadline - g_get_monotonic_time();
+		gint ready;
+		XmmsCtrlReadResult result;
+
+		if (left <= 0)
+			return FALSE;
+		ready = poll(&pfd, 1, (gint) ((left + 999) / 1000));
+		if (ready < 0 && errno == EINTR)
+			continue;
+		if (ready <= 0)
+			return FALSE;
+		result = xmms_ctrl_v2_reader_read_type(
+			reader, fd, XMMS_CTRL_V2_FRAME_REPLY, reply, data);
+		if (result == XMMS_CTRL_READ_COMPLETE)
+			return TRUE;
+		if (result == XMMS_CTRL_READ_ERROR)
+			return FALSE;
+	}
+}
+
+static void expect_v2_reply(XmmsCtrlV2Reader *reader, gint fd,
+			    guint32 request_id, guint32 command,
+			    guint16 expected_flags)
+{
+	XmmsCtrlV2FrameHeader reply;
+	gpointer data = NULL;
+
+	g_assert_true(read_v2_reply(fd, reader, &reply, &data));
+	g_assert_cmpuint(reply.request_id, ==, request_id);
+	g_assert_cmpuint(reply.command, ==, command);
+	g_assert_cmpuint(reply.flags & expected_flags, ==,
+			 expected_flags);
+	g_free(data);
+}
+
+static void test_plugin_state_capability_enforced(void)
+{
+	PluginHub hub;
+	XmmsCtrlV2HelloReply hello = { 0 };
+	XmmsCtrlV2Reader reader;
+	XmmsCtrlV2FrameHeader request = {
+		XMMS_CTRL_PROTOCOL_VERSION_V2, XMMS_CTRL_V2_FRAME_REQUEST,
+		0, 1, CMD_PLUGIN_STATE_SNAPSHOT, 0
+	};
+	XmmsCtrlSubscribeRequest subscribe = {
+		XMMS_CTRL_SUBSCRIBE_PLUGINS, 0
+	};
+	guint8 payload[XMMS_CTRL_SUBSCRIBE_REQUEST_SIZE];
+	gint fd;
+	gint connected;
+
+	hub_start(&hub);
+	fd = socket(AF_UNIX, SOCK_STREAM, 0);
+	g_assert_cmpint(fd, >=, 0);
+	connected = connect(fd, (struct sockaddr *) &hub.address,
+			    sizeof (hub.address));
+	g_assert_cmpint(connected, ==, 0);
+	g_assert_cmpint(xmms_ctrl_v2_handshake(
+		fd, 2, 2, XMMS_CTRL_V2_CAP_PING |
+		XMMS_CTRL_V2_CAP_SUBSCRIPTIONS, &hello, 2000), ==,
+		XMMS_CTRL_V2_HANDSHAKE_OK);
+	g_assert_cmpuint(hello.capabilities &
+			 XMMS_CTRL_V2_CAP_PING, ==,
+			 XMMS_CTRL_V2_CAP_PING);
+	g_assert_cmpuint(hello.capabilities &
+			 XMMS_CTRL_V2_CAP_SUBSCRIPTIONS, ==,
+			 XMMS_CTRL_V2_CAP_SUBSCRIPTIONS);
+	g_assert_cmpuint(hello.capabilities &
+			 XMMS_CTRL_V2_CAP_PLUGIN_STATE, ==, 0);
+	xmms_ctrl_v2_reader_init(&reader);
+	g_assert_true(xmms_ctrl_v2_send_frame(fd, &request, NULL, 0));
+	expect_v2_reply(&reader, fd, 1, CMD_PLUGIN_STATE_SNAPSHOT,
+			XMMS_CTRL_V2_FLAG_REJECTED);
+
+	xmms_ctrl_v2_subscribe_request_encode(&subscribe, payload);
+	request.request_id = 2;
+	request.command = CMD_SUBSCRIBE;
+	request.length = sizeof (payload);
+	g_assert_true(xmms_ctrl_v2_send_frame(fd, &request, payload,
+					      sizeof (payload)));
+	expect_v2_reply(&reader, fd, 2, CMD_SUBSCRIBE,
+			XMMS_CTRL_V2_FLAG_REJECTED);
+
+	subscribe.interests = XMMS_CTRL_SUBSCRIBE_PLAYBACK;
+	xmms_ctrl_v2_subscribe_request_encode(&subscribe, payload);
+	request.request_id = 3;
+	g_assert_true(xmms_ctrl_v2_send_frame(fd, &request, payload,
+					      sizeof (payload)));
+	expect_v2_reply(&reader, fd, 3, CMD_SUBSCRIBE, 0);
+	xmms_ctrl_v2_reader_clear(&reader);
+	close(fd);
+	hub_stop(&hub);
+}
+
 void register_ctrlserver_plugin_state_tests(void);
 void register_ctrlserver_plugin_state_tests(void)
 {
 	g_test_add_func("/ctrlserver/plugin-state-snapshot",
 			test_plugin_state_snapshot);
+	g_test_add_func("/ctrlserver/plugin-state-capability",
+			test_plugin_state_capability_enforced);
 }

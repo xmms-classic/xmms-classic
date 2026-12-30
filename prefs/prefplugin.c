@@ -228,7 +228,9 @@ static void refresh_dropdown(PrefPluginPage *page)
 	GList *node;
 	gint count = 0;
 	gint selected = page->selected;
-	if (selected < 0 && ops->current)
+	gboolean clean = page->baseline < 0 ||
+		page->selected == page->baseline;
+	if (clean && ops->current)
 		selected = ops->current();
 	page->updating = TRUE;
 	model = gtk_string_list_new(NULL);
@@ -254,11 +256,11 @@ static void refresh_dropdown(PrefPluginPage *page)
 					   selected);
 		page->selected = selected;
 	}
-	if (page->baseline < 0)
-		page->baseline = selected >= 0 && selected < count ?
-				 selected : page->selected;
+	if (clean)
+		page->baseline = page->selected;
 	page->updating = FALSE;
 }
+
 void prefplugin_page_update_status(PrefPluginPage *page)
 {
 	gchar *text;

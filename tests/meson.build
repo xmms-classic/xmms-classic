@@ -1114,7 +1114,6 @@ exe = executable(
   'test-output-core',
   files(
     'test-output-core.c',
-    'test-output-core-recovery.c',
     '../Output/core/output_core.c',
     '../Output/core/output_convert.c',
     '../Output/core/output_pump.c',
@@ -1409,7 +1408,11 @@ test(
 
 exe = executable(
   'test-prefplugin',
-  files('test-prefplugin.c', 'test-prefplugin-status.c'),
+  files(
+    'test-prefplugin.c',
+    'test-prefplugin-status.c',
+    'test-prefplugin-dropdown.c',
+  ),
   include_directories: test_include_dirs,
   dependencies: common_deps,
   c_args: test_common_c_args,

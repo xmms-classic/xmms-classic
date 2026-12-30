@@ -9,6 +9,7 @@ typedef enum
 {
 	WATCH_SCRIPT_STREAM,
 	WATCH_SCRIPT_GAP,
+	WATCH_SCRIPT_BURST,
 	WATCH_SCRIPT_OLD_V2,
 	WATCH_SCRIPT_LEGACY,
 	WATCH_SCRIPT_UNSUPPORTED
@@ -23,6 +24,7 @@ typedef struct
 	GThread *thread;
 	gint stop;
 	WatchScriptMode mode;
+	volatile gint burst_sent;
 	guint8 instance_id[XMMS_CTRL_INSTANCE_ID_SIZE];
 }
 WatchServer;
@@ -189,6 +191,26 @@ static void watch_script_gap(gint fd, WatchServer *server)
 	close(fd);
 }
 
+static void watch_script_burst(gint fd, WatchServer *server)
+{
+	XmmsCtrlV2Reader reader;
+	gint i;
+
+	subscription_server_handshake(fd, server->instance_id,
+				      XMMS_CTRL_V2_CAP_PING |
+				      XMMS_CTRL_V2_CAP_SUBSCRIPTIONS |
+				      XMMS_CTRL_V2_CAP_PLUGIN_STATE);
+	xmms_ctrl_v2_reader_init(&reader);
+	accept_subscribe_plugin_snapshot(fd, &reader, 1, 0);
+	for (i = 0; i < 100; i++)
+		watch_plugin_event(fd, (guint64) (i + 2),
+				   XMMS_CTRL_PLUGIN_ENABLED);
+	g_atomic_int_set(&server->burst_sent, 1);
+	hold_until(fd, &server->stop);
+	xmms_ctrl_v2_reader_clear(&reader);
+	close(fd);
+}
+
 static gpointer watch_script_thread(gpointer user_data)
 {
 	WatchServer *server = user_data;
@@ -206,6 +228,9 @@ static gpointer watch_script_thread(gpointer user_data)
 			break;
 		case WATCH_SCRIPT_GAP:
 			watch_script_gap(fd, server);
+			break;
+		case WATCH_SCRIPT_BURST:
+			watch_script_burst(fd, server);
 			break;
 		case WATCH_SCRIPT_OLD_V2:
 			subscription_server_handshake(
@@ -375,6 +400,28 @@ static void test_watch_revision_gap_resync(void)
 	watch_server_stop(&server);
 }
 
+static void test_watch_burst_keeps_mode(void)
+{
+	WatchServer server;
+	PrefsPluginWatch *watch;
+
+	reset_watch_state();
+	watch_server_start(&server, WATCH_SCRIPT_BURST);
+	watch = prefs_plugin_watch_new(server.session, watch_state, watch_mode,
+				       NULL);
+	g_assert_nonnull(watch);
+	while (!g_atomic_int_get(&server.burst_sent))
+		g_usleep(1000);
+	g_usleep(500000);
+	g_assert_true(wait_for_state(15));
+	g_assert_cmpint(mode_calls, ==, 1);
+	g_assert_true(last_subscribed);
+	g_assert_cmpint(state_calls, ==, 15);
+	g_assert_cmpuint(last_revision, ==, 101);
+	prefs_plugin_watch_free(watch);
+	watch_server_stop(&server);
+}
+
 static void check_fallback(WatchScriptMode mode)
 {
 	WatchServer server;
@@ -416,6 +463,8 @@ int main(int argc, char **argv)
 			test_watch_stream_and_state);
 	g_test_add_func("/prefs-plugin-watch/revision-gap-resync",
 			test_watch_revision_gap_resync);
+	g_test_add_func("/prefs-plugin-watch/burst-keeps-mode",
+			test_watch_burst_keeps_mode);
 	g_test_add_func("/prefs-plugin-watch/legacy-fallback",
 			test_watch_legacy_fallback);
 	g_test_add_func("/prefs-plugin-watch/old-v2-fallback",

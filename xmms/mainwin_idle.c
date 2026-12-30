@@ -39,7 +39,8 @@ static void output_failed(void)
 	if (!infobox)
 	{
 		text = g_strdup_printf(
-			_("The %s could not initialize the audio device.\n\n"
+			_("The %s could not open or continue using the audio "
+			  "device.\n\n"
 			  "Your output selection has not been changed. Check "
 			  "the device or choose another output plugin in "
 			  "Preferences, then retry playback."), name);

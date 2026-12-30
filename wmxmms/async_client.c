@@ -82,6 +82,7 @@ static void command_free(gpointer data)
 	g_free(command->text);
 	g_free(command);
 }
+
 static void queue_command(WmxAsyncClient *client, WmxCommand *command)
 {
 	g_mutex_lock(&client->lock);
@@ -101,6 +102,7 @@ static void queue_command(WmxAsyncClient *client, WmxCommand *command)
 	g_cond_broadcast(&client->cond);
 	g_mutex_unlock(&client->lock);
 }
+
 static void enqueue_simple(WmxAsyncClient *client, WmxCommandKind kind)
 {
 	WmxCommand *command;
@@ -111,6 +113,7 @@ static void enqueue_simple(WmxAsyncClient *client, WmxCommandKind kind)
 	command->kind = kind;
 	queue_command(client, command);
 }
+
 static void execute_command(WmxAsyncClient *client, WmxCommand *command)
 {
 	switch (command->kind)
@@ -167,6 +170,7 @@ static void execute_command(WmxAsyncClient *client, WmxCommand *command)
 		break;
 	}
 }
+
 static gpointer command_worker(gpointer data)
 {
 	WmxAsyncClient *client = data;
@@ -191,6 +195,7 @@ static gpointer command_worker(gpointer data)
 	}
 	return NULL;
 }
+
 static void request_track_length(WmxAsyncClient *client, gint pos,
 				 guint64 playback_id)
 {
@@ -212,6 +217,7 @@ static void request_track_length(WmxAsyncClient *client, gint pos,
 	g_mutex_unlock(&client->lock);
 	g_free(query);
 }
+
 static gpointer query_worker(gpointer data)
 {
 	WmxAsyncClient *client = data;
@@ -236,43 +242,36 @@ static gpointer query_worker(gpointer data)
 						    query->playlist_pos);
 		g_mutex_lock(&client->lock);
 		if (client->state.mode == WMX_PLAYBACK_MODE_SUBSCRIBED &&
-		    client->state.playback_id == query->playback_id &&
-		    client->state.playlist_pos == query->playlist_pos)
+		    client->state.playback.playback_id ==
+			    query->playback_id &&
+		    client->state.playback.playlist_pos ==
+			    query->playlist_pos)
 			client->state.track_len = len;
 		g_mutex_unlock(&client->lock);
 		g_free(query);
 	}
 	return NULL;
 }
+
 static void update_subscribed(WmxAsyncClient *client,
 			      const WmxPlaybackState *playback,
 			      gint *query_pos, guint64 *query_id)
 {
 	WmxClientState *state = &client->state;
+	WmxPlaybackState *current = &state->playback;
 	gboolean track_changed;
 	gint pos = (gint) playback->playlist_pos;
 
 	g_mutex_lock(&client->lock);
 	track_changed = !state->running ||
 		state->mode != WMX_PLAYBACK_MODE_SUBSCRIBED ||
-		state->playback_id != playback->playback_id ||
-		state->playlist_pos != pos ||
-		state->generation != playback->generation ||
+		current->playback_id != playback->playback_id ||
+		current->playlist_pos != pos ||
+		current->generation != playback->generation ||
 		playback->replaced;
 	state->running = TRUE;
 	state->mode = WMX_PLAYBACK_MODE_SUBSCRIBED;
-	state->playing = playback->playing;
-	state->paused = playback->paused;
-	state->volume_left = playback->volume_left;
-	state->volume_right = playback->volume_right;
-	state->playlist_pos = pos;
-	state->playlist_length = playback->playlist_length;
-	state->time_ms = playback->time_ms;
-	state->playback_id = playback->playback_id;
-	state->generation = playback->generation;
-	state->replaced = playback->replaced;
-	state->shutdown = playback->shutdown;
-	g_strlcpy(state->title, playback->title, sizeof (state->title));
+	state->playback = *playback;
 	if (track_changed)
 		state->track_len = -1;
 	g_mutex_unlock(&client->lock);
@@ -285,9 +284,11 @@ static void update_subscribed(WmxAsyncClient *client,
 		request_track_length(client, pos, playback->playback_id);
 	}
 }
+
 static void poll_fallback(WmxAsyncClient *client)
 {
 	WmxClientState next;
+	WmxPlaybackState *playback = &next.playback;
 	gboolean running;
 
 	memset(&next, 0, sizeof (next));
@@ -307,13 +308,13 @@ static void poll_fallback(WmxAsyncClient *client)
 			xmms_remote_get_output_time(client->session) : 0;
 
 		xmms_remote_get_volume(client->session, &vl, &vr);
-		next.playing = playing;
-		next.volume_left = vl;
-		next.volume_right = vr;
-		next.playlist_pos = pos;
+		playback->playing = playing;
+		playback->volume_left = vl;
+		playback->volume_right = vr;
+		playback->playlist_pos = pos;
 		next.track_len = pos >= 0 ?
 			xmms_remote_get_playlist_time(client->session, pos) : -1;
-		next.time_ms = time;
+		playback->time_ms = time;
 		if (client->want_title && pos >= 0)
 		{
 			gchar *title = xmms_remote_get_playlist_title(
@@ -321,8 +322,8 @@ static void poll_fallback(WmxAsyncClient *client)
 
 			if (title)
 			{
-				g_strlcpy(next.title, title,
-					  sizeof (next.title));
+				g_strlcpy(playback->title, title,
+					  sizeof (playback->title));
 				g_free(title);
 			}
 		}
@@ -333,6 +334,7 @@ static void poll_fallback(WmxAsyncClient *client)
 	client->state = next;
 	g_mutex_unlock(&client->lock);
 }
+
 static gpointer state_worker(gpointer data)
 {
 	WmxAsyncClient *client = data;
@@ -362,6 +364,7 @@ static gpointer state_worker(gpointer data)
 	wmx_playback_client_free(playback);
 	return NULL;
 }
+
 WmxAsyncClient *wmx_async_client_new(gint session, gboolean want_title)
 {
 	WmxAsyncClient *client = g_new0(WmxAsyncClient, 1);
@@ -381,6 +384,7 @@ WmxAsyncClient *wmx_async_client_new(gint session, gboolean want_title)
 	client->query_thread = g_thread_new("wmx-query", query_worker, client);
 	return client;
 }
+
 void wmx_async_client_free(WmxAsyncClient *client)
 {
 	if (!client)
@@ -400,6 +404,7 @@ void wmx_async_client_free(WmxAsyncClient *client)
 	g_mutex_clear(&client->lock);
 	g_free(client);
 }
+
 void wmx_async_client_get_state(WmxAsyncClient *client,
 				WmxClientState *state)
 {
@@ -416,6 +421,7 @@ void wmx_async_client_get_state(WmxAsyncClient *client,
 	*state = client->state;
 	g_mutex_unlock(&client->lock);
 }
+
 void wmx_async_client_set_volume(WmxAsyncClient *client, gint volume)
 {
 	WmxCommand *command;
@@ -427,38 +433,31 @@ void wmx_async_client_set_volume(WmxAsyncClient *client, gint volume)
 	command->value = volume;
 	queue_command(client, command);
 }
-void wmx_async_client_play(WmxAsyncClient *client)
-{
-	enqueue_simple(client, WMX_CMD_PLAY);
+
+#define SIMPLE_COMMAND(wrapper, command) \
+void wrapper(WmxAsyncClient *client) \
+{ \
+	enqueue_simple(client, command); \
 }
-void wmx_async_client_pause(WmxAsyncClient *client)
-{
-	enqueue_simple(client, WMX_CMD_PAUSE);
-}
-void wmx_async_client_eject(WmxAsyncClient *client)
-{
-	enqueue_simple(client, WMX_CMD_EJECT);
-}
-void wmx_async_client_prev(WmxAsyncClient *client)
-{
-	enqueue_simple(client, WMX_CMD_PREV);
-}
-void wmx_async_client_next(WmxAsyncClient *client)
-{
-	enqueue_simple(client, WMX_CMD_NEXT);
-}
-void wmx_async_client_stop(WmxAsyncClient *client)
-{
-	enqueue_simple(client, WMX_CMD_STOP);
-}
-void wmx_async_client_toggle_main_window(WmxAsyncClient *client)
-{
-	enqueue_simple(client, WMX_CMD_TOGGLE_MAIN);
-}
-void wmx_async_client_toggle_playlist_window(WmxAsyncClient *client)
-{
-	enqueue_simple(client, WMX_CMD_TOGGLE_PLAYLIST);
-}
+
+SIMPLE_COMMAND(wmx_async_client_play, WMX_CMD_PLAY)
+
+SIMPLE_COMMAND(wmx_async_client_pause, WMX_CMD_PAUSE)
+
+SIMPLE_COMMAND(wmx_async_client_eject, WMX_CMD_EJECT)
+
+SIMPLE_COMMAND(wmx_async_client_prev, WMX_CMD_PREV)
+
+SIMPLE_COMMAND(wmx_async_client_next, WMX_CMD_NEXT)
+
+SIMPLE_COMMAND(wmx_async_client_stop, WMX_CMD_STOP)
+
+SIMPLE_COMMAND(wmx_async_client_toggle_main_window, WMX_CMD_TOGGLE_MAIN)
+
+SIMPLE_COMMAND(wmx_async_client_toggle_playlist_window, WMX_CMD_TOGGLE_PLAYLIST)
+
+SIMPLE_COMMAND(wmx_async_client_playlist_clear, WMX_CMD_PLAYLIST_CLEAR)
+
 void wmx_async_client_seek(WmxAsyncClient *client, gint position, gint scale)
 {
 	WmxCommand *command;
@@ -471,10 +470,7 @@ void wmx_async_client_seek(WmxAsyncClient *client, gint position, gint scale)
 	command->scale = scale;
 	queue_command(client, command);
 }
-void wmx_async_client_playlist_clear(WmxAsyncClient *client)
-{
-	enqueue_simple(client, WMX_CMD_PLAYLIST_CLEAR);
-}
+
 void wmx_async_client_playlist_add_url(WmxAsyncClient *client,
 				       const gchar *url)
 {

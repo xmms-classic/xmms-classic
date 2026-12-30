@@ -261,4 +261,3 @@ void wmx_fake_handle_v1(WmxFakeServer *server, gint fd,
 		break;
 	}
 }
-

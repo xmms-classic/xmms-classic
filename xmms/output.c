@@ -18,6 +18,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 #include "xmms.h"
+#include "control_backend.h"
 #include "libxmms/trace.h"
 
 struct OutputPluginData *op_data;
@@ -43,13 +44,22 @@ void set_current_output_plugin(int i)
 
 void output_activate_selected(void)
 {
+	gboolean changed =
+		op_data->active_output_plugin != op_data->current_output_plugin ||
+		op_data->failed_output_plugin != NULL;
+
 	op_data->active_output_plugin = op_data->current_output_plugin;
 	op_data->failed_output_plugin = NULL;
+	if (changed)
+		ctrlsocket_backend_plugins_changed();
 }
 
 void output_report_init_failure(void)
 {
+	if (op_data->failed_output_plugin == op_data->active_output_plugin)
+		return;
 	op_data->failed_output_plugin = op_data->active_output_plugin;
+	ctrlsocket_backend_plugins_changed();
 }
 
 gboolean output_init_failed(void)

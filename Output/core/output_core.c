@@ -113,8 +113,8 @@ gboolean output_core_start(output_core *core, int buffer_size,
 	core->output_time_offset = 0;
 	core->written = 0;
 	core->output_bytes = 0;
-	core->going = TRUE;
-	core->failed = FALSE;
+	g_atomic_int_set(&core->going, TRUE);
+	g_atomic_int_set(&core->failed, FALSE);
 	core->prebuffer = TRUE;
 	core->paused = FALSE;
 	core->do_pause = FALSE;
@@ -128,7 +128,7 @@ gboolean output_core_start(output_core *core, int buffer_size,
 		if (pthread_create(&core->thread, NULL, output_core_loop,
 				   core) != 0)
 		{
-			core->going = FALSE;
+			g_atomic_int_set(&core->going, FALSE);
 			return FALSE;
 		}
 		core->thread_started = TRUE;
@@ -142,7 +142,7 @@ void output_core_stop(output_core *core)
 	if (!core)
 		return;
 
-	core->going = FALSE;
+	g_atomic_int_set(&core->going, FALSE);
 	if (core->thread_started)
 	{
 		pthread_join(core->thread, NULL);
@@ -164,12 +164,14 @@ gboolean output_core_drain(output_core *core)
 
 	if (!core->thread_started)
 	{
-		while (output_core_ring_used(core) > 0 && core->going)
+		while (output_core_ring_used(core) > 0 &&
+		       g_atomic_int_get(&core->going))
 			output_core_pump_once(core);
 	}
 	else
 	{
-		while (output_core_ring_used(core) > 0 && core->going)
+		while (output_core_ring_used(core) > 0 &&
+		       g_atomic_int_get(&core->going))
 			g_usleep(1000);
 	}
 
@@ -178,26 +180,12 @@ gboolean output_core_drain(output_core *core)
 
 int output_core_is_going(output_core *core)
 {
-	return core->going;
+	return core && g_atomic_int_get(&core->going);
 }
 
 gboolean output_core_failed(output_core *core)
 {
-	return core && core->failed;
-}
-
-gboolean output_core_recover(output_core *core)
-{
-	if (!core)
-		return FALSE;
-	if (!core->failed)
-		return core->going;
-	if (!core->ops || !core->ops->reopen ||
-	    !core->ops->reopen(core->ctx))
-		return FALSE;
-	core->failed = FALSE;
-	core->going = TRUE;
-	return TRUE;
+	return core && g_atomic_int_get(&core->failed);
 }
 
 int output_core_bytes_per_second(OutputSampleKind kind, int rate, int channels)
@@ -230,7 +218,7 @@ gboolean output_core_write(output_core *core, const void *data, int len)
 	gpointer buf = (gpointer) data;
 	int out_len = len;
 
-	if (!core || !core->going || len <= 0)
+	if (!core || !g_atomic_int_get(&core->going) || len <= 0)
 		return FALSE;
 
 	core->remove_prebuffer = FALSE;
@@ -248,8 +236,10 @@ gboolean output_core_write(output_core *core, const void *data, int len)
 				if (core->ops->reopen &&
 				    !core->ops->reopen(core->ctx))
 				{
-					core->going = FALSE;
-					core->failed = TRUE;
+					g_atomic_int_set(&core->going,
+							 FALSE);
+					g_atomic_int_set(&core->failed,
+							 TRUE);
 					return FALSE;
 				}
 			}
@@ -322,7 +312,7 @@ int output_core_free(output_core *core)
 
 int output_core_playing(output_core *core)
 {
-	if (!core->going)
+	if (!g_atomic_int_get(&core->going))
 		return 0;
 	if (core->ops->device_buffer_used)
 		core->device_buffer_used =
@@ -338,7 +328,7 @@ int output_core_output_time(output_core *core)
 {
 	guint64 bytes;
 
-	if (!core->going)
+	if (!g_atomic_int_get(&core->going))
 		return 0;
 
 	if (core->ops->device_buffer_used)
@@ -353,7 +343,7 @@ int output_core_output_time(output_core *core)
 
 int output_core_written_time(output_core *core)
 {
-	if (!core->going)
+	if (!g_atomic_int_get(&core->going))
 		return 0;
 	return (core->written * 1000) / core->written_bps;
 }
@@ -422,7 +412,7 @@ void output_core_flush_apply(output_core *core, int time, guint64 written,
 void output_core_flush(output_core *core, int time, gboolean defer,
 		       gboolean reset_ring, gboolean reset_prebuffer)
 {
-	if (!defer || !core->going)
+	if (!defer || !g_atomic_int_get(&core->going))
 	{
 		output_core_flush_apply(core, time,
 					(guint64) time * core->input.bps / 1000,
@@ -434,7 +424,8 @@ void output_core_flush(output_core *core, int time, gboolean defer,
 	core->flush_reset_ring = reset_ring;
 	core->flush_reset_prebuffer = reset_prebuffer;
 
-	while (core->thread_started && core->going && core->flush != -1)
+	while (core->thread_started && g_atomic_int_get(&core->going) &&
+	       core->flush != -1)
 		g_usleep(1000);
 }
 
