@@ -100,12 +100,12 @@ def load_inventory(required=True):
             raise SystemExit(
                 f"meson-test-selection: missing expected inventory {path}"
             )
-        return None, None
+        return None, None, None
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise SystemExit(f"meson-test-selection: cannot read {path}: {exc}")
-    return data.get("tests"), data.get("pr")
+    return data.get("tests"), data.get("pr"), data.get("ui_case_sets")
 
 
 def compute_pr_selection(tests, pr):
@@ -180,6 +180,65 @@ def compute_pr_selection(tests, pr):
                     f"PR behaviour {behaviour} maps unselected test: {name}",
                 )
     return core, suite_tests, behaviours, errors
+
+
+def validate_ui_case_sets(tests, pr, ui_sets, errors):
+    if not isinstance(ui_sets, dict):
+        fail(errors, "expected inventory has no ui_case_sets mapping")
+        return {}
+    env = ui_sets.get("representative_env")
+    if env != "XMMS_UI_CASE_SET=representative":
+        fail(errors, "ui_case_sets has no representative environment mapping")
+    sets = ui_sets.get("sets")
+    if not isinstance(sets, dict) or not sets:
+        fail(errors, "ui_case_sets has no valid sets mapping")
+        return {}
+    core = set(pr.get("core", []))
+    selected = set(core)
+    for suite in pr.get("suites", []):
+        selected.update(
+            name
+            for name, entry in tests.items()
+            if suite in entry.get("suites", [])
+        )
+    for rep_name, spec in sets.items():
+        if not isinstance(spec, dict):
+            fail(errors, f"ui case set {rep_name} is not an object")
+            continue
+        source = spec.get("source")
+        if rep_name not in tests:
+            fail(errors, f"ui representative test is not in the inventory: {rep_name}")
+            continue
+        if not isinstance(source, str) or source not in tests:
+            fail(errors, f"ui representative test {rep_name} has unknown source: {source!r}")
+            continue
+        if rep_name not in selected:
+            fail(errors, f"ui representative test is not selected for PR: {rep_name}")
+        if source in selected:
+            fail(errors, f"ui full matrix source is selected for PR: {source}")
+        rep_cases = spec.get("representative_cases")
+        full_cases = spec.get("full_cases")
+        if not isinstance(rep_cases, list) or not rep_cases or not all(
+            isinstance(case, str) and case.startswith("/") for case in rep_cases
+        ):
+            fail(errors, f"ui case set {rep_name} has no valid representative cases")
+        elif sorted(rep_cases) != sorted(tests[rep_name].get("required_cases", [])):
+            fail(errors, f"ui case set {rep_name} representative cases do not match required_cases")
+        if not isinstance(full_cases, list) or not full_cases or not all(
+            isinstance(case, str) and case.startswith("/") for case in full_cases
+        ):
+            fail(errors, f"ui case set {rep_name} has no valid full cases")
+        else:
+            required = set(tests[source].get("required_cases", []))
+            missing = sorted(set(full_cases) - required)
+            if missing:
+                fail(errors, f"ui full case set {rep_name} is not required in {source}: {' '.join(missing)}")
+        behaviours = spec.get("behaviours")
+        if not isinstance(behaviours, list) or not behaviours or not all(
+            isinstance(item, str) and item for item in behaviours
+        ):
+            fail(errors, f"ui case set {rep_name} has no valid behaviour list")
+    return sets
 
 
 def load_registered(build_dir):
@@ -311,7 +370,7 @@ def format_names(names, width=100):
 
 
 def command_core():
-    tests, pr = load_inventory()
+    tests, pr, _ui_sets = load_inventory()
     core, _suite, _behaviours, errors = compute_pr_selection(tests, pr)
     if errors:
         for message in errors:
@@ -322,8 +381,9 @@ def command_core():
 
 
 def command_report():
-    tests, pr = load_inventory()
+    tests, pr, ui_case_sets = load_inventory()
     core, suite_tests, behaviours, errors = compute_pr_selection(tests, pr)
+    ui_sets = validate_ui_case_sets(tests, pr, ui_case_sets, errors)
     registered = load_registered(BUILD_DIR)
     full = sorted(registered)
     full_set = set(full)
@@ -364,16 +424,37 @@ def command_report():
             f"  {behaviour}: {' '.join(spec['tests'])}"
             + (f" -- {spec['description']}" if spec.get("description") else "")
         )
+    if ui_sets:
+        print(
+            "meson-test-selection: ui representative case mapping "
+            f"({ui_case_sets.get('representative_env')}):"
+        )
+        for rep_name in sorted(ui_sets):
+            spec = ui_sets[rep_name]
+            print(
+                f"  {rep_name} -> {spec['source']} "
+                f"[{', '.join(spec.get('behaviours', []))}]"
+            )
+            print(
+                "    representative: "
+                + " ".join(spec.get("representative_cases", []))
+                + f" ({spec.get('representative_matrix', '')})"
+            )
+            print(
+                "    full: "
+                + " ".join(spec.get("full_cases", []))
+                + f" ({spec.get('full_matrix', '')})"
+            )
     print(
         f"meson-test-selection: comparison OK: PR selection is a subset of "
         f"full ({len(pr_set)} of {len(full)} tests, {len(deferred)} deferred, "
-        f"{len(behaviours)} behaviours covered)"
+        f"{len(behaviours)} behaviours covered, {len(ui_sets)} ui case sets)"
     )
     return 0
 
 
 def command_check_pr():
-    tests, pr = load_inventory()
+    tests, pr, _ui_case_sets = load_inventory()
     core, suite_tests, _behaviours, errors = compute_pr_selection(tests, pr)
     logs = BUILD_DIR / "meson-logs"
     core_results, core_errors = load_results(logs / "pr-core.json")
@@ -424,8 +505,9 @@ def artifact_exists(build_dir, artifacts):
 
 
 def command_check_deferred():
-    tests, pr = load_inventory()
+    tests, pr, ui_case_sets = load_inventory()
     _core, _suite, _behaviours, errors = compute_pr_selection(tests, pr)
+    ui_sets = validate_ui_case_sets(tests, pr, ui_case_sets, errors)
     pr_set = set(_core) | set(_suite)
     deferred = sorted(set(tests) - pr_set)
     deferred_set = set(deferred)
@@ -500,6 +582,27 @@ def command_check_deferred():
             ok_count += 1
     for name in sorted(set(results) - deferred_set - pr_set):
         fail(errors, f"unexpected result outside full selection: {name}")
+    ui_ok = 0
+    for rep_name in sorted(ui_sets):
+        source = ui_sets[rep_name]["source"]
+        full_cases = ui_sets[rep_name].get("full_cases", [])
+        if source not in results:
+            if source not in deferred_set and not result_errors:
+                fail(errors, f"ui full matrix did not execute: {source}")
+            continue
+        entry = results[source]
+        status = str(entry.get("result", ""))
+        if status == "OK":
+            baseline = dict(tests[source])
+            baseline["required_cases"] = full_cases
+            before = len(errors)
+            check_ok_entry(
+                source, entry, baseline, errors, reject_case_skips=True
+            )
+            if before == len(errors):
+                ui_ok += 1
+        elif source in pr_set:
+            fail(errors, f"ui full matrix failed or skipped: {source} ({status})")
     if errors:
         for message in errors:
             print(f"meson-test-selection: error: {message}", file=sys.stderr)
@@ -513,7 +616,8 @@ def command_check_deferred():
         f"meson-test-selection: deferred coverage OK: {len(deferred)} deferred "
         f"tests ({ok_count} executed OK, {skip_count} documented optional "
         f"skips); pr-deferred windows {pr_deferred_ok}/"
-        f"{len(pr_deferred_tests)} OK"
+        f"{len(pr_deferred_tests)} OK; ui full matrices {ui_ok}/"
+        f"{len(ui_sets)} OK"
     )
     return 0
 

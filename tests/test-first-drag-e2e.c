@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #include "test-placement-cancel-support.h"
+#include "ui-case-set.h"
 
 static gchar *first_drag_config(gint scale)
 {
@@ -72,7 +73,7 @@ static void test_immediate_first_drag_scales(void)
 	};
 	gint scale;
 
-	for (scale = 1; scale <= 3; scale++)
+	for (scale = 1; scale <= ui_case_scale_limit(); scale++)
 	{
 		guint target;
 
@@ -109,7 +110,7 @@ static void test_stationary_press_does_not_move(void)
 	static const gint targets[] = { PL_IDX, CVR_IDX };
 	gint scale;
 
-	for (scale = 1; scale <= 3; scale++)
+	for (scale = 1; scale <= ui_case_scale_limit(); scale++)
 	{
 		guint target;
 
@@ -150,6 +151,8 @@ static void test_stationary_press_does_not_move(void)
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
+	g_test_message("ui-case-set=%s scale-limit=%d", ui_case_set_name(),
+		       ui_case_scale_limit());
 	g_test_add_func("/first-drag/after-startup-scales",
 			test_immediate_first_drag_scales);
 	g_test_add_func("/first-drag/stationary-press-scales",

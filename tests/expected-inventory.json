@@ -36,7 +36,17 @@
       "test-config-persist-recovery",
       "test-ctrlsocket",
       "test-cmdline-launch",
-      "test-bare-launch"
+      "test-bare-launch",
+      "test-window-startup-e2e-representative",
+      "test-first-drag-e2e-representative",
+      "test-coverviewerxp-snap-representative",
+      "test-coverviewerxp-resize-representative",
+      "test-jtf-search-ui-representative",
+      "test-placement-cancel-e2e-representative",
+      "test-cvr-default-layout-e2e-representative",
+      "test-scale-layout-restart-representative",
+      "test-window-recovery-e2e-representative",
+      "test-ui-schedule"
     ],
     "suites": [
       "audio-fast"
@@ -115,8 +125,285 @@
           "test-window-geometry",
           "test-window-layout",
           "test-window-recovery",
-          "test-golden-parity"
+          "test-golden-parity",
+          "test-window-startup-e2e-representative",
+          "test-first-drag-e2e-representative",
+          "test-coverviewerxp-snap-representative",
+          "test-coverviewerxp-resize-representative",
+          "test-jtf-search-ui-representative",
+          "test-placement-cancel-e2e-representative",
+          "test-cvr-default-layout-e2e-representative",
+          "test-scale-layout-restart-representative",
+          "test-window-recovery-e2e-representative"
         ]
+      },
+      "first-run": {
+        "description": "First run default layout, placement and restart behaviour on representative windows",
+        "tests": [
+          "test-cvr-default-layout-e2e-representative",
+          "test-placement-cancel-e2e-representative",
+          "test-scale-layout-restart-representative",
+          "test-window-startup-e2e-representative"
+        ]
+      },
+      "first-drag": {
+        "description": "Immediate first drag and first-run placement cancellation",
+        "tests": [
+          "test-first-drag-e2e-representative",
+          "test-placement-cancel-e2e-representative"
+        ]
+      },
+      "enlargement": {
+        "description": "Enlarge entry and restoration on representative restarts",
+        "tests": [
+          "test-scale-layout-restart-representative"
+        ]
+      },
+      "baseline-restoration": {
+        "description": "Restore saved baseline geometry after enlargement moves and restarts",
+        "tests": [
+          "test-scale-layout-restart-representative"
+        ]
+      },
+      "restart": {
+        "description": "Restart restores saved coordinates, intended state and layout",
+        "tests": [
+          "test-cvr-default-layout-e2e-representative",
+          "test-scale-layout-restart-representative",
+          "test-window-recovery-e2e-representative",
+          "test-window-startup-e2e-representative"
+        ]
+      },
+      "group-movement": {
+        "description": "Edge-docked and spanning window groups move together and restore",
+        "tests": [
+          "test-coverviewerxp-snap-representative",
+          "test-cvr-default-layout-e2e-representative",
+          "test-scale-layout-restart-representative",
+          "test-window-recovery-e2e-representative"
+        ]
+      },
+      "recovery": {
+        "description": "Inaccessible windows and malformed saved geometry recover safely",
+        "tests": [
+          "test-window-recovery-e2e-representative",
+          "test-window-startup-e2e-representative"
+        ]
+      },
+      "snap-resize": {
+        "description": "CoverViewerXP snap, span and stepped resize interactions",
+        "tests": [
+          "test-coverviewerxp-snap-representative",
+          "test-coverviewerxp-resize-representative"
+        ]
+      },
+      "search-stress": {
+        "description": "Representative Jump to File UI search with the full 100k matrix nightly",
+        "tests": [
+          "test-jtf-search-ui-representative"
+        ]
+      }
+    }
+  },
+  "ui_case_sets": {
+    "representative_env": "XMMS_UI_CASE_SET=representative",
+    "sets": {
+      "test-window-startup-e2e-representative": {
+        "source": "test-window-startup-e2e",
+        "behaviours": [
+          "first-run",
+          "recovery",
+          "restart"
+        ],
+        "representative_cases": [
+          "/window-startup/existing-session-preserves-coordinates",
+          "/window-startup/malformed-coordinates-recover-safely",
+          "/window-startup/legacy-unset-migrates-cleanly"
+        ],
+        "full_cases": [
+          "/window-startup/existing-session-preserves-coordinates",
+          "/window-startup/legacy-unset-migrates-cleanly",
+          "/window-startup/malformed-coordinates-recover-safely",
+          "/window-startup/malformed-dimensions-recover-safely",
+          "/window-startup/negative-coordinates-preserved"
+        ],
+        "representative_matrix": "3 cases at scale 1, 6 player launches",
+        "full_matrix": "5 cases at scales 1-3, 30 player launches"
+      },
+      "test-first-drag-e2e-representative": {
+        "source": "test-first-drag-e2e",
+        "behaviours": [
+          "first-drag"
+        ],
+        "representative_cases": [
+          "/first-drag/after-startup-scales",
+          "/first-drag/stationary-press-scales"
+        ],
+        "full_cases": [
+          "/first-drag/after-startup-scales",
+          "/first-drag/stationary-press-scales"
+        ],
+        "representative_matrix": "2 cases at scale 1, 6 player launches",
+        "full_matrix": "2 cases at scales 1-3, 18 player launches"
+      },
+      "test-coverviewerxp-snap-representative": {
+        "source": "test-coverviewerxp-snap",
+        "behaviours": [
+          "group-movement",
+          "resize",
+          "snap"
+        ],
+        "representative_cases": [
+          "/coverviewerxp-snap/stack-height-all-scales",
+          "/coverviewerxp-snap/both-orders-and-sides",
+          "/coverviewerxp-snap/independent-axes",
+          "/coverviewerxp-snap/move-preserves-size",
+          "/coverviewerxp-snap/resize-past-detached-playlist",
+          "/coverviewerxp-snap/playlist-spans-both-columns",
+          "/coverviewerxp-snap/resize-moves-spanning-playlist",
+          "/coverviewerxp-snap/width-moves-right-neighbor"
+        ],
+        "full_cases": [
+          "/coverviewerxp-snap/both-orders-and-sides",
+          "/coverviewerxp-snap/beyond-distance-and-min",
+          "/coverviewerxp-snap/disabled",
+          "/coverviewerxp-snap/drag-across-playlist",
+          "/coverviewerxp-snap/independent-axes",
+          "/coverviewerxp-snap/move-preserves-size",
+          "/coverviewerxp-snap/playlist-spans-both-columns",
+          "/coverviewerxp-snap/resize-moves-spanning-playlist",
+          "/coverviewerxp-snap/resize-past-detached-playlist",
+          "/coverviewerxp-snap/stack-height-all-scales",
+          "/coverviewerxp-snap/width-moves-right-neighbor",
+          "/coverviewerxp-snap/workarea-boundaries"
+        ],
+        "representative_matrix": "8 cases at scale 1, 14 player launches",
+        "full_matrix": "12 cases at scales 1-3, 44 player launches"
+      },
+      "test-coverviewerxp-resize-representative": {
+        "source": "test-coverviewerxp-resize",
+        "behaviours": [
+          "resize"
+        ],
+        "representative_cases": [
+          "/coverviewerxp-resize/live-stepped-drag-no-throttle-warnings",
+          "/coverviewerxp-resize/outside-release-stops-resize"
+        ],
+        "full_cases": [
+          "/coverviewerxp-resize/live-stepped-drag-no-throttle-warnings",
+          "/coverviewerxp-resize/outside-release-stops-resize"
+        ],
+        "representative_matrix": "2 cases with 16 stepped motions, 2 player launches",
+        "full_matrix": "2 cases with 160 stepped motions, 2 player launches"
+      },
+      "test-jtf-search-ui-representative": {
+        "source": "test-jtf-search-ui",
+        "behaviours": [
+          "search-stress"
+        ],
+        "representative_cases": [
+          "/jtf-ui/search-representative-latest-sort-activate"
+        ],
+        "full_cases": [
+          "/jtf-ui/search-100k-latest-sort-activate"
+        ],
+        "representative_matrix": "1 case with 1,000 playlist entries, 1 player launch",
+        "full_matrix": "1 case with 100,000 playlist entries, 1 player launch"
+      },
+      "test-placement-cancel-e2e-representative": {
+        "source": "test-placement-cancel-e2e",
+        "behaviours": [
+          "first-drag",
+          "first-run"
+        ],
+        "representative_cases": [
+          "/placement-cancel/first-run-drag",
+          "/placement-cancel/upgrade-drag"
+        ],
+        "full_cases": [
+          "/placement-cancel/first-run-drag",
+          "/placement-cancel/upgrade-drag",
+          "/placement-cancel/upgrade-fullscreen",
+          "/placement-cancel/upgrade-maximize",
+          "/placement-cancel/upgrade-playback",
+          "/placement-cancel/upgrade-resize",
+          "/placement-cancel/upgrade-scale",
+          "/placement-cancel/upgrade-shade"
+        ],
+        "representative_matrix": "2 cases, 2 player launches",
+        "full_matrix": "8 cases, 8 player launches"
+      },
+      "test-cvr-default-layout-e2e-representative": {
+        "source": "test-cvr-default-layout-e2e",
+        "behaviours": [
+          "first-run",
+          "group-movement",
+          "restart"
+        ],
+        "representative_cases": [
+          "/cvr-default-layout-e2e/fresh-scale1-seams-and-relaunch",
+          "/cvr-default-layout-e2e/group-move-follows-edge-docked"
+        ],
+        "full_cases": [
+          "/cvr-default-layout-e2e/fresh-scale1-seams-and-relaunch",
+          "/cvr-default-layout-e2e/fresh-scale2-and-relaunch",
+          "/cvr-default-layout-e2e/fresh-scale3-scaled-layout",
+          "/cvr-default-layout-e2e/group-move-follows-edge-docked"
+        ],
+        "representative_matrix": "2 cases, 3 player launches",
+        "full_matrix": "4 cases, 6 player launches"
+      },
+      "test-scale-layout-restart-representative": {
+        "source": "test-scale-layout-restart",
+        "behaviours": [
+          "baseline-restoration",
+          "enlargement",
+          "first-run",
+          "group-movement",
+          "restart"
+        ],
+        "representative_cases": [
+          "/scale-layout/edge-group-shifts-and-restores",
+          "/scale-layout/restart-enlarged-restores-baseline",
+          "/scale-layout/move-enlarged-restores-baseline",
+          "/scale-layout/fresh-profile-restart-enlarge"
+        ],
+        "full_cases": [
+          "/scale-layout/detached-window-shifts-independently",
+          "/scale-layout/edge-group-shifts-and-restores",
+          "/scale-layout/explicit-override-enlarge-restore",
+          "/scale-layout/fresh-profile-autoscale-restart",
+          "/scale-layout/fresh-profile-restart-enlarge",
+          "/scale-layout/legacy-opt-out-enlarge-restore",
+          "/scale-layout/move-enlarged-restores-baseline",
+          "/scale-layout/oversized-group-allows-overflow",
+          "/scale-layout/resize-enlarged-restores-size",
+          "/scale-layout/restart-enlarged-restores-baseline",
+          "/scale-layout/shaded-restart-restores-baseline",
+          "/scale-layout/triple-baseline-toggle-ignored"
+        ],
+        "representative_matrix": "4 cases, 7 player launches",
+        "full_matrix": "12 cases, 18 player launches"
+      },
+      "test-window-recovery-e2e-representative": {
+        "source": "test-window-recovery-e2e",
+        "behaviours": [
+          "group-movement",
+          "recovery",
+          "restart"
+        ],
+        "representative_cases": [
+          "/window-recovery-e2e/moves-docked-group",
+          "/window-recovery-e2e/recovers-inaccessible",
+          "/window-recovery-e2e/startup-restores-intended"
+        ],
+        "full_cases": [
+          "/window-recovery-e2e/moves-docked-group",
+          "/window-recovery-e2e/recovers-inaccessible",
+          "/window-recovery-e2e/startup-restores-intended"
+        ],
+        "representative_matrix": "3 cases, 3 player launches",
+        "full_matrix": "3 cases, 3 player launches"
       }
     }
   },
@@ -686,6 +973,30 @@
         "/cvr-default-layout-e2e/group-move-follows-edge-docked"
       ]
     },
+    "test-cvr-default-layout-e2e-representative": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "required_cases": [
+        "/cvr-default-layout-e2e/fresh-scale1-seams-and-relaunch",
+        "/cvr-default-layout-e2e/group-move-follows-edge-docked"
+      ],
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        },
+        {
+          "reason": "test-cvr-default-layout-e2e-representative: SKIP (coverviewerxp plugin not built)",
+          "absent_artifacts": [
+            "plugins/General/libcoverviewerxp.so",
+            "General/libcoverviewerxp.so"
+          ]
+        }
+      ]
+    },
     "test-cvr-default-layout": {
       "suites": [
         "unit"
@@ -962,6 +1273,30 @@
         "/coverviewerxp-resize/outside-release-stops-resize"
       ]
     },
+    "test-coverviewerxp-resize-representative": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "required_cases": [
+        "/coverviewerxp-resize/live-stepped-drag-no-throttle-warnings",
+        "/coverviewerxp-resize/outside-release-stops-resize"
+      ],
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        },
+        {
+          "reason": "test-coverviewerxp-resize-representative: SKIP (coverviewerxp plugin not built)",
+          "absent_artifacts": [
+            "plugins/General/libcoverviewerxp.so",
+            "General/libcoverviewerxp.so"
+          ]
+        }
+      ]
+    },
     "test-coverviewerxp-snap": {
       "suites": [
         "integration",
@@ -985,13 +1320,45 @@
         "/coverviewerxp-snap/both-orders-and-sides",
         "/coverviewerxp-snap/beyond-distance-and-min",
         "/coverviewerxp-snap/disabled",
+        "/coverviewerxp-snap/drag-across-playlist",
         "/coverviewerxp-snap/independent-axes",
         "/coverviewerxp-snap/move-preserves-size",
         "/coverviewerxp-snap/playlist-spans-both-columns",
         "/coverviewerxp-snap/resize-moves-spanning-playlist",
+        "/coverviewerxp-snap/resize-past-detached-playlist",
         "/coverviewerxp-snap/stack-height-all-scales",
         "/coverviewerxp-snap/width-moves-right-neighbor",
         "/coverviewerxp-snap/workarea-boundaries"
+      ]
+    },
+    "test-coverviewerxp-snap-representative": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "required_cases": [
+        "/coverviewerxp-snap/stack-height-all-scales",
+        "/coverviewerxp-snap/both-orders-and-sides",
+        "/coverviewerxp-snap/independent-axes",
+        "/coverviewerxp-snap/move-preserves-size",
+        "/coverviewerxp-snap/resize-past-detached-playlist",
+        "/coverviewerxp-snap/playlist-spans-both-columns",
+        "/coverviewerxp-snap/resize-moves-spanning-playlist",
+        "/coverviewerxp-snap/width-moves-right-neighbor"
+      ],
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        },
+        {
+          "reason": "test-coverviewerxp-snap-representative: SKIP (coverviewerxp plugin not built)",
+          "absent_artifacts": [
+            "plugins/General/libcoverviewerxp.so",
+            "General/libcoverviewerxp.so"
+          ]
+        }
       ]
     },
     "test-ctrlproto": {
@@ -2002,6 +2369,30 @@
         "/first-drag/stationary-press-scales"
       ]
     },
+    "test-first-drag-e2e-representative": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "required_cases": [
+        "/first-drag/after-startup-scales",
+        "/first-drag/stationary-press-scales"
+      ],
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        },
+        {
+          "reason": "test-first-drag-e2e-representative: SKIP (coverviewerxp plugin not built)",
+          "absent_artifacts": [
+            "plugins/General/libcoverviewerxp.so",
+            "General/libcoverviewerxp.so"
+          ]
+        }
+      ]
+    },
     "test-font-load": {
       "suites": [
         "unit"
@@ -2201,6 +2592,16 @@
       "policy": "required",
       "required_cases": [
         "/jtf-ui/search-100k-latest-sort-activate"
+      ]
+    },
+    "test-jtf-search-ui-representative": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/jtf-ui/search-representative-latest-sort-activate"
       ]
     },
     "test-keyboard-shortcuts": {
@@ -2565,6 +2966,30 @@
         "/placement-cancel/upgrade-resize",
         "/placement-cancel/upgrade-scale",
         "/placement-cancel/upgrade-shade"
+      ]
+    },
+    "test-placement-cancel-e2e-representative": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "required_cases": [
+        "/placement-cancel/first-run-drag",
+        "/placement-cancel/upgrade-drag"
+      ],
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        },
+        {
+          "reason": "test-placement-cancel-e2e-representative: SKIP (coverviewerxp plugin not built)",
+          "absent_artifacts": [
+            "plugins/General/libcoverviewerxp.so",
+            "General/libcoverviewerxp.so"
+          ]
+        }
       ]
     },
     "test-playlist-font-scale": {
@@ -3266,6 +3691,32 @@
         "/scale-layout/restart-enlarged-restores-baseline",
         "/scale-layout/shaded-restart-restores-baseline",
         "/scale-layout/triple-baseline-toggle-ignored"
+      ]
+    },
+    "test-scale-layout-restart-representative": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "required_cases": [
+        "/scale-layout/edge-group-shifts-and-restores",
+        "/scale-layout/restart-enlarged-restores-baseline",
+        "/scale-layout/move-enlarged-restores-baseline",
+        "/scale-layout/fresh-profile-restart-enlarge"
+      ],
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        },
+        {
+          "reason": "test-scale-layout-restart-representative: SKIP (coverviewerxp plugin not built)",
+          "absent_artifacts": [
+            "plugins/General/libcoverviewerxp.so",
+            "General/libcoverviewerxp.so"
+          ]
+        }
       ]
     },
     "test-scale-manual-match": {
@@ -4029,6 +4480,31 @@
         "/window-recovery-e2e/startup-restores-intended"
       ]
     },
+    "test-window-recovery-e2e-representative": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "required_cases": [
+        "/window-recovery-e2e/moves-docked-group",
+        "/window-recovery-e2e/recovers-inaccessible",
+        "/window-recovery-e2e/startup-restores-intended"
+      ],
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        },
+        {
+          "reason": "test-window-recovery-e2e-representative: SKIP (coverviewerxp plugin not built)",
+          "absent_artifacts": [
+            "plugins/General/libcoverviewerxp.so",
+            "General/libcoverviewerxp.so"
+          ]
+        }
+      ]
+    },
     "test-window-recovery": {
       "suites": [
         "unit"
@@ -4189,6 +4665,31 @@
         "/window-startup/negative-coordinates-preserved"
       ]
     },
+    "test-window-startup-e2e-representative": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "required_cases": [
+        "/window-startup/existing-session-preserves-coordinates",
+        "/window-startup/malformed-coordinates-recover-safely",
+        "/window-startup/legacy-unset-migrates-cleanly"
+      ],
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        },
+        {
+          "reason": "test-window-startup-e2e-representative: SKIP (coverviewerxp plugin not built)",
+          "absent_artifacts": [
+            "plugins/General/libcoverviewerxp.so",
+            "General/libcoverviewerxp.so"
+          ]
+        }
+      ]
+    },
     "test-enlarge-wm-layout": {
       "suites": [
         "integration",
@@ -4241,6 +4742,13 @@
       "required_cases": [
         "/eq-preset-export/async"
       ]
+    },
+    "test-ui-schedule": {
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required"
     }
   }
 }

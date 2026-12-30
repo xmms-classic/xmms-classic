@@ -23,6 +23,7 @@ test_common_c_args = [
 # The headless test environment keeps GTK_A11Y=none and disables
 # MALLOC_PERTURB_ for the Santa DJ GL tests.
 test_env = ['GTK_A11Y=none', 'MALLOC_PERTURB_=0', 'XMMS_TEST_ISOLATION=1']
+test_ui_representative_env = test_env + ['XMMS_UI_CASE_SET=representative']
 test_timeout = 180
 
 # Audio selections nest: PR fast tests also run in the standard and full local
@@ -649,6 +650,21 @@ test(
     '290',
     '--',
     tests_source_dir / 'test-verification-gates.sh',
+    source_root,
+  ],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit', 'portability'],
+  timeout: 300,
+)
+test(
+  'test-ui-schedule',
+  test_runner,
+  args: [
+    '--timeout',
+    '290',
+    '--',
+    tests_source_dir / 'test-ui-schedule.sh',
     source_root,
   ],
   env: test_env,
@@ -2425,6 +2441,32 @@ if not get_option('coverviewerxp').disabled()
     timeout: test_timeout,
     is_parallel: false,
   )
+  test(
+    'test-cvr-default-layout-e2e-representative',
+    test_runner,
+    args: [
+      '--xvfb',
+      '--require',
+      cvr_plugin_path,
+      '--skip-message',
+      'test-cvr-default-layout-e2e-representative: SKIP (coverviewerxp plugin not built)',
+      '--',
+      tests_build_dir / 'test-cvr-default-layout-e2e',
+    ],
+    env: test_ui_representative_env,
+    workdir: tests_build_dir,
+    suite: [
+      'ui',
+      'integration',
+    ],
+    depends: [
+      exe,
+      xmms_classic,
+      coverviewerxp_stage,
+    ],
+    timeout: test_timeout,
+    is_parallel: false,
+  )
 
   exe = executable(
     'test-placement-cancel-e2e',
@@ -2461,6 +2503,32 @@ if not get_option('coverviewerxp').disabled()
       tests_build_dir / 'test-placement-cancel-e2e',
     ],
     env: test_env,
+    workdir: tests_build_dir,
+    suite: [
+      'ui',
+      'integration',
+    ],
+    depends: [
+      exe,
+      xmms_classic,
+      coverviewerxp_stage,
+    ],
+    timeout: test_timeout,
+    is_parallel: false,
+  )
+  test(
+    'test-placement-cancel-e2e-representative',
+    test_runner,
+    args: [
+      '--xvfb',
+      '--require',
+      cvr_plugin_path,
+      '--skip-message',
+      'test-placement-cancel-e2e-representative: SKIP (coverviewerxp plugin not built)',
+      '--',
+      tests_build_dir / 'test-placement-cancel-e2e',
+    ],
+    env: test_ui_representative_env,
     workdir: tests_build_dir,
     suite: [
       'ui',
@@ -2526,6 +2594,34 @@ if not get_option('coverviewerxp').disabled()
     timeout: test_timeout,
     is_parallel: false,
   )
+  test(
+    'test-first-drag-e2e-representative',
+    test_runner,
+    args: [
+      '--xvfb',
+      '--geometry',
+      '2560x1440x24',
+      '--require',
+      cvr_plugin_path,
+      '--skip-message',
+      'test-first-drag-e2e-representative: SKIP (coverviewerxp plugin not built)',
+      '--',
+      tests_build_dir / 'test-first-drag-e2e',
+    ],
+    env: test_ui_representative_env,
+    workdir: tests_build_dir,
+    suite: [
+      'ui',
+      'integration',
+    ],
+    depends: [
+      exe,
+      xmms_classic,
+      coverviewerxp_stage,
+    ],
+    timeout: test_timeout,
+    is_parallel: false,
+  )
 
   exe = executable(
     'test-window-recovery-e2e',
@@ -2563,6 +2659,32 @@ if not get_option('coverviewerxp').disabled()
       tests_build_dir / 'test-window-recovery-e2e',
     ],
     env: test_env,
+    workdir: tests_build_dir,
+    suite: [
+      'ui',
+      'integration',
+    ],
+    depends: [
+      exe,
+      xmms_classic,
+      coverviewerxp_stage,
+    ],
+    timeout: test_timeout,
+    is_parallel: false,
+  )
+  test(
+    'test-window-recovery-e2e-representative',
+    test_runner,
+    args: [
+      '--xvfb',
+      '--require',
+      cvr_plugin_path,
+      '--skip-message',
+      'test-window-recovery-e2e-representative: SKIP (coverviewerxp plugin not built)',
+      '--',
+      tests_build_dir / 'test-window-recovery-e2e',
+    ],
+    env: test_ui_representative_env,
     workdir: tests_build_dir,
     suite: [
       'ui',
@@ -2715,6 +2837,34 @@ if not get_option('coverviewerxp').disabled()
     timeout: test_timeout,
     is_parallel: false,
   )
+  test(
+    'test-scale-layout-restart-representative',
+    test_runner,
+    args: [
+      '--xvfb',
+      '--geometry',
+      '2560x1440x24',
+      '--require',
+      cvr_plugin_path,
+      '--skip-message',
+      'test-scale-layout-restart-representative: SKIP (coverviewerxp plugin not built)',
+      '--',
+      tests_build_dir / 'test-scale-layout-restart',
+    ],
+    env: test_ui_representative_env,
+    workdir: tests_build_dir,
+    suite: [
+      'ui',
+      'integration',
+    ],
+    depends: [
+      exe,
+      xmms_classic,
+      coverviewerxp_stage,
+    ],
+    timeout: test_timeout,
+    is_parallel: false,
+  )
 
   exe = executable(
     'test-enlarge-wm-layout',
@@ -2849,6 +2999,34 @@ if not get_option('coverviewerxp').disabled()
       tests_build_dir / 'test-window-startup-e2e',
     ],
     env: test_env,
+    workdir: tests_build_dir,
+    suite: [
+      'ui',
+      'integration',
+    ],
+    depends: [
+      exe,
+      xmms_classic,
+      coverviewerxp_stage,
+    ],
+    timeout: test_timeout,
+    is_parallel: false,
+  )
+  test(
+    'test-window-startup-e2e-representative',
+    test_runner,
+    args: [
+      '--xvfb',
+      '--geometry',
+      '2560x1440x24',
+      '--require',
+      cvr_plugin_path,
+      '--skip-message',
+      'test-window-startup-e2e-representative: SKIP (coverviewerxp plugin not built)',
+      '--',
+      tests_build_dir / 'test-window-startup-e2e',
+    ],
+    env: test_ui_representative_env,
     workdir: tests_build_dir,
     suite: [
       'ui',
@@ -3043,17 +3221,23 @@ else
     'test-cvr-default-e2e',
     'test-cvr-upgrade-e2e',
     'test-cvr-default-layout-e2e',
+    'test-cvr-default-layout-e2e-representative',
     'test-first-drag-e2e',
+    'test-first-drag-e2e-representative',
     'test-placement-cancel-e2e',
+    'test-placement-cancel-e2e-representative',
     'test-scale-manual-match',
     'test-scale-seams',
     'test-scale-layout-restart',
+    'test-scale-layout-restart-representative',
     'test-enlarge-wm-layout',
     'test-window-monitor-recovery-e2e',
     'test-window-recovery-e2e',
+    'test-window-recovery-e2e-representative',
     'test-window-recovery-behavior-e2e',
     'test-window-positions',
     'test-window-startup-e2e',
+    'test-window-startup-e2e-representative',
     'test-window-startup-scale-e2e',
     'test-window-cover-drag',
   ]
@@ -4549,6 +4733,27 @@ if not get_option('coverviewerxp').disabled()
     timeout: test_timeout,
     is_parallel: false,
   )
+  test(
+    'test-coverviewerxp-snap-representative',
+    test_runner,
+    args: [
+      '--xvfb',
+      '--geometry',
+      '1920x1600x24',
+      '--require',
+      cvr_snap_plugin_path,
+      '--skip-message',
+      'test-coverviewerxp-snap-representative: SKIP (coverviewerxp plugin not built)',
+      '--',
+      tests_build_dir / 'test-coverviewerxp-snap',
+    ],
+    env: test_ui_representative_env,
+    workdir: tests_build_dir,
+    suite: ['ui', 'integration'],
+    depends: [cvr_snap_e2e_exe, xmms_classic, coverviewerxp_stage],
+    timeout: test_timeout,
+    is_parallel: false,
+  )
 else
   test(
     'test-coverviewerxp-snap',
@@ -4558,6 +4763,18 @@ else
       'test-coverviewerxp-snap: SKIP (coverviewerxp plugin not built)',
     ],
     env: test_env,
+    workdir: tests_build_dir,
+    suite: ['ui', 'integration'],
+    timeout: test_timeout,
+  )
+  test(
+    'test-coverviewerxp-snap-representative',
+    test_runner,
+    args: [
+      '--skip',
+      'test-coverviewerxp-snap-representative: SKIP (coverviewerxp plugin not built)',
+    ],
+    env: test_ui_representative_env,
     workdir: tests_build_dir,
     suite: ['ui', 'integration'],
     timeout: test_timeout,
@@ -4629,6 +4846,17 @@ test(
   timeout: test_timeout,
   is_parallel: false,
 )
+test(
+  'test-jtf-search-ui-representative',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-jtf-search-ui'],
+  env: test_ui_representative_env,
+  workdir: tests_build_dir,
+  suite: ['ui', 'integration'],
+  depends: [exe, xmms_classic],
+  timeout: test_timeout,
+  is_parallel: false,
+)
 
 if not get_option('coverviewerxp').disabled()
   cvr_resize_e2e_exe = executable(
@@ -4664,6 +4892,27 @@ if not get_option('coverviewerxp').disabled()
     timeout: test_timeout,
     is_parallel: false,
   )
+  test(
+    'test-coverviewerxp-resize-representative',
+    test_runner,
+    args: [
+      '--xvfb',
+      '--geometry',
+      '1920x1200x24',
+      '--require',
+      cvr_resize_plugin_path,
+      '--skip-message',
+      'test-coverviewerxp-resize-representative: SKIP (coverviewerxp plugin not built)',
+      '--',
+      tests_build_dir / 'test-coverviewerxp-resize',
+    ],
+    env: test_ui_representative_env,
+    workdir: tests_build_dir,
+    suite: ['ui', 'integration'],
+    depends: [cvr_resize_e2e_exe, xmms_classic, coverviewerxp_stage],
+    timeout: test_timeout,
+    is_parallel: false,
+  )
 else
   test(
     'test-coverviewerxp-resize',
@@ -4673,6 +4922,18 @@ else
       'test-coverviewerxp-resize: SKIP (coverviewerxp plugin not built)',
     ],
     env: test_env,
+    workdir: tests_build_dir,
+    suite: ['ui', 'integration'],
+    timeout: test_timeout,
+  )
+  test(
+    'test-coverviewerxp-resize-representative',
+    test_runner,
+    args: [
+      '--skip',
+      'test-coverviewerxp-resize-representative: SKIP (coverviewerxp plugin not built)',
+    ],
+    env: test_ui_representative_env,
     workdir: tests_build_dir,
     suite: ['ui', 'integration'],
     timeout: test_timeout,

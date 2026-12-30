@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "test-spawn-common.h"
+#include "ui-case-set.h"
 #include "xmmsctrl.h"
 
 #ifndef XMMS_BINARY
@@ -14,6 +15,7 @@
 #endif
 
 #define JTF_ENTRIES 100000
+#define JTF_REPRESENTATIVE_ENTRIES 1000
 #define JTF_START_ATTEMPTS 3000
 #define JTF_WAIT_ATTEMPTS 1000
 #define JTF_WAIT_DELAY_US 20000
@@ -33,6 +35,12 @@
 	"sort_jump_to_file=TRUE\n" \
 	"no_playlist_advance=TRUE\n"
 
+static gint jtf_entry_count(void)
+{
+	return ui_case_set_representative() ?
+		JTF_REPRESENTATIVE_ENTRIES : JTF_ENTRIES;
+}
+
 static void append_generated_entry(GString *content, const gchar *home,
 				   const gchar *name)
 {
@@ -48,10 +56,11 @@ static void write_generated_playlist(const gchar *home)
 	gchar *filename = g_build_filename(directory, "xmms.m3u", NULL);
 	GString *content = g_string_new("");
 	gboolean written;
+	gint entries = jtf_entry_count();
 	gint i;
 
 	g_mkdir_with_parents(directory, 0700);
-	for (i = 0; i < JTF_ENTRIES; i++)
+	for (i = 0; i < entries; i++)
 	{
 		gchar *name;
 
@@ -203,17 +212,18 @@ static void remote_add(const gchar *runtime_directory, const gchar *path)
 
 static void wait_for_playlist_length(const gchar *runtime_directory)
 {
+	gint expected = jtf_entry_count();
 	gint length = -1;
 	guint i;
 
 	for (i = 0; i < JTF_WAIT_ATTEMPTS; i++)
 	{
 		length = remote_query(runtime_directory, "--remote-get-length");
-		if (length == JTF_ENTRIES)
+		if (length == expected)
 			return;
 		g_usleep(JTF_WAIT_DELAY_US);
 	}
-	g_assert_cmpint(length, ==, JTF_ENTRIES);
+	g_assert_cmpint(length, ==, expected);
 }
 
 static void send_key(Display *display, Window window, KeySym keysym)
@@ -327,6 +337,8 @@ static void test_jtf_search_100k(void)
 		g_test_skip("Xvfb is not available");
 		return;
 	}
+	g_test_message("ui-case-set=%s entries=%d", ui_case_set_name(),
+		       jtf_entry_count());
 	launch_jtf(display_name, &main_window, &playlist_window, &child,
 		   &display, &runtime_directory, &trace_path);
 	(void) playlist_window;
@@ -419,7 +431,9 @@ int main(int argc, char **argv)
 		return 0;
 	}
 	g_test_init(&argc, &argv, NULL);
-	g_test_add_func("/jtf-ui/search-100k-latest-sort-activate",
+	g_test_add_func(ui_case_set_representative() ?
+			"/jtf-ui/search-representative-latest-sort-activate" :
+			"/jtf-ui/search-100k-latest-sort-activate",
 			test_jtf_search_100k);
 	return g_test_run();
 }

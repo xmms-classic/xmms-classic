@@ -11,6 +11,7 @@
 
 #include "resize-snap-fixture.h"
 #include "test-spawn-common.h"
+#include "ui-case-set.h"
 
 #define WAIT_MS 3000
 
@@ -80,7 +81,7 @@ static void test_cover_reaches_stack_height_all_scales(void)
 {
 	gint scale;
 
-	for (scale = 1; scale <= 3; scale++)
+	for (scale = 1; scale <= ui_case_scale_limit(); scale++)
 	{
 		gint sx = 20, sy = 20, cvx = sx + 275 * scale;
 		gchar *config = make_config(scale, sx, sy, FALSE, cvx, sy,
@@ -108,7 +109,7 @@ static void test_cover_snaps_both_orders_and_sides(void)
 	guint i;
 	gint scale;
 
-	for (scale = 1; scale <= 3; scale++)
+	for (scale = 1; scale <= ui_case_scale_limit(); scale++)
 	{
 		for (i = 0; i < G_N_ELEMENTS(cases); i++)
 		{
@@ -143,7 +144,7 @@ static void test_cover_axes_are_independent(void)
 {
 	gint scale;
 
-	for (scale = 1; scale <= 3; scale++)
+	for (scale = 1; scale <= ui_case_scale_limit(); scale++)
 	{
 		gint sx = 20, sy = 20, cvx = sx + 275 * scale;
 		gchar *config = make_config(scale, sx, sy, FALSE, cvx, sy,
@@ -256,7 +257,7 @@ static void test_cover_drag_across_playlist(void)
 	};
 	gint scale;
 
-	for (scale = 1; scale <= 3; scale++)
+	for (scale = 1; scale <= ui_case_scale_limit(); scale++)
 	{
 		gint cx = 100 + 275 * scale, cy = 120;
 		gint py = cy + 232 * scale;
@@ -320,7 +321,7 @@ static void test_cover_resize_moves_spanning_playlist(void)
 	guint i;
 	gint scale;
 
-	for (scale = 1; scale <= 3; scale++)
+	for (scale = 1; scale <= ui_case_scale_limit(); scale++)
 	{
 		for (i = 0; i < G_N_ELEMENTS(cases); i++)
 		{
@@ -387,7 +388,7 @@ static void test_cover_width_moves_right_neighbor(void)
 {
 	gint scale;
 
-	for (scale = 1; scale <= 3; scale++)
+	for (scale = 1; scale <= ui_case_scale_limit(); scale++)
 	{
 		gint cvx = 20 + 275 * scale;
 		gint plx = cvx + 250 * scale;
@@ -425,7 +426,7 @@ static void test_playlist_width_spans_both_columns(void)
 {
 	gint scale;
 
-	for (scale = 1; scale <= 3; scale++)
+	for (scale = 1; scale <= ui_case_scale_limit(); scale++)
 	{
 		gint sx = 20, sy = 20, cvx = sx + 275 * scale;
 		gint pl_y = sy + 232 * scale;
@@ -459,22 +460,28 @@ static void test_playlist_width_spans_both_columns(void)
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
+	g_test_message("ui-case-set=%s scale-limit=%d", ui_case_set_name(),
+		       ui_case_scale_limit());
 	g_test_add_func("/coverviewerxp-snap/stack-height-all-scales",
 			test_cover_reaches_stack_height_all_scales);
 	g_test_add_func("/coverviewerxp-snap/both-orders-and-sides",
 			test_cover_snaps_both_orders_and_sides);
 	g_test_add_func("/coverviewerxp-snap/independent-axes",
 			test_cover_axes_are_independent);
-	g_test_add_func("/coverviewerxp-snap/disabled",
-			test_cover_snap_disabled);
-	g_test_add_func("/coverviewerxp-snap/beyond-distance-and-min",
-			test_cover_snap_beyond_distance_and_minimum);
-	g_test_add_func("/coverviewerxp-snap/workarea-boundaries",
-			test_cover_snaps_to_workarea_boundaries);
+	if (!ui_case_set_representative())
+	{
+		g_test_add_func("/coverviewerxp-snap/disabled",
+				test_cover_snap_disabled);
+		g_test_add_func("/coverviewerxp-snap/beyond-distance-and-min",
+				test_cover_snap_beyond_distance_and_minimum);
+		g_test_add_func("/coverviewerxp-snap/workarea-boundaries",
+				test_cover_snaps_to_workarea_boundaries);
+	}
 	g_test_add_func("/coverviewerxp-snap/move-preserves-size",
 			test_cover_move_preserves_size);
-	g_test_add_func("/coverviewerxp-snap/drag-across-playlist",
-			test_cover_drag_across_playlist);
+	if (!ui_case_set_representative())
+		g_test_add_func("/coverviewerxp-snap/drag-across-playlist",
+				test_cover_drag_across_playlist);
 	g_test_add_func("/coverviewerxp-snap/resize-past-detached-playlist",
 			test_cover_resize_past_detached_playlist);
 	g_test_add_func("/coverviewerxp-snap/playlist-spans-both-columns",

@@ -18,6 +18,7 @@
 
 #include "libxmms/xmmsctrl.h"
 #include "test-spawn-common.h"
+#include "ui-case-set.h"
 
 #ifndef XMMS_BINARY
 #define XMMS_BINARY "../xmms/xmms-classic"
@@ -291,7 +292,9 @@ static void test_live_stepped_drag_no_throttle_warnings(void)
 	g_assert_true(wait_for_size(inst.display, inst.cvr_win, 300, 259, 3000));
 
 	/* Many stepped motion updates across the main loop. */
-	for (gint i = 0; i < 160; i++)
+	gint steps = ui_case_set_representative() ? 16 : 160;
+
+	for (gint i = 0; i < steps; i++)
 	{
 		gint dx = 30 + (i % 20) * 2;
 		gint dy = 35 + (i % 12) * 3;
@@ -401,6 +404,7 @@ int main(int argc, char **argv)
 	int result;
 
 	g_test_init(&argc, &argv, NULL);
+	g_test_message("ui-case-set=%s", ui_case_set_name());
 	g_unsetenv("XMMS_SOCKET_ABSTRACT");
 	socket_tmp_dir = g_dir_make_tmp("cvr-resize-sock-XXXXXX", NULL);
 	g_assert_nonnull(socket_tmp_dir);

@@ -25,6 +25,7 @@
 #include <X11/extensions/XTest.h>
 
 #include "test-spawn-common.h"
+#include "ui-case-set.h"
 #include "../libxmms/configfile.h"
 #include "../libxmms/xmmsctrl.h"
 #include "../xmms/cvr_default.h"
@@ -482,19 +483,18 @@ void cvr_layout_add_scale1_case(void);
 
 int main(int argc, char **argv)
 {
-	int status;
-
 	g_unsetenv("XMMS_SOCKET_ABSTRACT");
 	g_unsetenv("WAYLAND_DISPLAY");
 	g_setenv("GDK_BACKEND", "x11", TRUE);
 	g_test_init(&argc, &argv, NULL);
-	g_test_add_func("/cvr-default-layout-e2e/fresh-scale2-and-relaunch",
-			test_fresh_scale2_and_relaunch);
-	g_test_add_func("/cvr-default-layout-e2e/fresh-scale3-scaled-layout",
-			test_fresh_scale3_scaled_layout);
+	g_test_message("ui-case-set=%s", ui_case_set_name());
+	if (!ui_case_set_representative())
+	{
+		g_test_add_func("/cvr-default-layout-e2e/fresh-scale2-and-relaunch", test_fresh_scale2_and_relaunch);
+		g_test_add_func("/cvr-default-layout-e2e/fresh-scale3-scaled-layout", test_fresh_scale3_scaled_layout);
+	}
 	g_test_add_func("/cvr-default-layout-e2e/group-move-follows-edge-docked",
 			test_group_move_follows_edge_docked);
 	cvr_layout_add_scale1_case();
-	status = g_test_run();
-	return status;
+	return g_test_run();
 }
