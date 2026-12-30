@@ -366,13 +366,14 @@ static void test_title_scroll_overflow(void)
 	changed = cvr_title_advance(st, W);
 	g_assert_true(changed);
 	g_assert_cmpint(st->title_scroll, >, 0);
-	for (i = 0; i < 500; i++)
+	for (i = 0; i < 500; i++) {
 		cvr_title_advance(st, W);
 		g_assert_cmpint(st->title_scroll, >=, 0);
+	}
 	g_assert_cmpint(st->title_scroll, <, cvr_title_cycle_width(st->cfg.font,
 								 "A Very Long Song Title That Overflows The Band"));
 
-		cvr_title_reset(st);
+	cvr_title_reset(st);
 	cvr_stub_set_title("Short");
 	g_assert_false(cvr_title_advance(st, W));
 	g_assert_cmpint(st->title_scroll, ==, 0);
