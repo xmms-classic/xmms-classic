@@ -781,6 +781,7 @@ def main(argv=None):
     parser.add_argument("--require-test", action="append", default=[])
     parser.add_argument("--require-phase", action="append", default=[])
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--json-output")
     args = parser.parse_args(argv)
     meta = base_meta(args)
     errors = []
@@ -906,6 +907,18 @@ def main(argv=None):
         "previous_failures": previous_obs,
         "tap_cases": tap_cases,
     }
+    if args.json_output:
+        try:
+            output_path = Path(args.json_output)
+            output_path.parent.mkdir(parents=True, exist_ok=True)
+            output_path.write_text(
+                json.dumps(report, indent=2, sort_keys=True) + "\n",
+                encoding="utf-8",
+            )
+        except OSError as exc:
+            print(f"error: cannot write JSON report {args.json_output}: {exc}",
+                  file=sys.stderr)
+            return 1
     if args.json:
         print(json.dumps(report, indent=2, sort_keys=True))
     else:
