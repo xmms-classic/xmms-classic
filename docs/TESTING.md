@@ -358,19 +358,40 @@ executed `testlog.json` with the expected inventory. Optional feature tests
 undocumented skips fail inventory verification. `just ci` runs the same
 verification as CI for a complete executed result set.
 
-The test runner keeps runtime state isolated: each GUI test gets a private
-Xvfb display, tests use temporary HOME/TMPDIR/XDG_RUNTIME_DIR paths, and
-build-tree tests resolve vis host plugin assets from the checkout with
+### Test environment and profiles
+
+`tests/meson/run-test.sh` starts every test with a fresh private profile.
+It creates a temporary directory beneath the caller's `TMPDIR`, sets
+`TMPDIR` to it, creates a 0700 `HOME` with an empty `$HOME/.xmms` settings
+directory and a 0700 `XDG_RUNTIME_DIR`, and removes all of them on success,
+failure or termination. Before the test runs it clears inherited
+`XMMS_USER_DIR`, `XMMS_CONFIG`, `XMMS_DATA_DIR`, `XMMS_PLUGIN_DIR`,
+`XMMS_LOCALE_DIR`, `XMMS_SOCKET_ABSTRACT`, `SNAP_INSTANCE_NAME`,
+`XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_CACHE_HOME` and `XDG_STATE_HOME`.
+Settings and XDG paths therefore resolve beneath the private `HOME`, and
+control sockets use filesystem paths beneath the private `TMPDIR` instead
+of the caller's installed profile. Unrelated environment values pass
+through. If the temporary directory, home or runtime directory cannot be
+created, the runner exits nonzero with a diagnostic before the test
+command runs; it never falls back to inherited paths.
+
+Those defaults are runner guarantees, not setup each test must repeat.
+Tests can create nested fixtures or subprofiles by overriding `HOME`,
+`TMPDIR`, `XMMS_USER_DIR` or the XDG variables for their own child
+processes. Two players in one test can deliberately share a profile by
+giving them the same settings directory and `TMPDIR`. Each GUI test gets a
+private Xvfb display through the same runner. `test-runner-env` guards the
+private defaults, concurrent probes, subprofiles, intentional sharing,
+cleanup and setup failure; `test-runner-temp` guards temporary directory
+cleanup; `test-two-core-launch` exercises two players sharing one profile.
+
+Build-tree tests resolve vis host plugin assets from the checkout with
 `XMMS_DATA_DIR` unset. Set `XMMS_DATA_DIR` only for missing/corrupt fallback
-tests. The runner also clears inherited `XMMS_USER_DIR`, `XMMS_CONFIG`,
-`XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `XDG_CACHE_HOME`, so caller overrides
-cannot shadow the paths a test sets beneath its private HOME. Tests set these
-paths themselves and must not expect caller values; `test-runner-env` guards
-the rule. The `just test-suite full` wrapper cannot run with a hostile
-`XDG_DATA_HOME` because `tools/worktree-profile.sh` derives its state
-directory from it by design; run `meson test` directly for
-hostile-environment passes. The runner clears the overrides for the whole
-suite either way.
+tests. Tests must not expect caller values that the runner clears. The
+`just test-suite full` wrapper cannot run with a hostile `XDG_DATA_HOME`
+because `tools/worktree-profile.sh` derives its state directory from it by
+design; run `meson test` directly for hostile-environment passes. The
+runner clears the overrides for the whole suite either way.
 
 ## Opt-in tracing and timing assertions
 
