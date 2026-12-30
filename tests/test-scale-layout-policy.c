@@ -15,11 +15,112 @@
  *  along with this program; if not, write to the Free Software
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
+#include <errno.h>
+#include <fcntl.h>
 #include <glib.h>
+#include <glib/gstdio.h>
 #include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 #include "test-scale-seams-support.h"
 #include "test-spawn-common.h"
+
+#define SYNC_GATE_BYTES 256
+#define SYNC_GATE_ATTEMPTS 5000
+
+static gchar *sync_gate_payload(gboolean enlarged)
+{
+	GString *text = g_string_new("[xmms]\n");
+	gchar *value = g_strdup_printf("skin_enlarge=%s\n",
+				       enlarged ? "TRUE" : "FALSE");
+
+	g_string_append(text, value);
+	g_free(value);
+	g_string_append_c(text, '#');
+	while (text->len < SYNC_GATE_BYTES - 1)
+		g_string_append_c(text, 'x');
+	g_string_append_c(text, '\n');
+	g_assert_cmpuint(text->len, ==, SYNC_GATE_BYTES);
+	return g_string_free(text, FALSE);
+}
+
+static gchar *sync_gate_target(const gchar *fifo_path)
+{
+	gsize base = strlen(fifo_path);
+	gsize dir_len;
+	gsize extra;
+	const gchar *slash;
+	gchar *target;
+
+	g_assert_cmpuint(base, <=, SYNC_GATE_BYTES);
+	slash = strrchr(fifo_path, '/');
+	g_assert_nonnull(slash);
+	dir_len = (gsize) (slash - fifo_path) + 1;
+	extra = SYNC_GATE_BYTES - base;
+	target = g_malloc0(SYNC_GATE_BYTES + 1);
+	memcpy(target, fifo_path, dir_len);
+	memset(target + dir_len, '/', extra);
+	strcpy(target + dir_len + extra, slash + 1);
+	g_assert_cmpuint(strlen(target), ==, SYNC_GATE_BYTES);
+	return target;
+}
+
+static void install_sync_gate(const Fixture *f, const gchar *name,
+			      gchar **fifo_out)
+{
+	gchar *fifo = g_build_filename(f->runtime_dir, ".xmms", name, NULL);
+	gchar *link_path = g_build_filename(f->runtime_dir, ".xmms",
+					    "sync-gate-link", NULL);
+	gchar *sync_path = g_build_filename(f->runtime_dir, ".xmms",
+					    "config.sync", NULL);
+	gchar *target = sync_gate_target(fifo);
+	gint status;
+
+	if (g_file_test(fifo, G_FILE_TEST_EXISTS))
+		g_remove(fifo);
+	status = mkfifo(fifo, 0600);
+	g_assert_cmpint(status, ==, 0);
+	g_remove(link_path);
+	status = symlink(target, link_path);
+	g_assert_cmpint(status, ==, 0);
+	status = g_rename(link_path, sync_path);
+	g_assert_cmpint(status, ==, 0);
+	g_free(target);
+	g_free(sync_path);
+	g_free(link_path);
+	*fifo_out = fifo;
+}
+
+static gint open_sync_gate_writer(const gchar *fifo)
+{
+	gint attempt;
+
+	for (attempt = 0; attempt < SYNC_GATE_ATTEMPTS; attempt++)
+	{
+		gint fd = open(fifo, O_WRONLY | O_NONBLOCK | O_CLOEXEC);
+
+		if (fd >= 0)
+			return fd;
+		g_assert_cmpint(errno, ==, ENXIO);
+		g_usleep(1000);
+	}
+	return -1;
+}
+
+static void write_sync_gate(int fd, const gchar *payload)
+{
+	gsize length = SYNC_GATE_BYTES;
+
+	while (length > 0)
+	{
+		ssize_t written = write(fd, payload, length);
+
+		g_assert_cmpint(written, >, 0);
+		payload += written;
+		length -= (gsize) written;
+	}
+}
 
 static gchar *policy_config(const Box boxes[4], gint boxes_scale,
 			    const gchar *scale_lines, gboolean cover)
@@ -110,7 +211,8 @@ static void test_explicit_override_enlarge_and_restore(void)
 	Layout l = { 2, 300, 200, TRUE, TRUE, TRUE, TRUE, TRUE, FALSE,
 		     FALSE, 300, 232, 0, 575 };
 	Box old_boxes[4], enlarged[4];
-	gchar *config;
+	gchar *config, *fifo1, *fifo2, *stale;
+	gint writer1, writer2;
 	Fixture f;
 
 	expected_layout(&l, 2, old_boxes);
@@ -121,9 +223,35 @@ static void test_explicit_override_enlarge_and_restore(void)
 	start_fixture(&f, config, TRUE);
 	g_free(config);
 	wait_boxes(&f, old_boxes);
+	install_sync_gate(&f, "gate1", &fifo1);
+	writer1 = open_sync_gate_writer(fifo1);
+	g_assert_cmpint(writer1, >=, 0);
 	toggle_scale(&f, enlarged);
 	toggle_scale(&f, old_boxes);
+	install_sync_gate(&f, "gate2", &fifo2);
+	stale = sync_gate_payload(TRUE);
+	write_sync_gate(writer1, stale);
+	close(writer1);
+	g_free(stale);
+	writer2 = open_sync_gate_writer(fifo2);
+	g_assert_cmpint(writer2, >=, 0);
+	{
+		gchar *sync_path = g_build_filename(f.runtime_dir, ".xmms",
+						    "config.sync", NULL);
+
+		g_remove(sync_path);
+		g_free(sync_path);
+	}
+	close(writer2);
+	g_free(fifo1);
+	g_free(fifo2);
 	quit_fixture(&f);
+	assert_saved_string(&f, "skin_scale", "1.5");
+	assert_saved_string(&f, "skin_autoscale", "TRUE");
+	assert_saved_string(&f, "skin_enlarge", "FALSE");
+	assert_saved_string(&f, "window_scale", "2");
+	restart_fixture(&f, TRUE);
+	wait_boxes(&f, old_boxes);
 	assert_saved_string(&f, "skin_scale", "1.5");
 	assert_saved_string(&f, "skin_autoscale", "TRUE");
 	assert_saved_string(&f, "skin_enlarge", "FALSE");
@@ -186,11 +314,17 @@ static void test_triple_baseline_toggle_is_ignored(void)
 	stop_fixture(&f);
 }
 
-void register_scale_layout_policy_tests(void);
-void register_scale_layout_policy_tests(void)
+void register_scale_layout_policy_representative_tests(void);
+void register_scale_layout_policy_representative_tests(void)
 {
 	g_test_add_func("/scale-layout/explicit-override-enlarge-restore",
 			test_explicit_override_enlarge_and_restore);
+}
+
+void register_scale_layout_policy_tests(void);
+void register_scale_layout_policy_tests(void)
+{
+	register_scale_layout_policy_representative_tests();
 	g_test_add_func("/scale-layout/legacy-opt-out-enlarge-restore",
 			test_legacy_opt_out_baseline_and_restore);
 	g_test_add_func("/scale-layout/triple-baseline-toggle-ignored",
