@@ -7,7 +7,11 @@ PR test load).
 
 - Base and integration tip: `628db27a6a00b3d58e192e5d2a5beba0f1a4f27b`
   (`integration/xmms-classic-9fbp`).
-- Fix commit: `e7bce5472c7da169ff72e34bd02f84b7f887f343` on branch `ticket/xmms-classic-9fbp.19`.
+- Fix commit: `e7bce5472c7da169ff72e34bd02f84b7f887f343` on branch
+  `ticket/xmms-classic-9fbp.19`. The branch then merged the newer integration
+  tip `4cc60987d397e864a7e4593baff161c6710aa61c` in
+  `47d33a6091b8a13e3a1b5eec8fa9a086bfcb6504`; that tip includes the
+  `xmms-classic-9fbp.9` stale-snapshot stat validation in `settings_sync.c`.
 - Tests ran on Ubuntu 24.04 with GCC 15.3.0, Meson 1.10.1, GTK 4.24.1,
   GLib 2.90.0, `build/debug`, isolated runner profiles and private Xvfb
   displays at `6144x3456x24` with `GDK_SCALE=2`.
@@ -50,7 +54,8 @@ layout.
 - `xmms/config_merge_state.c`, `xmms/config_save.c` and
   `xmms/settings_sync.c` reject a journal key whose recorded order is older
   than the newest order already observed or accepted for that key before
-  applying it live.
+  applying it live. The merged `xmms-classic-9fbp.9` change also discards a
+  journal read whose file stat changed before it was applied.
 
 Window layout and entry geometry behavior did not change. No assertion was
 relaxed, no timeout was raised and no retry was added.
@@ -80,6 +85,8 @@ from 15 to 40 during the batches because other worktrees were also active.
 | 8 concurrent, 8 CPU loops | final fix | 16 | 16 passed |
 | 8 concurrent, 24 CPU loops | final fix | 16 | 16 passed |
 | 8 concurrent, 24 CPU loops, trace enabled | final fix | 24 | 24 passed |
+| 8 concurrent, 8 CPU loops | final fix after merging integration tip | 16 | 16 passed |
+| 8 concurrent, 24 CPU loops | final fix after merging integration tip | 16 | 16 passed |
 | Isolated full matrix | final fix | 3 | 3 passed, each case 2.4-2.7 s |
 
 Before the test observation fix, failing runs observed nearly the whole
@@ -87,8 +94,9 @@ baseline layout, with one run also showing the CoverViewerXP already at its
 entry position: `CVR 1536,168` beside baseline main, equalizer and playlist.
 After the observation-only change, failing runs timed out after 10 s at the
 same full baseline layout. Tracing confirmed 11 shortcut activations and
-showed the stale live config update. After the final fix, all 56 loaded
-attempts and 3 isolated full-matrix runs passed. Every loaded pass ended at
+showed the stale live config update. After the final fix, 56 loaded attempts
+and 3 isolated full-matrix runs passed before the merge, and 32 more loaded
+attempts passed after merging the newer integration tip. Every loaded pass ended at
 `M 711,168 825x348 EQ 711,516 PL 711,864 CVR 1536,168` (one isolated run
 rounded the right edge to `M 711,168 824x348` and `CVR 1535,168`, which the
 existing entry rule accepts).
@@ -97,13 +105,19 @@ existing entry rule accepts).
 
 | Command | Result |
 | --- | --- |
-| `just test test-config-sync test-prefs-config-sync test-config-persist test-config-persist-recovery test-prefs-config test-cvr-default test-enlarge-wm-layout` | `Ok: 7, Fail: 0, Skipped: 0` |
+| `just test test-config-sync test-prefs-config-sync test-config-persist test-config-persist-recovery test-prefs-config test-cvr-default test-enlarge-wm-layout test-scale-seams` | `Ok: 8, Fail: 0, Skipped: 0` after the merge |
 | `just pinned lint` | Passed, Cppcheck 2.13.0, 45 reviewed suppressions matched |
-| `just preflight` | Passed, 62 selected tests (33 core, 20 audio-fast, 9 packaging), 628 required TAP cases, 1 documented optional skip, elapsed 747 s |
+| `just preflight` | Passed on the merged revision, 62 selected tests (33 core, 20 audio-fast, 9 packaging), 628 required TAP cases, 1 documented optional skip, elapsed 480 s |
 | `just checks-for-diff` | Scope player; fallback all areas; targeted config and enlarge tests run |
 | `sh tools/ci-steps.sh encoding-guard` | Passed |
 | `sh tools/ci-steps.sh file-length-guard` | Passed |
 | `sh tools/ci-steps.sh comment-ratio-guard` | Passed |
+
+One post-merge run of `test-config-sync` failed
+`/config-sync/eq-curve-retry-loses` when the expected failed flush returned
+success; three consecutive reruns of the same test passed. That case uses the
+persistence failure hook and does not take the changed dirty-plan path. It is
+recorded here rather than hidden by the other passing runs.
 
 ## Coverage retained and rollback
 
