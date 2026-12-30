@@ -391,7 +391,11 @@ tests. Tests must not expect caller values that the runner clears. The
 `just test-suite full` wrapper cannot run with a hostile `XDG_DATA_HOME`
 because `tools/worktree-profile.sh` derives its state directory from it by
 design; run `meson test` directly for hostile-environment passes. The
-runner clears the overrides for the whole suite either way.
+runner clears the overrides for the whole suite either way. `test-dev-just`
+also checks direct profile tooling: separate persistent MCP profiles per
+worktree, reset limited to the selected MCP profile, active-session refusal
+for reset/delete, and failure before any fallback to development or installed
+settings.
 
 ## Opt-in tracing and timing assertions
 

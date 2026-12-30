@@ -129,7 +129,13 @@ default; leave it off in release builds.
 `just setup-mcp` configures the isolated `build/mcp` directory and detects
 gtk-mcp from pkg-config, `XMMS_GTK_MCP_PREFIX`, `$HOME/.local`, or normal
 search paths; `just run-mcp` builds it through the scheduler and adds the
-detected library directory to `LD_LIBRARY_PATH`. Normal profiles pass
+detected library directory to `LD_LIBRARY_PATH`. Each worktree's inspection
+player uses its own persistent MCP profile under
+`~/.local/share/xmms-classic/worktree-profiles/<id>/mcp/{user,tmp}`, separate
+from manual playback in that worktree and from every other worktree. The
+launcher clears inherited `XMMS_SOCKET_ABSTRACT` and `XMMS_CONFIG` and refuses
+to start if the profile cannot be created or validated, rather than falling
+back to the development or installed profile. Normal profiles pass
 `-Dgtk-mcp=disabled` and reject a profile build directory with
 `HAVE_GTK_MCP` enabled, so MCP stays out of ordinary development and release
 builds.
@@ -144,13 +150,32 @@ just setup-mcp
 just run-mcp
 ```
 
+The MCP profile is reused across `just run-mcp` launches and rebuilds. To
+return it to first-run defaults, close the inspection player first and run:
+
+```sh
+just reset-mcp
+```
+
+Reset deletes and recreates only the current worktree's MCP profile, leaving
+the development profile and other worktrees intact. It refuses while an
+inspection player or its control socket is active. For control clients such
+as `wmxmms` or `xmms-prefs` that must reach the inspection player, use the
+same `XMMS_USER_DIR` and `TMPDIR` printed by
+`tools/worktree-profile.sh mcp-ensure` and clear `XMMS_SOCKET_ABSTRACT`; never
+reuse the development profile or the installed profile's variables.
+
 The link step does not add an rpath, so `run-mcp` sets `LD_LIBRARY_PATH` for a
 `$HOME/.local` install. The direct equivalent is:
 
 ```sh
+eval "$(tools/worktree-profile.sh mcp-ensure)"
 meson setup build/mcp -Dgtk-mcp=enabled -Dgtk-mcp-prefix="$HOME/.local"
 meson compile -C build/mcp
-LD_LIBRARY_PATH="$HOME/.local/lib" ./build/mcp/xmms/xmms-classic
+env -u XMMS_SOCKET_ABSTRACT -u XMMS_CONFIG \
+  LD_LIBRARY_PATH="$HOME/.local/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+  XMMS_USER_DIR="$user_dir" TMPDIR="$tmp_dir" \
+  ./build/mcp/xmms/xmms-classic
 ```
 
 ---

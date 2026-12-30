@@ -69,11 +69,11 @@ map_tooling_path()
 			;;
 		tools/dev-just.sh | tools/dev-meson.sh | tools/dev-doctor.sh | \
 			tools/dev-pinned.sh | tools/test-skip-hints.py | \
-			tests/test-dev-just.sh)
+			tools/worktree-profile.sh | tests/test-dev-just.sh)
 			add_tooling_check "sh tests/test-dev-just.sh ."
 			;;
 		tools/dev-scheduler.sh | tools/dev-bounds.sh | \
-			tools/worktree-profile.sh | tests/test-dev-scheduler.sh)
+			tests/test-dev-scheduler.sh)
 			add_tooling_check "sh tests/test-dev-scheduler.sh ."
 			;;
 		tools/dev-ci.sh)
