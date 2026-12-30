@@ -75,6 +75,9 @@ static void sync_loaded(GObject *source, GAsyncResult *result, gpointer data)
 					config_edit_order_table_get(
 						orders, "xmms", line->key);
 
+				if (order && config_save_order_stale(
+					    "xmms", line->key, order))
+					continue;
 				if (order)
 					config_save_observe_order(
 						"xmms", line->key, order);

@@ -138,6 +138,26 @@ void config_merge_state_observe_order(ConfigMergeState *state,
 	g_free(identity);
 }
 
+gboolean config_merge_state_order_stale(ConfigMergeState *state,
+					const gchar *section, const gchar *key,
+					const ConfigEditOrder *order)
+{
+	gchar *identity;
+	const ConfigEditOrder *known;
+	gboolean stale;
+
+	if (!state || !order)
+		return FALSE;
+	identity = merge_identity(section, key);
+	g_mutex_lock(&state->lock);
+	known = config_edit_order_table_get_identity(state->orders,
+						     identity);
+	stale = known && config_edit_order_compare(order, known) < 0;
+	g_mutex_unlock(&state->lock);
+	g_free(identity);
+	return stale;
+}
+
 ConfigEditOrder *config_merge_state_next_order(ConfigMergeState *state)
 {
 	ConfigEditOrder *order;
