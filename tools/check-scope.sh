@@ -86,6 +86,12 @@ map_tooling_path()
 		tools/ci-wait.sh | tests/test-ci-wait.sh)
 			add_tooling_check "sh tests/test-ci-wait.sh ."
 			;;
+		tools/preflight.sh | tests/test-preflight.sh)
+			add_tooling_check "sh tests/test-preflight.sh ."
+			;;
+		tools/test-report.py | tests/test-result-report.sh)
+			add_tooling_check "sh tests/test-result-report.sh ."
+			;;
 		tests/test-verification-gates.sh)
 			add_tooling_check "sh tests/test-verification-gates.sh ."
 			;;

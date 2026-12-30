@@ -148,6 +148,7 @@ jobs:
     env:
       LC_ALL: C.UTF-8
       TEST_SELECTION: ${{ github.event_name == 'pull_request' && 'pr' || 'full' }}
+      XMMS_ARCHIVE_LOG_DIR: ${{ github.workspace }}/archive-verification-logs
     steps:
       - name: Check out the tree under test
         # actions/checkout v7.0.1
@@ -206,6 +207,16 @@ jobs:
         run: |
           set -eu
           XMMS_ARCHIVE_TEST_SELECTION="$TEST_SELECTION" sh tools/source-archive.sh
+
+      - name: Upload archive verification logs
+        if: always()
+        # actions/upload-artifact v7.0.1
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: archive-verification-logs
+          path: archive-verification-logs
+          if-no-files-found: ignore
+          retention-days: 7
 
   meson:
     name: "Meson build with Clang (ubuntu-24.04)"
@@ -305,6 +316,16 @@ jobs:
       - name: Test suite
         timeout-minutes: 20
         run: sh tools/ci-steps.sh meson-test "$BUILD_DIR" "$TEST_SELECTION"
+
+      - name: Upload Clang verification logs
+        if: always()
+        # actions/upload-artifact v7.0.1
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: clang-verification-logs
+          path: build/ci-clang/verification-logs
+          if-no-files-found: ignore
+          retention-days: 7
 
   gates:
     name: gates (noble pinned image)

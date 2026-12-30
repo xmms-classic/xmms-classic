@@ -1,6 +1,6 @@
 # Testing XMMS Classic
 
-For the planned division of local, PR, nightly and release checks, see the
+For the division of local, PR, nightly and release checks, see the
 [testing strategy](testing-strategy.md). The commands below describe the
 current implementation.
 
@@ -30,7 +30,8 @@ just test-audio-full                # all offline audio tests, including bounded
 just test-audio-corrupt             # generated damage and malformed metadata
 just test-audio-output              # output timing/failure simulation without a sound server
 just smoke
-just check                          # build, focused tests, lint, smoke
+just preflight                      # deterministic offline final-revision preflight
+just check                          # build, lint, smoke
 meson test -C build/debug --print-errorlogs
 meson test -C build/debug --suite plugins
 ```
@@ -41,6 +42,17 @@ Focused Just tests build the selected profile (`XMMS_PROFILE`, default
 start their own Xvfb display through `tests/meson/run-test.sh` and do not need
 an outer `xvfb-run`. Tests that need X11 or Xvfb report an explicit skip when
 the display helper is unavailable.
+
+`just preflight` runs the deterministic offline final-revision check on the
+incremental `build/preflight/` profile: static guards, lint, an AAC/ffaudio
+enabled build, the shared PR selection (33 core tests plus the 20-test
+`audio-fast` suite) and the offline packaging contract suite, for 62 selected
+tests and their required TAP cases. It rejects missing prerequisites, failed
+checks, omitted cases and required or unexpected skips, while allowing
+documented optional feature skips only when the matching feature artifact is
+absent. It leaves user profiles untouched and keeps stress, live services and
+hardware outside the run. See [dev-profiles.md](dev-profiles.md) for the
+focused, routine and final-revision workflow.
 
 ## Audio selections
 
@@ -235,13 +247,20 @@ do not replace compilation and tests still run on the clean checkout.
 
 The PR archive job runs only when build, installation, packaging, archive or
 workflow inputs change. It checks extraction, offline compilation, installed
-files, the staged player's `--version`, cleanup and checksums, leaving player
-tests to Clang. Nightly and manual release gates run it even without a
-packaging diff. Run `XMMS_ARCHIVE_TEST_SELECTION=pr just dist` for packaging
-changes. Use `just dist` to exercise the full suite from the extracted
-archive when changing test resources or investigating archive-only failures.
+files, the staged player and `xmms-config` `--version` smoke checks, cleanup
+and checksums, leaving player tests to Clang. Nightly and manual release gates
+run it even without a packaging diff and keep the full extracted-source suite.
+Run `XMMS_ARCHIVE_TEST_SELECTION=pr just dist` for packaging changes. Use
+`just dist` to exercise the full suite from the extracted archive when
+changing test resources or investigating archive-only failures.
+`tools/source-archive.sh` logs extraction, setup, build, tests and install
+phases and preserves logs and the failure report under
+`XMMS_ARCHIVE_LOG_DIR` (default `build/archive-verification-logs`) before
+workspace cleanup; CI uploads them as artifacts.
 
-`ci.yml` keeps smoke and fast audio checks. Required enabled builds reject
+`ci.yml` keeps the FFmpeg 6.1/8 enabled checks, the minimal-feature build and
+the FFmpeg 6.1 incremental rebuild check; required player smoke and fast audio
+coverage runs in the release-gates Clang worker. Required enabled builds reject
 unexpected audio test and case skips. DEB, AppImage and snap rehearsals run
 for packaging changes, release branches, nightly and manual dispatch. The
 DEB rehearsal uses `DEB_BUILD_OPTIONS=nocheck`; player tests run in Clang and
@@ -282,6 +301,15 @@ test-runner-xvfb test-runner-env test-dual-ci test-source-archive` passed
 5/5, `sh tests/test-runner-xvfb.sh` passed, and a fake failing launch
 printed its `not ok` lines, child exit status, phase and trace through
 `run-test.sh --xvfb`.
+
+`tools/test-report.py` reads Meson JSON, TAP, `run-test.sh` diagnostics and
+raw CI logs. Failure reports include the case, build/profile, display, load or
+concurrency, elapsed time, evidence path, closest reproduction command and
+isolated-run differences. Previous attempts stay visible after a retry, partial
+logs show active work, and incomplete logs or missing required results fail the
+check. `tools/source-archive.sh` and `tools/ci-steps.sh` distinguish phases,
+preserve failed results and write reports before cleanup; `run-test.sh` emits
+structured `FAILURE` diagnostics with the same context.
 
 ### Runner timeouts and stuck-test diagnostics
 

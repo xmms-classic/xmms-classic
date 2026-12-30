@@ -68,11 +68,12 @@ is_agent_tooling()
 			;;
 		tools/run-quality.py | tools/check-scope.sh | \
 			tools/find-test-targets.py | tools/ci-wait.sh | \
-			tools/test-skip-hints.py)
+			tools/test-skip-hints.py | tools/preflight*.sh)
 			return 0
 			;;
 		tests/test-dev-*.sh | tests/test-quality-tools.sh | \
-			tests/test-ci-wait.sh | tests/test-verification-gates.sh)
+			tests/test-ci-wait.sh | tests/test-verification-gates.sh | \
+			tests/test-preflight*.sh | tests/test-result-report.sh)
 			return 0
 			;;
 	esac

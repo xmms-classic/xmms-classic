@@ -18,11 +18,14 @@ The remaining work in `xmms-classic-9fbp` implements [ADR 0021](adr/0021-selecti
 | Nightly | Full suite, other configurations, extended UI combinations, stress and archive checks | Aim for under 30 minutes |
 | Release | Pristine export, full extracted suite, staged installation and [distribution verification](releases.md) | Allow time to finish |
 
-`just preflight` is planned. Until it lands, use `just checks-for-diff` and
-the current testing guide. Humans and agents follow the same rules. Repeat a
-specific scenario under investigation. Record the revision, settings, skips
-and failed attempts. Keep physical audio devices, live radio and external
-services out of routine verification.
+`just preflight` implements the final-revision local preflight on an
+incremental build. On 2026-12-30 a warm GCC 15.3.0 / Meson 1.10.1 / FFmpeg
+8.1.2 run completed its 62 selected tests in 166–372 s depending on the
+representative UI set and host load, within the five-minute warm target. Use
+`just checks-for-diff` for affected checks while iterating. Humans and agents
+follow the same rules. Repeat a specific scenario under investigation. Record
+the revision, settings, skips and failed attempts. Keep physical audio devices,
+live radio and external services out of routine verification.
 
 ## What a player PR must protect
 

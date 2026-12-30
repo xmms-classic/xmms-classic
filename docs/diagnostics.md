@@ -7,15 +7,13 @@ commands, shared scheduler, per-worktree lock, and bounded logs described in
 
 ## Verification gates
 
-`just check` is the local verification gate. It runs four steps in order and
+`just check` is the local verification gate. It runs three steps in order and
 stops at the first failure:
 
 1. build the `debug` profile;
-2. run the focused sanity tests `test-xentry`, `test-util-header`, and
-   `test-xmms-paths`;
-3. run `just lint` (mandatory Cppcheck plus the available changed-code
+2. run `just lint` (mandatory Cppcheck plus the available changed-code
    checks);
-4. run the canonical ten-test `smoke` suite.
+3. run the canonical ten-test `smoke` suite.
 
 Each step composes the existing Just recipes, so it keeps the profile,
 scheduler, per-worktree lock, bounded logs, and focused-run bounds. Step

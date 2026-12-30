@@ -43,7 +43,7 @@ just build                 # bounded native build through the shared scheduler
 just run                   # build and launch with this worktree's profile
 just test test-xentry      # focused test; no names runs the smoke suite
 just smoke
-just check                 # build, focused tests, lint, smoke
+just check                 # build, lint, smoke
 just ci                    # guards, lint, Meson GCC/Clang, offline archive, FFmpeg checks
 just deep-check            # sanitizers, coverage, warning policy, Valgrind
 just lint                  # mandatory Cppcheck + available changed-code checks

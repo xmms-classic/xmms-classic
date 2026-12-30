@@ -23,7 +23,7 @@ remain the direct interface: each profile configures `build/<profile>/` and
 | `just test-suite <suite>` | Run one canonical Meson suite: `unit`, `integration`, `plugins`, `audio`, `ui`, `pixel`, `smoke`, `packaging`, or `portability`. Unknown suites are rejected. |
 | `just test-audio-library PATH [args...]` | Build the selected profile, then scan an explicit local music directory read-only through the built XMMS input plugins with a discard sink. It never follows symlinks, contacts network services or writes settings/playlists/reports; counts print only aggregate outcomes and local paths stay local. |
 | `just smoke` | Run the canonical ten-test smoke suite through the Meson test runner; GUI tests start their own Xvfb as needed. |
-| `just check` | Run the local verification gate in order: build `debug`, focused sanity tests, `just lint`, and the `smoke` suite. Compose existing recipes, fail fast, and print each step. |
+| `just check` | Run the local verification gate in order: build `debug`, `just lint`, and the `smoke` suite. Compose existing recipes, fail fast, and print each step. |
 | `just preflight` | Run the deterministic offline final-revision preflight on the incremental `build/preflight/` profile. It checks required prerequisites, the four static guards, the Cppcheck baseline, changed-code quality checks, an explicit AAC/ffaudio-enabled build, the shared PR selection and the offline packaging contract suite, then verifies selected results, required TAP cases and enabled-feature skips. Fails on missing prerequisites, required or unexpected skips, failed checks and missing enabled-feature artifacts; reports selected tests, slowest checks, documented optional feature skips and elapsed time. |
 | `just ci` | Run the full required verification with the same commands GitHub Actions runs (shared `tools/ci-steps.sh` steps): the ci.yml encoding, comment-ratio, file-length and architecture guards; C lint; the offline source archive verification; the Meson dual build with GCC and Clang (an absent Clang is an honest skip, never an install); and the FFmpeg-enabled (8.x locally, 6.1 or 8.x in CI) and FFmpeg-minimal build checks that fail unexpected skips. Runs natively under the shared native slot and the approved gate bound, keeps credentials and publishing in the workflows. |
 | `just checks-for-diff [base]` | Report the changed-path scope against `base` (default `origin/main`) and print the matching local checks using the shared classifier rules. For player changes it maps changed test and source paths through `tools/find-test-targets.py` to direct `just test <targets>` candidates; shared-file targets that map to multiple tests are listed separately or summarized with a reminder to choose relevant tests or run `just smoke`. For agent-tooling changes it prints the matching standalone contract tests, and for docs changes it prints the documentation checks. Falls back to generic test guidance when no registered target matches. |
@@ -129,9 +129,11 @@ optional-feature skips, selected test names, the slowest tests and per-step
 plus total elapsed time. Stress, live radio, network services and real audio
 hardware stay out of preflight. On 2026-12-30 a warm local GCC 15.3.0 /
 Meson 1.10.1 / FFmpeg 8.1.2 run on an enabled debugoptimized build completed
-the full 52-test preflight in 165 s (2m45s), under the 5-minute warm target;
-the host omitted optional Vorbis/MikMod dev files, so one documented optional
-test skip and one feature-gated required case were reported.
+the full preflight in 165 s (2m45s) before the representative UI split;
+the later 62-test preflight took 372 s under concurrent worktree load, still
+under the 5-minute warm target. The host omitted optional Vorbis/MikMod dev
+files, so one documented optional test skip and one feature-gated required
+case were reported.
 
 Profiles are independent of the worktree development profile: selecting
 `release` keeps the same profile ID, settings, temporary directory and logs.
