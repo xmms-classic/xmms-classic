@@ -56,6 +56,11 @@ The persistent XMMS settings, playlists and player controls for manual
 playback in one worktree. Rebuilding the player keeps the same profile.
 _Avoid_: player session
 
+**MCP profile**:
+The persistent XMMS settings, playlists and player controls for GTK
+inspection in one worktree. Resetting this profile leaves the development
+profile intact.
+
 **Test profile**:
 Temporary XMMS settings, playlists and player controls for one automated
 test. A test can run several players in the same test profile.

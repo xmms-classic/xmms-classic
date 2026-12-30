@@ -629,6 +629,7 @@ live in [build-and-test.md](architecture/build-and-test.md).
 | Understand equalizer gain migration and its implementation record | [Equalizer migration](architecture/equalizer-migration.md), [ADR-0019](adr/0019-equalizer-gain-in-decibels.md) |
 | Add or debug a plugin | [Plugin system](architecture/plugin-system.md) |
 | Control the player from another process | [External control](architecture/external-control.md) |
+| Understand preference conflicts and profile isolation | [Shared settings](architecture/shared-settings.md), [ADR-0020](adr/0020-shared-settings-and-profile-isolation.md) |
 | Write or run a vis host plugin | [Vis client ABI](architecture/vis-client-abi.md), [ADR-0009](adr/0009-vis-host-plugin-layout.md) |
 | Work on playlist metadata or streaming | [Playlist and streaming](architecture/playlist-and-streaming.md) |
 | Change the build, tests, packaging, or CI | [Build and test](architecture/build-and-test.md) |
