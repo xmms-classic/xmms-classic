@@ -2565,6 +2565,7 @@ if not get_option('coverviewerxp').disabled()
     files(
       'test-scale-layout-restart.c',
       'test-scale-layout-restart-fresh.c',
+      'test-scale-layout-policy.c',
       'test-scale-seams-support.c',
     ),
     include_directories: test_include_dirs,
@@ -3098,6 +3099,7 @@ exe = executable(
   files(
     'test-two-core-launch.c',
     'test-two-core-order.c',
+    'test-two-core-enlarge.c',
     'test-two-core-launch-support.c',
     'test-two-core-config-support.c',
   ),
@@ -3118,6 +3120,33 @@ test(
   suite: ['integration', 'ui'],
   depends: [exe, xmms_classic],
   timeout: test_timeout,
+  is_parallel: false,
+)
+profile_client = executable(
+  'test-profile-client',
+  files('test-profile-client.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [m_deps],
+  link_with: [libxmms],
+  c_args: test_common_c_args,
+  install: false,
+)
+test(
+  'test-profile-coexistence',
+  test_runner,
+  args: [
+    '--xvfb',
+    '--',
+    tests_source_dir / 'test-profile-coexistence.sh',
+    source_root,
+    build_root,
+    tests_build_dir / 'test-profile-client',
+  ],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['integration', 'ui'],
+  depends: [profile_client, xmms_classic],
+  timeout: 240,
   is_parallel: false,
 )
 
