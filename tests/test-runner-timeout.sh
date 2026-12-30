@@ -245,6 +245,38 @@ assert_display_dead_soon "$(cat "$base/stopped.display")" "stopped runner"
 assert_lock_free
 assert_no_leftovers "stopped runner"
 
+if command -v timeout >/dev/null 2>&1; then
+	mkdir -p "$base/xwininfo-bin"
+	cat > "$base/xwininfo-bin/xwininfo" <<'EOF'
+#!/bin/sh
+printf '%s\n' "$$" > "$XWININFO_PID_FILE"
+trap '' TERM
+sleep 30 &
+printf '%s\n' "$!" >> "$XWININFO_PID_FILE"
+wait
+EOF
+	chmod +x "$base/xwininfo-bin/xwininfo"
+	status=0
+	PATH="$base/xwininfo-bin:$PATH" \
+		XWININFO_PID_FILE="$base/probe.pids" \
+		run_bounded "$runner" --xvfb --timeout 2 -- true \
+		> "$base/probe.out" 2> "$base/probe.err" || status=$?
+	if [ "$status" -ne 124 ]; then
+		echo "stuck readiness probe returned status $status instead of 124" >&2
+		cat "$base/probe.err" >&2
+		exit 1
+	fi
+	if ! grep -q 'TIMEOUT' "$base/probe.err" ||
+		! grep -q 'phase=xvfb-start' "$base/probe.err"; then
+		echo "stuck readiness probe did not report timeout phase:" >&2
+		cat "$base/probe.err" >&2
+		exit 1
+	fi
+	assert_pids_dead "$base/probe.pids" "stuck readiness probe"
+	assert_lock_free
+	assert_no_leftovers "stuck readiness probe"
+fi
+
 if command -v flock >/dev/null 2>&1; then
 	(
 		exec 9>>"$lock_file"
@@ -272,6 +304,39 @@ if command -v flock >/dev/null 2>&1; then
 		exit 1
 	fi
 	assert_no_leftovers "locked Xvfb setup"
+fi
+
+if command -v mkfifo >/dev/null 2>&1; then
+	mkfifo "$base/died.pipe"
+	cat "$base/died.pipe" > "$base/died.err" &
+	cat_pid=$!
+	"$runner" --timeout 0 -- sh "$base/stuck.sh" "$base/died.pids" \
+		> "$base/died.out" 2> "$base/died.pipe" &
+	runner_pid=$!
+	wait_for_file "$base/died.pids"
+	kill -KILL "$runner_pid" 2>/dev/null || :
+	attempt=0
+	while kill -0 "$cat_pid" 2>/dev/null && [ "$attempt" -lt 150 ]; do
+		sleep 0.1
+		attempt=$((attempt + 1))
+	done
+	if kill -0 "$cat_pid" 2>/dev/null; then
+		kill -KILL "$cat_pid" 2>/dev/null || :
+		kill -KILL "$runner_pid" 2>/dev/null || :
+		echo "killed runner watchdog held stderr open" >&2
+		exit 1
+	fi
+	wait "$cat_pid" 2>/dev/null || :
+	wait "$runner_pid" 2>/dev/null || :
+	if ! grep -q 'WATCHDOG' "$base/died.err" ||
+		! grep -q 'command=' "$base/died.err" ||
+		! grep -q 'phase=waiting-for-child' "$base/died.err"; then
+		echo "killed runner watchdog did not report command/phase:" >&2
+		cat "$base/died.err" >&2
+		exit 1
+	fi
+	assert_pids_dead "$base/died.pids" "killed runner"
+	assert_no_leftovers "killed runner"
 fi
 
 echo "test-runner-timeout: timeout, phase, Xvfb and process-tree cleanup verified"

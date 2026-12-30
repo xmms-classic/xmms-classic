@@ -60,7 +60,7 @@ die_usage()
 is_transient_error()
 {
 	printf '%s\n' "$1" | grep -Eiq \
-		'(TLS handshake timeout|tls: handshake|i/o timeout|Client\.Timeout exceeded|context deadline exceeded|connection (timed out|reset|refused|closed)|unexpected EOF|(^|[^[:alnum:]_])EOF([^[:alnum:]_]|$)|http2: client connection lost|transport connection broken|network is unreachable|no route to host|broken pipe|temporary failure in name resolution|server misbehaving|error connecting to [^ ]*github|(http|status|response)[^[:alnum:]]{0,12}(429|502|503|504)([^0-9]|$)|bad gateway|service unavailable|gateway timeout|too many requests|temporarily unavailable|try again)'
+		'(TLS handshake timeout|tls: handshake|i/o timeout|Client\.Timeout exceeded|context deadline exceeded|connection (timed out|reset|refused|closed)|unexpected EOF|(^|[^[:alnum:]_])EOF([^[:alnum:]_]|$)|http2: client connection lost|transport connection broken|network is unreachable|no route to host|broken pipe|temporary failure in name resolution|server misbehaving|error connecting to [^ ]*github|(http(/[0-9.]+)?|status( code)?|response( code)?)[[:space:]:]+(429|502|503|504)([^0-9]|$)|bad gateway|service unavailable|gateway timeout|too many requests|temporarily unavailable|try again)'
 }
 
 gh_retry()
@@ -104,6 +104,13 @@ gh_retry()
 			"$gh_retry_label" "$gh_try" "$retries" "$gh_sleep" \
 			"$gh_err_summary"
 		sleep "$gh_sleep"
+		gh_now=$(date +%s)
+		gh_remaining=$((timeout - (gh_now - start)))
+		if [ "$gh_remaining" -le 0 ]; then
+			printf 'ci-wait: %s failed: timeout budget exhausted: %s\n' \
+				"$gh_retry_label" "$gh_err_summary"
+			return "$gh_status"
+		fi
 		if [ "$gh_delay" -lt 30 ]; then
 			gh_delay=$((gh_delay * 2))
 			[ "$gh_delay" -le 30 ] || gh_delay=30

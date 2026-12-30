@@ -217,8 +217,9 @@ events after `XPending` in tests, or belong to standalone `mini-wm`. Blocking
 session/token cleanup. `test-runner-timeout` deterministically exercises a
 TERM-ignoring fake stuck test and child tree, leaked stdout children, processes
 that escape their process group or session, Xvfb timeout cleanup, setup lock
-timeout, lock and temporary-path cleanup, and SIGSTOP-frozen runner watchdog
-recovery with diagnostics. `test-runner-xvfb` covers normal, aborted and
+timeout, a TERM-ignoring Xvfb readiness probe with KILL escalation, lock and
+temporary-path cleanup, and SIGSTOP-frozen runner watchdog recovery with
+diagnostics. `test-runner-xvfb` covers normal, aborted and
 SIGKILLed runner display lifecycle.
 
 The other flaky CI tests in the epic were checked under repetition and

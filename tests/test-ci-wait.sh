@@ -109,7 +109,7 @@ maybe_fail()
 		printf 'gh: HTTP 503: Service Unavailable\n' >&2
 		;;
 	statuslike)
-		printf 'gh: HTTP 404: Not Found for https://api.github.com/repos/x/pulls/503\n' >&2
+		printf 'gh: HTTP 404: Not Found for https://api.github.com/repos/x/commits/status/503\n' >&2
 		;;
 	*)
 		printf 'gh: HTTP 404: Not Found\n' >&2
@@ -505,7 +505,7 @@ require_log_count 'gh api repos/xmms-classic/xmms-classic/commits/main' 2 \
 set_mode done
 set_fail api 9 statuslike
 run_waiter main --retries 2 --retry-delay 0
-require_status 2 "does not retry a permanent error containing pulls/503"
+require_status 2 "does not retry a permanent error with status/503 in its URL"
 require_out 'resolve ref main failed (not retrying):' \
 	'reports the permanent status-like error without retrying'
 require_no_out 'transient error' \
@@ -544,6 +544,8 @@ unset STUB_SLEEP_REAL_MAX
 require_status 2 "exits 2 when the retry timeout budget is exhausted"
 require_out 'timeout budget exhausted' \
 	'reports the exhausted retry timeout budget'
+require_log_count 'gh pr view 123' 1 \
+	'stops before another request after the timeout budget is spent'
 require_no_sleep_over 1 "bounds retry sleeps by the remaining timeout"
 sleep_calls=$(grep -c '^sleep ' "$STUB_SLEEP_LOG" || true)
 if [ "$sleep_calls" -le 1 ]; then

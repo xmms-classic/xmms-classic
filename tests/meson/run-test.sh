@@ -221,7 +221,7 @@ process_summary()
 root_is_child()
 {
 	_root=$1
-	[ -n "$_root" ] || return 0
+	[ -n "$_root" ] || return 1
 	[ "$(ps -o ppid= -p "$_root" 2>/dev/null | tr -d ' ')" = "$$" ]
 }
 
@@ -237,6 +237,20 @@ pid_alive()
 	return 0
 }
 
+signal_tree()
+{
+	_sig=$1
+	_root=$2
+	_token=$3
+	if root_is_child "$_root"; then
+		kill "-$_sig" "$_root" 2>/dev/null || :
+	fi
+	_found=$(collect_tree_pids "$_root" "$_token")
+	if [ -n "$_found" ]; then
+		kill "-$_sig" $_found 2>/dev/null || :
+	fi
+}
+
 terminate_test_tree()
 {
 	_root=${1:-$test_pid}
@@ -245,41 +259,26 @@ terminate_test_tree()
 		[ -r "$token_file" ]; then
 		_token=$(tr -d '\r\n' <"$token_file" 2>/dev/null || :)
 	fi
-	_targets=
-	if root_is_child "$_root"; then
-		_targets="$_root"
-	fi
-	_found=$(collect_tree_pids "$_root" "$_token")
-	_targets="$_targets $_found"
-	if [ -n "$(printf '%s' "$_targets" | tr -d ' ')" ]; then
-		kill -TERM $_targets 2>/dev/null || :
-	fi
+	signal_tree TERM "$_root" "$_token"
 	_tries=0
 	while [ "$_tries" -lt 10 ]; do
-		if root_is_child "$_root"; then
-			_targets="$_targets $_root"
-		fi
-		_found=$(collect_tree_pids "$_root" "$_token")
-		_targets="$_targets $_found"
 		_alive=0
-		for _pid in $_targets; do
-			if pid_alive "$_pid"; then
-				_alive=1
-				break
-			fi
-		done
+		if root_is_child "$_root"; then
+			_alive=1
+		fi
+		if [ "$_alive" -eq 0 ]; then
+			for _pid in $(collect_tree_pids "$_root" "$_token"); do
+				if pid_alive "$_pid"; then
+					_alive=1
+					break
+				fi
+			done
+		fi
 		[ "$_alive" -eq 0 ] && break
 		sleep 0.1
 		_tries=$((_tries + 1))
 	done
-	if root_is_child "$_root"; then
-		_targets="$_targets $_root"
-	fi
-	_found=$(collect_tree_pids "$_root" "$_token")
-	_targets="$_targets $_found"
-	if [ -n "$(printf '%s' "$_targets" | tr -d ' ')" ]; then
-		kill -KILL $_targets 2>/dev/null || :
-	fi
+	signal_tree KILL "$_root" "$_token"
 }
 
 current_phase()
@@ -321,9 +320,12 @@ check_setup_timeout()
 probe_xwininfo()
 {
 	if command -v timeout >/dev/null 2>&1; then
-		timeout 1 xwininfo -root -display ":$1" >/dev/null 2>&1
+		env XMMS_RUNNER_TEST_TOKEN="$test_token" \
+			timeout -k 1 1 xwininfo -root -display ":$1" \
+			>/dev/null 2>&1 9>&-
 	else
-		xwininfo -root -display ":$1" >/dev/null 2>&1
+		env XMMS_RUNNER_TEST_TOKEN="$test_token" \
+			xwininfo -root -display ":$1" >/dev/null 2>&1 9>&-
 	fi
 }
 
@@ -333,6 +335,9 @@ cleanup()
 		terminate_test_tree "$test_pid"
 		wait "$test_pid" 2>/dev/null || :
 		test_pid=
+	fi
+	if [ -n "$token_file" ] && [ -s "$token_file" ]; then
+		terminate_test_tree ""
 	fi
 	if [ -n "$xvfb_pid" ]; then
 		kill_xvfb
@@ -369,7 +374,7 @@ start_watchdog()
 {
 	(
 		trap '' HUP INT TERM
-		while kill -0 "$$" 2>/dev/null; do
+		while pid_alive "$$"; do
 			if [ -n "$deadline_file" ] &&
 				[ -s "$deadline_file" ]; then
 				_deadline=$(cat "$deadline_file" 2>/dev/null || :)
@@ -398,8 +403,13 @@ start_watchdog()
 		done
 		_pid=$(cat "$test_pid_file" 2>/dev/null || :)
 		_token=$(cat "$token_file" 2>/dev/null || :)
-		watchdog_cleanup_paths
+		_now=$(date +%s)
+		printf 'run-test.sh: WATCHDOG: command=%s phase=%s elapsed=%ss limit=%ss processes=%s\n' \
+			"$command_label" "$(current_phase)" \
+			"$((_now - test_started_at))" "$runner_timeout" \
+			"$(process_summary "$_pid" "$_token")" >&2
 		terminate_test_tree "$_pid" "$_token"
+		watchdog_cleanup_paths
 	) >/dev/null &
 	watchdog_pid=$!
 }
@@ -413,7 +423,9 @@ token_file=$runner_tmp/.runner-token
 xvfb_pid_file=$runner_tmp/.runner-xvfb-pid
 printf 'starting\n' >"$phase_file" ||
 	fail_environment "could not create phase file"
-: >"$token_file" || fail_environment "could not create token file"
+test_token="xmms-runner-$$-$(basename "$runner_tmp")"
+printf '%s\n' "$test_token" >"$token_file" ||
+	fail_environment "could not write token file"
 : >"$xvfb_pid_file" || fail_environment "could not create Xvfb pid file"
 test_started_at=$(date +%s)
 if [ "$runner_timeout" -gt 0 ]; then
@@ -445,7 +457,7 @@ if [ "$xvfb" -eq 1 ]; then
 					echo "run-test.sh: cannot lock Xvfb lock file" >&2
 					exit 1
 				fi
-				sleep 0.2
+				sleep 0.2 9>&-
 				_lock_tries=$((_lock_tries + 1))
 			done
 			lock_held=1
@@ -465,7 +477,7 @@ if [ "$xvfb" -eq 1 ]; then
 			if [ "$attempts" -gt 200 ]; then
 				break
 			fi
-			sleep 0.05
+			sleep 0.05 9>&-
 		done
 		check_setup_timeout
 		display_num=
@@ -492,7 +504,7 @@ if [ "$xvfb" -eq 1 ]; then
 						break
 					fi
 					attempts=$((attempts + 1))
-					sleep 0.05
+					sleep 0.05 9>&-
 				done
 			else
 				ready=1
@@ -540,9 +552,6 @@ TMPDIR=$runner_tmp
 XDG_RUNTIME_DIR=$profile_runtime
 XMMS_TEST_PHASE_FILE=$phase_file
 export HOME TMPDIR XDG_RUNTIME_DIR XMMS_TEST_PHASE_FILE
-test_token="xmms-runner-$$-$(basename "$runner_tmp")"
-printf '%s\n' "$test_token" >"$token_file" ||
-	fail_environment "could not write token file"
 printf 'starting\n' >"$phase_file" ||
 	fail_environment "could not reset phase file"
 
