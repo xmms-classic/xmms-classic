@@ -4,19 +4,7 @@
 #include <sys/socket.h>
 #include <unistd.h>
 #include "../libxmms/ctrlproto.h"
-
-static void v2_open_pair(int sv[2])
-{
-	gint rc = socketpair(AF_UNIX, SOCK_STREAM, 0, sv);
-
-	g_assert_cmpint(rc, ==, 0);
-}
-
-static void v2_close_pair(int sv[2])
-{
-	close(sv[0]);
-	close(sv[1]);
-}
+#include "ctrlproto-test-support.h"
 
 static gsize v2_read_exact(int fd, void *buf, size_t length)
 {
@@ -232,7 +220,7 @@ static void test_v2_reader_truncated_header(void)
 	ssize_t written;
 	int sv[2];
 
-	v2_open_pair(sv);
+	ctrlproto_open_pair(sv);
 	xmms_ctrl_v2_reader_init(&reader);
 	written = write(sv[0], magic, sizeof (magic));
 	g_assert_cmpint(written, ==, sizeof (magic));
@@ -241,7 +229,7 @@ static void test_v2_reader_truncated_header(void)
 	g_assert_null(data);
 	g_assert_true(xmms_ctrl_v2_reader_has_partial(&reader));
 	xmms_ctrl_v2_reader_clear(&reader);
-	v2_close_pair(sv);
+	ctrlproto_close_pair(sv);
 }
 
 static void test_v2_reader_truncated_payload(void)
@@ -258,7 +246,7 @@ static void test_v2_reader_truncated_payload(void)
 	ssize_t written;
 	int sv[2];
 
-	v2_open_pair(sv);
+	ctrlproto_open_pair(sv);
 	xmms_ctrl_v2_reader_init(&reader);
 	xmms_ctrl_v2_header_encode(&sent, header);
 	written = write(sv[0], header, sizeof (header));
@@ -279,7 +267,7 @@ static void test_v2_reader_truncated_payload(void)
 	g_assert_false(xmms_ctrl_v2_reader_has_partial(&reader));
 	g_free(data);
 	xmms_ctrl_v2_reader_clear(&reader);
-	v2_close_pair(sv);
+	ctrlproto_close_pair(sv);
 }
 
 typedef enum
@@ -304,7 +292,7 @@ static void reject_v2_header(RejectField field)
 	ssize_t written;
 	int sv[2];
 
-	v2_open_pair(sv);
+	ctrlproto_open_pair(sv);
 	xmms_ctrl_v2_reader_init(&reader);
 	if (field == REJECT_VERSION)
 		bad.version = 3;
@@ -319,7 +307,7 @@ static void reject_v2_header(RejectField field)
 	g_assert_cmpint(result, ==, XMMS_CTRL_READ_ERROR);
 	g_assert_null(data);
 	xmms_ctrl_v2_reader_clear(&reader);
-	v2_close_pair(sv);
+	ctrlproto_close_pair(sv);
 }
 
 static void test_v2_reader_rejects_bad_magic(void)
@@ -352,7 +340,7 @@ static void test_v2_reader_rejects_oversized_payload(void)
 	ssize_t written;
 	int sv[2];
 
-	v2_open_pair(sv);
+	ctrlproto_open_pair(sv);
 	xmms_ctrl_v2_reader_init(&reader);
 	xmms_ctrl_v2_header_encode(&bad, header);
 	written = write(sv[0], header, sizeof (header));
@@ -361,7 +349,7 @@ static void test_v2_reader_rejects_oversized_payload(void)
 	g_assert_cmpint(result, ==, XMMS_CTRL_READ_ERROR);
 	g_assert_null(data);
 	xmms_ctrl_v2_reader_clear(&reader);
-	v2_close_pair(sv);
+	ctrlproto_close_pair(sv);
 }
 
 static void test_v2_frame_round_trip(void)
@@ -377,7 +365,7 @@ static void test_v2_frame_round_trip(void)
 	XmmsCtrlReadResult result;
 	int sv[2];
 
-	v2_open_pair(sv);
+	ctrlproto_open_pair(sv);
 	g_assert_true(xmms_ctrl_v2_frame_encode(&sent, "hello", 5, &frame));
 	g_assert_nonnull(frame);
 	g_assert_cmpuint(frame->len, ==,
@@ -402,7 +390,7 @@ static void test_v2_frame_round_trip(void)
 						 XMMS_CTRL_V2_MAX_PAYLOAD + 1,
 						 &frame));
 	g_assert_null(frame);
-	v2_close_pair(sv);
+	ctrlproto_close_pair(sv);
 }
 
 static void test_v2_ping_reply_round_trip(void)
@@ -417,7 +405,7 @@ static void test_v2_ping_reply_round_trip(void)
 	guint32 length = 99;
 	gint sv[2];
 
-	v2_open_pair(sv);
+	ctrlproto_open_pair(sv);
 	g_assert_true(xmms_ctrl_v2_send_ping(sv[0], 0x5a5a));
 	g_assert_cmpuint(v2_read_exact(sv[1], header, sizeof (header)), ==,
 			 sizeof (header));
@@ -439,7 +427,7 @@ static void test_v2_ping_reply_round_trip(void)
 						      &length, 1000));
 	g_assert_null(data);
 	g_assert_cmpuint(length, ==, 0);
-	v2_close_pair(sv);
+	ctrlproto_close_pair(sv);
 }
 
 static void test_v2_reply_truncated(void)
@@ -454,7 +442,7 @@ static void test_v2_reply_truncated(void)
 	ssize_t written;
 	int sv[2];
 
-	v2_open_pair(sv);
+	ctrlproto_open_pair(sv);
 	xmms_ctrl_v2_header_encode(&reply, header);
 	written = write(sv[1], header, sizeof (header));
 	g_assert_cmpint(written, ==, sizeof (header));
@@ -464,7 +452,7 @@ static void test_v2_reply_truncated(void)
 	g_assert_false(xmms_ctrl_v2_recv_reply_timeout(sv[0], 9, CMD_PING,
 						       &data, &length, 1000));
 	g_assert_null(data);
-	v2_close_pair(sv);
+	ctrlproto_close_pair(sv);
 }
 
 void register_ctrlproto_v2_subscription_tests(void);

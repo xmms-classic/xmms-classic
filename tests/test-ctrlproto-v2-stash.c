@@ -6,13 +6,7 @@
 #include <unistd.h>
 
 #include "../libxmms/ctrlproto.h"
-
-static void stash_open_pair(gint sv[2])
-{
-	gint rc = socketpair(AF_UNIX, SOCK_STREAM, 0, sv);
-
-	g_assert_cmpint(rc, ==, 0);
-}
+#include "ctrlproto-test-support.h"
 
 static void stash_send_reply(gint fd, guint32 request_id, guint32 command,
 			     guint16 flags, const void *payload,
@@ -48,7 +42,7 @@ static void test_client_bounds_event_stash(void)
 	guint count = 0;
 	guint i;
 
-	stash_open_pair(sv);
+	ctrlproto_open_pair(sv);
 	client = xmms_ctrl_v2_client_new(sv[0]);
 	g_assert_true(xmms_ctrl_v2_client_send_request(
 		client, CMD_GET_VERSION, NULL, 0, &id));
@@ -81,7 +75,7 @@ static void test_client_bounds_event_stash(void)
 	xmms_ctrl_v2_client_free(client);
 	close(sv[1]);
 
-	stash_open_pair(sv);
+	ctrlproto_open_pair(sv);
 	client = xmms_ctrl_v2_client_new(sv[0]);
 	g_assert_true(xmms_ctrl_v2_client_send_request(
 		client, CMD_GET_VERSION, NULL, 0, &id));
