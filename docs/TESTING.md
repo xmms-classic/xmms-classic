@@ -189,31 +189,37 @@ printed its `not ok` lines, child exit status, phase and trace through
 ### Runner timeouts and stuck-test diagnostics
 
 `tests/meson/run-test.sh` runs each command in its own session/process group
-and polls it until exit or its runner timeout. Every `--xvfb` test defaults to
-a 170-second runner deadline, ten seconds below the usual 180-second Meson
-timeout; non-Xvfb tests use Meson's signal timeout, and `--timeout SECONDS`
-overrides either (`0` disables the runner deadline). On timeout the runner
-prints `run-test.sh: TIMEOUT: command=... phase=... elapsed=... limit=...
-processes=...`, sends TERM then KILL to the whole session, reaps it, releases
-the Xvfb lock and removes private temporary paths. A watchdog enforces the same
-cleanup for a SIGKILLed or frozen runner, including killing any test process
-group recorded before the runner died. Tests that exit success or failure with
-leaked children no longer keep Meson's output pipes open, because the runner
-kills the remaining session group before it exits.
+and polls it until exit or its 170-second default runner deadline, ten seconds
+below the usual 180-second Meson timeout. This covers non-Xvfb tests too,
+including tests that start their own Xvfb display. `--timeout SECONDS`
+overrides the deadline (`0` disables it), and the deadline includes Xvfb lock
+and startup setup. On timeout the runner prints `run-test.sh: TIMEOUT:
+command=... phase=... elapsed=... limit=... processes=...`, sends TERM then
+KILL to the test's root, session and token-tracked descendants, reaps it,
+releases the Xvfb lock and removes private temporary paths. A watchdog enforces
+the same cleanup for a SIGKILLed or frozen runner and emits `run-test.sh:
+WATCHDOG: command=... phase=...` with the same fields before recovering.
+Processes that escape into another process group or session are still found by
+the runner token inherited from the spawned test. Tests that exit success or
+failure with leaked children no longer keep Meson's output pipes open.
 
 Tests can report the current phase by writing a short label to
 `$XMMS_TEST_PHASE_FILE`, which the runner creates in the private temporary
-directory and includes in timeout and signal diagnostics. C spawn tests use
-`test_set_phase()`; `test-window-recovery-behavior-e2e` reports display setup,
-window launch, settling, drag, bring-into-view and quit phases. The shared
-spawn helper also sets `PR_SET_PDEATHSIG` on children so a crashed test does
-not leave a player or window manager behind. The Xvfb/X11 e2e audit found no
-unbounded event waits: the only `XNextEvent` calls drain events after
-`XPending` in tests, or belong to standalone `mini-wm`. Blocking `XOpenDisplay`
-or `XSync` calls are bounded by the runner deadline and process-group kill.
-`test-runner-timeout` deterministically exercises a TERM-ignoring fake stuck
-test and child tree, leaked stdout children, Xvfb timeout cleanup, lock and
-temporary-path cleanup, and SIGKILLed-runner watchdog recovery.
+directory and includes in timeout, watchdog and signal diagnostics. C spawn
+tests use `test_set_phase()`; `test-window-recovery-behavior-e2e` reports
+display setup before each `XOpenDisplay`, window launch, settling, drag,
+bring-into-view and quit phases. The shared spawn helper also sets
+`PR_SET_PDEATHSIG` and verifies the original parent PID on children so a
+crashed test does not leave a player or window manager behind. The Xvfb/X11
+e2e audit found no unbounded event waits: the only `XNextEvent` calls drain
+events after `XPending` in tests, or belong to standalone `mini-wm`. Blocking
+`XOpenDisplay` or `XSync` calls are bounded by the runner deadline and
+session/token cleanup. `test-runner-timeout` deterministically exercises a
+TERM-ignoring fake stuck test and child tree, leaked stdout children, processes
+that escape their process group or session, Xvfb timeout cleanup, setup lock
+timeout, lock and temporary-path cleanup, and SIGSTOP-frozen runner watchdog
+recovery with diagnostics. `test-runner-xvfb` covers normal, aborted and
+SIGKILLed runner display lifecycle.
 
 The other flaky CI tests in the epic were checked under repetition and
 load on 2026-12-30. The stale-snapshot test failed 697 times in 6,949 runs

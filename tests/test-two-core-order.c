@@ -78,7 +78,7 @@ void run_two_core_order_test(TwoCoreHarness *harness)
 	two_core_wait_file_contains(settings, "config", "snap_distance=30");
 	signaled = kill(primary, SIGCONT);
 	g_assert_cmpint(signaled, ==, 0);
-	g_usleep(300000);
+	two_core_wait_config(0, "snap_distance", "30");
 	two_core_wait_file_contains(settings, "config", "snap_distance=30");
 	two_core_quit_player(0, primary);
 	two_core_quit_player(1, secondary);
@@ -159,7 +159,7 @@ void run_two_core_prefs_apply_test(TwoCoreHarness *harness)
 	two_core_wait_file_contains(settings, "config", "snap_distance=50");
 	signaled = kill(primary, SIGCONT);
 	g_assert_cmpint(signaled, ==, 0);
-	g_usleep(300000);
+	two_core_wait_config(0, "snap_distance", "50");
 	two_core_wait_file_contains(settings, "config", "snap_distance=50");
 	two_core_quit_player(0, primary);
 	two_core_quit_player(1, secondary);

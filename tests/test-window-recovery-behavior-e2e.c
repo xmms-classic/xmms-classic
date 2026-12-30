@@ -290,11 +290,14 @@ static const gchar *base_config =
 static void test_offscreen_drag_recovers_only_on_command_and_survives(void)
 {
 	gchar *home = g_dir_make_tmp("xmms-recovery-drag-XXXXXX", NULL);
-	Display *display = XOpenDisplay(g_getenv("DISPLAY"));
+	Display *display;
 	Window wins[4];
 	Box boxes[4], dragged;
 	GPid child;
 	gint screen_w, before_x, recovery_x;
+
+	test_set_phase("offscreen-drag/display");
+	display = XOpenDisplay(g_getenv("DISPLAY"));
 
 	g_assert_nonnull(home);
 	g_assert_nonnull(display);
@@ -345,6 +348,11 @@ static void test_offscreen_drag_recovers_only_on_command_and_survives(void)
 static void test_move_recovered_window_records_new_intended(void)
 {
 	gchar *home = g_dir_make_tmp("xmms-recovery-move-XXXXXX", NULL);
+	Display *display;
+	Window wins[4];
+	Box boxes[4], moved;
+	GPid child;
+	gint value = 0;
 	const gchar *content =
 		"[xmms]\n"
 		"enabled_gplugins=libcoverviewerxp.so\n"
@@ -361,11 +369,9 @@ static void test_move_recovered_window_records_new_intended(void)
 		"coverviewerxp_default_applied=TRUE\n"
 		"window_x=900\nwindow_y=500\n"
 		"window_width=240\nwindow_height=250\n";
-	Display *display = XOpenDisplay(g_getenv("DISPLAY"));
-	Window wins[4];
-	Box boxes[4], moved;
-	GPid child;
-	gint value = 0;
+
+	test_set_phase("move-records/display");
+	display = XOpenDisplay(g_getenv("DISPLAY"));
 
 	g_assert_nonnull(home);
 	g_assert_nonnull(display);
@@ -399,6 +405,11 @@ static void test_move_recovered_window_records_new_intended(void)
 static void test_resize_recovered_playlist_preserves_intended(void)
 {
 	gchar *home = g_dir_make_tmp("xmms-recovery-resize-XXXXXX", NULL);
+	Display *display;
+	Window wins[4];
+	Box boxes[4], resized;
+	GPid child;
+	gint value = 0;
 	const gchar *content =
 		"[xmms]\n"
 		"enabled_gplugins=libcoverviewerxp.so\n"
@@ -415,11 +426,9 @@ static void test_resize_recovered_playlist_preserves_intended(void)
 		"coverviewerxp_default_applied=TRUE\n"
 		"window_x=900\nwindow_y=500\n"
 		"window_width=240\nwindow_height=250\n";
-	Display *display = XOpenDisplay(g_getenv("DISPLAY"));
-	Window wins[4];
-	Box boxes[4], resized;
-	GPid child;
-	gint value = 0;
+
+	test_set_phase("resize-preserves/display");
+	display = XOpenDisplay(g_getenv("DISPLAY"));
 
 	g_assert_nonnull(home);
 	g_assert_nonnull(display);

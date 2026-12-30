@@ -22,6 +22,7 @@ typedef struct
 {
 	GSpawnChildSetupFunc func;
 	gpointer data;
+	pid_t ppid;
 } SpawnChildSetup;
 
 void test_set_phase(const gchar *phase)
@@ -38,6 +39,8 @@ static void spawn_child_setup(gpointer data)
 	SpawnChildSetup *setup = data;
 
 	prctl(PR_SET_PDEATHSIG, SIGKILL);
+	if (getppid() != setup->ppid)
+		_exit(127);
 	if (setup->func)
 		setup->func(setup->data);
 }
@@ -71,7 +74,7 @@ void test_spawn_with_env(const gchar *const *arguments,
 			 gpointer user_data, GPid *child_out)
 {
 	GError *error = NULL;
-	SpawnChildSetup setup = { child_setup, user_data };
+	SpawnChildSetup setup = { child_setup, user_data, getpid() };
 
 	g_assert_true(g_spawn_async(NULL, (gchar **) arguments, environment,
 				    G_SPAWN_DO_NOT_REAP_CHILD,

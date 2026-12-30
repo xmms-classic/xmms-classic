@@ -76,6 +76,18 @@ def validate_sources(root, entries):
         if not parts or parts[0] not in MAINTAINED_DIRS:
             errors.append(f"stale suppression '{diag_id}:{rel_path}:{line}': outside maintained sources")
             continue
+        if "third_party" in parts:
+            errors.append(
+                f"stale suppression '{diag_id}:{rel_path}:{line}': "
+                "vendored third_party path"
+            )
+            continue
+        if not rel_path.endswith((".c", ".h")):
+            errors.append(
+                f"stale suppression '{diag_id}:{rel_path}:{line}': "
+                "not a C source or header"
+            )
+            continue
         source = root / rel_path
         if not source.is_file():
             errors.append(f"stale suppression '{diag_id}:{rel_path}:{line}': file does not exist")

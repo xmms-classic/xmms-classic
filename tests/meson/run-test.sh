@@ -52,11 +52,7 @@ $2"
 done
 
 if [ -z "$runner_timeout" ]; then
-	if [ "$xvfb" -eq 1 ]; then
-		runner_timeout=170
-	else
-		runner_timeout=0
-	fi
+	runner_timeout=170
 fi
 case "$runner_timeout" in
 *[!0-9]*)
@@ -94,18 +90,26 @@ fi
 xvfb_pid=
 watchdog_pid=
 test_pid=
-test_uses_setsid=0
-test_started_at=0
 timed_out=0
 tmpdir=
 runner_tmp=
 phase_file=
 test_pid_file=
 deadline_file=
+token_file=
+xvfb_pid_file=
 lock_fd_open=0
 lock_held=0
+test_started_at=0
+test_token=
 lock_file="/tmp/xmms-classic-xvfb-$(id -u).lock"
 command_label=$(printf '%s ' "$@" | cut -c1-300)
+
+fail_environment()
+{
+	echo "run-test.sh: cannot establish isolated test environment: $1" >&2
+	exit 1
+}
 
 release_lock()
 {
@@ -121,17 +125,21 @@ release_lock()
 
 kill_xvfb()
 {
-	kill "$xvfb_pid" 2>/dev/null || :
-	_xk_tries=0
-	while [ "$_xk_tries" -lt 5 ] && kill -0 "$xvfb_pid" 2>/dev/null; do
-		sleep 0.2
-		_xk_tries=$((_xk_tries + 1))
-	done
-	if [ "$(awk '{print $4}' "/proc/$xvfb_pid/stat" 2>/dev/null || :)" = "$$" ]; then
-		kill -9 "$xvfb_pid" 2>/dev/null || :
+	if [ -n "$xvfb_pid" ]; then
+		kill "$xvfb_pid" 2>/dev/null || :
+		_xk_tries=0
+		while [ "$_xk_tries" -lt 5 ] &&
+			kill -0 "$xvfb_pid" 2>/dev/null; do
+			sleep 0.2
+			_xk_tries=$((_xk_tries + 1))
+		done
+		if [ "$(ps -o ppid= -p "$xvfb_pid" 2>/dev/null | tr -d ' ')" = "$$" ]; then
+			kill -9 "$xvfb_pid" 2>/dev/null || :
+		fi
+		wait "$xvfb_pid" 2>/dev/null || :
+		xvfb_pid=
 	fi
-	wait "$xvfb_pid" 2>/dev/null || :
-	xvfb_pid=
+	[ -z "$xvfb_pid_file" ] || rm -f "$xvfb_pid_file"
 }
 
 descendant_pids()
@@ -159,60 +167,125 @@ descendant_pids()
 		}'
 }
 
+session_pids()
+{
+	_sid=$1
+	[ -n "$_sid" ] || return 0
+	command -v ps >/dev/null 2>&1 || return 0
+	ps -eo pid=,sid= 2>/dev/null | awk -v sid="$_sid" '
+		$2 == sid && $1 != "$$" { print $1 }'
+}
+
+token_pids()
+{
+	_token=$1
+	[ -n "$_token" ] || return 0
+	grep -alsF "XMMS_RUNNER_TEST_TOKEN=$_token" \
+		/proc/[0-9]*/environ 2>/dev/null |
+		sed -n 's|^/proc/\([0-9][0-9]*\)/environ$|\1|p'
+}
+
+collect_tree_pids()
+{
+	_root=$1
+	_token=$2
+	{
+		if [ -n "$_root" ]; then
+			descendant_pids "$_root"
+			session_pids "$_root"
+		fi
+		token_pids "$_token"
+	} | sort -nu
+}
+
 process_summary()
 {
 	_root=$1
-	_list="$_root"
-	_desc=$(descendant_pids "$_root")
-	if [ -n "$_desc" ]; then
-		_list="$_root $_desc"
+	_token=${2:-}
+	if [ -z "$_token" ] && [ -n "$token_file" ] &&
+		[ -r "$token_file" ]; then
+		_token=$(tr -d '\r\n' <"$token_file" 2>/dev/null || :)
 	fi
+	_list="$_root $(collect_tree_pids "$_root" "$_token" | tr '\n' ' ')"
+	_seen=
 	for _pid in $_list; do
+		case " $_seen " in
+		*" $_pid "*) continue ;;
+		esac
+		_seen="$_seen $_pid"
 		_comm=$(cat "/proc/$_pid/comm" 2>/dev/null || printf '?')
 		printf '%s(%s) ' "$_pid" "$_comm"
 	done
 }
 
+root_is_child()
+{
+	_root=$1
+	[ -n "$_root" ] || return 0
+	[ "$(ps -o ppid= -p "$_root" 2>/dev/null | tr -d ' ')" = "$$" ]
+}
+
+pid_alive()
+{
+	_pid=$1
+	[ -n "$_pid" ] || return 1
+	_state=$(ps -o stat= -p "$_pid" 2>/dev/null | tr -d ' ')
+	[ -n "$_state" ] || return 1
+	case "$_state" in
+	Z*) return 1 ;;
+	esac
+	return 0
+}
+
 terminate_test_tree()
 {
 	_root=${1:-$test_pid}
-	[ -n "$_root" ] || return 0
-	if [ "$test_uses_setsid" -eq 1 ]; then
-		kill -TERM "-$_root" 2>/dev/null || :
+	_token=${2:-}
+	if [ -z "$_token" ] && [ -n "$token_file" ] &&
+		[ -r "$token_file" ]; then
+		_token=$(tr -d '\r\n' <"$token_file" 2>/dev/null || :)
 	fi
-	_desc=$(descendant_pids "$_root")
-	kill -TERM "$_root" $_desc 2>/dev/null || :
+	_targets=
+	if root_is_child "$_root"; then
+		_targets="$_root"
+	fi
+	_found=$(collect_tree_pids "$_root" "$_token")
+	_targets="$_targets $_found"
+	if [ -n "$(printf '%s' "$_targets" | tr -d ' ')" ]; then
+		kill -TERM $_targets 2>/dev/null || :
+	fi
 	_tries=0
 	while [ "$_tries" -lt 10 ]; do
+		if root_is_child "$_root"; then
+			_targets="$_targets $_root"
+		fi
+		_found=$(collect_tree_pids "$_root" "$_token")
+		_targets="$_targets $_found"
 		_alive=0
-		if kill -0 "$_root" 2>/dev/null; then
-			_alive=1
-		fi
-		if [ "$test_uses_setsid" -eq 1 ] &&
-			kill -0 "-$_root" 2>/dev/null; then
-			_alive=1
-		fi
-		_desc=$(descendant_pids "$_root")
-		if [ -n "$_desc" ]; then
-			_alive=1
-		fi
-		if [ "$_alive" -eq 0 ]; then
-			break
-		fi
+		for _pid in $_targets; do
+			if pid_alive "$_pid"; then
+				_alive=1
+				break
+			fi
+		done
+		[ "$_alive" -eq 0 ] && break
 		sleep 0.1
 		_tries=$((_tries + 1))
 	done
-	if [ "$test_uses_setsid" -eq 1 ]; then
-		kill -KILL "-$_root" 2>/dev/null || :
+	if root_is_child "$_root"; then
+		_targets="$_targets $_root"
 	fi
-	_desc=$(descendant_pids "$_root")
-	kill -KILL "$_root" $_desc 2>/dev/null || :
+	_found=$(collect_tree_pids "$_root" "$_token")
+	_targets="$_targets $_found"
+	if [ -n "$(printf '%s' "$_targets" | tr -d ' ')" ]; then
+		kill -KILL $_targets 2>/dev/null || :
+	fi
 }
 
 current_phase()
 {
 	if [ -n "$phase_file" ] && [ -s "$phase_file" ]; then
-		_phase=$(tr -d '\r\n' < "$phase_file" | cut -c1-200)
+		_phase=$(tr -d '\r\n' <"$phase_file" | cut -c1-200)
 		if [ -n "$_phase" ]; then
 			printf '%s' "$_phase"
 			return
@@ -231,6 +304,29 @@ log_stuck()
 		"$_elapsed" "$runner_timeout" "$(process_summary "$test_pid")" >&2
 }
 
+setup_timeout_expired()
+{
+	[ "$runner_timeout" -gt 0 ] || return 1
+	[ "$(($(date +%s) - test_started_at))" -ge "$runner_timeout" ]
+}
+
+check_setup_timeout()
+{
+	if setup_timeout_expired; then
+		log_stuck "TIMEOUT"
+		exit 124
+	fi
+}
+
+probe_xwininfo()
+{
+	if command -v timeout >/dev/null 2>&1; then
+		timeout 1 xwininfo -root -display ":$1" >/dev/null 2>&1
+	else
+		xwininfo -root -display ":$1" >/dev/null 2>&1
+	fi
+}
+
 cleanup()
 {
 	if [ -n "$test_pid" ]; then
@@ -242,8 +338,6 @@ cleanup()
 		kill_xvfb
 	fi
 	if [ -n "$watchdog_pid" ]; then
-		# The watchdog ignores TERM so it outlives a dying runner;
-		# only SIGKILL stops it, and wait reaps it.
 		kill -9 "$watchdog_pid" 2>/dev/null || :
 		wait "$watchdog_pid" 2>/dev/null || :
 	fi
@@ -259,10 +353,20 @@ trap cleanup EXIT
 trap 'if [ -n "$test_pid" ] && [ "$timed_out" -eq 0 ]; then log_stuck "SIGINT"; fi; exit 130' INT
 trap 'if [ -n "$test_pid" ] && [ "$timed_out" -eq 0 ]; then log_stuck "SIGTERM"; fi; exit 143' TERM
 
+watchdog_cleanup_paths()
+{
+	_xvfb=$(cat "$xvfb_pid_file" 2>/dev/null || :)
+	rm -rf "$tmpdir" "$runner_tmp" 2>/dev/null || :
+	if [ -n "$_xvfb" ] &&
+		[ "$(cat "/proc/$_xvfb/comm" 2>/dev/null || :)" = Xvfb ]; then
+		kill "$_xvfb" 2>/dev/null || :
+		sleep 0.2
+		kill -9 "$_xvfb" 2>/dev/null || :
+	fi
+}
+
 start_watchdog()
 {
-	# A runner killed without cleanup must not leave Xvfb, a test tree
-	# or temporary directories behind, with or without an Xvfb display.
 	(
 		trap '' HUP INT TERM
 		while kill -0 "$$" 2>/dev/null; do
@@ -275,50 +379,48 @@ start_watchdog()
 				*)
 					if [ "$_now" -ge "$_deadline" ]; then
 						_pid=$(cat "$test_pid_file" 2>/dev/null || :)
-						case "$_pid" in
-						''|*[!0-9]*) ;;
-						*)
-							kill -TERM "-$_pid" 2>/dev/null || :
-							sleep 0.2
-							kill -KILL "-$_pid" 2>/dev/null || :
-							;;
-						esac
+						_token=$(cat "$token_file" 2>/dev/null || :)
+						printf 'run-test.sh: WATCHDOG: command=%s phase=%s elapsed=%ss limit=%ss processes=%s\n' \
+							"$command_label" \
+							"$(current_phase)" \
+							"$((_now - test_started_at))" \
+							"$runner_timeout" \
+							"$(process_summary "$_pid" "$_token")" >&2
+						terminate_test_tree "$_pid" "$_token"
+						watchdog_cleanup_paths
 						kill -9 "$$" 2>/dev/null || :
-						break
+						exit 0
 					fi
 					;;
 				esac
 			fi
-			if [ -n "$xvfb_pid" ] && ! kill -0 "$xvfb_pid" 2>/dev/null; then
-				# Xvfb is gone; the living runner cleans up.
-				exit 0
-			fi
 			sleep 1
 		done
-		_pid=
-		if [ -n "$test_pid_file" ] && [ -s "$test_pid_file" ]; then
-			_pid=$(cat "$test_pid_file" 2>/dev/null || :)
-		fi
-		# Remove leftovers before the kill sequence so nothing can
-		# observe a dead display while the temporary paths remain.
-		rm -rf "$tmpdir" "$runner_tmp" 2>/dev/null || :
-		case "$_pid" in
-		''|*[!0-9]*) ;;
-		*)
-			kill -TERM "-$_pid" 2>/dev/null || :
-			sleep 0.2
-			kill -KILL "-$_pid" 2>/dev/null || :
-			;;
-		esac
-		if [ -n "$xvfb_pid" ] &&
-			[ "$(cat "/proc/$xvfb_pid/comm" 2>/dev/null || :)" = Xvfb ]; then
-			kill "$xvfb_pid" 2>/dev/null || :
-			sleep 0.2
-			kill -9 "$xvfb_pid" 2>/dev/null || :
-		fi
-	) >/dev/null 2>&1 &
+		_pid=$(cat "$test_pid_file" 2>/dev/null || :)
+		_token=$(cat "$token_file" 2>/dev/null || :)
+		watchdog_cleanup_paths
+		terminate_test_tree "$_pid" "$_token"
+	) >/dev/null &
 	watchdog_pid=$!
 }
+
+runner_tmp=$(mktemp -d "${TMPDIR:-/tmp}/xmms-test.XXXXXX") ||
+	fail_environment "could not create a temporary directory"
+phase_file=$runner_tmp/.runner-phase
+test_pid_file=$runner_tmp/.runner-test-pid
+deadline_file=$runner_tmp/.runner-deadline
+token_file=$runner_tmp/.runner-token
+xvfb_pid_file=$runner_tmp/.runner-xvfb-pid
+printf 'starting\n' >"$phase_file" ||
+	fail_environment "could not create phase file"
+: >"$token_file" || fail_environment "could not create token file"
+: >"$xvfb_pid_file" || fail_environment "could not create Xvfb pid file"
+test_started_at=$(date +%s)
+if [ "$runner_timeout" -gt 0 ]; then
+	printf '%s\n' "$((test_started_at + runner_timeout + 5))" >"$deadline_file" ||
+		fail_environment "could not create deadline file"
+fi
+start_watchdog
 
 if [ "$xvfb" -eq 1 ]; then
 	if ! command -v Xvfb >/dev/null 2>&1; then
@@ -328,21 +430,34 @@ if [ "$xvfb" -eq 1 ]; then
 	started=0
 	attempt=1
 	while [ "$attempt" -le 3 ] && [ "$started" -eq 0 ]; do
-		tmpdir=$(mktemp -d "${TMPDIR:-/tmp}/xmms-meson-xvfb.XXXXXX") || exit 1
+		check_setup_timeout
+		printf 'xvfb-start\n' >"$phase_file"
+		tmpdir=$(mktemp -d "$runner_tmp/xmms-meson-xvfb.XXXXXX") ||
+			exit 1
 		exec 9>>"$lock_file" || exit 1
 		lock_fd_open=1
 		if command -v flock >/dev/null 2>&1; then
-			if ! flock -w 120 9; then
-				echo "run-test.sh: cannot lock Xvfb lock file" >&2
-				exit 1
-			fi
+			printf 'xvfb-lock\n' >"$phase_file"
+			_lock_tries=0
+			while ! flock -n 9; do
+				check_setup_timeout
+				if [ "$_lock_tries" -ge 600 ]; then
+					echo "run-test.sh: cannot lock Xvfb lock file" >&2
+					exit 1
+				fi
+				sleep 0.2
+				_lock_tries=$((_lock_tries + 1))
+			done
 			lock_held=1
 		fi
+		printf 'xvfb-start\n' >"$phase_file"
 		Xvfb -noreset -displayfd 3 -screen 0 "$geometry" -nolisten tcp \
 			3>"$tmpdir/display" >"$tmpdir/xvfb.log" 2>&1 9>&- &
 		xvfb_pid=$!
+		printf '%s\n' "$xvfb_pid" >"$xvfb_pid_file"
 		attempts=0
 		while [ ! -s "$tmpdir/display" ]; do
+			check_setup_timeout
 			if ! kill -0 "$xvfb_pid" 2>/dev/null; then
 				break
 			fi
@@ -352,6 +467,7 @@ if [ "$xvfb" -eq 1 ]; then
 			fi
 			sleep 0.05
 		done
+		check_setup_timeout
 		display_num=
 		if kill -0 "$xvfb_pid" 2>/dev/null &&
 			[ -s "$tmpdir/display" ]; then
@@ -367,12 +483,11 @@ if [ "$xvfb" -eq 1 ]; then
 			if command -v xwininfo >/dev/null 2>&1; then
 				attempts=0
 				while [ "$attempts" -lt 200 ]; do
+					check_setup_timeout
 					if ! kill -0 "$xvfb_pid" 2>/dev/null; then
 						break
 					fi
-					if xwininfo -root \
-						-display ":$display_num" \
-						>/dev/null 2>&1; then
+					if probe_xwininfo "$display_num"; then
 						ready=1
 						break
 					fi
@@ -409,29 +524,14 @@ if [ "$xvfb" -eq 1 ]; then
 	fi
 fi
 
-# Environment isolation: every test gets a fresh private profile with
-# its own home, default settings, temporary directory, runtime directory
-# and filesystem control sockets. Clear inherited profile, XDG and
-# socket overrides first; nested fixtures can still replace these paths
-# for their own players.
-fail_environment()
-{
-	echo "run-test.sh: cannot establish isolated test environment: $1" >&2
-	exit 1
-}
-
-runner_tmp=$(mktemp -d "${TMPDIR:-/tmp}/xmms-test.XXXXXX") ||
-	fail_environment "could not create a temporary directory"
+check_setup_timeout
+printf 'environment\n' >"$phase_file"
 profile_home=$runner_tmp/home
 profile_runtime=$runner_tmp/runtime
 mkdir -p "$profile_home/.xmms" "$profile_runtime" ||
 	fail_environment "could not create private home and runtime directories"
 chmod 700 "$profile_home" "$profile_home/.xmms" "$profile_runtime" ||
 	fail_environment "could not secure private home and runtime directories"
-phase_file=$runner_tmp/.runner-phase
-test_pid_file=$runner_tmp/.runner-test-pid
-deadline_file=$runner_tmp/.runner-deadline
-printf 'starting\n' >"$phase_file" || fail_environment "could not create phase file"
 unset XMMS_USER_DIR XMMS_CONFIG XMMS_DATA_DIR XMMS_PLUGIN_DIR \
 	XMMS_LOCALE_DIR XMMS_SOCKET_ABSTRACT SNAP_INSTANCE_NAME \
 	XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_STATE_HOME
@@ -440,30 +540,22 @@ TMPDIR=$runner_tmp
 XDG_RUNTIME_DIR=$profile_runtime
 XMMS_TEST_PHASE_FILE=$phase_file
 export HOME TMPDIR XDG_RUNTIME_DIR XMMS_TEST_PHASE_FILE
-start_watchdog
+test_token="xmms-runner-$$-$(basename "$runner_tmp")"
+printf '%s\n' "$test_token" >"$token_file" ||
+	fail_environment "could not write token file"
+printf 'starting\n' >"$phase_file" ||
+	fail_environment "could not reset phase file"
 
-test_started_at=$(date +%s)
 if command -v setsid >/dev/null 2>&1; then
-	setsid "$@" &
-	test_uses_setsid=1
+	setsid env XMMS_RUNNER_TEST_TOKEN="$test_token" "$@" &
 else
-	"$@" &
-	test_uses_setsid=0
+	env XMMS_RUNNER_TEST_TOKEN="$test_token" "$@" &
 fi
 test_pid=$!
 printf '%s\n' "$test_pid" >"$test_pid_file"
-if [ "$runner_timeout" -gt 0 ]; then
-	printf '%s\n' "$((test_started_at + runner_timeout + 5))" >"$deadline_file"
-fi
 while :; do
-	if ! kill -0 "$test_pid" 2>/dev/null; then
+	if ! pid_alive "$test_pid"; then
 		break
-	fi
-	if [ -r "/proc/$test_pid/stat" ]; then
-		stat_line=$(cat "/proc/$test_pid/stat" 2>/dev/null || :)
-		case "$stat_line" in
-		*") Z "*) break ;;
-		esac
 	fi
 	if [ "$runner_timeout" -gt 0 ]; then
 		elapsed=$(($(date +%s) - test_started_at))

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Regression tests for run-test.sh timeouts, stuck-phase reporting and
-# process-tree cleanup, including Xvfb teardown and watchdog recovery.
+# process-tree cleanup, including Xvfb timeout teardown and frozen runners.
 set -eu
 
 script_dir=$(CDPATH='' cd -- "$(dirname "$0")" && pwd -P)
@@ -36,7 +36,20 @@ sh -c 'sleep 30' &
 printf '%s\n' "$!" > "$1"
 exit 0
 EOF
-chmod 600 "$base/stuck.sh" "$base/leak.sh"
+cat > "$base/escape.sh" <<'EOF'
+#!/bin/sh
+setsid sh -c 'echo $$ >> "$1"; exec sleep 30' sh "$1" &
+exit 0
+EOF
+cat > "$base/pgrp-escape.sh" <<'EOF'
+#!/bin/sh
+bash -c 'set -m; sleep 30 & echo $! >> "$1"' bash "$1" &
+bash_pid=$!
+wait "$bash_pid"
+exit 0
+EOF
+chmod 600 "$base/stuck.sh" "$base/leak.sh" "$base/escape.sh"
+chmod 600 "$base/pgrp-escape.sh"
 
 display_alive()
 {
@@ -154,6 +167,28 @@ if ! run_bounded timeout 10 sh -c \
 fi
 assert_pids_dead "$base/leak.pids" "leaking test"
 
+if ! run_bounded "$runner" --timeout 5 -- \
+	sh "$base/escape.sh" "$base/escape.pids" \
+	> "$base/escape.out" 2> "$base/escape.err"; then
+	echo "escaped-session test failed:" >&2
+	cat "$base/escape.err" >&2
+	exit 1
+fi
+assert_pids_dead "$base/escape.pids" "escaped-session test"
+assert_no_leftovers "escaped-session test"
+
+if command -v bash >/dev/null 2>&1; then
+	if ! run_bounded "$runner" --timeout 5 -- \
+		sh "$base/pgrp-escape.sh" "$base/pgrp-escape.pids" \
+		> "$base/pgrp-escape.out" 2> "$base/pgrp-escape.err"; then
+		echo "process-group escape test failed:" >&2
+		cat "$base/pgrp-escape.err" >&2
+		exit 1
+	fi
+	assert_pids_dead "$base/pgrp-escape.pids" "process-group escape test"
+	assert_no_leftovers "process-group escape test"
+fi
+
 status=0
 run_bounded "$runner" --xvfb --timeout 2 -- \
 	sh -c 'printf "%s\n" "$DISPLAY" > "$1"; exec sh "$2" "$3"' \
@@ -174,18 +209,69 @@ assert_display_dead_soon "$(cat "$base/xvfb.display")" "stuck Xvfb test"
 assert_lock_free
 assert_no_leftovers "stuck Xvfb test"
 
-"$runner" --xvfb --timeout 0 -- \
+"$runner" --xvfb --timeout 2 -- \
 	sh -c 'printf "%s\n" "$DISPLAY" > "$1"; exec sh "$2" "$3"' \
-	sh "$base/killed.display" "$base/stuck.sh" "$base/killed.pids" \
-	> /dev/null 2>&1 &
+	sh "$base/stopped.display" "$base/stuck.sh" "$base/stopped.pids" \
+	> "$base/stopped.out" 2> "$base/stopped.err" &
 runner_pid=$!
-wait_for_file "$base/killed.display"
-wait_for_file "$base/killed.pids"
-kill -KILL "$runner_pid" 2>/dev/null || :
-wait "$runner_pid" 2>/dev/null || :
-assert_pids_dead "$base/killed.pids" "killed runner"
-assert_display_dead_soon "$(cat "$base/killed.display")" "killed runner"
+wait_for_file "$base/stopped.pids"
+kill -STOP "$runner_pid" 2>/dev/null || :
+attempt=0
+while kill -0 "$runner_pid" 2>/dev/null && [ "$attempt" -lt 200 ]; do
+	sleep 0.1
+	attempt=$((attempt + 1))
+done
+if kill -0 "$runner_pid" 2>/dev/null; then
+	kill -KILL "$runner_pid" 2>/dev/null || :
+	echo "stopped runner was not recovered by the watchdog" >&2
+	exit 1
+fi
+status=0
+wait "$runner_pid" 2>/dev/null || status=$?
+if [ "$status" -eq 0 ]; then
+	echo "stopped runner exited with success instead of being killed" >&2
+	exit 1
+fi
+if ! grep -q 'WATCHDOG' "$base/stopped.err" ||
+	! grep -q 'command=' "$base/stopped.err" ||
+	! grep -q 'phase=waiting-for-child' "$base/stopped.err" ||
+	! grep -q 'limit=2s' "$base/stopped.err"; then
+	echo "stopped runner watchdog did not report command/phase:" >&2
+	cat "$base/stopped.err" >&2
+	exit 1
+fi
+assert_pids_dead "$base/stopped.pids" "stopped runner"
+assert_display_dead_soon "$(cat "$base/stopped.display")" "stopped runner"
 assert_lock_free
-assert_no_leftovers "killed runner"
+assert_no_leftovers "stopped runner"
+
+if command -v flock >/dev/null 2>&1; then
+	(
+		exec 9>>"$lock_file"
+		flock -x 9
+		printf 'locked\n' > "$base/lock.ready"
+		sleep 20
+	) &
+	lock_holder=$!
+	wait_for_file "$base/lock.ready"
+	status=0
+	run_bounded "$runner" --xvfb --timeout 2 -- true \
+		> "$base/setup.out" 2> "$base/setup.err" || status=$?
+	kill "$lock_holder" 2>/dev/null || :
+	wait "$lock_holder" 2>/dev/null || :
+	if [ "$status" -ne 124 ]; then
+		echo "locked Xvfb setup returned status $status instead of 124" >&2
+		cat "$base/setup.err" >&2
+		exit 1
+	fi
+	if ! grep -q 'TIMEOUT' "$base/setup.err" ||
+		! grep -q 'phase=xvfb-lock' "$base/setup.err" ||
+		! grep -q 'limit=2s' "$base/setup.err"; then
+		echo "locked Xvfb setup did not report timeout phase:" >&2
+		cat "$base/setup.err" >&2
+		exit 1
+	fi
+	assert_no_leftovers "locked Xvfb setup"
+fi
 
 echo "test-runner-timeout: timeout, phase, Xvfb and process-tree cleanup verified"

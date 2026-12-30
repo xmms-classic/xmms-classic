@@ -28,7 +28,8 @@ Options:
       --timeout SEC     Give up after SEC seconds (default 3600)
       --interval SEC    Poll every SEC seconds (default 30)
       --retries N       Retry transient gh failures N times (default 3)
-      --retry-delay SEC Initial retry delay in seconds, doubling up to 30
+      --retry-delay SEC Initial retry delay in seconds (0-30), doubling
+                        up to 30 and bounded by the remaining timeout
                         (default 2)
       --repo OWNER/REPO Repository to query
                         (default $GH_REPO or xmms-classic/xmms-classic)
@@ -59,7 +60,7 @@ die_usage()
 is_transient_error()
 {
 	printf '%s\n' "$1" | grep -Eiq \
-		'(TLS handshake timeout|tls: handshake|i/o timeout|Client\.Timeout exceeded|context deadline exceeded|connection (timed out|reset|refused|closed)|unexpected EOF|(^|[^[:alnum:]_])EOF([^[:alnum:]_]|$)|http2: client connection lost|transport connection broken|network is unreachable|no route to host|broken pipe|temporary failure in name resolution|server misbehaving|error connecting to [^ ]*github|(^|[^0-9])(429|502|503|504)([^0-9]|$)|bad gateway|service unavailable|gateway timeout|too many requests|temporarily unavailable|try again)'
+		'(TLS handshake timeout|tls: handshake|i/o timeout|Client\.Timeout exceeded|context deadline exceeded|connection (timed out|reset|refused|closed)|unexpected EOF|(^|[^[:alnum:]_])EOF([^[:alnum:]_]|$)|http2: client connection lost|transport connection broken|network is unreachable|no route to host|broken pipe|temporary failure in name resolution|server misbehaving|error connecting to [^ ]*github|(http|status|response)[^[:alnum:]]{0,12}(429|502|503|504)([^0-9]|$)|bad gateway|service unavailable|gateway timeout|too many requests|temporarily unavailable|try again)'
 }
 
 gh_retry()
@@ -89,10 +90,20 @@ gh_retry()
 			return "$gh_status"
 		fi
 		gh_try=$((gh_try + 1))
+		gh_now=$(date +%s)
+		gh_remaining=$((timeout - (gh_now - start)))
+		if [ "$gh_remaining" -le 0 ]; then
+			printf 'ci-wait: %s failed: timeout budget exhausted: %s\n' \
+				"$gh_retry_label" "$gh_err_summary"
+			return "$gh_status"
+		fi
+		gh_sleep=$gh_delay
+		[ "$gh_sleep" -le "$gh_remaining" ] ||
+			gh_sleep=$gh_remaining
 		printf 'ci-wait: %s: transient error, retry %d/%d in %ds: %s\n' \
-			"$gh_retry_label" "$gh_try" "$retries" "$gh_delay" \
+			"$gh_retry_label" "$gh_try" "$retries" "$gh_sleep" \
 			"$gh_err_summary"
-		sleep "$gh_delay"
+		sleep "$gh_sleep"
 		if [ "$gh_delay" -lt 30 ]; then
 			gh_delay=$((gh_delay * 2))
 			[ "$gh_delay" -le 30 ] || gh_delay=30
@@ -214,6 +225,9 @@ for number in "$timeout" "$interval" "$retries" "$retry_delay"; do
 	'' | *[!0-9]*) die_usage "expected a number, got: $number" ;;
 	esac
 done
+if [ "$retry_delay" -gt 30 ]; then
+	die_usage "retry delay must be between 0 and 30 seconds"
+fi
 if [ -n "$pr" ]; then
 	case $pr in
 	*[!0-9]*) die_usage "expected a pull request number, got: $pr" ;;
@@ -228,6 +242,7 @@ tmpdir=$(mktemp -d "${TMPDIR:-/tmp}/xmms-ci-wait.XXXXXX") ||
 	die "cannot create temporary directory"
 gh_err_file=$tmpdir/gh.err
 trap 'rm -rf "$tmpdir"' EXIT HUP INT TERM
+start=$(date +%s)
 
 # Resolve the target commit so only runs of the current head are awaited.
 if [ -n "$pr" ]; then
@@ -247,7 +262,6 @@ printf 'ci-wait: %s in %s\n' "$sha" "$repo"
 [ -z "$workflow" ] || printf 'ci-wait: workflow %s\n' "$workflow"
 [ -z "$event" ] || printf 'ci-wait: event %s\n' "$event"
 
-start=$(date +%s)
 prev=
 announced_empty=false
 while :; do

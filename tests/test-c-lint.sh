@@ -155,6 +155,34 @@ else
 	not_ok "reports a suppression past the end of a file"
 fi
 
+cat >"$fixture_root/xmms/script.sh" <<'EOF'
+#!/bin/sh
+exit 0
+EOF
+cat >"$fixture_root/tools/cppcheck-suppressions.txt" <<'EOF'
+uninitvar:xmms/script.sh:1 # not C
+EOF
+if "$fixture_root/tools/run-c-lint.sh" >"$output_file" 2>&1; then
+	not_ok "rejects a suppression for a non-C file"
+elif grep -F 'not a C source or header' "$output_file" >/dev/null; then
+	ok "rejects a suppression for a non-C file"
+else
+	cat "$output_file" >&2
+	not_ok "reports a suppression for a non-C file"
+fi
+mkdir -p "$fixture_root/Input/ffaudio/third_party"
+echo '/* vendored */' >"$fixture_root/Input/ffaudio/third_party/vendor.h"
+cat >"$fixture_root/tools/cppcheck-suppressions.txt" <<'EOF'
+uninitvar:Input/ffaudio/third_party/vendor.h:1 # vendored
+EOF
+if "$fixture_root/tools/run-c-lint.sh" >"$output_file" 2>&1; then
+	not_ok "rejects a suppression for a vendored third_party path"
+elif grep -F 'vendored third_party path' "$output_file" >/dev/null; then
+	ok "rejects a suppression for a vendored third_party path"
+else
+	cat "$output_file" >&2
+	not_ok "reports a suppression for a vendored third_party path"
+fi
 cat >"$fixture_root/tools/cppcheck-suppressions.txt" <<'EOF'
 uninitvar:xmms/new-diagnostic.c:1 # active diagnostic
 EOF

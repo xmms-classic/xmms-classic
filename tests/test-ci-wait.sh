@@ -84,6 +84,8 @@ stubbin=$dir/stubbin
 mkdir -p "$stubbin"
 STUB_LOG="$dir/stub.log"
 export STUB_LOG
+STUB_SLEEP_LOG="$dir/sleep.log"
+export STUB_SLEEP_LOG
 STUB_DIR="$dir"
 export STUB_DIR
 
@@ -99,11 +101,20 @@ maybe_fail()
 	fail_kind=${fail_spec#* }
 	test "$fail_left" -gt 0 || return 0
 	printf '%s %s\n' "$((fail_left - 1))" "$fail_kind" >"$fail_file"
-	if test "$fail_kind" = transient; then
+	case $fail_kind in
+	transient)
 		printf 'Post "https://api.github.com/graphql": net/http: TLS handshake timeout\n' >&2
-	else
+		;;
+	transient-http)
+		printf 'gh: HTTP 503: Service Unavailable\n' >&2
+		;;
+	statuslike)
+		printf 'gh: HTTP 404: Not Found for https://api.github.com/repos/x/pulls/503\n' >&2
+		;;
+	*)
 		printf 'gh: HTTP 404: Not Found\n' >&2
-	fi
+		;;
+	esac
 	exit 1
 }
 command=$1
@@ -185,7 +196,21 @@ run)
 	;;
 esac
 EOF
-chmod +x "$stubbin/gh"
+cat >"$stubbin/sleep" <<'EOF'
+#!/bin/sh
+printf 'sleep %s\n' "$*" >>"$STUB_SLEEP_LOG"
+case ${1:-} in
+'' | *[!0-9]*) ;;
+*)
+	if [ -n "${STUB_SLEEP_REAL_MAX:-}" ] &&
+		[ "$1" -gt 0 ] && [ "$1" -le "$STUB_SLEEP_REAL_MAX" ]; then
+		/bin/sleep "$1"
+	fi
+	;;
+esac
+exit 0
+EOF
+chmod +x "$stubbin/gh" "$stubbin/sleep"
 realbin=$PATH
 
 set_mode()
@@ -211,6 +236,25 @@ require_log_count()
 		ok "$3"
 	else
 		not_ok "$3 (expected $2 calls, saw $actual)"
+	fi
+}
+
+require_sleep_seen()
+{
+	if grep -Fx -- "sleep $1" "$STUB_SLEEP_LOG" >/dev/null; then
+		ok "$2"
+	else
+		not_ok "$2 (sleep log lacks sleep $1)"
+	fi
+}
+
+require_no_sleep_over()
+{
+	if awk -v max="$1" '$1 == "sleep" && $2 > max { found = 1 }
+		END { exit !found }' "$STUB_SLEEP_LOG"; then
+		not_ok "$2"
+	else
+		ok "$2"
 	fi
 }
 
@@ -444,6 +488,69 @@ require_out 'resolve pull request 123 failed after 1 retries: Post "https://api.
 	'reports the exhausted PR resolution diagnostic'
 require_log_count 'gh pr view 123' 2 \
 	'stops transient PR resolution retries at the configured bound'
+
+# Genuine HTTP transient statuses still retry and recover.
+: >"$STUB_LOG"
+set_mode done
+set_fail api 1 transient-http
+run_waiter main --retries 1 --retry-delay 0
+require_status 0 "recovers from a transient HTTP 503 failure"
+require_out 'resolve ref main: transient error, retry 1/1 in 0s' \
+	'reports the HTTP 503 retry'
+require_log_count 'gh api repos/xmms-classic/xmms-classic/commits/main' 2 \
+	'retries a genuine HTTP 503 response'
+
+# Status-like numbers in a permanent error do not trigger retries.
+: >"$STUB_LOG"
+set_mode done
+set_fail api 9 statuslike
+run_waiter main --retries 2 --retry-delay 0
+require_status 2 "does not retry a permanent error containing pulls/503"
+require_out 'resolve ref main failed (not retrying):' \
+	'reports the permanent status-like error without retrying'
+require_no_out 'transient error' \
+	'does not treat a URL path containing 503 as transient'
+require_log_count 'gh api repos/xmms-classic/xmms-classic/commits/main' 1 \
+	'attempts a status-like permanent error once'
+
+# Retry delays above the documented cap are rejected.
+: >"$STUB_LOG"
+set_mode done
+run_waiter main --retries 1 --retry-delay 31
+require_status 2 "rejects an initial retry delay above 30 seconds"
+require_out 'retry delay must be between 0 and 30 seconds' \
+	'explains the retry delay bound'
+
+# Backoff doubles up to but not past 30 seconds.
+: >"$STUB_LOG"
+: >"$STUB_SLEEP_LOG"
+set_mode done
+set_fail list 2 transient
+run_waiter main --retries 2 --retry-delay 20 --timeout 60
+require_status 0 "recovers with capped backoff"
+require_sleep_seen 20 "sleeps the initial 20-second retry delay"
+require_sleep_seen 30 "caps the doubled retry delay at 30 seconds"
+require_no_sleep_over 30 "never sleeps longer than the backoff cap"
+
+# Retry sleeps stay within the remaining timeout budget.
+: >"$STUB_LOG"
+: >"$STUB_SLEEP_LOG"
+set_mode done
+set_fail pr 9 transient
+STUB_SLEEP_REAL_MAX=1
+export STUB_SLEEP_REAL_MAX
+run_waiter --pr 123 --retries 5 --retry-delay 30 --timeout 1
+unset STUB_SLEEP_REAL_MAX
+require_status 2 "exits 2 when the retry timeout budget is exhausted"
+require_out 'timeout budget exhausted' \
+	'reports the exhausted retry timeout budget'
+require_no_sleep_over 1 "bounds retry sleeps by the remaining timeout"
+sleep_calls=$(grep -c '^sleep ' "$STUB_SLEEP_LOG" || true)
+if [ "$sleep_calls" -le 1 ]; then
+	ok "stops retrying once the timeout budget is spent"
+else
+	not_ok "stops retrying once the timeout budget is spent (saw $sleep_calls sleeps)"
+fi
 
 # Permanent failures fail immediately without retrying.
 : >"$STUB_LOG"
