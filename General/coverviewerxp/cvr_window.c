@@ -34,6 +34,8 @@
 #include "xmms/main.h"
 #include "xmms/window_placement.h"
 
+extern gboolean xmms_quitting;
+
 static void draw_cb(GtkDrawingArea *area, cairo_t *cr, gint width,
 		    gint height, gpointer data)
 {
@@ -409,7 +411,8 @@ void cvr_window_destroy(CvrState *st)
 		g_source_remove(st->tick_tag);
 		st->tick_tag = 0;
 	}
-	cvr_window_save_config(st);
+	if (!xmms_quitting)
+		cvr_window_save_config(st);
 	if (st->settings_window)
 		gtk_window_destroy(GTK_WINDOW(st->settings_window));
 	if (st->manager_window)

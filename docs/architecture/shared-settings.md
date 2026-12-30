@@ -119,6 +119,12 @@ When no player core handler is registered, as in isolated plugin tests,
 libxmms applies the same sparse change list to a freshly read default file
 under the config lock and replaces it atomically.
 
+The bundled General plugins (CoverViewerXP, Song Change, joystick and
+infrared) use [`general_config.c`](../../General/general_config.c) to compare
+their desired settings with the profile they loaded and submit only changed
+keys or explicit removals. A delayed save with an unchanged stale profile
+therefore leaves newer shared values in place, while per-session cover
+placement still writes independently of shared CoverViewerXP preferences.
 Remaining bundled plugin migrations replace whole-profile
 `xmms_cfg_open_default_file()` and `xmms_cfg_write_default_file()` saves with
 the sparse update call, listing only keys the plugin intends to write or

@@ -19,11 +19,14 @@
  */
 #include "cvr_config.h"
 #include "cvr_paths.h"
+#include "../general_config.h"
 
 #include "libxmms/configfile.h"
 #include "xmms/main.h"
 #include "window_geometry.h"
 #include "instance_identity.h"
+
+static GeneralConfigState config_state;
 
 void cvr_config_clear(CvrConfig *cfg)
 {
@@ -47,6 +50,7 @@ void cvr_config_clear(CvrConfig *cfg)
 
 void cvr_config_init_defaults(CvrConfig *cfg)
 {
+	general_config_state_reset(&config_state);
 	cvr_config_clear(cfg);
 	cfg->cover_directory = cvr_cover_directory_default();
 	cfg->cover_keywords = g_strdup("");
@@ -84,6 +88,9 @@ void cvr_config_init_defaults(CvrConfig *cfg)
 	cfg->saved_window_height = cfg->window_height;
 }
 
+static void cvr_config_build(const CvrConfig *config,
+			     GeneralConfigUpdate *update);
+
 static gchar *read_string(ConfigFile *file, const gchar *key, gchar *fallback)
 {
 	gchar *value = NULL;
@@ -103,9 +110,10 @@ void cvr_config_load(CvrConfig *cfg)
 	ConfigFile *file;
 
 	cvr_config_init_defaults(cfg);
-	file = xmms_cfg_open_default_file();
+	file = general_config_open_default();
 	if (!file)
 		return;
+	general_config_state_note_file(&config_state, file);
 	cfg->cover_directory = read_string(file, "cover_directory",
 					   cfg->cover_directory);
 	cfg->cover_keywords = read_string(file, "cover_keywords",
@@ -190,14 +198,28 @@ void cvr_config_load(CvrConfig *cfg)
 	xmms_cfg_free(file);
 	if (cfg->slideshow_interval_ms < 250)
 		cfg->slideshow_interval_ms = 3000;
+	{
+		GeneralConfigUpdate update;
+
+		general_config_update_init(&update);
+		cvr_config_build(cfg, &update);
+		general_config_state_note_defaults(&config_state,
+						   update.file);
+		general_config_update_clear(&update);
+	}
 }
 
-void cvr_config_save(const CvrConfig *config)
+static void cvr_config_remove(const gchar *section, const gchar *key,
+			      gpointer data)
 {
-	ConfigFile *file = xmms_cfg_open_default_file();
+	general_config_update_remove(data, section, key);
+}
 
-	if (!file)
-		file = xmms_cfg_new();
+static void cvr_config_build(const CvrConfig *config,
+			     GeneralConfigUpdate *update)
+{
+	ConfigFile *file = update->file;
+
 	xmms_cfg_write_string(file, (gchar *) CVR_CFG_SECTION,
 			      "cover_directory", (gchar *) config->cover_directory);
 	xmms_cfg_write_string(file, (gchar *) CVR_CFG_SECTION,
@@ -240,30 +262,33 @@ void cvr_config_save(const CvrConfig *config)
 		}
 		else
 		{
-			xmms_cfg_remove_key(file, (gchar *) section,
-					    "window_recovery_x");
-			xmms_cfg_remove_key(file, (gchar *) section,
-					    "window_recovery_y");
+			general_config_update_remove(update, section,
+						     "window_recovery_x");
+			general_config_update_remove(update, section,
+						     "window_recovery_y");
 		}
-		window_config_write_hint(file, section, "window", "",
-					 view ? meta->monitor : config->monitor,
-					 view ? meta->relative : config->relative,
-					 view ? meta->rel_x : config->rel_x,
-					 view ? meta->rel_y : config->rel_y,
-					 view ? meta->hint_x : config->hint_x,
-					 view ? meta->hint_y : config->hint_y,
-					 view ? meta->hint_valid : config->hint_valid);
-		window_config_write_hint(file, section, "window",
-					 "recovery",
-					 has_rec ? (view ? meta->recovery_monitor :
-						    config->recovery_monitor) : NULL,
-					 has_rec && (view ? meta->recovery_relative :
-						     config->recovery_relative),
-					 view ? meta->recovery_rel_x : config->recovery_rel_x,
-					 view ? meta->recovery_rel_y : config->recovery_rel_y,
-					 view ? meta->recovery_hint_x : config->recovery_hint_x,
-					 view ? meta->recovery_hint_y : config->recovery_hint_y,
-					 view ? meta->recovery_hint_valid : config->recovery_hint_valid);
+		window_config_write_hint_tracked(
+			file, section, "window", "",
+			view ? meta->monitor : config->monitor,
+			view ? meta->relative : config->relative,
+			view ? meta->rel_x : config->rel_x,
+			view ? meta->rel_y : config->rel_y,
+			view ? meta->hint_x : config->hint_x,
+			view ? meta->hint_y : config->hint_y,
+			view ? meta->hint_valid : config->hint_valid,
+			cvr_config_remove, update);
+		window_config_write_hint_tracked(
+			file, section, "window", "recovery",
+			has_rec ? (view ? meta->recovery_monitor :
+				   config->recovery_monitor) : NULL,
+			has_rec && (view ? meta->recovery_relative :
+				    config->recovery_relative),
+			view ? meta->recovery_rel_x : config->recovery_rel_x,
+			view ? meta->recovery_rel_y : config->recovery_rel_y,
+			view ? meta->recovery_hint_x : config->recovery_hint_x,
+			view ? meta->recovery_hint_y : config->recovery_hint_y,
+			view ? meta->recovery_hint_valid : config->recovery_hint_valid,
+			cvr_config_remove, update);
 	}
 	else
 	{
@@ -300,6 +325,14 @@ void cvr_config_save(const CvrConfig *config)
 			       config->show_title);
 	xmms_cfg_write_boolean(file, (gchar *) CVR_CFG_SECTION, "lyrics_enabled",
 			       config->lyrics_enabled);
-	xmms_cfg_write_default_file(file);
-	xmms_cfg_free(file);
+}
+
+void cvr_config_save(const CvrConfig *config)
+{
+	GeneralConfigUpdate update;
+
+	general_config_update_init(&update);
+	cvr_config_build(config, &update);
+	general_config_state_apply(&config_state, &update);
+	general_config_update_clear(&update);
 }

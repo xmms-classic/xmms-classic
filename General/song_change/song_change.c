@@ -7,8 +7,8 @@
 #include <string.h>
 
 #include "xmms/plugin.h"
-#include "libxmms/configfile.h"
 #include "song_change_core.h"
+#include "song_change_config.h"
 
 static void init(void);
 static void cleanup(void);
@@ -40,35 +40,9 @@ GeneralPlugin *get_gplugin_info(void)
 	return &sc_gp;
 }
 
-static void read_config(void)
-{
-	ConfigFile *cfgfile;
-
-	g_free(cmd_line);
-	g_free(cmd_line_after);
-	g_free(cmd_line_end);
-	cmd_line = NULL;
-	cmd_line_after = NULL;
-	cmd_line_end = NULL;
-
-	if ((cfgfile = xmms_cfg_open_default_file()) != NULL)
-	{
-		xmms_cfg_read_string(cfgfile, "song_change", "cmd_line", &cmd_line);
-		xmms_cfg_read_string(cfgfile, "song_change", "cmd_line_after", &cmd_line_after);
-		xmms_cfg_read_string(cfgfile, "song_change", "cmd_line_end", &cmd_line_end);
-		xmms_cfg_free(cfgfile);
-	}
-	if (!cmd_line)
-		cmd_line = g_strdup("");
-	if (!cmd_line_after)
-		cmd_line_after = g_strdup("");
-	if (!cmd_line_end)
-		cmd_line_end = g_strdup("");
-}
-
 static void init(void)
 {
-	read_config();
+	song_change_config_load(&cmd_line, &cmd_line_after, &cmd_line_end);
 	actions = song_change_actions_new();
 	song_change_actions_set_commands(actions, cmd_line, cmd_line_after,
 					 cmd_line_end);
@@ -100,17 +74,11 @@ static void configure_destroyed(GtkWidget * widget, gpointer data)
 static void save_and_close(GtkWidget *w, gpointer data)
 {
 	char *cmd, *cmd_after, *cmd_end;
-	ConfigFile *cfgfile = xmms_cfg_open_default_file();
 
 	cmd = (char *) gtk_editable_get_text(GTK_EDITABLE(cmd_entry));
 	cmd_after = (char *) gtk_editable_get_text(GTK_EDITABLE(cmd_after_entry));
 	cmd_end = (char *) gtk_editable_get_text(GTK_EDITABLE(cmd_end_entry));
-
-	xmms_cfg_write_string(cfgfile, "song_change", "cmd_line", cmd);
-	xmms_cfg_write_string(cfgfile, "song_change", "cmd_line_after", cmd_after);
-	xmms_cfg_write_string(cfgfile, "song_change", "cmd_line_end", cmd_end);
-	xmms_cfg_write_default_file(cfgfile);
-	xmms_cfg_free(cfgfile);
+	song_change_config_save(cmd, cmd_after, cmd_end);
 
 	if (actions)
 	{
@@ -222,7 +190,7 @@ static void configure(void)
 	if (configure_win)
 		return;
 
-	read_config();
+	song_change_config_load(&cmd_line, &cmd_line_after, &cmd_line_end);
 
 	configure_win = gtk_window_new();
 	g_signal_connect(configure_win, "destroy",

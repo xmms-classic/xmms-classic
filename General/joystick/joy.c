@@ -41,104 +41,11 @@ GeneralPlugin joy_gp =
 	cleanup
 };
 
-joy_config joy_cfg =
-{
-	10000,
-	NULL, NULL,
-	JC_VOLUP, JC_VOLDWN, JC_PREV, JC_NEXT,
-	JC_FWD5, JC_BWD5, JC_RWD, JC_FWD,
-	0, NULL
-};
-
 GeneralPlugin *get_gplugin_info(void)
 {
 	joy_gp.description =
 		g_strdup_printf(_("Joystick Control %s"), VERSION);
 	return &joy_gp;
-}
-
-void joyapp_read_config(void)
-{
-	ConfigFile *cfile;
-
-	joy_cfg.device_1 = g_strdup("/dev/js0");
-	joy_cfg.device_2 = g_strdup("/dev/js1");
-
-	cfile = xmms_cfg_open_default_file();
-
-	xmms_cfg_read_string(cfile, "joystick", "device1", &joy_cfg.device_1);
-	xmms_cfg_read_string(cfile, "joystick", "device2", &joy_cfg.device_2);
-	xmms_cfg_read_int(cfile, "joystick", "sensitivity", &joy_cfg.sens);
-	xmms_cfg_read_int(cfile, "joystick", "up", &joy_cfg.up);
-	xmms_cfg_read_int(cfile, "joystick", "down", &joy_cfg.down);
-	xmms_cfg_read_int(cfile, "joystick", "left", &joy_cfg.left);
-	xmms_cfg_read_int(cfile, "joystick", "right", &joy_cfg.right);
-	xmms_cfg_read_int(cfile, "joystick", "alt_up", &joy_cfg.alt_up);
-	xmms_cfg_read_int(cfile, "joystick", "alt_down", &joy_cfg.alt_down);
-	xmms_cfg_read_int(cfile, "joystick", "alt_left", &joy_cfg.alt_left);
-	xmms_cfg_read_int(cfile, "joystick", "alt_right", &joy_cfg.alt_right);
-
-	xmms_cfg_free(cfile);
-}
-
-void joyapp_read_buttoncmd(void)
-{
-	ConfigFile *cfile;
-	gchar *button;
-	int i;
-
-	cfile = xmms_cfg_open_default_file();
-
-	for (i = 0; i < joy_cfg.num_buttons; i++)
-	{
-		joy_cfg.button_cmd[i] = 13;
-		button = g_strdup_printf("button%d", i+1);
-		xmms_cfg_read_int (cfile, "joystick", button, &joy_cfg.button_cmd[i]);
-		g_free(button);
-	}
-	xmms_cfg_free (cfile);
-}
-
-void joyapp_save_buttoncmd(void)
-{
-	ConfigFile *cfile;
-	gchar *button;
-	int i;
-
-	cfile = xmms_cfg_open_default_file();
-
-	for (i = 0; i < joy_cfg.num_buttons; i++)
-	{
-		button = g_strdup_printf("button%d", i+1);
-		xmms_cfg_write_int (cfile, "joystick", button, joy_cfg.button_cmd[i]);
-		g_free(button);
-	}
-
-	xmms_cfg_write_default_file(cfile);
-	xmms_cfg_free(cfile);
-}
-
-void joyapp_save_config(void)
-{
-	ConfigFile *cfile;
-
-	cfile = xmms_cfg_open_default_file();
-
-	xmms_cfg_write_string(cfile, "joystick", "device1", joy_cfg.device_1);
-	xmms_cfg_write_string(cfile, "joystick", "device2", joy_cfg.device_2);
-	xmms_cfg_write_int(cfile, "joystick", "sensitivity", joy_cfg.sens);
-	xmms_cfg_write_int(cfile, "joystick", "up", joy_cfg.up);
-	xmms_cfg_write_int(cfile, "joystick", "down", joy_cfg.down);
-	xmms_cfg_write_int(cfile, "joystick", "left", joy_cfg.left);
-	xmms_cfg_write_int(cfile, "joystick", "right", joy_cfg.right);
-	xmms_cfg_write_int(cfile, "joystick", "alt_up", joy_cfg.alt_up);
-	xmms_cfg_write_int(cfile, "joystick", "alt_down", joy_cfg.alt_down);
-	xmms_cfg_write_int(cfile, "joystick", "alt_left", joy_cfg.alt_left);
-	xmms_cfg_write_int(cfile, "joystick", "alt_right", joy_cfg.alt_right);
-	xmms_cfg_write_default_file(cfile);
-	xmms_cfg_free(cfile);
-
-	joyapp_save_buttoncmd();
 }
 
 static void init(void)
