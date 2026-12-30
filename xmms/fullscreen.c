@@ -70,7 +70,6 @@ void xmms_fullscreen_modelist_free(GSList * modes)
 #else
 
 #include <X11/extensions/xf86vmode.h>
-#include <X11/extensions/xf86vmstr.h>
 #include "libxmms/util.h"
 
 static Display *fullscreen_display(void)
