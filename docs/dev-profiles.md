@@ -247,6 +247,44 @@ the worktree profile cannot be created, validated or written, the direct
 launch exits with a diagnostic before reading the user's settings or
 opening or contacting a control socket.
 
+## Concurrent profile coexistence
+
+`tests/test-profile-coexistence.sh` (`just test test-profile-coexistence`)
+is the local coexistence scenario. It runs a simulated installed player, two
+disposable Git worktree profiles through the `just run` wrapper backend, a
+separate MCP profile player and a direct automated-test-profile player at
+once on the runner's private Xvfb display, using generated silent WAV
+fixtures and a null ALSA device. It changes one shared preference and
+playlist entry per profile, then checks targeted control commands, restarts
+one profile, refuses and performs an MCP reset, and forces a profile failure
+while other players stay active.
+
+Expected isolation and safe failure behaviour:
+
+- Settings and playlists live only under each profile's settings root.
+  Changes persist across restart and never appear in another profile.
+- Control commands follow the profile's private filesystem `TMPDIR`, not its
+  settings directory. A client with another profile's settings directory but
+  a profile's socket `TMPDIR` reaches that socket's player; an unrelated
+  `TMPDIR` reaches no player.
+- The MCP profile is separate from the worktree development profile. Reset
+  refuses while its player or socket is live and otherwise removes only the
+  MCP settings, playlists and sockets. A relaunched MCP player starts fresh
+  while other profiles keep their state.
+- Broken profile roots and failed inspection launches exit nonzero with a
+  diagnostic before reading or writing fallback settings or contacting an
+  active player's socket.
+
+The scenario uses only temporary `HOME`, XDG roots, disposable worktrees and
+sentinel directories; it never addresses the real user profile or network
+services. When a `build/mcp` MCP-enabled binary and gtk-mcp prefix are
+available (for example `XMMS_GTK_MCP_PREFIX=$HOME/.local just test
+test-profile-coexistence` after `just setup-mcp` and building that tree), the
+MCP player launches through `run-mcp` and is checked to load the agent
+library. Otherwise the same profile checks use the ordinary binary and the
+MCP-enabled check reports as skipped, so ordinary builds remain usable with
+MCP disabled.
+
 ## Source archive and package checks
 
 `just ci` runs the encoding, comment-ratio, file-length and architecture
