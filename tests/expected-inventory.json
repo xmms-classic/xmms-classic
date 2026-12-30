@@ -359,10 +359,13 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/christmas-tree/effects/adaptive-effects",
         "/christmas-tree/effects/cue-arm",
         "/christmas-tree/effects/moonwalk",
         "/christmas-tree/effects/pipe",
+        "/christmas-tree/effects/placeholder-quality",
         "/christmas-tree/effects/procedural-elements",
+        "/christmas-tree/effects/render-quality",
         "/christmas-tree/effects/rig",
         "/christmas-tree/effects/steady-snow"
       ]

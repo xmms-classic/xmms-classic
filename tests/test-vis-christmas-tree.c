@@ -361,6 +361,18 @@ static void test_christmas_santa_dj_vis_client(void)
 	active_colours = sample_scene_colours(display, window);
 	g_assert_true(scene_colours_visible(&active_colours));
 	assert_tree_stand(display, window);
+	{
+		guint uploads = vis_trace_count(path, "vis.gl.ticker-upload");
+		guint titles = vis_trace_count(path, "vis.title-changed");
+
+		test_vis_server_set_stream_title(&server, 5, "Test Song");
+		g_assert_true(vis_trace_wait_increase(path,
+						     "vis.title-changed",
+						     titles, 2000));
+		g_assert_true(vis_trace_wait_increase(path,
+						     "vis.gl.ticker-upload",
+						     uploads, 2000));
+	}
 
 	test_vis_server_set_hold(&server, TRUE);
 	g_assert_true(wait_for_server_hold(&server));
@@ -442,6 +454,15 @@ static void test_christmas_santa_dj_vis_client(void)
 	vis_trace_check(path, "vis.client.socket-wait", "vis.client.dispatch");
 	vis_trace_check(path, "vis.santa", "vis.client.first-frame");
 	vis_trace_check(path, "vis.title-changed", "vis.resize");
+	{
+		g_autofree gchar *trace = NULL;
+		gboolean read_ok = g_file_get_contents(path, &trace, NULL, NULL);
+
+		g_assert_true(read_ok);
+		g_assert_nonnull(strstr(trace, "\"stage\":\"vis.santa.quality\""));
+		g_assert_nonnull(strstr(trace, "\"detail\":\"full\""));
+		g_assert_null(strstr(trace, "\"detail\":\"reduced\""));
+	}
 	g_assert_cmpuint(test_find_mapped_window(display,
 						 DefaultRootWindow(display),
 						 "Santa DJ Visualization"),

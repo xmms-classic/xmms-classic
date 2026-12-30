@@ -15,6 +15,7 @@
 
 #include "gl_helpers.h"
 #include "dialogs.h"
+#include "direct_gl_sky.h"
 #include "scene_effects.h"
 #include "shaders.h"
 
@@ -30,17 +31,10 @@ static GLint metal_location;
 static GLint party_location;
 static GLint surface_location;
 static GLint sprite_location;
-static GLint sky_clock_location;
 static GLint base_color_location;
 static GLint emissive_location;
 static GLint position_location;
 static GLint normal_location;
-static GLuint sky_program;
-static GLint sky_aspect_location;
-static GLint sky_position_location;
-static GLuint sky_vbo;
-static GLuint sky_vao;
-static gboolean sky_use_vao;
 static ChristmasGpuMesh *gpu_primitives;
 static guint gpu_primitive_count;
 static ChristmasGpuMesh bulb_gpu;
@@ -72,41 +66,6 @@ static gboolean create_scene_program(void)
 	return TRUE;
 }
 
-static gboolean initialize_sky(gboolean use_vao)
-{
-	ShaderPair sources = christmas_sky_shader_sources();
-	static const gfloat vertices[] = {
-		-1.0f, -1.0f, 1.0f, -1.0f, -1.0f, 1.0f, 1.0f, 1.0f
-	};
-
-	sky_program = vis_plugin_gl_link_program(&sources,
-						 "Santa DJ");
-	if (!sky_program)
-		return FALSE;
-	sky_clock_location = glGetUniformLocation(sky_program, "clock_phase");
-	sky_aspect_location = glGetUniformLocation(sky_program, "aspect");
-	sky_position_location =
-		glGetAttribLocation(sky_program, "position");
-
-	glGenBuffers(1, &sky_vbo);
-	glBindBuffer(GL_ARRAY_BUFFER, sky_vbo);
-	glBufferData(GL_ARRAY_BUFFER, sizeof (vertices), vertices,
-		     GL_STATIC_DRAW);
-	sky_use_vao = use_vao;
-	if (use_vao)
-	{
-		glGenVertexArrays(1, &sky_vao);
-		glBindVertexArray(sky_vao);
-		glEnableVertexAttribArray((GLuint) sky_position_location);
-		glVertexAttribPointer((GLuint) sky_position_location, 2,
-				      GL_FLOAT, GL_FALSE, 2 * sizeof (gfloat),
-				      (const void *) (uintptr_t) 0);
-		glBindVertexArray(0);
-	}
-	glBindBuffer(GL_ARRAY_BUFFER, 0);
-	return TRUE;
-}
-
 static gboolean initialize(const ChristmasModel *model)
 {
 	gboolean use_vao;
@@ -116,7 +75,8 @@ static gboolean initialize(const ChristmasModel *model)
 		return !failed;
 	initialized = TRUE;
 	use_vao = !vis_plugin_gl_context_is_gles();
-	if (!create_scene_program() || !initialize_sky(use_vao))
+	if (!create_scene_program() ||
+	    !christmas_direct_gl_sky_init(use_vao))
 	{
 		failed = TRUE;
 		return FALSE;
@@ -132,36 +92,6 @@ static gboolean initialize(const ChristmasModel *model)
 				    effects.snow_vertices, use_vao,
 				    position_location, normal_location);
 	return TRUE;
-}
-
-static void draw_sky(gfloat aspect, gfloat time)
-{
-	glDisable(GL_DEPTH_TEST);
-	glDepthMask(GL_FALSE);
-	glUseProgram(sky_program);
-	glUniform1f(sky_clock_location, time * 0.16f);
-	glUniform1f(sky_aspect_location, aspect);
-	if (sky_use_vao)
-		glBindVertexArray(sky_vao);
-	else
-	{
-		glBindBuffer(GL_ARRAY_BUFFER, sky_vbo);
-		glEnableVertexAttribArray((GLuint) sky_position_location);
-		glVertexAttribPointer((GLuint) sky_position_location, 2,
-				      GL_FLOAT, GL_FALSE, 2 * sizeof (gfloat),
-				      (const void *) (uintptr_t) 0);
-	}
-	glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
-	if (sky_use_vao)
-		glBindVertexArray(0);
-	else
-	{
-		glDisableVertexAttribArray((GLuint) sky_position_location);
-		glBindBuffer(GL_ARRAY_BUFFER, 0);
-	}
-	glUseProgram(0);
-	glDepthMask(GL_TRUE);
-	glEnable(GL_DEPTH_TEST);
 }
 
 static gfloat ornament_glow(const ChristmasGpuMesh *gpu,
@@ -184,7 +114,8 @@ void christmas_direct_gl_title(const gchar *title)
 }
 
 static void draw_scene_meshes(const ChristmasModel *model, mat4 view, mat4 tree,
-			      const ChristmasAudioAnalysis *audio)
+			      const ChristmasAudioAnalysis *audio,
+			      ChristmasRenderQuality quality)
 {
 	guint i;
 	mat4 identity = GLM_MAT4_IDENTITY_INIT;
@@ -202,7 +133,8 @@ static void draw_scene_meshes(const ChristmasModel *model, mat4 view, mat4 tree,
 		christmas_pipe_update(&pipe_pose, TRUE, audio->time, cast.face);
 	if (!pipe_pose.enabled)
 		christmas_cue_arm(pipe_pose.arm, cast.coat, audio);
-	christmas_gl_ticker_bind(&ticker, audio->time, scroll_location);
+	christmas_gl_ticker_bind(&ticker, audio->time, scroll_location,
+				 quality);
 	glUniform2f(dancer_location, cast.dancer[0], cast.dancer[2]);
 	glUniform4f(party_location, audio->time, mirror_angle, audio->treble,
 		    audio->beat_surge);
@@ -298,28 +230,35 @@ static void draw_glow(mat4 view, vec3 position, const gfloat *color,
 				      position_location, normal_location);
 }
 
-static void draw_spot(mat4 view, ChristmasSpot *spot)
+static void draw_spot(mat4 view, ChristmasSpot *spot,
+		      ChristmasRenderQuality quality)
 {
 	if (spot->pivot[1] <= 0)
 		return;
 	draw_glow(view, spot->lens, spot->color, 0.69f, spot->power * 1.55f);
-	glUniform1i(sprite_location, 3);
-	christmas_gl_draw_transformed(&bulb_gpu, view, spot->beam, mvp_location,
-				      position_location, normal_location);
-	glUniform1i(sprite_location, 5);
-	christmas_gl_draw_transformed(&bulb_gpu, view, spot->footprint, mvp_location,
-				      position_location, normal_location);
-	glUniform1i(sprite_location, 2);
+	if (quality == CHRISTMAS_QUALITY_FULL)
+	{
+		glUniform1i(sprite_location, 3);
+		christmas_gl_draw_transformed(&bulb_gpu, view, spot->beam,
+					      mvp_location, position_location,
+					      normal_location);
+		glUniform1i(sprite_location, 5);
+		christmas_gl_draw_transformed(&bulb_gpu, view, spot->footprint,
+					      mvp_location, position_location,
+					      normal_location);
+		glUniform1i(sprite_location, 2);
+	}
 }
 
 static void draw_lights(const ChristmasModel *model, mat4 view, mat4 rotation,
-			const ChristmasAudioAnalysis *audio)
+			const ChristmasAudioAnalysis *audio,
+			ChristmasRenderQuality quality)
 {
 	guint i;
 
 	glUniform1i(sprite_location, 2);
 	glBlendFunc(GL_ONE, GL_ONE);
-	for (i = 0; i < effects.light_count; i++)
+	for (i = 0; i < effects.active_lights; i++)
 	{
 		ChristmasLight *light = &effects.lights[i];
 		vec3 position;
@@ -336,6 +275,9 @@ static void draw_lights(const ChristmasModel *model, mat4 view, mat4 rotation,
 		if (gpu->part == MIRROR)
 		{
 			vec3 ice = { 0.55f, 0.83f, 1 };
+
+			if (quality != CHRISTMAS_QUALITY_FULL)
+				continue;
 
 			for (guint j = 0; j < 4; j++)
 			{
@@ -375,7 +317,8 @@ static void draw_lights(const ChristmasModel *model, mat4 view, mat4 rotation,
 				  0.52f + pulse);
 			glEnable(GL_DEPTH_TEST);
 		}
-		else if (gpu->ornament && gpu->material_index < model->material_count)
+		else if (gpu->ornament && quality == CHRISTMAS_QUALITY_FULL &&
+			 gpu->material_index < model->material_count)
 		{
 			const gfloat *color = model->materials[gpu->material_index].base_color;
 
@@ -385,7 +328,7 @@ static void draw_lights(const ChristmasModel *model, mat4 view, mat4 rotation,
 		}
 	}
 	for (i = 0; i < CHRISTMAS_HEADS; i++)
-		draw_spot(view, &effects.spots[i]);
+		draw_spot(view, &effects.spots[i], quality);
 }
 
 static void draw_particles(mat4 base_mvp)
@@ -412,7 +355,8 @@ static void draw_particles(mat4 base_mvp)
 }
 
 void christmas_direct_gl_render(const ChristmasModel *model,
-				const ChristmasAudioAnalysis *animation)
+				const ChristmasAudioAnalysis *animation,
+				ChristmasRenderQuality quality)
 {
 	GLint viewport[4];
 	gfloat aspect;
@@ -434,23 +378,25 @@ void christmas_direct_gl_render(const ChristmasModel *model,
 	aspect = (gfloat) viewport[2] / (gfloat) viewport[3];
 	if (!model || !animation || !initialize(model))
 		return;
-	christmas_effects_update(&effects, animation);
-	snow_floats = effects.snowflake_count *
+	christmas_effects_update_quality(&effects, animation, quality);
+	snow_floats = effects.active_snowflakes *
 		CHRISTMAS_SNOW_VERTICES_PER_FLAKE *
 		CHRISTMAS_SNOW_FLOATS_PER_VERTEX;
+	snow_gpu.count = (GLsizei) (effects.active_snowflakes *
+		CHRISTMAS_SNOW_VERTICES_PER_FLAKE);
 	christmas_gl_update_snow_mesh(&snow_gpu, effects.snow_vertices,
 				      snow_floats);
-	draw_sky(aspect, animation->time);
+	christmas_direct_gl_sky_draw(aspect, animation->time);
 	christmas_scene_matrix(aspect, mvp);
 	angle = animation->time * 0.16f;
 	glm_rotate_make(rotation, angle, (vec3) { 0, 1, 0 });
 	glEnable(GL_DEPTH_TEST);
 	glUseProgram(scene_program);
-	draw_scene_meshes(model, mvp, rotation, animation);
+	draw_scene_meshes(model, mvp, rotation, animation, quality);
 	glBindTexture(GL_TEXTURE_2D, 0);
 	glDepthMask(GL_FALSE);
 	glEnable(GL_BLEND);
-	draw_lights(model, mvp, rotation, animation);
+	draw_lights(model, mvp, rotation, animation, quality);
 	draw_particles(mvp);
 	glDisable(GL_BLEND);
 	glDepthMask(GL_TRUE);
@@ -478,16 +424,7 @@ void christmas_direct_gl_cleanup(void)
 	g_free(ticker.title);
 	ticker = (ChristmasTicker) { 0 };
 	next_config_check = 0;
-	if (sky_vao)
-		glDeleteVertexArrays(1, &sky_vao);
-	sky_vao = 0;
-	if (sky_vbo)
-		glDeleteBuffers(1, &sky_vbo);
-	sky_vbo = 0;
-	sky_use_vao = FALSE;
-	if (sky_program)
-		glDeleteProgram(sky_program);
-	sky_program = 0;
+	christmas_direct_gl_sky_cleanup();
 	if (scene_program)
 		glDeleteProgram(scene_program);
 	scene_program = 0;
