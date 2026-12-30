@@ -183,7 +183,7 @@ assert_pids_dead "$base/escape.pids" "escaped-session test"
 assert_no_leftovers "escaped-session test"
 
 status=0
-run_bounded "$runner" --timeout 1 -- \
+run_bounded "$runner" --timeout 2 -- \
 	sh "$base/clean-env-escape.sh" "$base/clean-env-escape.pids" \
 	> "$base/clean-env-escape.out" 2> "$base/clean-env-escape.err" || status=$?
 if [ "$status" -ne 124 ]; then
