@@ -45,8 +45,8 @@ the display helper is unavailable.
 
 `just preflight` runs the deterministic offline final-revision check on the
 incremental `build/preflight/` profile: static guards, lint, an AAC/ffaudio
-enabled build, the shared PR selection (33 core tests plus the 20-test
-`audio-fast` suite) and the offline packaging contract suite, for 62 selected
+enabled build, the shared PR selection (34 core tests plus the 20-test
+`audio-fast` suite) and the offline packaging contract suite, for 63 selected
 tests and their required TAP cases. It rejects missing prerequisites, failed
 checks, omitted cases and required or unexpected skips, while allowing
 documented optional feature skips only when the matching feature artifact is
@@ -214,13 +214,15 @@ parallelism was added.
 
 The complete mapping, representative cases, full cases and matrix counts are
 recorded in `tests/expected-inventory.json` under `ui_case_sets` and printed
-by `sh tools/meson-test-selection.sh <build-dir> pr --list`. The four checks
-temporarily deferred from PRs by `xmms-classic-9fbp.17` keep their
-`pr-deferred` suite, dated quarantine entries until 2027-01-13 UTC, and
-nightly/full coverage; their representative aliases are separate PR entries
-and do not replace the deferred full tests. Nightly `--check-deferred` requires
-every UI full matrix source to execute all `full_cases` without skips and
-still reports `pr-deferred` windows 4/4.
+by `sh tools/meson-test-selection.sh <build-dir> pr --list`.
+`test-enlarge-wm-layout` was restored to required PR coverage after the
+verified `xmms-classic-9fbp.19` fix removed its quarantine entry and
+`pr-deferred` marker. The three checks still deferred by
+`xmms-classic-9fbp.17` keep their `pr-deferred` suite, dated quarantine
+entries until 2027-01-13 UTC, and nightly/full coverage; their representative
+aliases are separate PR entries and do not replace the deferred full tests.
+Nightly `--check-deferred` requires every UI full matrix source to execute all
+`full_cases` without skips and still reports `pr-deferred` windows 3/3.
 `tests/test-ui-schedule.sh` guards the mapping, deferral markers, case
 parity and selection checks. To roll back the split, restore the previous `pr`
 core list in `tests/expected-inventory.json` (or remove the representative
@@ -241,7 +243,7 @@ sh tools/meson-test-selection.sh build/ci pr --check-results
 Other suites run locally for relevant changes and in `just test-suite full`.
 Developers and agents must run affected checks before submitting UI, audio,
 window or shared changes. `just test-suite ui` runs the complete UI suite.
-`just test-suite pr-deferred` groups four known intermittent window checks
+`just test-suite pr-deferred` groups three known intermittent window checks
 for focused investigation and local coverage. Each one has a dated entry in
 the top-level `quarantine` list in `tests/expected-inventory.json`; see
 [Temporary test quarantine](#temporary-test-quarantine).
@@ -250,7 +252,6 @@ the top-level `quarantine` list in `tests/expected-inventory.json`; see
 |---|---|---|
 | Scaling, docking and seam alignment | `just test test-scale-seams` | `xmms-classic-9fbp.9` |
 | Enlargement and layout restoration on restart | `just test test-scale-layout-restart` | `xmms-classic-9fbp.18` |
-| Repeated enlarge toggles | `just test test-enlarge-wm-layout` | `xmms-classic-9fbp.19` |
 | Initial placement and drag handling | `just test test-first-drag-e2e` | `xmms-classic-9fbp.10` |
 
 Nightly runs the full selection with GCC and then runs:
@@ -260,7 +261,7 @@ sh tools/meson-test-selection.sh build/ci full --check-deferred
 ```
 
 That check proves every test deferred from the PR selection appears in the
-full results; all four `pr-deferred` window scenarios must execute and pass
+full results; all three `pr-deferred` window scenarios must execute and pass
 without skips, while other deferred tests may only skip with a documented
 optional-feature policy. Classification keeps only positively identified
 docs/site and agent-tooling changes off the player tier; unclassified or

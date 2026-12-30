@@ -131,6 +131,8 @@ static void start_case(Case *c)
 	memset(c, 0, sizeof (*c));
 	c->dpy = XOpenDisplay(display);
 	g_assert_nonnull(c->dpy);
+	XSetErrorHandler(test_record_x_error);
+	test_reset_x_error();
 	c->home = g_dir_make_tmp("xmms-enlarge-wm-XXXXXX", NULL);
 	g_assert_nonnull(c->home);
 	test_write_config(c->home, cfg);
@@ -324,14 +326,15 @@ static void test_entry_docks_and_exit_restores(void)
 
 	send_ctrl_d(&c);
 	wait_for_boxes(&c, base);
+	g_assert_cmpint(test_unexpected_x_error, ==, 0);
 	stop_case(&c);
 }
 
 static void test_rapid_toggles_converge(void)
 {
 	Case c;
-	Rect got[4] = { 0 }, stable_ref[4] = { 0 };
-	gint i, stable = 0;
+	Rect got[4] = { 0 };
+	gint i;
 
 	start_case(&c);
 	for (i = 0; i < 11; i++)
@@ -339,20 +342,13 @@ static void test_rapid_toggles_converge(void)
 		send_ctrl_d(&c);
 		g_usleep(35000);
 	}
-	for (i = 0; i < 150 && stable < 5; i++)
-	{
-		Rect next[4] = { 0 };
-		measure_all(&c, next);
-		stable = (i > 0 && same_rects(next, stable_ref)) ? stable + 1 : 0;
-		memcpy(stable_ref, next, sizeof (stable_ref));
-		g_usleep(20000);
-	}
-	measure_all(&c, got);
+	wait_for_entry(&c, got);
 	g_test_message("burst end: M %d,%d %dx%d EQ %d,%d PL %d,%d CVR %d,%d",
 		       got[0].x, got[0].y, got[0].w, got[0].h,
 		       got[1].x, got[1].y, got[2].x, got[2].y,
 		       got[3].x, got[3].y);
 	g_assert_true(entry_matches(got));
+	g_assert_cmpint(test_unexpected_x_error, ==, 0);
 	stop_case(&c);
 }
 
@@ -369,6 +365,7 @@ static void test_ctrl_d_from_cover_window(void)
 
 	send_ctrl_d_to(&c, wait_for_cover_window(&c));
 	wait_for_boxes(&c, base);
+	g_assert_cmpint(test_unexpected_x_error, ==, 0);
 	stop_case(&c);
 }
 

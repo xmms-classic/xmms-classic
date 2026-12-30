@@ -163,6 +163,13 @@ void config_save_observe_order(const gchar *section, const gchar *key,
 					 order);
 }
 
+gboolean config_save_order_stale(const gchar *section, const gchar *key,
+				 const ConfigEditOrder *order)
+{
+	return config_merge_state_order_stale(config_merge_get(), section, key,
+					     order);
+}
+
 void config_save_note_startup_error(const gchar *error)
 {
 	g_free(config_startup_error);

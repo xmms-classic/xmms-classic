@@ -313,6 +313,11 @@ ConfigMergePlan *config_merge_plan_capture(ConfigMergeState *state,
 				else
 					dirty = TRUE;
 			}
+			if (g_hash_table_contains(state->local_orders,
+						  identity) &&
+			    !config_merge_key_derived(section->name,
+						      line->key))
+				dirty = TRUE;
 			order = order_for_change_locked(
 				state, identity, line->value, dirty,
 				config_merge_key_derived(section->name,

@@ -29,6 +29,8 @@ gboolean config_save_get_update(const gchar *section, const gchar *key,
 				gchar **value);
 void config_save_observe_order(const gchar *section, const gchar *key,
 			       const ConfigEditOrder *order);
+gboolean config_save_order_stale(const gchar *section, const gchar *key,
+				 const ConfigEditOrder *order);
 void config_save_note_startup_error(const gchar *error);
 void config_snapshot_fill(ConfigFile *cfgfile, ConfigSnapshot *snapshot,
 			  gboolean live);

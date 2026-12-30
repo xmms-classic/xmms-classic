@@ -132,7 +132,7 @@ for rep_name, spec in sets.items():
         "pr-deferred" in tests[rep_name].get("suites", []):
         errors.append(f"representative alias marked pr-deferred: {rep_name}")
 for deferred in {
-    "test-enlarge-wm-layout", "test-first-drag-e2e",
+    "test-first-drag-e2e",
     "test-scale-seams", "test-scale-layout-restart",
 }:
     if deferred not in tests or "pr-deferred" not in tests[deferred].get("suites", []):
@@ -279,7 +279,7 @@ out=$(PATH="$PATH" sh "$tools/meson-test-selection.sh" \
 if [ "$rc" -eq 0 ] &&
 	printf '%s\n' "$out" | grep -q 'deferred coverage OK' &&
 	printf '%s\n' "$out" | grep -q 'ui full matrices 9/9 OK' &&
-	printf '%s\n' "$out" | grep -q 'pr-deferred windows 4/4 OK'; then
+	printf '%s\n' "$out" | grep -q 'pr-deferred windows 3/3 OK'; then
 	ok 'deferred coverage check accepts full UI matrix execution'
 else
 	not_ok 'deferred coverage check accepts full UI matrix execution'

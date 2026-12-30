@@ -20,7 +20,7 @@ The remaining work in `xmms-classic-9fbp` implements [ADR 0021](adr/0021-selecti
 
 `just preflight` implements the final-revision local preflight on an
 incremental build. On 2026-12-30 a warm GCC 15.3.0 / Meson 1.10.1 / FFmpeg
-8.1.2 run completed its 62 selected tests in 166–372 s depending on the
+8.1.2 run completed its 63 selected tests in 166–372 s depending on the
 representative UI set and host load, within the five-minute warm target. Use
 `just checks-for-diff` for affected checks while iterating. Humans and agents
 follow the same rules. Repeat a specific scenario under investigation. Record
