@@ -108,10 +108,12 @@ static void test_conflict_merge_is_quiet(void)
 	guint attempt;
 	gboolean pinged = FALSE;
 	gint lock_fd;
+	gboolean written;
 
 	g_assert_cmpint(g_mkdir_with_parents(profile, 0700), ==, 0);
 	g_setenv("XMMS_USER_DIR", profile, TRUE);
-	g_assert_true(g_file_set_contents(config_path, config, -1, NULL));
+	written = g_file_set_contents(config_path, config, -1, NULL);
+	g_assert_true(written);
 	g_setenv("GDK_BACKEND", "x11", TRUE);
 	g_assert_true(test_start_xvfb("1280x1024x24", &xvfb, &display_name));
 	display = XOpenDisplay(display_name);
@@ -132,12 +134,17 @@ static void test_conflict_merge_is_quiet(void)
 
 	lock_fd = open(profile, O_RDONLY | O_CLOEXEC);
 	g_assert_cmpint(lock_fd, >=, 0);
-	g_assert_cmpint(flock(lock_fd, LOCK_EX), ==, 0);
+	{
+		gint locked = flock(lock_fd, LOCK_EX);
+
+		g_assert_cmpint(locked, ==, 0);
+	}
 	conflict_set_config("xmms", "snap_distance", "40");
 	g_usleep(300000);
-	g_assert_true(g_file_set_contents(config_path, external, -1, NULL));
-	g_assert_true(g_file_set_contents(journal_path, external_journal, -1,
-					  NULL));
+	written = g_file_set_contents(config_path, external, -1, NULL);
+	g_assert_true(written);
+	written = g_file_set_contents(journal_path, external_journal, -1, NULL);
+	g_assert_true(written);
 	close(lock_fd);
 	g_assert_true(conflict_wait_for_file_text(journal_path, "dim_titlebar=FALSE"));
 	g_usleep(300000);
@@ -149,7 +156,8 @@ static void test_conflict_merge_is_quiet(void)
 						 DefaultRootWindow(display),
 						 "Unable to save configuration"),
 			 ==, None);
-	g_assert_true(g_file_get_contents(log_path, &contents, NULL, NULL));
+	written = g_file_get_contents(log_path, &contents, NULL, NULL);
+	g_assert_true(written);
 	g_assert_null(strstr(contents, "Shared setting conflict"));
 	g_assert_null(strstr(contents, "Configuration conflict"));
 	g_free(contents);

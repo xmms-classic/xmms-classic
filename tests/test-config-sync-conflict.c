@@ -284,7 +284,11 @@ static void test_eq_conflict_reconciles_live_and_no_replay(void)
 	read_config();
 	lock_fd = open(dir, O_RDONLY | O_CLOEXEC);
 	g_assert_cmpint(lock_fd, >=, 0);
-	g_assert_cmpint(flock(lock_fd, LOCK_EX), ==, 0);
+	{
+		gint locked = flock(lock_fd, LOCK_EX);
+
+		g_assert_cmpint(locked, ==, 0);
+	}
 	config_sync_clear_captured_debug();
 	cfg.equalizer_preamp = 3.0f;
 	cfg.equalizer_bands[0] = -2.0f;
