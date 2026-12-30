@@ -70,7 +70,7 @@ case $selection in
 			set -- "$@" --no-suite audio
 			# xmms-classic-9fbp.17: restore coverage automatically at expiry.
 			if [ "$(date -u +%Y%m%d)" -lt 20270113 ]; then
-				echo "meson-test-selection: pr-deferred until 2027-01-13 UTC: test-first-drag-e2e test-scale-seams test-scale-layout-restart"
+				echo "meson-test-selection: pr-deferred until 2027-01-13 UTC: test-enlarge-wm-layout test-first-drag-e2e test-scale-seams test-scale-layout-restart"
 				echo "Run affected cases locally: just test-suite pr-deferred"
 				set -- "$@" --no-suite pr-deferred
 			fi

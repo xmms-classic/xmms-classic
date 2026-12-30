@@ -129,7 +129,7 @@ Inspect the selection without running it on a configured build:
 sh tools/meson-test-selection.sh build/debug pr --list
 ```
 
-Until **2027-01-13 00:00 UTC**, the PR selector defers three window tests
+Until **2027-01-13 00:00 UTC**, the PR selector defers four window tests
 (`xmms-classic-9fbp.17`). Developers and agents should run the affected
 checks locally before submitting relevant changes:
 
@@ -137,6 +137,7 @@ checks locally before submitting relevant changes:
 |---|---|---|
 | Scaling, docking and seam alignment | `just test test-scale-seams` | `xmms-classic-9fbp.9` |
 | Enlargement and layout restoration on restart | `just test test-scale-layout-restart` | `xmms-classic-9fbp.18` |
+| Repeated enlarge toggles | `just test test-enlarge-wm-layout` | `xmms-classic-9fbp.19` |
 | Initial placement and drag handling | `just test test-first-drag-e2e` | `xmms-classic-9fbp.10` |
 
 For shared window code, test isolation or selection changes, run
@@ -155,8 +156,10 @@ archive when changing test resources or investigating archive-only failures.
 Manual release gates also run the full suite in the archive.
 
 `ci.yml` keeps smoke and fast audio checks. Required enabled builds reject
-unexpected audio test and case skips. Audible `just test-audio-hardware`
-validation stays opt-in.
+unexpected audio test and case skips. The DEB rehearsal builds its packages
+with `DEB_BUILD_OPTIONS=nocheck`; player tests run in the Clang worker and
+release packaging retains its package test run. Audible
+`just test-audio-hardware` validation stays opt-in.
 
 Locally, `just test-suite pr` and `just test-suite full` use the same helper and
 the current profile, so documented optional skips remain visible.

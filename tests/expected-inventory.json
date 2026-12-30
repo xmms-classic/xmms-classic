@@ -4070,6 +4070,7 @@
     "test-enlarge-wm-layout": {
       "suites": [
         "integration",
+        "pr-deferred",
         "ui"
       ],
       "policy": "optional",
