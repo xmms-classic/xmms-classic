@@ -9,6 +9,7 @@ name: Package rehearsal
 #
 #   - packaging changes run it on every pull request (paths below)
 #   - release/** branches run it on every push
+#   - it runs nightly to retain rehearsal coverage without unrelated PRs
 #   - any ref can be rehearsed before tagging with
 #       gh workflow run package-rehearsal.yml --ref <ref> [-f version=X.Y.Z]
 #
@@ -36,6 +37,8 @@ on:
   push:
     branches:
       - 'release/**'
+  schedule:
+    - cron: '47 3 * * *'
   workflow_dispatch:
     inputs:
       version:

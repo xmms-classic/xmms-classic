@@ -550,7 +550,7 @@ run_built_profile_tests()
 			if [ "$_rbt_selection" = pr ]; then
 				python3 "$here/test-skip-hints.py" \
 					"build/$_rbt_profile" \
-					"$root/build/$_rbt_profile/meson-logs/pr-non-audio.json" \
+					"$root/build/$_rbt_profile/meson-logs/pr-core.json" \
 					"$root/build/$_rbt_profile/meson-logs/pr-audio-fast.json" || :
 			else
 				python3 "$here/test-skip-hints.py" \
