@@ -36,8 +36,10 @@
 
 #include "getopt.h"
 
+#include "async_client.h"
 #include "dock.h"
 int timeout_tag = 0;
+WmxAsyncClient *wmx_client = NULL;
 
 void init(void);
 int timeout_func(gpointer data);
@@ -182,12 +184,10 @@ gboolean drag_data_received(GtkDropTarget *target, const GValue *value, gdouble 
 			char *uri = g_file_get_uri(node->data);
 			if (!added)
 			{
-				XMMS_TRACE_WAIT("dock.ipc.playlist_clear",
-						xmms_remote_playlist_clear(xmms_session));
+				wmx_async_client_playlist_clear(wmx_client);
 				added = TRUE;
 			}
-			XMMS_TRACE_WAIT("dock.ipc.playlist_add_url_string",
-					xmms_remote_playlist_add_url_string(xmms_session, uri));
+			wmx_async_client_playlist_add_url(wmx_client, uri);
 			g_free(uri);
 		}
 	}
@@ -197,17 +197,14 @@ gboolean drag_data_received(GtkDropTarget *target, const GValue *value, gdouble 
 
 		if (text)
 		{
-			XMMS_TRACE_WAIT("dock.ipc.playlist_clear",
-					xmms_remote_playlist_clear(xmms_session));
-			XMMS_TRACE_WAIT("dock.ipc.playlist_add_url_string",
-					xmms_remote_playlist_add_url_string(xmms_session, text));
+			wmx_async_client_playlist_clear(wmx_client);
+			wmx_async_client_playlist_add_url(wmx_client, text);
 			added = TRUE;
 		}
 	}
 
 	if (added)
-		XMMS_TRACE_WAIT("dock.ipc.play",
-				xmms_remote_play(xmms_session));
+		wmx_async_client_play(wmx_client);
 	return added;
 }
 
@@ -293,6 +290,7 @@ void init(void)
 	gtk_widget_set_visible(icon_win, TRUE);
 	gtk_widget_set_visible(window, TRUE);
 
+	wmx_client = wmx_async_client_new(xmms_session, song_title);
 	timeout_tag = g_timeout_add(100, timeout_func, NULL);
 
 }

@@ -17,7 +17,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 #include <gtk/gtk.h>
-#include "libxmms/xmmsctrl.h"
+#include "async_client.h"
 #include "dock.h"
 void action_play(void);
 void action_pause(void);
@@ -43,32 +43,32 @@ gboolean seekslider_visible = FALSE, seekslider_dragging = FALSE;
 int seekslider_pos = -1, seekslider_drag_offset = 0;
 void action_play(void)
 {
-	xmms_remote_play(xmms_session);
+	wmx_async_client_play(wmx_client);
 }
 
 void action_pause(void)
 {
-	xmms_remote_pause(xmms_session);
+	wmx_async_client_pause(wmx_client);
 }
 
 void action_eject(void)
 {
-	xmms_remote_eject(xmms_session);
+	wmx_async_client_eject(wmx_client);
 }
 
 void action_prev(void)
 {
-	xmms_remote_playlist_prev(xmms_session);
+	wmx_async_client_prev(wmx_client);
 }
 
 void action_next(void)
 {
-	xmms_remote_playlist_next(xmms_session);
+	wmx_async_client_next(wmx_client);
 }
 
 void action_stop(void)
 {
-	xmms_remote_stop(xmms_session);
+	wmx_async_client_stop(wmx_client);
 }
 
 gboolean inside_region(int mx, int my, int x, int y, int w, int h)
@@ -185,17 +185,11 @@ void button_press_cb(GtkGestureClick *gesture, gint n_press, gdouble x, gdouble 
 	{
 		if (button == 2)
 		{
-			if(xmms_remote_is_pl_win(xmms_session))
-				xmms_remote_pl_win_toggle(xmms_session, 0);
-			else
-				xmms_remote_pl_win_toggle(xmms_session, 1);
+			wmx_async_client_toggle_playlist_window(wmx_client);
 		}
 		else if (button == 3)
 		{
-			if(xmms_remote_is_main_win(xmms_session))
-				xmms_remote_main_win_toggle(xmms_session, 0);
-			else
-				xmms_remote_main_win_toggle(xmms_session, 1);
+			wmx_async_client_toggle_main_window(wmx_client);
 		}
 		else if (button == 4 || button == 5)
 		{
@@ -207,7 +201,7 @@ void button_press_cb(GtkGestureClick *gesture, gint n_press, gdouble x, gdouble 
 				volslider_pos = 0;
 			if (volslider_pos > VOLSLIDER_HEIGHT)
 				volslider_pos = VOLSLIDER_HEIGHT;
-			xmms_remote_set_main_volume(xmms_session, (volslider_pos * 100) / VOLSLIDER_HEIGHT);
+			wmx_async_client_set_volume(wmx_client, (volslider_pos * 100) / VOLSLIDER_HEIGHT);
 			redraw_window();
 		}
 	}
@@ -229,7 +223,7 @@ void button_press_cb(GtkGestureClick *gesture, gint n_press, gdouble x, gdouble 
 		if (inside_region(x, y, VOLSLIDER_X, VOLSLIDER_Y, VOLSLIDER_WIDTH, VOLSLIDER_HEIGHT))
 		{
 			volslider_pos = VOLSLIDER_HEIGHT - (y - VOLSLIDER_Y);
-			xmms_remote_set_main_volume(xmms_session, (volslider_pos * 100) / VOLSLIDER_HEIGHT);
+			wmx_async_client_set_volume(wmx_client, (volslider_pos * 100) / VOLSLIDER_HEIGHT);
 			redraw_window();
 			volslider_dragging = TRUE;
 		}
@@ -267,7 +261,6 @@ void button_release_cb(GtkGestureClick *gesture, gint button, gdouble x, gdouble
 	XMMS_TRACE_CALLBACK("dock.release");
 	GList *node;
 	Button *btn;
-	int len;
 
 	if (button != 1)
 		return;
@@ -284,11 +277,14 @@ void button_release_cb(GtkGestureClick *gesture, gint button, gdouble x, gdouble
 				btn->callback();
 		}
 	}
-	volslider_dragging = FALSE;
+	if (volslider_dragging)
+	{
+		wmx_async_client_set_volume(wmx_client, (volslider_pos * 100) / VOLSLIDER_HEIGHT);
+		volslider_dragging = FALSE;
+	}
 	if (seekslider_dragging)
 	{
-		len = xmms_remote_get_playlist_time(xmms_session, xmms_remote_get_playlist_pos(xmms_session));
-		xmms_remote_jump_to_time(xmms_session, (seekslider_pos * len) / SEEKSLIDER_MAX);
+		wmx_async_client_seek(wmx_client, seekslider_pos, SEEKSLIDER_MAX);
 		seekslider_dragging = FALSE;
 	}
 
@@ -324,7 +320,7 @@ void motion_notify_cb(GtkEventControllerMotion *controller, gdouble x, gdouble y
 			volslider_pos = 0;
 		if (volslider_pos > VOLSLIDER_HEIGHT)
 			volslider_pos = VOLSLIDER_HEIGHT;
-		xmms_remote_set_main_volume(xmms_session, (volslider_pos * 100) / VOLSLIDER_HEIGHT);
+		wmx_async_client_set_volume(wmx_client, (volslider_pos * 100) / VOLSLIDER_HEIGHT);
 		redraw_window();
 	}
 	if (seekslider_dragging)
@@ -354,7 +350,7 @@ void scroll_cb(GtkEventControllerScroll *controller, gdouble dx, gdouble dy, gpo
 		volslider_pos = 0;
 	if (volslider_pos > VOLSLIDER_HEIGHT)
 		volslider_pos = VOLSLIDER_HEIGHT;
-	xmms_remote_set_main_volume(xmms_session, (volslider_pos * 100) / VOLSLIDER_HEIGHT);
+	wmx_async_client_set_volume(wmx_client, (volslider_pos * 100) / VOLSLIDER_HEIGHT);
 	redraw_window();
 }
 
@@ -364,55 +360,6 @@ gboolean destroy_cb(GtkWindow *win, gpointer data)
 	return TRUE;
 }
 
-void update_tooltip(void)
-{
-	static int pl_pos = -1;
-	static char *filename;
-	int new_pos;
-
-	if (!song_title)
-		return;
-
-	new_pos = xmms_remote_get_playlist_pos(xmms_session);
-
-	if (new_pos == 0)
-	{
-		char *current = xmms_remote_get_playlist_file(xmms_session, 0);
-		if (!filename && current)
-		{
-			filename = current;
-			new_pos = -1;
-		}
-		else if (filename && !current)
-		{
-			g_free(filename);
-			filename = NULL;
-			new_pos = -1;
-		}
-		else if (filename && current && strcmp(filename, current))
-		{
-			g_free(filename);
-			filename = current;
-			new_pos = -1;
-		}
-	}
-
-	if (pl_pos != new_pos)
-	{
-		char *tip = NULL;
-		char *title =
-			xmms_remote_get_playlist_title(xmms_session, new_pos);
-		if (title)
-		{
-			tip = g_strdup_printf("%d. %s", new_pos+1, title);
-			g_free(title);
-		}
-		gtk_widget_set_tooltip_text(window_area, tip);
-		gtk_widget_set_tooltip_text(icon_area, tip);
-		g_free(tip);
-		pl_pos = new_pos;
-	}
-}
 void update_tooltip_snapshot(gint pos, const gchar *title)
 {
 	static gint shown_pos = -2;

@@ -369,10 +369,14 @@ the oldest non-shutdown event first.
 
 wmxmms consumes this subscription for playback state, volume and seek
 position, including replacement snapshots and intentional exit, and falls
-back to its v1 polling path for legacy cores, unsupported cores, or while the
-subscription is not connected. The dock still uses the one-shot v1 commands
-for its own transport interactions and track length lookup because the
-playback snapshot does not carry track duration.
+back to an asynchronous v1 polling path for legacy cores, unsupported cores,
+or while the subscription is not connected. The dock runs the subscription,
+state polling, track-length lookup and every playback or window command on
+background workers so GTK never waits for a socket reply. Pending consecutive
+volume changes coalesce to the final value, while transport, playlist and
+window commands keep their order; the final volume change is always sent.
+The playback snapshot does not carry track duration, so duration lookup stays
+an asynchronous one-shot request.
 
 The wire codec lives in
 [`libxmms/ctrlproto_v2.c`](../../libxmms/ctrlproto_v2.c) and
@@ -574,9 +578,12 @@ Meson project (the `wmxmms` subdirectory). It is a small dockapp that:
 
 - connects with `xmms_session` (CLI `-s` / `--session`, default `0`)
 - follows playback state, title, time and volume through a v2 subscription with
-  replacement and intentional-exit handling, falling back to the legacy v1
-  polling path when the core is older or lacks the subscription capability
-- sends play/pause/stop/next/prev, seek, volume, window show/hide, open URL
+  replacement and intentional-exit handling, falling back to asynchronous v1
+  polling and commands when the core is older or lacks the subscription
+  capability
+- sends play/pause/stop/next/prev, seek, volume, window show/hide and playlist
+  updates through background workers; intermediate volume drags coalesce to
+  the final value while button commands stay ordered
 
 ```mermaid
 flowchart LR
