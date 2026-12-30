@@ -43,25 +43,17 @@ static gfloat config_float(const gchar *path, const gchar *key)
 	return value;
 }
 
-static guint conflict_count(void)
-{
-	return observer_conflicts ? observer_conflicts->len : 0;
-}
-
 static void begin_startup_test(void)
 {
 	config_save_shutdown_cleanup();
 	xmms_first_run = FALSE;
-	clear_observer_conflicts();
 	save_failure_notices = 0;
 	config_save_set_observer(NULL, NULL);
-	config_save_set_conflict_observer(NULL, NULL);
 }
 
 static void end_startup_test(gchar *dir, gchar *path)
 {
 	config_save_set_observer(NULL, NULL);
-	config_save_set_conflict_observer(NULL, NULL);
 	config_save_shutdown_cleanup();
 	g_free(path);
 	teardown_profile(dir);
@@ -74,7 +66,6 @@ static void test_first_run_autoscale_layout_save(void)
 
 	begin_startup_test();
 	config_save_set_observer(save_failure_observer, NULL);
-	config_save_set_conflict_observer(conflict_observer, NULL);
 	read_config();
 	g_assert_true(xmms_first_run);
 	g_assert_false(config_bool(path, "doublesize"));
@@ -85,7 +76,6 @@ static void test_first_run_autoscale_layout_save(void)
 	cfg.player_y = 45;
 	save_config();
 	g_assert_true(config_save_flush());
-	g_assert_cmpuint(conflict_count(), ==, 0);
 	g_assert_cmpuint(save_failure_notices, ==, 0);
 	g_assert_true(config_bool(path, "doublesize"));
 	g_assert_true(config_bool(path, "skin_enlarge"));
@@ -105,7 +95,6 @@ static void test_first_run_autoscale_layout_save(void)
 	cfg.player_x = 200;
 	save_config();
 	g_assert_true(config_save_flush());
-	g_assert_cmpuint(conflict_count(), ==, 0);
 	assert_config_int(path, "player_x", 200);
 	end_startup_test(dir, path);
 }
@@ -117,7 +106,6 @@ static void test_first_run_normal_scale_manual_enlarge(void)
 
 	begin_startup_test();
 	config_save_set_observer(save_failure_observer, NULL);
-	config_save_set_conflict_observer(conflict_observer, NULL);
 	read_config();
 	g_assert_true(xmms_first_run);
 	apply_automatic_scale(1);
@@ -125,7 +113,6 @@ static void test_first_run_normal_scale_manual_enlarge(void)
 	cfg.player_y = 29;
 	save_config();
 	g_assert_true(config_save_flush());
-	g_assert_cmpuint(conflict_count(), ==, 0);
 	g_assert_false(config_bool(path, "doublesize"));
 	g_assert_true(config_bool(path, "skin_enlarge"));
 	assert_config_int(path, "player_x", 17);
@@ -143,7 +130,6 @@ static void test_first_run_normal_scale_manual_enlarge(void)
 	cfg.doublesize = 0;
 	save_config();
 	g_assert_true(config_save_flush());
-	g_assert_cmpuint(conflict_count(), ==, 0);
 	g_assert_false(config_bool(path, "doublesize"));
 	g_assert_false(config_bool(path, "skin_enlarge"));
 	assert_config_int(path, "player_x", 64);
@@ -187,11 +173,9 @@ static void test_first_run_failed_write_not_baseline(void)
 	g_free(error);
 	config_save_set_observer(NULL, NULL);
 	g_assert_cmpint(g_chmod(dir, 0700), ==, 0);
-	config_save_set_conflict_observer(conflict_observer, NULL);
 	apply_automatic_scale(2);
 	save_config();
 	g_assert_true(config_save_flush());
-	g_assert_cmpuint(conflict_count(), ==, 0);
 	g_assert_true(config_bool(path, "doublesize"));
 	end_startup_test(dir, path);
 }
@@ -233,14 +217,12 @@ static void test_unreadable_config_preserved(void)
 	g_assert_nonnull(error);
 	g_assert_nonnull(strstr(error, "read-config"));
 	g_free(error);
-	config_save_set_conflict_observer(conflict_observer, NULL);
 	cfg.player_x = 77;
 	save_config();
 	g_assert_false(config_save_flush());
 	g_assert_cmpint(g_chmod(path, 0600), ==, 0);
 	config_save_retry();
 	g_assert_true(config_save_flush());
-	g_assert_cmpuint(conflict_count(), ==, 0);
 	contents = read_text(path);
 	g_assert_nonnull(strstr(contents, "doublesize=FALSE"));
 	g_assert_nonnull(strstr(contents, "snap_distance=42"));
@@ -285,14 +267,12 @@ static void test_explicit_scale_restart_save(void)
 	write_restart_config(path, "TRUE", "TRUE", "1.0", "FALSE", 2);
 	begin_startup_test();
 	config_save_set_observer(save_failure_observer, NULL);
-	config_save_set_conflict_observer(conflict_observer, NULL);
 	read_config();
 	g_assert_false(xmms_first_run);
 	apply_automatic_scale(1);
 	cfg.player_x = 88;
 	save_config();
 	g_assert_true(config_save_flush());
-	g_assert_cmpuint(conflict_count(), ==, 0);
 	g_assert_cmpuint(save_failure_notices, ==, 0);
 	g_assert_false(config_bool(path, "doublesize"));
 	g_assert_true(config_bool(path, "skin_enlarge"));
@@ -310,7 +290,6 @@ static void test_legacy_scale_restart_save(void)
 	write_restart_config(path, "FALSE", "FALSE", "0", "TRUE", 2);
 	begin_startup_test();
 	config_save_set_observer(save_failure_observer, NULL);
-	config_save_set_conflict_observer(conflict_observer, NULL);
 	read_config();
 	g_assert_false(xmms_first_run);
 	apply_automatic_scale(2);
@@ -318,7 +297,6 @@ static void test_legacy_scale_restart_save(void)
 	cfg.player_x = 55;
 	save_config();
 	g_assert_true(config_save_flush());
-	g_assert_cmpuint(conflict_count(), ==, 0);
 	g_assert_cmpuint(save_failure_notices, ==, 0);
 	g_assert_true(config_bool(path, "doublesize"));
 	g_assert_false(config_bool(path, "skin_autoscale"));

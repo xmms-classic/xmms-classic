@@ -22,39 +22,10 @@ static ConfigPersistWriter *config_writer;
 static ConfigMergeState *config_merge;
 static ConfigSaveObserver config_observer;
 static gpointer config_observer_data;
-static ConfigConflictObserver config_conflict_observer;
-static gpointer config_conflict_observer_data;
 static gboolean config_save_failing;
 static guint config_failure_serial;
-static guint config_conflict_serial;
 static gint config_notify_scheduled;
 static gchar *config_startup_error;
-
-static GPtrArray *config_conflicts_process(void)
-{
-	GPtrArray *messages = config_conflicts_take_messages();
-	guint i;
-
-	if (messages->len)
-	{
-		GString *joined = g_string_new(NULL);
-		ConfigConflictObserver observer = config_conflict_observer;
-		gpointer observer_data = config_conflict_observer_data;
-		guint serial;
-
-		for (i = 0; i < messages->len; i++)
-		{
-			if (i)
-				g_string_append_c(joined, '\n');
-			g_string_append(joined, g_ptr_array_index(messages, i));
-		}
-		serial = ++config_conflict_serial;
-		if (observer)
-			observer(joined->str, serial, observer_data);
-		g_string_free(joined, TRUE);
-	}
-	return messages;
-}
 
 static void config_save_writer_notify(gpointer data);
 
@@ -183,12 +154,7 @@ static gboolean config_save_deliver(gpointer data)
 				 observer_data);
 	}
 	g_free(error);
-	{
-		GPtrArray *messages = config_conflicts_process();
-
-		if (messages)
-			g_ptr_array_free(messages, TRUE);
-	}
+	config_reconciliation_apply();
 	return G_SOURCE_REMOVE;
 }
 
@@ -214,8 +180,7 @@ static void config_snapshot_complete(gpointer data, gpointer snapshot_data,
 		config_merge_state_commit(config_merge, snapshot->plan,
 					  snapshot->result);
 		config_eq_snapshot_complete(&snapshot->eq, TRUE);
-		config_snapshot_record_conflicts(snapshot->result,
-						 &snapshot->eq);
+		config_snapshot_record_reconciliation(&snapshot->eq);
 	}
 	else
 		config_eq_snapshot_complete(&snapshot->eq, FALSE);
@@ -288,13 +253,6 @@ void config_save_set_observer(ConfigSaveObserver observer, gpointer data)
 	g_free(error);
 }
 
-void config_save_set_conflict_observer(ConfigConflictObserver observer,
-				       gpointer data)
-{
-	config_conflict_observer = observer;
-	config_conflict_observer_data = data;
-}
-
 void config_save_retry(void)
 {
 	if (config_startup_error)
@@ -355,22 +313,15 @@ void config_save_shutdown_cleanup(void)
 	config_startup_error = NULL;
 	config_save_failing = FALSE;
 	config_failure_serial = 0;
-	{
-		GPtrArray *messages = config_conflicts_take_messages();
-
-		if (messages)
-			g_ptr_array_free(messages, TRUE);
-	}
+	config_reconciliation_clear();
 }
 
 gboolean config_save_flush(void)
 {
 	gboolean ok = config_writer ?
 		config_persist_writer_flush(config_writer) : TRUE;
-	GPtrArray *messages = config_conflicts_process();
 
-	if (messages)
-		g_ptr_array_free(messages, TRUE);
+	config_reconciliation_apply();
 	return ok;
 }
 

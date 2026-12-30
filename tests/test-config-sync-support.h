@@ -114,7 +114,6 @@ static void assert_journal_bool(const gchar *path, const gchar *key,
 	g_free(journal_path);
 }
 
-static GPtrArray *observer_conflicts;
 static guint save_failure_notices;
 
 static void save_failure_observer(gboolean failed, const gchar *error,
@@ -127,35 +126,20 @@ static void save_failure_observer(gboolean failed, const gchar *error,
 		save_failure_notices++;
 }
 
-static void conflict_observer(const gchar *error, guint serial,
-			      gpointer data)
+static void assert_journal_string(const gchar *path, const gchar *key,
+				  const gchar *expected)
 {
-	(void) serial;
-	(void) data;
-	if (error)
-	{
-		if (!observer_conflicts)
-			observer_conflicts = g_ptr_array_new_with_free_func(
-				g_free);
-		g_ptr_array_add(observer_conflicts, g_strdup(error));
-	}
-}
+	gchar *journal_path = g_strconcat(path, ".sync", NULL);
+	ConfigFile *file = xmms_cfg_open_file(journal_path);
+	gchar *value = NULL;
 
-static gboolean observer_saw_conflict(const gchar *needle)
-{
-	gboolean found = FALSE;
-	guint i;
-
-	for (i = 0; observer_conflicts && i < observer_conflicts->len; i++)
-		if (strstr(g_ptr_array_index(observer_conflicts, i), needle))
-			found = TRUE;
-	return found;
-}
-
-static void clear_observer_conflicts(void)
-{
-	if (observer_conflicts)
-		g_ptr_array_set_size(observer_conflicts, 0);
+	g_assert_nonnull(file);
+	g_assert_true(xmms_cfg_read_string(file, "xmms", (gchar *) key,
+					   &value));
+	g_assert_cmpstr(value, ==, expected);
+	g_free(value);
+	xmms_cfg_free(file);
+	g_free(journal_path);
 }
 
 static const gchar initial_config[] =
@@ -176,9 +160,12 @@ static void test_journal_write_failure_surfaced(void)
 	gchar *path = profile_path(dir, "config");
 	gchar *journal_path = g_strconcat(path, ".sync", NULL);
 	gchar *error;
+	guint i;
 
 	write_text(path, initial_config);
 	read_config();
+	save_failure_notices = 0;
+	config_save_set_observer(save_failure_observer, NULL);
 	cfg.dim_titlebar = TRUE;
 	g_assert_cmpint(g_mkdir(journal_path, 0700), ==, 0);
 	save_config();
@@ -187,9 +174,57 @@ static void test_journal_write_failure_surfaced(void)
 	g_assert_nonnull(error);
 	g_assert_nonnull(strstr(error, "journal"));
 	g_free(error);
+	for (i = 0; i < 50 && save_failure_notices == 0; i++)
+		while (g_main_context_iteration(NULL, FALSE))
+			;
+	g_assert_cmpuint(save_failure_notices, >=, 1);
+	g_free(cfg.playlist_font);
+	cfg.playlist_font = g_strdup("latest-font");
+	save_config();
+	g_assert_false(config_save_flush());
 	g_assert_cmpint(g_rmdir(journal_path), ==, 0);
+	config_save_retry();
 	g_assert_true(config_save_flush());
 	assert_journal_bool(path, "dim_titlebar", TRUE);
+	assert_journal_string(path, "playlist_font", "latest-font");
+	assert_config_string(path, "playlist_font", "latest-font");
+	config_save_set_observer(NULL, NULL);
+	g_free(journal_path);
+	g_free(path);
+	teardown_profile(dir);
+}
+
+static void test_journal_failure_during_shutdown(void)
+{
+	gchar *dir = setup_profile("merge-journal-shutdown");
+	gchar *path = profile_path(dir, "config");
+	gchar *journal_path = g_strconcat(path, ".sync", NULL);
+	gchar *error;
+	guint i;
+
+	write_text(path, initial_config);
+	read_config();
+	cfg.dim_titlebar = TRUE;
+	g_assert_cmpint(g_mkdir(journal_path, 0700), ==, 0);
+	save_config();
+	config_save_begin_shutdown();
+	for (i = 0; i < 500 && config_save_shutdown_pending(); i++)
+		g_usleep(10000);
+	g_assert_false(config_save_shutdown_pending());
+	g_assert_false(config_save_shutdown_ok());
+	error = config_save_shutdown_error();
+	g_assert_nonnull(error);
+	g_assert_nonnull(strstr(error, "journal"));
+	g_free(error);
+	g_assert_cmpint(g_rmdir(journal_path), ==, 0);
+	config_save_shutdown_retry();
+	for (i = 0; i < 500 && config_save_shutdown_pending(); i++)
+		g_usleep(10000);
+	g_assert_false(config_save_shutdown_pending());
+	g_assert_true(config_save_shutdown_ok());
+	g_assert_null(config_save_shutdown_error());
+	assert_journal_bool(path, "dim_titlebar", TRUE);
+	assert_config_bool(path, "dim_titlebar", TRUE);
 	g_free(journal_path);
 	g_free(path);
 	teardown_profile(dir);

@@ -1286,6 +1286,7 @@ exe = executable(
   files(
     'test-config-sync.c',
     'test-config-sync-startup.c',
+    'test-config-sync-conflict.c',
     'eq-store-migration-support.c',
     '../xmms/mainwin_config.c',
     '../xmms/config_save.c',
@@ -2908,6 +2909,7 @@ exe = executable(
   files(
     'test-prefs-launch.c',
     'test-prefs-launch-batch.c',
+    'test-prefs-launch-conflict.c',
     'test-prefs-launch-present.c',
     'test-prefs-launch-shutdown.c',
     'prefs-fake-server.c',

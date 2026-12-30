@@ -79,7 +79,10 @@ migration safely. Writes use a temporary file, fsync, rename and parent fsync.
 Writers locking the profile directory coordinate through `flock`, and the
 in-process config file lock serializes local readers and writers. A config
 migration re-reads the current file under the lock: independent edits merge,
-a newer curve is preserved, and conflicts keep the saved curve with a warning.
+a newer curve is preserved, and conflicts keep the saved curve with a debug
+diagnostic. The accepted curve is reconciled into live equalizer state on the
+main loop, separately from conflict reporting, so a later save cannot replay
+the losing curve.
 A preset migration re-reads the current file and keeps it when it already
 carries `db-v1` or a newer curve, while leaving the original backup intact.
 
@@ -87,7 +90,10 @@ If backup creation or replacement fails, the error is reported, the original
 file remains in place, and converted values stay in memory; a later retry or
 shutdown flush can complete the migration. Config and preset writers run off
 the GTK and audio threads, replace queued snapshots with newer edits, retry with
-bounded backoff and report pending failures on flush and shutdown.
+bounded backoff and report pending failures on flush and shutdown. Successful
+merges and curve conflicts produce only opt-in debug diagnostics; save and
+journal failures remain visible errors with manual Retry during play and while
+quitting.
 
 Missing gains default to zero in `config` and preset stores. A partial
 standalone preset changes only the controls present and leaves the rest

@@ -26,6 +26,7 @@
 #include "config-persist-test-support.h"
 #include "eq-store-migration-support.h"
 #include "test-config-sync-support.h"
+#include "test-config-sync-conflict.h"
 
 static void test_independent_edits_merge(void)
 {
@@ -88,180 +89,6 @@ static void test_external_edit_survives_repeated_saves(void)
 	teardown_profile(dir);
 }
 
-static void test_same_key_conflict_keeps_saved(void)
-{
-	gchar *dir = setup_profile("merge-conflict");
-	gchar *path = profile_path(dir, "config");
-
-	write_text(path, initial_config);
-	read_config();
-	clear_observer_conflicts();
-	save_failure_notices = 0;
-	config_save_set_observer(save_failure_observer, NULL);
-	config_save_set_conflict_observer(conflict_observer, NULL);
-	cfg.snap_distance = 40;
-	set_int_value(path, "snap_distance", 25);
-	g_test_expect_message(NULL, G_LOG_LEVEL_WARNING,
-			      "*Shared setting conflict for xmms.snap_distance*");
-	save_config();
-	g_assert_true(config_save_flush());
-	g_test_assert_expected_messages();
-	assert_config_int(path, "snap_distance", 25);
-	g_assert_true(observer_saw_conflict(
-		"Shared setting conflict for xmms.snap_distance"));
-	g_assert_true(observer_saw_conflict("saved value 25"));
-	g_assert_cmpuint(save_failure_notices, ==, 0);
-	clear_observer_conflicts();
-	config_save_set_conflict_observer(NULL, NULL);
-	config_save_set_observer(NULL, NULL);
-
-	save_config();
-	g_assert_true(config_save_flush());
-	assert_config_int(path, "snap_distance", 25);
-	assert_config_int(path, "snap_distance", 25);
-
-	g_free(path);
-	teardown_profile(dir);
-
-	dir = setup_profile("merge-conflict-removed");
-	path = profile_path(dir, "config");
-	write_text(path, initial_config);
-	read_config();
-	cfg.snap_distance = 40;
-	clear_observer_conflicts();
-	config_save_set_conflict_observer(conflict_observer, NULL);
-	{
-		ConfigFile *disk = xmms_cfg_open_file(path);
-
-		g_assert_nonnull(disk);
-		xmms_cfg_remove_key(disk, "xmms", "snap_distance");
-		g_assert_true(xmms_cfg_write_file(disk, path));
-		xmms_cfg_free(disk);
-	}
-	g_test_expect_message(NULL, G_LOG_LEVEL_WARNING,
-			      "*Shared setting conflict for xmms.snap_distance*");
-	save_config();
-	g_assert_true(config_save_flush());
-	g_test_assert_expected_messages();
-	g_assert_true(observer_saw_conflict("saved value (removed)"));
-
-	save_config();
-	g_assert_true(config_save_flush());
-	{
-		ConfigFile *disk = xmms_cfg_open_file(path);
-		gint value = 0;
-
-		g_assert_nonnull(disk);
-		g_assert_false(xmms_cfg_read_int(disk, "xmms",
-						 "snap_distance", &value));
-		xmms_cfg_free(disk);
-	}
-	config_save_set_conflict_observer(NULL, NULL);
-
-	g_free(path);
-	teardown_profile(dir);
-}
-
-static void test_stale_snapshot_detected(void)
-{
-	gchar *dir = setup_profile("merge-stale");
-	gchar *path = profile_path(dir, "config");
-	gint lock_fd;
-
-	write_text(path, initial_config);
-	read_config();
-	lock_fd = open(dir, O_RDONLY | O_CLOEXEC);
-	g_assert_cmpint(lock_fd, >=, 0);
-	{
-		gint locked = flock(lock_fd, LOCK_EX);
-
-		g_assert_cmpint(locked, ==, 0);
-	}
-	cfg.snap_distance = 40;
-	g_test_expect_message(NULL, G_LOG_LEVEL_WARNING,
-			      "*Shared setting conflict for xmms.snap_distance*");
-	save_config();
-	set_int_value(path, "snap_distance", 25);
-	close(lock_fd);
-	g_assert_true(config_save_flush());
-	g_test_assert_expected_messages();
-	assert_config_int(path, "snap_distance", 25);
-
-	g_free(path);
-	teardown_profile(dir);
-}
-
-static void test_eq_curve_group_conflict(void)
-{
-	gchar *dir = setup_profile("eq-group-conflict");
-	gchar *path = profile_path(dir, "config");
-	ConfigFile *file;
-	ConfigEqSnapshot first, second;
-	gfloat curve_a[CONFIG_EQ_BANDS];
-	gfloat curve_b[CONFIG_EQ_BANDS];
-	gfloat value = 0.0f;
-	gint i;
-
-	write_text(path, "[xmms]\nequalizer_gain_format=db-v1\n"
-		   "equalizer_preamp=0\n"
-		   "snap_distance=10\n");
-	for (i = 0; i < CONFIG_EQ_BANDS; i++)
-	{
-		curve_a[i] = 0.5f * (i + 1);
-		curve_b[i] = -0.25f * (i + 1);
-	}
-	read_config();
-	config_eq_snapshot_prepare(&first, 1.5f, curve_a);
-	config_eq_snapshot_prepare(&second, 2.5f, curve_b);
-	file = xmms_cfg_open_file(path);
-	g_assert_nonnull(file);
-	g_assert_true(config_eq_snapshot_apply(&first, path, TRUE, file));
-	g_assert_true(eq_store_write_config_atomic(file, path, NULL));
-	xmms_cfg_free(file);
-	config_eq_snapshot_complete(&first, TRUE);
-	config_eq_snapshot_clear(&first);
-
-	file = xmms_cfg_open_file(path);
-	g_assert_nonnull(file);
-	g_test_expect_message(NULL, G_LOG_LEVEL_WARNING,
-			      "*Equalizer gain conflict*");
-	g_assert_true(config_eq_snapshot_apply(&second, path, TRUE, file));
-	g_test_assert_expected_messages();
-	g_assert_true(second.conflict);
-	g_assert_true(second.stale);
-	config_eq_snapshot_complete(&second, TRUE);
-	g_assert_true(eq_store_write_config_atomic(file, path, NULL));
-	xmms_cfg_free(file);
-	config_eq_snapshot_clear(&second);
-
-	file = xmms_cfg_open_file(path);
-	g_assert_nonnull(file);
-	g_assert_true(xmms_cfg_read_float(file, "xmms", "equalizer_preamp",
-					  &value));
-	g_assert_cmpfloat(value, ==, 1.5f);
-	for (i = 0; i < CONFIG_EQ_BANDS; i++)
-	{
-		gchar key[24];
-
-		g_snprintf(key, sizeof (key), "equalizer_band%d", i);
-		g_assert_true(xmms_cfg_read_float(file, "xmms", key, &value));
-		g_assert_cmpfloat_with_epsilon(value, curve_a[i], 1e-5f);
-	}
-	{
-		gchar *marker = NULL;
-
-		g_assert_true(xmms_cfg_read_string(file, "xmms",
-						   EQ_GAIN_FORMAT_CONFIG_KEY,
-						   &marker));
-		g_assert_cmpstr(marker, ==, EQ_GAIN_FORMAT_DB_V1_VALUE);
-		g_free(marker);
-	}
-	xmms_cfg_free(file);
-	assert_config_int(path, "snap_distance", 10);
-	g_free(path);
-	teardown_profile(dir);
-}
-
 static const gchar legacy_config[] =
 	"[xmms]\n"
 	"equalizer_preamp=10\n"
@@ -284,8 +111,7 @@ static void run_child(gint ready_fd, gint which)
 	ConfigFile *disk;
 
 	g_log_set_always_fatal((GLogLevelFlags) 0);
-	clear_observer_conflicts();
-	config_save_set_conflict_observer(conflict_observer, NULL);
+	config_sync_clear_captured_debug();
 	read_config();
 	if (which == 0)
 	{
@@ -307,7 +133,7 @@ static void run_child(gint ready_fd, gint which)
 	ok = config_save_flush();
 	if (!ok)
 		_exit(3);
-	if (observer_saw_conflict("Equalizer gain conflict"))
+	if (config_sync_saw_captured_debug("Equalizer gain conflict"))
 		result = 'c';
 	disk = xmms_cfg_open_file(xmms_user_path("config"));
 	if (!disk || !xmms_cfg_read_float(disk, "xmms", "equalizer_preamp",
@@ -448,19 +274,16 @@ int main(int argc, char **argv)
 	runtime_root = g_dir_make_tmp("xmms-config-sync-XXXXXX", NULL);
 	g_assert_nonnull(runtime_root);
 	g_test_init(&argc, &argv, NULL);
-	observer_conflicts = g_ptr_array_new_with_free_func(g_free);
+	config_sync_debug_capture_init();
 	g_test_add_func("/config-sync/independent-edits-merge",
 			test_independent_edits_merge);
 	g_test_add_func("/config-sync/external-edit-repeated-saves",
 			test_external_edit_survives_repeated_saves);
 	g_test_add_func("/config-sync/journal-write-failure",
 			test_journal_write_failure_surfaced);
-	g_test_add_func("/config-sync/same-key-conflict",
-			test_same_key_conflict_keeps_saved);
-	g_test_add_func("/config-sync/stale-snapshot",
-			test_stale_snapshot_detected);
-	g_test_add_func("/config-sync/eq-curve-group",
-			test_eq_curve_group_conflict);
+	g_test_add_func("/config-sync/journal-failure-shutdown",
+			test_journal_failure_during_shutdown);
+	register_config_sync_conflict_tests();
 	g_test_add_func("/config-sync/eq-migration-stale-snapshot",
 			test_eq_migration_stale_snapshot);
 	g_test_add_func("/config-sync/eq-migration-two-processes",
@@ -471,7 +294,7 @@ int main(int argc, char **argv)
 
 		remove_tree(runtime_root);
 		g_free(runtime_root);
-		g_ptr_array_free(observer_conflicts, TRUE);
+		config_sync_debug_capture_finish();
 		if (skin)
 		{
 			g_free(skin->path);
