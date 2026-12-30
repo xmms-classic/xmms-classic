@@ -60,6 +60,15 @@ _Avoid_: player session
 A named set of choices for compiling and checking XMMS. Several build
 profiles can share one worktree's development profile.
 
+**Shared setting**:
+A preference with one saved value for all players using the same profile.
+Running players can differ in when they adopt that value.
+
+**Preference edit**:
+A deliberate change to a setting through XMMS or a control client.
+Automatic display scaling and saving an unchanged preference on exit
+do not count as edits.
+
 **Control socket**:
 The per-session AF_UNIX socket on which the player core serves commands
 to control clients.
