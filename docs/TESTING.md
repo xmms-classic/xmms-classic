@@ -440,11 +440,15 @@ sessions, never in CI assertions.
   writes live in `tools/plugin-config-write-exceptions.tsv`.
 - `just lint` runs mandatory Cppcheck when C sources changed plus
   changed-code formatting and analysis checks; optional tools that are missing
-  are skipped with hints. `just checks-for-diff` reports the changed-path
-  scope and matching local checks, including concrete registered test targets
-  for changed test and source files and matching standalone contract tests for
-  agent-tooling paths; docs changes skip player build gates, and agent-tooling
-  changes run the lightweight tooling contract tests in Release gates.
+  are skipped with hints. `just pinned lint` runs the authoritative Cppcheck
+  2.13.0 profile in the digest-pinned CI image and also rejects stale
+  suppression entries that no longer match an active diagnostic. `just
+  checks-for-diff` reports the changed-path scope and matching local checks,
+  including `just pinned lint` for player changes, concrete registered test
+  targets for changed test and source files and matching standalone contract
+  tests for agent-tooling paths; docs changes skip player build gates, and
+  agent-tooling changes run the lightweight tooling contract tests in Release
+  gates.
 - `just format`, `just format-check`, and `just clang-tidy` operate on changed
   lines against `origin/main` (or `--base`/`XMMS_QUALITY_BASE`).
 

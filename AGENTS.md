@@ -63,7 +63,9 @@ multiple sources apply. See `docs/RESEARCH.md`.
    the tree. Near the cap, split or refactor without deleting comments.
    Run `sh tools/ci-steps.sh` with `file-length-guard` or `comment-ratio-guard`.
 2. Run `just checks-for-diff` before pushing. See `docs/dev-profiles.md`.
-   - Player: `just test <name>` or `just smoke`. Add `just lint` for C changes.
+   - Player: `just test <name>` or `just smoke`. Add `just lint` for C changes;
+     run `just pinned lint` before pushing C changes because host Cppcheck can
+     differ from the pinned 2.13.0 gate.
    - Docs: proofread and run `sh tools/ci-steps.sh encoding-guard`.
    - Agent tooling: run its standalone tests only.
 3. Use Conventional Commits. Rebase onto the latest integration branch or

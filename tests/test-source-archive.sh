@@ -187,6 +187,8 @@ EOF
 #!/bin/sh
 exit 0
 EOF
+	: > "$root/tools/check-cppcheck-suppressions.py"
+	: > "$root/tools/cppcheck-suppressions.txt"
 	cp "$tools/meson-test-selection.sh" "$root/tools/meson-test-selection.sh"
 	chmod +x "$root/tools/run-c-lint.sh" "$root/tools/source-archive.sh" \
 		"$root/tools/meson-test-selection.sh"

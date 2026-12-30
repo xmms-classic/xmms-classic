@@ -111,17 +111,23 @@ sudo apt-get install cppcheck
 just lint
 ```
 
-The gate targets the Cppcheck packaged with Ubuntu 24.04. It analyzes
+The gate targets the Cppcheck packaged with Ubuntu 24.04 (2.13.0). It analyzes
 maintained C sources and headers. It enables defect-oriented warning,
-performance, and portability checks rather than style-only diagnostics.
+performance, and portability checks rather than style-only diagnostics. A
+newer host Cppcheck can pass where the pinned gate fails, so run
+`just pinned lint` with Podman before pushing C changes and follow the pinned
+configuration steps in [docs/BUILDING.md](docs/BUILDING.md) when the image is
+not local.
 
 Fix new findings whenever practical. If a finding is confirmed as existing,
 intentional, or a false positive, add only a narrow
 `diagnostic-id:path:line` entry to the suppression baseline at
 `tools/cppcheck-suppressions.txt`, explain it in the pull request, and rerun
-`just lint`. Do not add project-wide diagnostic suppressions or refresh the
-baseline merely to silence the gate. Baseline changes must receive the same review
-as source changes.
+`just lint` and `just pinned lint`. Do not add project-wide diagnostic
+suppressions or refresh the baseline merely to silence the gate. The runner
+rejects suppressions for missing files or lines, and the pinned profile rejects
+stale entries that no longer match an active diagnostic. Baseline changes must
+receive the same review as source changes.
 
 Changes that only touch documentation, agent instructions, or OpenCode
 tooling skip the player configure, build, test, offline archive verification,

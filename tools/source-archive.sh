@@ -220,7 +220,8 @@ verify_archive()
 	[ ! -e "$verify_src/.git" ] || die "archive contains .git metadata"
 
 	for verify_file in meson.build VERSION Justfile tools/source-archive.sh \
-		tools/run-c-lint.sh; do
+		tools/run-c-lint.sh tools/check-cppcheck-suppressions.py \
+		tools/cppcheck-suppressions.txt; do
 		[ -f "$verify_src/$verify_file" ] || \
 			die "archive is missing $verify_file"
 	done

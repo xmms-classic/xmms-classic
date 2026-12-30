@@ -174,6 +174,15 @@ require_text tools/dev-pinned.sh '--network=none' \
 	'runs the pinned container without network access'
 require_text tools/dev-pinned.sh 'sh tools/ci-steps.sh lint' \
 	'runs the shared lint step in the pinned image'
+pinned_digest=$(sed -n 's/^image=.*@\(sha256:[0-9a-f]*\)$/\1/p' \
+	"$tools/dev-pinned.sh")
+if [ -n "$pinned_digest" ] &&
+	grep -F "ci-noble@$pinned_digest" \
+		"$srcdir/.github/workflows/release-gates.yml" >/dev/null; then
+	ok "keeps the pinned lint image digest in sync with release gates"
+else
+	not_ok "keeps the pinned lint image digest in sync with release gates"
+fi
 require_text tools/dev-doctor.sh 'libvorbis-dev' \
 	'reports missing Vorbis dev packages with an install hint'
 require_text tools/dev-doctor.sh 'libmikmod-dev' \

@@ -67,9 +67,11 @@ profile; `just distclean` removes known profile directories under `build/`.
 `just pinned build` to configure and compile in the pinned CI image
 `ghcr.io/xmms-classic/xmms-classic/ci-noble@sha256:7dc77834c54234b00e33c7ae78ce3d486748527ca25d9c6e8023c8526a96ad15`.
 It matches the `release-gates.yml` C lint environment, including Cppcheck
-2.13.0, and fails with an Ubuntu install hint when `podman` is missing. Pull
-the image first with `podman pull` and `podman login ghcr.io` if your host does
-not already have it.
+2.13.0, and fails with an Ubuntu install hint when `podman` is missing. Run
+`just pinned lint` before pushing C changes because a newer host Cppcheck can
+pass where the pinned 2.13.0 gate fails. Pull the image first with
+`podman pull` and `podman login ghcr.io` if your host does not already have
+it.
 
 ## Direct Meson workflow
 

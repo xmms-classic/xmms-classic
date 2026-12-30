@@ -157,7 +157,12 @@ CI, guard, release, and packaging scripts remain on the player tier.
 
 The Ubuntu 24.04 Cppcheck baseline is authoritative. `just pinned` runs the
 pinned-image lint or build with the same image digest as CI, so host Cppcheck
-2.21 differences do not hide the 2.13.0 gate result.
+2.21 differences do not hide the 2.13.0 gate result. Before pushing C changes,
+run `just pinned lint`: `just lint` warns when host Cppcheck differs from
+2.13.0, and `just checks-for-diff` lists the pinned command for player
+changes. `tools/run-c-lint.sh` rejects suppressions for missing files or lines
+on every host; under the pinned 2.13.0 profile it also rejects stale
+suppressions that no longer match an active diagnostic.
 
 ## Shared build slots
 

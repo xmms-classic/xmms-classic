@@ -2543,7 +2543,8 @@
         "/playlist-model/import-eof-no-advance-stops",
         "/playlist-model/import-stop-cancels-deferred",
         "/playlist-model/import-live-search",
-        "/playlist-model/work-bulk-queue-priority"
+        "/playlist-model/work-bulk-queue-priority",
+        "/playlist-model/work-state-lifetime"
       ]
     },
     "test-playlist-snap": {

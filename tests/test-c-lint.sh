@@ -104,6 +104,8 @@ do
 	mkdir -p "$fixture_root/$directory"
 done
 cp "$srcdir/tools/run-c-lint.sh" "$fixture_root/tools/run-c-lint.sh"
+cp "$srcdir/tools/check-cppcheck-suppressions.py" \
+	"$fixture_root/tools/check-cppcheck-suppressions.py"
 : >"$fixture_root/tools/cppcheck-suppressions.txt"
 echo 'int main(void) { return 0; }' >"$fixture_root/xmms/clean.c"
 if "$fixture_root/tools/run-c-lint.sh" >"$output_file" 2>&1; then
@@ -129,6 +131,91 @@ else
 	cat "$output_file" >&2
 	not_ok "reports the representative new diagnostic"
 fi
+
+cat >"$fixture_root/tools/cppcheck-suppressions.txt" <<'EOF'
+uninitvar:xmms/missing.c:1 # stale path
+EOF
+if "$fixture_root/tools/run-c-lint.sh" >"$output_file" 2>&1; then
+	not_ok "rejects a suppression for a missing file"
+elif grep -F 'file does not exist' "$output_file" >/dev/null; then
+	ok "rejects a suppression for a missing file"
+else
+	cat "$output_file" >&2
+	not_ok "reports a suppression for a missing file"
+fi
+cat >"$fixture_root/tools/cppcheck-suppressions.txt" <<'EOF'
+uninitvar:xmms/new-diagnostic.c:99 # stale line
+EOF
+if "$fixture_root/tools/run-c-lint.sh" >"$output_file" 2>&1; then
+	not_ok "rejects a suppression past the end of a file"
+elif grep -F 'file has 5 lines' "$output_file" >/dev/null; then
+	ok "rejects a suppression past the end of a file"
+else
+	cat "$output_file" >&2
+	not_ok "reports a suppression past the end of a file"
+fi
+
+cat >"$fixture_root/tools/cppcheck-suppressions.txt" <<'EOF'
+uninitvar:xmms/new-diagnostic.c:1 # active diagnostic
+EOF
+cat >"$tmpdir/diagnostics" <<'EOF'
+xmms/new-diagnostic.c:1:9: warning: Variable 'value' is not assigned a value. [uninitvar]
+EOF
+if python3 "$srcdir/tools/check-cppcheck-suppressions.py" \
+	--root "$fixture_root" \
+	--suppressions "$fixture_root/tools/cppcheck-suppressions.txt" \
+	--diagnostics "$tmpdir/diagnostics" >"$output_file" 2>&1; then
+	ok "accepts a suppression matching an active diagnostic"
+else
+	cat "$output_file" >&2
+	not_ok "accepts a suppression matching an active diagnostic"
+fi
+cat >"$tmpdir/diagnostics" <<'EOF'
+xmms/new-diagnostic.c:2:9: warning: Variable 'value' is not assigned a value. [uninitvar]
+EOF
+if python3 "$srcdir/tools/check-cppcheck-suppressions.py" \
+	--root "$fixture_root" \
+	--suppressions "$fixture_root/tools/cppcheck-suppressions.txt" \
+	--diagnostics "$tmpdir/diagnostics" >"$output_file" 2>&1; then
+	not_ok "rejects a stale suppression with no active diagnostic"
+elif grep -F 'no active Cppcheck diagnostic' "$output_file" >/dev/null; then
+	ok "rejects a stale suppression with no active diagnostic"
+else
+	cat "$output_file" >&2
+	not_ok "reports a stale suppression with no active diagnostic"
+fi
+mkdir -p "$tmpdir/pinned-bin"
+cat >"$tmpdir/pinned-bin/cppcheck" <<'EOF'
+#!/bin/sh
+if [ "${1:-}" = --version ]; then
+	echo "Cppcheck 2.13.0"
+	exit 0
+fi
+_suppressions=
+for _arg in "$@"; do
+	case $_arg in
+		--suppressions-list=*) _suppressions=${_arg#*=} ;;
+	esac
+done
+if [ "$_suppressions" = /dev/null ]; then
+	echo "xmms/new-diagnostic.c:2:9: warning: stub diagnostic [uninitvar]"
+fi
+exit 0
+EOF
+chmod +x "$tmpdir/pinned-bin/cppcheck"
+cat >"$fixture_root/tools/cppcheck-suppressions.txt" <<'EOF'
+uninitvar:xmms/new-diagnostic.c:1 # stale line for pinned diagnostic
+EOF
+if PATH="$tmpdir/pinned-bin:$PATH" \
+	"$fixture_root/tools/run-c-lint.sh" >"$output_file" 2>&1; then
+	not_ok "pinned Cppcheck profile rejects a stale suppression baseline"
+elif grep -F 'no active Cppcheck diagnostic' "$output_file" >/dev/null; then
+	ok "pinned Cppcheck profile rejects a stale suppression baseline"
+else
+	cat "$output_file" >&2
+	not_ok "reports a stale suppression baseline in the pinned profile"
+fi
+: >"$fixture_root/tools/cppcheck-suppressions.txt"
 
 if test "$failures" -ne 0; then
 	echo "$failures C lint checks failed" >&2
