@@ -448,4 +448,3 @@ ConfigMergePlan *config_merge_plan_capture(ConfigMergeState *state,
 	g_mutex_unlock(&state->lock);
 	return plan;
 }
-
