@@ -1806,6 +1806,33 @@ EOF
 		not_ok "concurrent ensure calls share one atomically created worktree profile ID (rc $concurrent_rc same $concurrent_same count $concurrent_count)"
 	fi
 
+	# A failed atomic ID publication must stop ensure instead of falling
+	# through with an empty ID and shared profile root directories.
+	profile_fail="$dir/wt-profile-fail"
+	git -C "$profile_git" worktree add -q -b profile-fail \
+		"$profile_fail"
+	fail_bin=$dir/bin-profile-fail
+	mkdir -p "$fail_bin"
+	cat > "$fail_bin/ln" <<'EOF'
+#!/bin/sh
+exit 1
+EOF
+	chmod +x "$fail_bin/ln"
+	fail_data=$dir/data-profile-fail
+	fail_rc=0
+	(
+		cd "$profile_fail" || exit 1
+		PATH="$fail_bin:$PATH" XDG_DATA_HOME="$fail_data" \
+			XDG_CACHE_HOME="$dir/cache-profile-fail" \
+			sh "$tools/worktree-profile.sh" ensure >/dev/null 2>&1
+	) || fail_rc=$?
+	if [ "$fail_rc" -ne 0 ] &&
+		[ ! -d "$fail_data/xmms-classic/worktree-profiles" ]; then
+		ok "failed atomic worktree profile ID publication stops ensure"
+	else
+		not_ok "failed atomic worktree profile ID publication stops ensure (rc $fail_rc)"
+	fi
+
 	# Symlinked MCP directories or canonical overlap with the development
 	# profile are rejected instead of redirecting inspection onto it.
 	link_repo=$dir/repo-profile-links

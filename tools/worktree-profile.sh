@@ -162,7 +162,9 @@ ensure_worktree_profile()
 	admin=$(git rev-parse --git-dir 2>/dev/null) || \
 		fail "cannot determine the Git admin directory"
 	id_file=$admin/xmms-profile-id
-	id=$(acquire_profile_id "$id_file")
+	id=$(acquire_profile_id "$id_file") || \
+		fail "cannot acquire worktree profile ID"
+	[ -n "$id" ] || fail "worktree profile ID is empty"
 	register "$id"
 	user_dir=$data_root/$id/user
 	tmp_dir=$data_root/$id/tmp

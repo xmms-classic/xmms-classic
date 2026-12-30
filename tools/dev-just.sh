@@ -59,6 +59,19 @@ prepare_worktree_profile()
 {
 	_profile_out=$("$here/worktree-profile.sh" ensure) || exit 1
 	eval "$_profile_out"
+	if [ -z "${id:-}" ] || [ -z "${user_dir:-}" ] ||
+		[ -z "${tmp_dir:-}" ] || [ -z "${logs_dir:-}" ] ||
+		[ -z "${runs_dir:-}" ] || [ -z "${cache_dir:-}" ]; then
+		echo "dev-just: incomplete worktree profile from worktree-profile.sh; refusing to launch" >&2
+		exit 1
+	fi
+	case $user_dir:$tmp_dir:$logs_dir:$cache_dir in
+		/*:/*:/*:/*) ;;
+		*)
+			echo "dev-just: worktree profile paths must be absolute; refusing to launch" >&2
+			exit 1
+			;;
+	esac
 }
 
 canonical_dir()
