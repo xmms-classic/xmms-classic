@@ -1989,6 +1989,10 @@ EOF
 	fi
 fi
 
+if ! sh "$srcdir/tests/test-preflight.sh" "$srcdir"; then
+	failures=$((failures + 1))
+fi
+
 if test "$failures" -ne 0; then
 	echo "$failures Just command checks failed" >&2
 	exit 1
