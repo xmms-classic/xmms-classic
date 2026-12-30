@@ -219,6 +219,9 @@ if [ "${1:-}" = --version ]; then
 	exit 0
 fi
 printf 'cppcheck %s\n' "$*" >> "${STUB_LOG:-/dev/null}"
+if [ -n "${STUB_CPPCHECK_DIAG:-}" ]; then
+	printf '%s\n' "$STUB_CPPCHECK_DIAG"
+fi
 if [ "${STUB_CPPCHECK_FAIL:-0}" -ne 0 ]; then
 	printf 'stub cppcheck diagnostic\n' >&2
 	exit "$STUB_CPPCHECK_FAIL"
@@ -794,16 +797,32 @@ else
 	not_ok "lint skips whole-tree Cppcheck when no C source changed (rc $rc: $out)"
 fi
 
-# --all still exercises whole-tree Cppcheck on tracked C sources.
+# --all still exercises whole-tree Cppcheck on tracked C sources once under
+# the pinned 2.13.0 profile, using the captured diagnostics for both new
+# diagnostics and stale suppression validation.
 : >"$STUB_LOG"
 rc=0
 out=$(run_q "$controlled_path" lint --all 2>&1) || rc=$?
 if [ "$rc" -eq 0 ] &&
 	grep -F 'cppcheck --quiet' "$STUB_LOG" >/dev/null &&
+	[ "$(grep -c '^cppcheck ' "$STUB_LOG")" -eq 1 ] &&
 	printf '%s\n' "$out" | grep -F 'cppcheck baseline passed' >/dev/null; then
-	ok "lint --all keeps the whole-tree Cppcheck baseline"
+	ok "lint --all keeps the whole-tree Cppcheck baseline in one pinned scan"
 else
-	not_ok "lint --all keeps the whole-tree Cppcheck baseline (rc $rc: $out)"
+	not_ok "lint --all keeps the whole-tree Cppcheck baseline in one pinned scan (rc $rc: $out)"
+fi
+
+: >"$STUB_LOG"
+rc=0
+out=$(STUB_CPPCHECK_DIAG='xmms/base.c:4:5: warning: Stub new diagnostic [uninitvar]' \
+	run_q "$controlled_path" lint --all 2>&1) || rc=$?
+if [ "$rc" -ne 0 ] &&
+	printf '%s\n' "$out" |
+	grep -F "new Cppcheck diagnostic 'uninitvar:xmms/base.c:4'" >/dev/null &&
+	[ "$(grep -c '^cppcheck ' "$STUB_LOG")" -eq 1 ]; then
+	ok "pinned lint rejects an unsuppressed diagnostic from its single scan"
+else
+	not_ok "pinned lint rejects an unsuppressed diagnostic from its single scan (rc $rc: $out)"
 fi
 
 # Shared local scope selector reports docs, agent tooling, and player checks.
