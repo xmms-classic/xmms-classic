@@ -432,6 +432,11 @@ sessions, never in CI assertions.
   callback context and queue capacity deterministically in normal CI. Narrow
   reviewed exceptions live in `tools/architecture-exceptions.tsv`; timing
   thresholds stay out of ordinary CI.
+- `tools/check-plugin-config-writes.py` and its contract test
+  `tests/test-plugin-config-writer-guard.py` reject new whole-profile config
+  rewrites in bundled plugin sources while allowing protected sparse updates,
+  private plugin files and standalone plugins. Reviewed ambiguous private
+  writes live in `tools/plugin-config-write-exceptions.tsv`.
 - `just lint` runs mandatory Cppcheck when C sources changed plus
   changed-code formatting and analysis checks; optional tools that are missing
   are skipped with hints. `just checks-for-diff` reports the changed-path

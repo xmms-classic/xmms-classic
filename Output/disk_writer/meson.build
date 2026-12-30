@@ -11,7 +11,7 @@ disk_writer_plugin = shared_module(
   install: true,
   install_dir: output_plugin_install_dir,
 )
-custom_target(
+disk_writer_stage = custom_target(
   'stage-libdisk_writer',
   input: disk_writer_plugin,
   output: 'stage-libdisk_writer.stamp',

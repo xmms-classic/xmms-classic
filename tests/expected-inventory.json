@@ -2603,6 +2603,79 @@
         "/plugin-dialog/unload-shutdown-rejects-callbacks"
       ]
     },
+    "test-plugin-config-writer-guard": {
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required"
+    },
+    "test-plugin-config-saves": {
+      "suites": [
+        "plugins",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ],
+      "required_cases": [
+        "/plugin-config/output-disk-writer",
+        "/plugin-config/effect-echo",
+        "/plugin-config/effect-stereo",
+        "/plugin-config/visualization-blur-scope",
+        "/plugin-config/public-entry-points"
+      ]
+    },
+    "test-plugin-config-saves-alsa": {
+      "suites": [
+        "plugins",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-plugin-config-saves-alsa: SKIP (ALSA output plugin not built)",
+          "absent_artifacts": [
+            "plugins/Output/libALSA.so",
+            "Output/alsa/libALSA.so"
+          ]
+        },
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ],
+      "required_cases": [
+        "/plugin-config/output-alsa"
+      ]
+    },
+    "test-plugin-config-saves-opengl": {
+      "suites": [
+        "plugins",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-plugin-config-saves-opengl: SKIP (in-process OpenGL plugin not built)",
+          "absent_artifacts": [
+            "plugins/Visualization/libogl_spectrum.so",
+            "Visualization/libogl_spectrum.so"
+          ]
+        },
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ],
+      "required_cases": [
+        "/plugin-config/visualization-opengl-spectrum"
+      ]
+    },
     "test-plugin-linkage": {
       "suites": [
         "audio",
@@ -2839,6 +2912,7 @@
         "/prefsclient/config-apply-reconcile-accepted",
         "/prefsclient/config-apply-reconcile-cancel",
         "/prefsclient/config-apply-reconcile-cancel-before-acceptance",
+        "/prefsclient/config-apply-reconcile-mixed-conflict",
         "/prefsclient/config-apply-reconcile-mixed-outcome",
         "/prefsclient/config-apply-reconcile-not-applied",
         "/prefsclient/config-apply-reconcile-reconnect-pending",
@@ -2889,11 +2963,13 @@
       "required_cases": [
         "/prefs-save/close-after-acceptance-reconciles",
         "/prefs-save/dropped-connection-preserves-pending",
+        "/prefs-save/edited-cancel-writes-nothing",
         "/prefs-save/edit-revert",
         "/prefs-save/equalizer-conflict-refresh",
         "/prefs-save/immediate-plugin-toggle",
         "/prefs-save/initial-load-guards-and-cancels",
         "/prefs-save/lost-reply-reconciles",
+        "/prefs-save/mixed-reconcile-conflict-refresh",
         "/prefs-save/options-conflict-refresh",
         "/prefs-save/output-failure",
         "/prefs-save/plugin-toggle-failure",
@@ -2902,6 +2978,7 @@
         "/prefs-save/slow-apply-close",
         "/prefs-save/slow-initial-reads",
         "/prefs-save/slow-plugin-close",
+        "/prefs-save/stale-unchanged-not-replayed",
         "/prefs-save/startup-failure-keeps-page-insensitive",
         "/prefs-save/truncated-reply-body-preserves-pending",
         "/prefs-save/uncertain-reply-preserves-pending",
@@ -3185,6 +3262,7 @@
       "required_cases": [
         "/two-core-launch/enlarge-shared-edits",
         "/two-core-launch/first-run-eq-migration",
+        "/two-core-launch/prefs-apply-reconcile",
         "/two-core-launch/save-restart-both-orders",
         "/two-core-launch/separate-window-placement",
         "/two-core-launch/shared-settings-sync"

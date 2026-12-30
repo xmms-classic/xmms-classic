@@ -20,6 +20,7 @@ Primary sources:
 | Comment ratio guard | [`tools/check-comment-ratio.py`](../../tools/check-comment-ratio.py), [`.beads/hooks/pre-push`](../../.beads/hooks/pre-push) |
 | File length guard | [`tools/check-file-length.py`](../../tools/check-file-length.py), [`tools/file-length-baseline.txt`](../../tools/file-length-baseline.txt) |
 | Architecture guard | [`tools/check-architecture.py`](../../tools/check-architecture.py), [`tools/architecture-exceptions.tsv`](../../tools/architecture-exceptions.tsv) |
+| Plugin config writer guard | [`tools/check-plugin-config-writes.py`](../../tools/check-plugin-config-writes.py), [`tools/plugin-config-write-exceptions.tsv`](../../tools/plugin-config-write-exceptions.tsv) |
 | Developer scheduler | [`tools/dev-just.sh`](../../tools/dev-just.sh), [`tools/dev-meson.sh`](../../tools/dev-meson.sh), [`tools/dev-scheduler.sh`](../../tools/dev-scheduler.sh), [`tools/dev-bounds.sh`](../../tools/dev-bounds.sh) |
 | Packaging | [`packaging/debian/`](../../packaging/debian), [`snap/snapcraft.yaml`](../../snap/snapcraft.yaml), [`tools/package.sh`](../../tools/package.sh) |
 | CI | [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml), [`.github/workflows/release-gates.yml`](../../.github/workflows/release-gates.yml) |
@@ -369,6 +370,25 @@ as narrow rule, path, symbol, function and reason rows; stale rows fail so the
 list only shrinks. `tests/test-architecture-guard.py` covers accepted and
 rejected fixtures for every rule, including stale exceptions. Timing-sensitive
 performance checks stay in opt-in measurements, not this guard.
+
+### Plugin config writer guard
+
+[`tools/check-plugin-config-writes.py`](../../tools/check-plugin-config-writes.py)
+is registered as the required Meson test `test-plugin-config-writer-guard`
+with its contract test
+[`tests/test-plugin-config-writer-guard.py`](../../tests/test-plugin-config-writer-guard.py).
+It scans the bundled General, Input, Output, Effect, Visualization and vis
+host plugin sources for `xmms_cfg_write_default_file()`, explicit writes to the
+shared config filename or `xmms_user_path("config")`, and unclassified
+`xmms_cfg_write_file()` targets. Comments and `#if 0` regions are ignored.
+Protected `xmms_cfg_apply_default_changes()` updates pass, private plugin files
+such as `cdinfo` and cover exports pass when their target is clearly private,
+and standalone plugin sources outside the bundled families are outside the
+guard. Ambiguous private writes require a narrow reviewed entry in
+[`tools/plugin-config-write-exceptions.tsv`](../../tools/plugin-config-write-exceptions.tsv);
+stale entries fail. The source scan covers optional plugin families even when
+their build options are disabled locally. The approved contributor path is in
+[shared-settings.md](shared-settings.md#approved-plugin-writer-path).
 
 ---
 

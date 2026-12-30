@@ -33,7 +33,7 @@ echo_plugin = shared_module(
   install: true,
   install_dir: effect_plugin_install_dir,
 )
-custom_target(
+echo_stage = custom_target(
   'stage-libecho',
   input: echo_plugin,
   output: 'stage-libecho.stamp',
@@ -56,7 +56,7 @@ stereo_plugin = shared_module(
   install: true,
   install_dir: effect_plugin_install_dir,
 )
-custom_target(
+stereo_stage = custom_target(
   'stage-libstereo',
   input: stereo_plugin,
   output: 'stage-libstereo.stamp',

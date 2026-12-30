@@ -34,6 +34,15 @@ edits schedule a save.
 baseline or its desired value differs from the baseline. The ordered writer
 replaces queued snapshots with the newest one.
 
+A Preferences form sends only fields the user deliberately changed since its
+loaded baseline; untouched fields in a stale form are skipped even if another
+player changed them. A deliberately changed field whose loaded baseline no
+longer matches the live value returns a per-setting conflict and keeps the
+newer value, after which the form refreshes to the accepted value and advances
+its baseline. A deliberately accepted edit receives its order at acceptance,
+including Apply and OK batches. A stale unchanged field therefore never
+acquires a new order or wins a merge.
+
 ## Worker merge and conflicts
 
 The persistence worker takes the profile directory `flock`, re-reads the
@@ -67,16 +76,18 @@ equal, the saved value wins. This deterministic tie rule keeps the merge
 idempotent.
 
 Save snapshots carry the order fixed at acceptance for each dirty key. Retries,
-coalesced snapshots, unchanged fields, peer updates and shutdown saves reuse an
-existing order or add none. The equalizer curve is one ordered change: the
-format marker, preamp and ten band gains receive the same order when a player
-accepts a curve edit or completes first-use migration. A collision accepts or
-keeps the whole curve, unrelated edits still merge, and an ordered loss is
-reconciled into live state without recording a new local edit. Returning a key to an earlier value or removing it
-creates a new edited value and receives a new order. A merge also compares the
-recorded order when the disk value equals the local baseline, so a newer peer
-edit that returns a key to that value keeps priority over an older delayed
-save.
+coalesced snapshots, unchanged fields, peer updates, reconciled Apply readbacks
+and shutdown saves reuse an existing order or add none. The equalizer curve is
+one ordered change: the format marker, preamp and ten band gains receive the
+same order when a player accepts a curve edit or completes first-use
+migration. A collision accepts or keeps the whole curve, unrelated edits still
+merge, and an ordered loss is reconciled into live state without recording a
+new local edit. Returning a key to an earlier value or removing it creates a
+new edited value and receives a new order. For the same key, the latest
+deliberately accepted edit wins according to the order fixed at acceptance even
+when saves persist in the opposite order. A merge also compares the recorded
+order when the disk value equals the local baseline, so a newer peer edit that
+returns a key to that value keeps priority over an older delayed save.
 
 Scale-derived bookkeeping keys (`xmms.doublesize` and `xmms.window_scale`)
 follow the current baseline or effective scale instead. They apply their
@@ -113,6 +124,28 @@ plugin vtable ABI are unchanged. Explicit `xmms_cfg_write_file()` calls for
 exports, preset files and other paths outside the shared profile keep their
 existing direct behavior.
 
+### Approved plugin writer path
+
+A bundled plugin that changes shared profile settings reads the profile with
+`xmms_cfg_open_default_file()` (or the shared General/Input helpers), compares
+its desired values with the profile it loaded, and submits only the changed
+keys and explicit removals through `xmms_cfg_apply_default_changes()`. New
+plugin save code must not call `xmms_cfg_write_default_file()`, pass
+`xmms_cfg_get_default_filename()` or an explicit `xmms_user_path("config")`
+target to `xmms_cfg_write_file()`, or rewrite that path with file APIs such as
+`fopen()` or `g_file_set_contents()`.
+
+Private plugin files, including the CD `cdinfo` database, cover exports and
+other plugin-owned data, keep using explicit private targets with
+`xmms_cfg_write_file()` or direct file APIs. Standalone and third-party
+plugins outside the bundled families keep the public libxmms API and are not
+restricted by the source guard. `tools/check-plugin-config-writes.py` scans
+all bundled plugin families, including optional ALSA, OpenGL, ffaudio and
+MikMod sources even when those plugins are disabled locally. An unclassified
+`xmms_cfg_write_file()` target needs a narrow reviewed entry in
+`tools/plugin-config-write-exceptions.tsv`; whole-profile default writes and
+explicit shared-profile paths are never accepted.
+
 Inside the player core, an accepted change records its local edit order
 immediately and joins the player's pending sparse updates. Every later save
 snapshot includes those pending changes until the snapshot commits or loses an
@@ -140,9 +173,10 @@ keys or explicit removals. A delayed save with an unchanged stale profile
 therefore leaves newer shared values in place, while per-session cover
 placement still writes independently of shared CoverViewerXP preferences.
 Bundled Input writers (ffaudio save and legacy migration, CD audio, MikMod,
-mpg123 and Vorbis) submit only the keys they write or remove. Other bundled
-plugin families keep their whole-profile saves until migrated; shared
-Preferences keys continue to use `CMD_CONFIG_APPLY`.
+mpg123 and Vorbis), Output writers (ALSA and Disk Writer), Effect writers
+(Echo and Extra Stereo) and Visualization writers (Blur Scope and OpenGL
+Spectrum) submit only the keys they write or remove. Shared Preferences keys
+continue to use `CMD_CONFIG_APPLY`.
 
 ## Successful merges, diagnostics and failures
 
@@ -182,8 +216,10 @@ baseline. `settings_sync_stop()` removes the watch during shutdown.
 
 Preferences never writes `config` directly: the core validates edits, applies
 accepted changes in memory, and persists through the merge writer and
-journal. Plugin-private sections submitted through `libxmms` use the sparse
-update path described above; direct default-file rewrites remain only in
-plugin families awaiting migration. The journal and watcher cover the shared
-Preferences settings; per-instance placement, active output and secondary
-playlists remain owned by their own storage.
+journal. Bundled plugin settings submitted through `libxmms` use the sparse
+update path described above, and the plugin config writer guard rejects new
+whole-profile rewrites in bundled plugin sources. Private plugin files and
+the public legacy libxmms API for code outside the migration remain
+supported. The journal and watcher cover the shared Preferences settings;
+per-instance placement, active output and secondary playlists remain owned by
+their own storage.

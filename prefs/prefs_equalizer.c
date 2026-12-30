@@ -247,7 +247,8 @@ gboolean prefs_equalizer_apply_conflicts(PrefsEqualizer *equalizer,
 			g_ptr_array_index(results, i);
 		guint j;
 
-		if (!result || result->status != PREFS_CLIENT_APPLY_CONFLICT ||
+		if (!result || !result->observed ||
+		    result->status != PREFS_CLIENT_APPLY_CONFLICT ||
 		    !result->current)
 			continue;
 		for (j = 0; j < G_N_ELEMENTS(equalizer_fields); j++)
@@ -263,6 +264,9 @@ gboolean prefs_equalizer_apply_conflicts(PrefsEqualizer *equalizer,
 
 				gtk_editable_set_text(GTK_EDITABLE(entry),
 						      value);
+				prefs_client_config_baseline_set(
+					equalizer->client, "xmms", field->key,
+					value);
 				g_free(value);
 				conflicts = TRUE;
 				break;

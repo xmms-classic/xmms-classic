@@ -537,6 +537,20 @@ test(
   timeout: test_timeout,
 )
 test(
+  'test-plugin-config-writer-guard',
+  test_runner,
+  args: [
+    '--',
+    python3.full_path(),
+    tests_source_dir / 'test-plugin-config-writer-guard.py',
+    source_root,
+  ],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit', 'portability'],
+  timeout: test_timeout,
+)
+test(
   'test-hook-no-build',
   test_runner,
   args: ['--', tests_source_dir / 'test-hook-no-build.sh', source_root],
@@ -6014,6 +6028,119 @@ test(
   args: ['--', tests_build_dir / 'test-vis-redraw'],
   env: test_env, workdir: tests_build_dir, suite: ['unit', 'ui'], depends: [exe], timeout: test_timeout,
 )
+
+exe = executable(
+  'test-plugin-config-saves',
+  files('test-plugin-config-saves.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [gmodule_dep] + dl_deps,
+  link_with: libxmms,
+  export_dynamic: true,
+  c_args: test_common_c_args,
+  install: false,
+)
+test(
+  'test-plugin-config-saves',
+  test_runner,
+  args: [
+    '--xvfb',
+    '--',
+    tests_build_dir / 'test-plugin-config-saves',
+    dev_plugin_dirs['Output'] / 'libdisk_writer.so',
+    dev_plugin_dirs['Effect'] / 'libecho.so',
+    dev_plugin_dirs['Effect'] / 'libstereo.so',
+    dev_plugin_dirs['Visualization'] / 'libbscope.so',
+  ],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['plugins', 'ui'],
+  depends: [exe, disk_writer_stage, echo_stage, stereo_stage, blur_scope_stage],
+  timeout: test_timeout,
+  is_parallel: false,
+)
+
+exe = executable(
+  'test-plugin-config-saves-optional',
+  files('test-plugin-config-saves-optional.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [gmodule_dep] + dl_deps,
+  link_with: libxmms,
+  export_dynamic: true,
+  c_args: test_common_c_args,
+  install: false,
+)
+if have_alsa
+  test(
+    'test-plugin-config-saves-alsa',
+    test_runner,
+    args: [
+      '--xvfb',
+      '--require',
+      alsa_module,
+      '--skip-message',
+      'test-plugin-config-saves-alsa: SKIP (ALSA output plugin not built)',
+      '--',
+      tests_build_dir / 'test-plugin-config-saves-optional',
+      'alsa',
+      alsa_module,
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['plugins', 'ui'],
+    depends: [exe] + test_depends_alsa,
+    timeout: test_timeout,
+    is_parallel: false,
+  )
+else
+  test(
+    'test-plugin-config-saves-alsa',
+    test_runner,
+    args: [
+      '--skip',
+      'test-plugin-config-saves-alsa: SKIP (ALSA output plugin not built)',
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['plugins', 'ui'],
+    timeout: test_timeout,
+  )
+endif
+if have_opengl
+  test(
+    'test-plugin-config-saves-opengl',
+    test_runner,
+    args: [
+      '--xvfb',
+      '--require',
+      opengl_module,
+      '--skip-message',
+      'test-plugin-config-saves-opengl: SKIP (in-process OpenGL plugin not built)',
+      '--',
+      tests_build_dir / 'test-plugin-config-saves-optional',
+      'opengl',
+      opengl_module,
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['plugins', 'ui'],
+    depends: [exe] + test_depends_opengl,
+    timeout: test_timeout,
+    is_parallel: false,
+  )
+else
+  test(
+    'test-plugin-config-saves-opengl',
+    test_runner,
+    args: [
+      '--skip',
+      'test-plugin-config-saves-opengl: SKIP (in-process OpenGL plugin not built)',
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['plugins', 'ui'],
+    timeout: test_timeout,
+  )
+endif
 
 exe = executable(
   'test-blur-scope-render',

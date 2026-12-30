@@ -385,23 +385,17 @@ static void path_browse_cb(GtkWidget * w, gpointer data)
 
 static void configure_ok_cb(gpointer data)
 {
-	ConfigFile *cfgfile;
+	XmmsCfgChange changes[2];
 
 	if (file_path)
 		g_free(file_path);
 	file_path = g_strdup(gtk_editable_get_text(GTK_EDITABLE(path_entry)));
-
 	use_suffix =
 		gtk_check_button_get_active(GTK_CHECK_BUTTON(use_suffix_toggle));
-
-	cfgfile = xmms_cfg_open_default_file();
-	if (!cfgfile)
-		cfgfile = xmms_cfg_new();
-
-	xmms_cfg_write_string(cfgfile, "disk_writer", "file_path", file_path);
-	xmms_cfg_write_boolean(cfgfile, "disk_writer", "use_suffix", use_suffix);
-	xmms_cfg_write_default_file(cfgfile);
-	xmms_cfg_free(cfgfile);
+	changes[0] = (XmmsCfgChange){ "disk_writer", "file_path", file_path };
+	changes[1] = (XmmsCfgChange){ "disk_writer", "use_suffix",
+				      use_suffix ? "TRUE" : "FALSE" };
+	xmms_cfg_apply_default_changes(changes, G_N_ELEMENTS(changes));
 
 	gtk_window_destroy(GTK_WINDOW(configure_win));
 	if (path_dirbrowser)
@@ -424,6 +418,7 @@ static void disk_configure(void)
 	if (!configure_win)
 	{
 		configure_win = gtk_window_new();
+		gtk_widget_set_name(configure_win, "disk-writer-configure");
 
 		g_signal_connect(configure_win, "destroy",
 				 G_CALLBACK(configure_destroy), NULL);
@@ -446,6 +441,7 @@ static void disk_configure(void)
 		gtk_box_append(GTK_BOX(path_hbox), path_label);
 
 		path_entry = gtk_entry_new();
+		gtk_widget_set_name(path_entry, "disk-writer-path");
 		if (file_path)
 			gtk_editable_set_text(GTK_EDITABLE(path_entry), file_path);
 		gtk_widget_set_size_request(path_entry, 200, -1);
@@ -459,6 +455,7 @@ static void disk_configure(void)
 		gtk_box_append(GTK_BOX(path_hbox), path_browse);
 
 		use_suffix_toggle = gtk_check_button_new_with_label(_("Don't strip file name extension"));
+		gtk_widget_set_name(use_suffix_toggle, "disk-writer-use-suffix");
 		gtk_check_button_set_active(GTK_CHECK_BUTTON(use_suffix_toggle), use_suffix);
 		gtk_box_append(GTK_BOX(configure_vbox), use_suffix_toggle);
 		gtk_widget_set_tooltip_text(use_suffix_toggle, "If enabled, the extension from the original filename will not be stripped before adding the .wav extension to the end.");
@@ -472,6 +469,7 @@ static void disk_configure(void)
 		gtk_box_append(GTK_BOX(configure_vbox), configure_bbox);
 
 		configure_ok = gtk_button_new_with_label(_("OK"));
+		gtk_widget_set_name(configure_ok, "disk-writer-ok");
 		g_signal_connect(configure_ok, "clicked",
 				 G_CALLBACK(configure_ok_cb), NULL);
 		gtk_box_append(GTK_BOX(configure_bbox), configure_ok);

@@ -374,7 +374,8 @@ gboolean prefs_options_apply_conflicts(PrefsOptions *options,
 			g_ptr_array_index(results, i);
 		guint j;
 
-		if (!result || result->status != PREFS_CLIENT_APPLY_CONFLICT)
+		if (!result || !result->observed ||
+		    result->status != PREFS_CLIENT_APPLY_CONFLICT)
 			continue;
 		for (j = 0; j < bindings->len; j++)
 		{
@@ -387,8 +388,15 @@ gboolean prefs_options_apply_conflicts(PrefsOptions *options,
 			if (g_strcmp0(key, result->key) == 0 &&
 			    result->current)
 			{
+				gchar *shown;
+
 				apply_conflict_value(options, binding,
 						     result->current);
+				shown = options_binding_value(options,
+							      binding);
+				prefs_client_config_baseline_set(
+					options->client, "xmms", key, shown);
+				g_free(shown);
 				conflicts = TRUE;
 				break;
 			}
