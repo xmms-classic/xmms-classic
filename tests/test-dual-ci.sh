@@ -446,7 +446,7 @@ PATH="$dir/bin:$PATH" TEST_DAY=20270112 MESON_STUB_LOG="$dir/pr.log" \
 	sh "$srcdir/tools/meson-test-selection.sh" build/test pr --no-rebuild \
 	> "$dir/pr.out" 2>&1 || rc=$?
 if [ "$rc" -eq 0 ] && [ "$(wc -l < "$dir/pr.log")" -eq 2 ] &&
-	grep -Fxq 'test -C build/test --no-rebuild --no-suite audio --no-suite pr-deferred --print-errorlogs --logbase pr-non-audio' "$dir/pr.log" &&
+	grep -Fxq 'test -C build/test --no-rebuild --no-suite audio --no-suite pr-deferred --no-suite ui --print-errorlogs --logbase pr-non-audio' "$dir/pr.log" &&
 	grep -Fxq 'test -C build/test --no-rebuild --suite audio-fast --print-errorlogs --logbase pr-audio-fast' "$dir/pr.log" &&
 	grep -Fq 'pr-deferred' "$dir/pr.out"; then
 	ok 'PR selection runs separate non-audio and fast-audio invocations'
@@ -461,7 +461,7 @@ PATH="$dir/bin:$PATH" TEST_DAY=20270113 MESON_STUB_LOG="$dir/expiry.log" \
 if [ "$rc" -eq 0 ] &&
 	grep -Fxq 'test -C build/test --no-rebuild --no-suite audio --print-errorlogs --logbase pr-non-audio' "$dir/expiry.log" &&
 	! grep -q 'pr-deferred' "$dir/expiry.log"; then
-	ok 'PR selection restores deferred tests at expiry'
+	ok 'PR selection restores UI and deferred tests at expiry'
 else
 	not_ok 'PR selection restores deferred tests at expiry'
 fi

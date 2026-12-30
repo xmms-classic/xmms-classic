@@ -129,9 +129,13 @@ Inspect the selection without running it on a configured build:
 sh tools/meson-test-selection.sh build/debug pr --list
 ```
 
-Until **2027-01-13 00:00 UTC**, the PR selector defers four window tests
-(`xmms-classic-9fbp.17`). Developers and agents should run the affected
-checks locally before submitting relevant changes:
+Until **2027-01-13 00:00 UTC**, the PR selector excludes the `ui` suite
+(`xmms-classic-9fbp.17`). This includes intermittent window, search and drag
+tests. Unit, integration, smoke and fast-audio checks remain. Developers and
+agents must run affected checks locally before submitting UI or shared
+changes; `just test-suite ui` runs the complete UI suite. Nightly, manual
+release gates and local full runs retain it. Focused checks for known
+failures:
 
 | Changed behaviour | Local command | Investigation |
 |---|---|---|
