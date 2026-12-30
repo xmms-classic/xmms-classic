@@ -20,6 +20,7 @@
 #include <string.h>
 #include "test-scale-seams-support.h"
 #include "test-spawn-common.h"
+#include "ui-case-set.h"
 
 static gchar *boxes_config(const Box b[4], gint scale, gboolean cover,
 			   gboolean shaded_player)
@@ -368,21 +369,28 @@ int main(int argc, char **argv)
 	g_unsetenv("XMMS_SOCKET_ABSTRACT");
 	g_unsetenv("WAYLAND_DISPLAY");
 	g_unsetenv("XMMS_USER_DIR");
+	g_test_message("ui-case-set=%s", ui_case_set_name());
 	g_test_add_func("/scale-layout/edge-group-shifts-and-restores",
 			test_edge_group_shifts_and_restores);
-	g_test_add_func("/scale-layout/oversized-group-allows-overflow",
-			test_oversized_group_allows_overflow);
-	g_test_add_func("/scale-layout/detached-window-shifts-independently",
-			test_detached_window_shifts_independently);
+	if (!ui_case_set_representative())
+	{
+		g_test_add_func("/scale-layout/oversized-group-allows-overflow",
+				test_oversized_group_allows_overflow);
+		g_test_add_func("/scale-layout/detached-window-shifts-independently",
+				test_detached_window_shifts_independently);
+	}
 	g_test_add_func("/scale-layout/restart-enlarged-restores-baseline",
 			test_restart_while_enlarged_restores_baseline);
-	g_test_add_func("/scale-layout/shaded-restart-restores-baseline",
-			test_shaded_restart_restores_baseline);
+	if (!ui_case_set_representative())
+		g_test_add_func("/scale-layout/shaded-restart-restores-baseline",
+				test_shaded_restart_restores_baseline);
 	g_test_add_func("/scale-layout/move-enlarged-restores-baseline",
 			test_move_while_enlarged_restores_baseline);
-	g_test_add_func("/scale-layout/resize-enlarged-restores-size",
-			test_resize_while_enlarged_restores_baseline_size);
+	if (!ui_case_set_representative())
+		g_test_add_func("/scale-layout/resize-enlarged-restores-size",
+				test_resize_while_enlarged_restores_baseline_size);
 	register_scale_layout_fresh_tests();
-	register_scale_layout_policy_tests();
+	if (!ui_case_set_representative())
+		register_scale_layout_policy_tests();
 	return g_test_run();
 }

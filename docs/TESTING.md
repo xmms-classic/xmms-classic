@@ -132,7 +132,7 @@ player behaviours to reliable checks:
 | Playback, media policy and required cases | `audio-fast`, including the enabled policy and exact-case checks |
 | Golden comparisons | `test-golden-parity`, `test-pixel-baselines`, reference media comparisons in `audio-fast` |
 | Playlist recovery | `test-playlist-model`, `test-ffaudio-playlist` |
-| Representative UI | `test-window-geometry`, `test-window-layout`, `test-window-recovery`, `test-golden-parity` |
+| Representative UI | `test-window-geometry`, `test-window-layout`, `test-window-recovery`, `test-golden-parity` and the `<source>-representative` UI tests in the mapping below |
 | Core smoke helpers | The ten `smoke` suite tests |
 
 The first pass runs the explicit core; the second runs `audio-fast`, including
@@ -146,10 +146,48 @@ sh tools/meson-test-selection.sh build/ci pr --list
 ```
 
 The report prints the PR core, PR suite, full and deferred test lists plus the
-behaviour mapping. It fails if a mapped test is missing from the selection,
-if a test is missing from the inventory or Meson registration, or if the PR
-selection is not a subset of the full selection. CI runs the same report in
-the release-gates Meson worker and nightly job.
+behaviour mapping and UI representative/full case sets. It fails if a mapped
+test or UI case is missing from the selection, if a test is missing from the
+inventory or Meson registration, or if the PR selection is not a subset of
+the full selection. CI runs the same report in the release-gates Meson worker
+and nightly job.
+
+### Representative UI schedule
+
+Window and interaction checks that repeat work across scales, windows or
+large matrices are split by schedule. The original tests keep their complete
+matrices in the full and nightly selections. New `<source>-representative`
+Meson registrations reuse the same test executables with
+`XMMS_UI_CASE_SET=representative`; unset keeps the complete matrix, so a
+focused `just test` run remains unrestricted. The representative registrations
+are the only UI e2e entries in the PR core. All GUI tests still use their
+private runner profiles, displays and `is_parallel: false`; no test
+parallelism was added.
+
+| Behaviour | PR representative cases | Nightly full matrix |
+|---|---|---|
+| First run | `fresh-scale1-seams-and-relaunch`, `first-run-drag`, `fresh-profile-restart-enlarge`, `legacy-unset-migrates-cleanly` | All scale 2/3 fresh cases, all eight placement-cancel cases and scales 1-3 of window startup |
+| First drag | `first-drag-e2e-representative` at scale 1 (after-startup and stationary press), `placement-cancel-e2e-representative` | `test-first-drag-e2e` at scales 1-3 and all eight placement-cancel cases |
+| Enlargement and baseline restoration | `edge-group-shifts-and-restores`, `restart-enlarged-restores-baseline`, `move-enlarged-restores-baseline`, `fresh-profile-restart-enlarge` | All 12 `test-scale-layout-restart` cases including explicit override, shaded restart, resize, legacy opt-out and triple toggle |
+| Restart | `existing-session-preserves-coordinates`, `fresh-scale1-seams-and-relaunch`, `fresh-profile-restart-enlarge`, `restart-enlarged-restores-baseline`, `startup-restores-intended` | All window startup cases at scales 1-3, all scale layout cases, all CVRLayout cases and all window recovery cases |
+| Group movement | `group-move-follows-edge-docked`, `moves-docked-group`, `edge-group-shifts-and-restores`, `resize-moves-spanning-playlist` | All CoverViewerXP snap cases at scales 1-3 and all scale layout/group cases |
+| Recovery | `recovers-inaccessible`, `malformed-coordinates-recover-safely` | All window recovery, window recovery behaviour, monitor recovery and malformed/legacy startup cases |
+| CoverViewerXP snap and resize | 8 snap cases at scale 1 (14 launches), 2 resize cases with 16 stepped motions (2 launches) | All 12 snap cases at scales 1-3 (44 launches), 2 resize cases with 160 stepped motions (2 launches) |
+| Jump to File 100k UI search | Representative 1,000-entry case (1 launch) | Full 100,000-entry case (1 launch) |
+
+The complete mapping, representative cases, full cases and matrix counts are
+recorded in `tests/expected-inventory.json` under `ui_case_sets` and printed
+by `sh tools/meson-test-selection.sh <build-dir> pr --list`. The four checks
+temporarily deferred from PRs by `xmms-classic-9fbp.17` keep their
+`pr-deferred` suite and nightly/full coverage; their representative aliases
+are separate PR entries and do not replace the deferred full tests. Nightly
+`--check-deferred` requires every UI full matrix source to execute all
+`full_cases` without skips and still reports `pr-deferred` windows 4/4.
+`tests/test-ui-schedule.sh` guards the mapping, deferral markers, case
+parity and selection checks. To roll back the split, restore the previous `pr`
+core list in `tests/expected-inventory.json` (or remove the representative
+test names and `test-ui-schedule` from it) and reload Meson; the full
+selection and the env helper's unset default are unchanged.
 
 `XMMS_PR_REQUIRE_RESULTS=1` enables strict PR result verification after a
 successful PR run (the release-gates Meson worker sets it). It rejects omitted
@@ -326,6 +364,24 @@ selection passed 23 core and 19 fast-audio tests; the host lacked Ogg Vorbis
 development files, so one documented optional feature test skipped. The
 release-gates Clang run installs that dependency and sets
 `XMMS_PR_REQUIRE_RESULTS=1`, which rejects that skip.
+
+On 2026-12-30, a warm local GCC 15.3.0 / Meson 1.10.1 debugoptimized
+`build/ci` run compared the nine affected UI full matrices with their
+representative registrations using `--num-processes 1` and the runner's
+private profiles and Xvfb displays. All nine passed on the first attempt in
+each schedule. The full run took 218.22 s and launched 130 player processes;
+the representative run took 81.93 s and launched 44. For the five initial
+targets (window startup, first drag, snap, resize and 100k search), the same
+comparison was 165.92 s / 95 launches versus 57.09 s / 29 launches. The
+per-test serial times were: startup 45.81 s to 10.20 s, first drag 27.48 s to
+10.19 s, snap 55.95 s to 17.32 s, resize 18.33 s to 17.32 s, search 18.35 s
+to 2.06 s, placement/upgrade 15.30 s to 5.11 s, CVRLayout 12.24 s to 6.13 s,
+scale layout/restart 19.37 s to 8.17 s, and recovery 5.11 s to 5.12 s
+(unchanged three cases). The complete matrices remain in full and nightly
+runs; the split changes PR selection only. `test-ui-schedule` and the
+selection contract tests passed; the local strict PR audio run had one
+documented host Vorbis-comment skip and one transient `test-codec-file-info`
+SIGSEGV that passed immediately on rerun.
 
 The default `build/debug` profile disables opt-in ffaudio. Its runs skip
 `test-ffaudio`, `test-ffaudio-configure`, `test-ffaudio-file-info`,

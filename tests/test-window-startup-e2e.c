@@ -2,6 +2,7 @@
 #include <glib.h>
 
 #include "window-regression-support.h"
+#include "ui-case-set.h"
 
 #define SCREEN_W 2560
 #define SCREEN_H 1440
@@ -110,7 +111,7 @@ static void test_existing_session_preserves_coordinates(void)
 {
 	gint scale;
 
-	for (scale = 1; scale <= 3; scale++)
+	for (scale = 1; scale <= ui_case_scale_limit(); scale++)
 	{
 		gchar *home = g_dir_make_tmp("xmms-startup-keep-XXXXXX", NULL);
 		gchar *cfg = custom_config(scale);
@@ -153,7 +154,7 @@ static void test_negative_coordinates_preserved(void)
 {
 	gint scale;
 
-	for (scale = 1; scale <= 3; scale++)
+	for (scale = 1; scale <= ui_case_scale_limit(); scale++)
 	{
 		gchar *home = g_dir_make_tmp("xmms-startup-neg-XXXXXX", NULL);
 		gchar *player = slot("player", "-20", "-5");
@@ -195,7 +196,7 @@ static void test_malformed_coordinates_recover_safely(void)
 {
 	gint scale;
 
-	for (scale = 1; scale <= 3; scale++)
+	for (scale = 1; scale <= ui_case_scale_limit(); scale++)
 	{
 		gchar *home = g_dir_make_tmp("xmms-startup-badxy-XXXXXX", NULL);
 		gchar *player = slot("player", "oops", "120");
@@ -243,7 +244,7 @@ static void test_malformed_dimensions_recover_safely(void)
 {
 	gint scale;
 
-	for (scale = 1; scale <= 3; scale++)
+	for (scale = 1; scale <= ui_case_scale_limit(); scale++)
 	{
 		gchar *home = g_dir_make_tmp("xmms-startup-baddim-XXXXXX", NULL);
 		gchar *player = slot("player", "40", "40");
@@ -300,7 +301,7 @@ static void test_legacy_unset_migrates_cleanly(void)
 {
 	gint scale;
 
-	for (scale = 1; scale <= 3; scale++)
+	for (scale = 1; scale <= ui_case_scale_limit(); scale++)
 	{
 		gchar *home = g_dir_make_tmp("xmms-startup-unset-XXXXXX", NULL);
 		gchar *player = slot("player", "-1", "-1");
@@ -350,14 +351,22 @@ int main(int argc, char **argv)
 	g_unsetenv("WAYLAND_DISPLAY");
 	g_setenv("GDK_BACKEND", "x11", TRUE);
 	g_test_init(&argc, &argv, NULL);
+	g_test_message("ui-case-set=%s scale-limit=%d", ui_case_set_name(),
+		       ui_case_scale_limit());
 	g_test_add_func("/window-startup/existing-session-preserves-coordinates",
 			test_existing_session_preserves_coordinates);
-	g_test_add_func("/window-startup/negative-coordinates-preserved",
-			test_negative_coordinates_preserved);
+	if (!ui_case_set_representative())
+	{
+		g_test_add_func("/window-startup/negative-coordinates-preserved",
+				test_negative_coordinates_preserved);
+	}
 	g_test_add_func("/window-startup/malformed-coordinates-recover-safely",
 			test_malformed_coordinates_recover_safely);
-	g_test_add_func("/window-startup/malformed-dimensions-recover-safely",
-			test_malformed_dimensions_recover_safely);
+	if (!ui_case_set_representative())
+	{
+		g_test_add_func("/window-startup/malformed-dimensions-recover-safely",
+				test_malformed_dimensions_recover_safely);
+	}
 	g_test_add_func("/window-startup/legacy-unset-migrates-cleanly",
 			test_legacy_unset_migrates_cleanly);
 	return g_test_run();

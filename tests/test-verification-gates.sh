@@ -697,10 +697,10 @@ PY
 	out=$(PATH="$realbin" sh "$tools/meson-test-selection.sh" \
 		"$sel_build" pr --list 2>&1) || rc=$?
 	if [ "$rc" -eq 0 ] &&
-		printf '%s\n' "$out" | grep -q 'pr core (23 tests)' &&
+		printf '%s\n' "$out" | grep -q 'pr core (33 tests)' &&
 		printf '%s\n' "$out" | grep -q 'pr suites (20 tests)' &&
-		printf '%s\n' "$out" | grep -q 'pr total (43 tests)' &&
-		printf '%s\n' "$out" | grep -q 'full (216 tests)' &&
+		printf '%s\n' "$out" | grep -q 'pr total (53 tests)' &&
+		printf '%s\n' "$out" | grep -q 'full (226 tests)' &&
 		printf '%s\n' "$out" | grep -q 'deferred from PR (173 tests)' &&
 		printf '%s\n' "$out" | grep -q 'launch-and-control: test-bare-launch' &&
 		printf '%s\n' "$out" | grep -q 'comparison OK: PR selection is a subset of full'; then
@@ -773,7 +773,7 @@ PY
 	out=$(PATH="$realbin" sh "$tools/meson-test-selection.sh" \
 		"$sel_build" pr --check-results 2>&1) || rc=$?
 	if [ "$rc" -eq 0 ] &&
-		printf '%s\n' "$out" | grep -q 'PR results OK: 23 core tests, 20 fast-audio tests' &&
+		printf '%s\n' "$out" | grep -q 'PR results OK: 33 core tests, 20 fast-audio tests' &&
 		printf '%s\n' "$out" | grep -q 'no skips'; then
 		ok 'strict PR result check accepts complete required results'
 	else
