@@ -496,9 +496,16 @@ unique keys; other batches report an uncertain outcome without changing the
 baseline. For a reconcilable batch, settings observed at the new value advance
 their baseline, settings still at their old baseline keep the old baseline so
 a retry sends only the remaining edits, and settings that cannot be read are
-reported as uncertain. Mixed outcomes report an uncertain outcome without
-rolling back or replaying settings already observed, and pending output changes
-are not committed; retrying then skips settings already in place.
+reported as uncertain. A setting observed at a different current value is
+treated as a resolved conflict: the readback advances its baseline and
+refreshes the Preferences field before the uncertain outcome is reported, so
+retrying does not turn the reconciled value into a new edit. Mixed outcomes
+report an uncertain outcome without rolling back or replaying settings already
+observed, and pending output changes are not committed; retrying then skips
+settings already in place, including an observed conflict, while retaining
+unapplied fields for the retry. Same-key edits accepted by the core keep
+their acceptance order; a stale unchanged field or a reconciled reply carries
+no new edit priority, and real persistence failures stay visible with Retry.
 
 `CMD_PLUGIN_LIST_BATCH_IDENTITIES` (87) takes a non-empty array of up to
 `XMMS_CTRL_PLUGIN_BATCH_MAX` `XmmsCtrlCategoryRequest` records, each four

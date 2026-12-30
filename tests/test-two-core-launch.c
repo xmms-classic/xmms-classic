@@ -431,11 +431,17 @@ static void test_first_run_eq_migration_shared_profile(void)
 }
 
 void run_two_core_order_test(TwoCoreHarness *harness);
+void run_two_core_prefs_apply_test(TwoCoreHarness *harness);
 void run_two_core_enlarge_test(TwoCoreHarness *harness);
 
 static void test_ordered_shared_edits(void)
 {
 	run_two_core_order_test(&harness);
+}
+
+static void test_prefs_apply_reconcile(void)
+{
+	run_two_core_prefs_apply_test(&harness);
 }
 
 static void test_enlarge_shared_edits(void)
@@ -458,6 +464,8 @@ int main(int argc, char **argv)
 			test_first_run_eq_migration_shared_profile);
 	g_test_add_func("/two-core-launch/ordered-shared-edits",
 			test_ordered_shared_edits);
+	g_test_add_func("/two-core-launch/prefs-apply-reconcile",
+			test_prefs_apply_reconcile);
 	g_test_add_func("/two-core-launch/enlarge-shared-edits",
 			test_enlarge_shared_edits);
 	result = g_test_run();

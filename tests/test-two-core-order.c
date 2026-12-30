@@ -15,6 +15,7 @@
 #include <glib.h>
 #include <glib/gstdio.h>
 
+#include "libxmms/ctrlproto.h"
 #include "test-two-core-launch-support.h"
 
 static const gchar two_core_order_config[] =
@@ -106,6 +107,83 @@ void run_two_core_order_test(TwoCoreHarness *harness)
 	g_free(value);
 	two_core_quit_player(0, primary);
 	two_core_wait_session(0, FALSE);
+	test_remove_tree(settings);
+	g_free(settings);
+}
+
+void run_two_core_prefs_apply_test(TwoCoreHarness *harness);
+void run_two_core_prefs_apply_test(TwoCoreHarness *harness)
+{
+	gchar *settings = two_core_new_settings(harness);
+	GPid primary;
+	GPid secondary;
+	gchar *value;
+	gchar *current = NULL;
+	guint32 status;
+	gint signaled;
+
+	two_core_write_config(settings, two_core_order_config);
+	primary = two_core_spawn(harness, settings);
+	two_core_wait_session(0, TRUE);
+	secondary = two_core_spawn(harness, settings);
+	two_core_wait_session(1, TRUE);
+	status = two_core_config_apply(1, "xmms", "snap_distance", "10",
+				       "30", &current);
+	g_assert_cmpuint(status, ==, XMMS_CTRL_CONFIG_APPLY_OK);
+	g_assert_cmpstr(current, ==, "30");
+	g_clear_pointer(&current, g_free);
+	two_core_wait_config(0, "snap_distance", "30");
+	status = two_core_config_apply(0, "xmms", "snap_distance", "10",
+				       "10", &current);
+	g_assert_cmpuint(status, ==, XMMS_CTRL_CONFIG_APPLY_CONFLICT);
+	g_assert_cmpstr(current, ==, "30");
+	g_clear_pointer(&current, g_free);
+	status = two_core_config_apply(0, "xmms", "dim_titlebar", "FALSE",
+				       "TRUE", &current);
+	g_assert_cmpuint(status, ==, XMMS_CTRL_CONFIG_APPLY_OK);
+	g_assert_cmpstr(current, ==, "TRUE");
+	g_clear_pointer(&current, g_free);
+	two_core_wait_config(1, "dim_titlebar", "TRUE");
+	status = two_core_config_apply(0, "xmms", "snap_distance", "30",
+				       "40", &current);
+	g_assert_cmpuint(status, ==, XMMS_CTRL_CONFIG_APPLY_OK);
+	g_assert_cmpstr(current, ==, "40");
+	g_clear_pointer(&current, g_free);
+	signaled = kill(primary, SIGSTOP);
+	g_assert_cmpint(signaled, ==, 0);
+	status = two_core_config_apply(1, "xmms", "snap_distance", "30",
+				       "50", &current);
+	g_assert_cmpuint(status, ==, XMMS_CTRL_CONFIG_APPLY_OK);
+	g_assert_cmpstr(current, ==, "50");
+	g_clear_pointer(&current, g_free);
+	two_core_wait_file_contains(settings, "config", "snap_distance=50");
+	signaled = kill(primary, SIGCONT);
+	g_assert_cmpint(signaled, ==, 0);
+	g_usleep(300000);
+	two_core_wait_file_contains(settings, "config", "snap_distance=50");
+	two_core_quit_player(0, primary);
+	two_core_quit_player(1, secondary);
+	two_core_wait_session(0, FALSE);
+	two_core_wait_session(1, FALSE);
+	assert_shared_state(settings, 50);
+	two_core_wait_file_contains(settings, "config", "playlist_font=test-font");
+	primary = two_core_spawn(harness, settings);
+	two_core_wait_session(0, TRUE);
+	secondary = two_core_spawn(harness, settings);
+	two_core_wait_session(1, TRUE);
+	value = two_core_config_get(0, "xmms", "snap_distance");
+	g_assert_cmpstr(value, ==, "50");
+	g_free(value);
+	value = two_core_config_get(1, "xmms", "dim_titlebar");
+	g_assert_cmpstr(value, ==, "TRUE");
+	g_free(value);
+	value = two_core_config_get(1, "xmms", "playlist_font");
+	g_assert_cmpstr(value, ==, "test-font");
+	g_free(value);
+	two_core_quit_player(0, primary);
+	two_core_quit_player(1, secondary);
+	two_core_wait_session(0, FALSE);
+	two_core_wait_session(1, FALSE);
 	test_remove_tree(settings);
 	g_free(settings);
 }

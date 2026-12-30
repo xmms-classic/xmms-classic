@@ -24,6 +24,7 @@ static gboolean external_modified;
 static gchar *external_section;
 static gchar *external_key;
 static gchar *external_value;
+static gint note_local_calls;
 
 void save_config(void)
 {
@@ -169,11 +170,13 @@ static void test_sync_external_protects_local(void)
 
 	save_calls = 0;
 	playlist_format_calls = 0;
+	note_local_calls = 0;
 	external_pending = FALSE;
 	g_clear_pointer(&local_pending_key, g_free);
 	external_modified = FALSE;
 
 	g_assert_true(prefs_config_set("xmms", "dim_titlebar", "TRUE"));
+	g_assert_cmpint(note_local_calls, ==, 1);
 	g_assert_true(prefs_config_get("xmms", "dim_titlebar", &value));
 	g_assert_cmpstr(value, ==, "TRUE");
 	g_free(value);
@@ -184,18 +187,22 @@ static void test_sync_external_protects_local(void)
 	g_assert_cmpstr(external_key, ==, "snap_distance");
 	g_assert_cmpstr(external_value, ==, "30");
 	g_assert_cmpint(save_calls, ==, 0);
+	g_assert_cmpint(note_local_calls, ==, 1);
 
 	g_assert_true(prefs_config_sync_value("xmms", "dim_titlebar", "FALSE"));
 	g_assert_true(cfg.dim_titlebar);
+	g_assert_cmpint(note_local_calls, ==, 1);
 
 	prefs_config_flush();
 	g_assert_cmpint(save_calls, ==, 1);
 	g_assert_cmpstr(local_pending_key, ==, "dim_titlebar");
 	g_assert_true(prefs_config_sync_value("xmms", "dim_titlebar", "FALSE"));
 	g_assert_true(cfg.dim_titlebar);
+	g_assert_cmpint(note_local_calls, ==, 1);
 	g_clear_pointer(&local_pending_key, g_free);
 	g_assert_true(prefs_config_sync_value("xmms", "dim_titlebar", "FALSE"));
 	g_assert_false(cfg.dim_titlebar);
+	g_assert_cmpint(note_local_calls, ==, 1);
 
 	external_modified = TRUE;
 	g_assert_true(prefs_config_sync_value("xmms", "snap_distance", "40"));
@@ -206,6 +213,7 @@ static void test_sync_external_protects_local(void)
 	g_assert_true(prefs_config_sync_value("xmms", "snap_distance", "45"));
 	g_assert_cmpuint(cfg.snap_distance, ==, 30);
 	external_pending = FALSE;
+	g_assert_cmpint(note_local_calls, ==, 1);
 
 	g_assert_false(prefs_config_sync_value("xmms", "snap_distance", "bad"));
 	g_assert_true(prefs_config_sync_value("xmms", "unknown_key", "1"));
@@ -213,6 +221,7 @@ static void test_sync_external_protects_local(void)
 	g_assert_true(prefs_config_sync_value("xmms", "use_pl_metadata",
 					      "FALSE"));
 	g_assert_cmpint(playlist_format_calls, ==, 1);
+	g_assert_cmpint(note_local_calls, ==, 1);
 	g_free(cfg.playlist_font);
 	g_free(cfg.mainwin_font);
 	g_free(cfg.gentitle_format);
@@ -238,6 +247,7 @@ int main(int argc, char **argv)
 void config_save_note_local(const gchar *section, const gchar *key)
 {
 	(void) section;
+	note_local_calls++;
 	g_free(local_pending_key);
 	local_pending_key = g_strdup(key);
 }

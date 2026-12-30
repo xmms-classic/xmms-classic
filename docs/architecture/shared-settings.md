@@ -34,6 +34,15 @@ edits schedule a save.
 baseline or its desired value differs from the baseline. The ordered writer
 replaces queued snapshots with the newest one.
 
+A Preferences form sends only fields the user deliberately changed since its
+loaded baseline; untouched fields in a stale form are skipped even if another
+player changed them. A deliberately changed field whose loaded baseline no
+longer matches the live value returns a per-setting conflict and keeps the
+newer value, after which the form refreshes to the accepted value and advances
+its baseline. A deliberately accepted edit receives its order at acceptance,
+including Apply and OK batches. A stale unchanged field therefore never
+acquires a new order or wins a merge.
+
 ## Worker merge and conflicts
 
 The persistence worker takes the profile directory `flock`, re-reads the
@@ -67,12 +76,14 @@ equal, the saved value wins. This deterministic tie rule keeps the merge
 idempotent.
 
 Save snapshots carry the order fixed at acceptance for each dirty key. Retries,
-coalesced snapshots, unchanged fields, peer updates and shutdown saves reuse an
-existing order or add none. Returning a key to an earlier value or removing it
-creates a new edited value and receives a new order. A merge also compares the
-recorded order when the disk value equals the local baseline, so a newer peer
-edit that returns a key to that value keeps priority over an older delayed
-save.
+coalesced snapshots, unchanged fields, peer updates, reconciled Apply readbacks
+and shutdown saves reuse an existing order or add none. Returning a key to an
+earlier value or removing it creates a new edited value and receives a new
+order. For the same key, the latest deliberately accepted edit wins according
+to the order fixed at acceptance even when saves persist in the opposite order.
+A merge also compares the recorded order when the disk value equals the local
+baseline, so a newer peer edit that returns a key to that value keeps priority
+over an older delayed save.
 
 Scale-derived bookkeeping keys (`xmms.doublesize` and `xmms.window_scale`)
 follow the current baseline or effective scale instead. They apply their
