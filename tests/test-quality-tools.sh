@@ -90,6 +90,7 @@ for file in \
 	meson.format \
 	tools/run-quality.py \
 	tools/run-c-lint.sh \
+	tools/check-cppcheck-suppressions.py \
 	tools/check-scope.sh \
 	tools/find-test-targets.py \
 	tools/cppcheck-suppressions.txt \
@@ -117,6 +118,12 @@ require_text tools/run-c-lint.sh '--error-exitcode=1' \
 	'keeps the mandatory Cppcheck failure exit'
 require_text tools/run-c-lint.sh 'tools/cppcheck-suppressions.txt' \
 	'keeps the reviewed Cppcheck suppression baseline'
+require_text tools/run-c-lint.sh 'check-cppcheck-suppressions.py' \
+	'validates the Cppcheck suppression baseline for stale rows'
+require_text tools/run-c-lint.sh 'just pinned lint' \
+	'points host Cppcheck runs at the pinned profile before push'
+require_text docs/dev-profiles.md 'just pinned lint' \
+	'documents the pinned lint pre-push path'
 require_text Justfile 'lint *args:' 'exposes just lint'
 require_text Justfile 'checks-for-diff base=' 'exposes just checks-for-diff'
 require_text Justfile 'format *args:' 'exposes just format'
@@ -188,7 +195,7 @@ trap 'rm -rf "$dir"' EXIT HUP INT TERM
 
 realbin=$dir/realbin
 mkdir -p "$realbin"
-for _tool in sh dirname basename git python3 cat sed awk grep head tail mkdir cp mv rm; do
+for _tool in sh dirname basename git python3 cat sed awk grep head tail mkdir cp mv rm mktemp; do
 	_where=$(command -v "$_tool" 2>/dev/null || true)
 	if [ -n "$_where" ]; then
 		ln -s "$_where" "$realbin/$_tool"
@@ -347,6 +354,9 @@ repo=$dir/repo
 mkdir -p "$repo/tools" "$repo/tests" "$repo/xmms" "$repo/.github/workflows"
 cp "$tools/run-quality.py" "$repo/tools/run-quality.py"
 cp "$tools/run-c-lint.sh" "$repo/tools/run-c-lint.sh"
+cp "$tools/check-cppcheck-suppressions.py" \
+	"$repo/tools/check-cppcheck-suppressions.py"
+: >"$repo/tools/cppcheck-suppressions.txt"
 cp "$srcdir/meson.format" "$repo/meson.format"
 cp "$srcdir/.clang-format" "$repo/.clang-format"
 chmod +x "$repo/tools/run-quality.py" "$repo/tools/run-c-lint.sh"
@@ -924,6 +934,7 @@ out=$(cd "$scope_repo" && sh tools/check-scope.sh origin/main 2>&1) || rc=$?
 if [ "$rc" -eq 0 ] &&
 	printf '%s\n' "$out" | grep -F 'Scope: player' >/dev/null &&
 	printf '%s\n' "$out" | grep -F 'just lint' >/dev/null &&
+	printf '%s\n' "$out" | grep -F 'just pinned lint' >/dev/null &&
 	printf '%s\n' "$out" | grep -F 'just test <name> (or just smoke when no focused test fits)' >/dev/null; then
 	ok "check-scope reports player checks and fallback guidance for unmatched sources"
 else

@@ -2544,7 +2544,8 @@
         "/playlist-model/import-eof-no-advance-stops",
         "/playlist-model/import-stop-cancels-deferred",
         "/playlist-model/import-live-search",
-        "/playlist-model/work-bulk-queue-priority"
+        "/playlist-model/work-bulk-queue-priority",
+        "/playlist-model/work-state-lifetime"
       ]
     },
     "test-playlist-snap": {
@@ -3087,6 +3088,19 @@
         "unit"
       ],
       "policy": "required"
+    },
+    "test-runner-timeout": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ]
     },
     "test-runner-xvfb": {
       "suites": [

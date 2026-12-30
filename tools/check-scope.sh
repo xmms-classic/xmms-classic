@@ -164,6 +164,7 @@ CHECKS
 		fi
 		cat <<'CHECKS'
   just lint (includes Cppcheck when C sources or headers change)
+  just pinned lint (authoritative Cppcheck 2.13 profile before pushing C changes)
   sh tools/ci-steps.sh encoding-guard
   sh tools/ci-steps.sh architecture-guard
 CHECKS

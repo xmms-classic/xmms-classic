@@ -198,9 +198,9 @@ struct driveinfo* cdda_find_drive(char *filename)
 
 static void timeout_destroy(struct timeout *entry)
 {
+	timeout_list = g_list_remove(timeout_list, entry);
 	g_free(entry->device);
 	g_free(entry);
-	timeout_list = g_list_remove(timeout_list, entry);
 }
 
 static void timeout_remove_for_device(char *device)

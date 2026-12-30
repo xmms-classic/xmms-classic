@@ -198,6 +198,45 @@ test-runner-xvfb test-runner-env test-dual-ci test-source-archive` passed
 printed its `not ok` lines, child exit status, phase and trace through
 `run-test.sh --xvfb`.
 
+### Runner timeouts and stuck-test diagnostics
+
+`tests/meson/run-test.sh` runs each command in its own session/process group
+and polls it until exit or its 170-second default runner deadline, ten seconds
+below the usual 180-second Meson timeout. This covers non-Xvfb tests too,
+including tests that start their own Xvfb display. Registrations with a longer
+Meson budget pass a matching `--timeout`, such as `290` for 300-second tests
+and `230` for `test-profile-coexistence`; `--timeout SECONDS` overrides the
+deadline (`0` disables it), and the deadline includes Xvfb lock and startup
+setup. On timeout the runner prints `run-test.sh: TIMEOUT:
+command=... phase=... elapsed=... limit=... processes=...`, sends TERM then
+KILL to the test's root, session and token-tracked descendants, reaps it,
+releases the Xvfb lock and removes private temporary paths. A watchdog enforces
+the same cleanup for a SIGKILLed or frozen runner and emits `run-test.sh:
+WATCHDOG: command=... phase=...` with the same fields before recovering.
+Processes that escape into another process group or session are still found by
+the runner token inherited from the spawned test. Tests that exit success or
+failure with leaked children no longer keep Meson's output pipes open.
+
+Tests can report the current phase by writing a short label to
+`$XMMS_TEST_PHASE_FILE`, which the runner creates in the private temporary
+directory and includes in timeout, watchdog and signal diagnostics. C spawn
+tests use `test_set_phase()`; `test-window-recovery-behavior-e2e` reports
+display setup before each `XOpenDisplay`, window launch, settling, drag,
+bring-into-view and quit phases. The shared spawn helper also sets
+`PR_SET_PDEATHSIG` and verifies the original parent PID on children so a
+crashed test does not leave a player or window manager behind. The Xvfb/X11
+e2e audit found no unbounded event waits: the only `XNextEvent` calls drain
+events after `XPending` in tests, or belong to standalone `mini-wm`. Blocking
+`XOpenDisplay` or `XSync` calls are bounded by the runner deadline and
+session/token cleanup. `test-runner-timeout` deterministically exercises a
+TERM-ignoring fake stuck test and child tree, leaked stdout children, processes
+that escape their process group or session (including a clean-environment
+session escape), Xvfb timeout cleanup, setup lock
+timeout, a TERM-ignoring Xvfb readiness probe with KILL escalation, lock and
+temporary-path cleanup, and SIGSTOP-frozen runner watchdog recovery with
+diagnostics. `test-runner-xvfb` covers normal, aborted and
+SIGKILLed runner display lifecycle.
+
 The other flaky CI tests in the epic were checked under repetition and
 load on 2026-12-30. The stale-snapshot test failed 697 times in 6,949 runs
 across 40 CPU-pinned workers before its expectation moved, then passed
@@ -450,11 +489,15 @@ sessions, never in CI assertions.
   writes live in `tools/plugin-config-write-exceptions.tsv`.
 - `just lint` runs mandatory Cppcheck when C sources changed plus
   changed-code formatting and analysis checks; optional tools that are missing
-  are skipped with hints. `just checks-for-diff` reports the changed-path
-  scope and matching local checks, including concrete registered test targets
-  for changed test and source files and matching standalone contract tests for
-  agent-tooling paths; docs changes skip player build gates, and agent-tooling
-  changes run the lightweight tooling contract tests in Release gates.
+  are skipped with hints. `just pinned lint` runs the authoritative Cppcheck
+  2.13.0 profile in the digest-pinned CI image and also rejects stale
+  suppression entries that no longer match an active diagnostic. `just
+  checks-for-diff` reports the changed-path scope and matching local checks,
+  including `just pinned lint` for player changes, concrete registered test
+  targets for changed test and source files and matching standalone contract
+  tests for agent-tooling paths; docs changes skip player build gates, and
+  agent-tooling changes run the lightweight tooling contract tests in Release
+  gates.
 - `just format`, `just format-check`, and `just clang-tidy` operate on changed
   lines against `origin/main` (or `--base`/`XMMS_QUALITY_BASE`).
 

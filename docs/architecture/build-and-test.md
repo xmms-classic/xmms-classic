@@ -310,10 +310,15 @@ directly.
 
 Existing diagnostics are recorded narrowly as `diagnostic-id:path:line` in
 `tools/cppcheck-suppressions.txt`. Unsuppressed diagnostics make Cppcheck and
-`just lint` exit non-zero. The baseline is review data, not generated build
-output: maintainers update individual entries only after triage, explain the
-change in the pull request, and reject broad project-wide suppressions. Ubuntu
-24.04's packaged Cppcheck is the authoritative CI version.
+`just lint` exit non-zero. `tools/check-cppcheck-suppressions.py` validates the
+baseline: every entry must name an existing maintained source file and line,
+and under the pinned Cppcheck 2.13.0 profile every entry must still match an
+active diagnostic so stale suppressions fail. The baseline is review data, not
+generated build output: maintainers update individual entries only after
+triage, explain the change in the pull request, and reject broad project-wide
+suppressions. Ubuntu 24.04's packaged Cppcheck is the authoritative CI version;
+run `just pinned lint` before pushing C changes because a newer host Cppcheck
+can hide pinned-only findings.
 
 The optional Just workflow adds `just lint`, `just format`, `just format-check`
 and `just clang-tidy`, implemented by `tools/run-quality.py`. Cppcheck stays

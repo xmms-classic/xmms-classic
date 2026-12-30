@@ -89,6 +89,7 @@ for file in \
 	meson_options.txt \
 	tests/test-c-lint.sh \
 	tools/cppcheck-suppressions.txt \
+	tools/check-cppcheck-suppressions.py \
 	tools/run-c-lint.sh \
 	tools/run-quality.py \
 	packaging/xmms.desktop \
@@ -137,6 +138,8 @@ require_text tools/run-c-lint.sh '--error-exitcode=1' \
 	'fails the lint helper on new diagnostics'
 require_text tools/run-c-lint.sh 'tools/cppcheck-suppressions.txt' \
 	'uses the reviewed Cppcheck suppression baseline'
+require_text tools/run-c-lint.sh 'check-cppcheck-suppressions.py' \
+	'validates the Cppcheck suppression baseline'
 require_text tools/run-quality.py 'def run_cppcheck' 'keeps Cppcheck mandatory'
 require_text tests/meson.build "'test-c-lint'" \
 	'registers the C lint contract test with Meson'
