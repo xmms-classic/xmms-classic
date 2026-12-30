@@ -2,27 +2,7 @@
 #include <string.h>
 #include "ffaudio-playlist-test.h"
 #include "playlist_internal.h"
-
-static void remove_tree(const gchar *path)
-{
-	GDir *dir = g_dir_open(path, 0, NULL);
-	const gchar *name;
-
-	if (!dir)
-	{
-		g_unlink(path);
-		return;
-	}
-	while ((name = g_dir_read_name(dir)) != NULL)
-	{
-		gchar *child = g_build_filename(path, name, NULL);
-
-		remove_tree(child);
-		g_free(child);
-	}
-	g_dir_close(dir);
-	g_rmdir(path);
-}
+#include "test-tree-support.h"
 
 static gchar *make_audio_tree(const gchar *source, guint count)
 {
@@ -41,7 +21,7 @@ static gchar *make_audio_tree(const gchar *source, guint count)
 	{
 		gchar *name = g_strdup_printf("track-%03u.wav", i);
 		gchar *subdir = g_build_filename(root,
-			i % 2 ? "even" : "odd", NULL);
+			i % 2 ? "right" : "left", NULL);
 		gchar *path;
 
 		g_mkdir_with_parents(subdir, 0700);
@@ -90,7 +70,7 @@ static void test_import_during_playback(void)
 						  550, "Imported",
 						  &imported_pcm);
 	root = make_audio_tree(imported, total);
-	first_imported = g_build_filename(root, "even", "track-001.wav", NULL);
+	first_imported = g_build_filename(root, "left", "track-000.wav", NULL);
 	setup_host(&plugin);
 	add_entry(first);
 	add_entry(second);
@@ -111,7 +91,69 @@ static void test_import_during_playback(void)
 	g_byte_array_unref(second_pcm);
 	g_byte_array_unref(imported_pcm);
 	g_free(first_imported);
-	remove_tree(root);
+	test_remove_tree(root);
+	g_free(root);
+}
+
+
+static gboolean wait_until_input_ended(gint timeout_ms)
+{
+	gint64 deadline = g_get_monotonic_time() +
+		timeout_ms * G_TIME_SPAN_MILLISECOND;
+
+	while (g_get_monotonic_time() < deadline)
+	{
+		if (get_input_playing() && input_get_time() == -1)
+			return TRUE;
+		g_usleep(1000);
+	}
+	return FALSE;
+}
+
+static void test_import_eof_before_first_batch(void)
+{
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffaudio-playlist-import-eof");
+	GByteArray *last_pcm, *imported_pcm;
+	InputPlugin *plugin;
+	gchar *root;
+	guint total = 130;
+	gint64 deadline;
+	gboolean resumed = FALSE;
+
+	audio_fixture_begin_case(ctx, "sequence");
+	g_autofree gchar *last = encode_track(ctx, "last.wav", 4800, 440,
+					      "Last", &last_pcm);
+	g_autofree gchar *imported = encode_track(ctx, "imported.wav", 4800,
+						  550, "Imported",
+						  &imported_pcm);
+	root = make_audio_tree(imported, total);
+	setup_host(&plugin);
+	add_entry(last);
+	playlist_ins_dir(root, -1, TRUE);
+	playlist_play();
+	g_assert_true(get_input_playing());
+	g_assert_true(wait_until_input_ended(2000));
+	g_assert_cmpint(get_playlist_length(), ==, 1);
+	playlist_eof_reached();
+	g_assert_false(get_input_playing());
+	deadline = g_get_monotonic_time() + 5 * G_TIME_SPAN_SECOND;
+	while (g_get_monotonic_time() < deadline)
+	{
+		if (get_playlist_length() > 1 && get_input_playing())
+		{
+			resumed = TRUE;
+			break;
+		}
+		g_main_context_iteration(NULL, FALSE);
+		g_usleep(1000);
+	}
+	g_assert_true(resumed);
+	g_assert_cmpint(get_playlist_length(), >, 1);
+	teardown_host(plugin);
+	g_byte_array_unref(last_pcm);
+	g_byte_array_unref(imported_pcm);
+	test_remove_tree(root);
 	g_free(root);
 }
 
@@ -119,4 +161,6 @@ void playlist_ffaudio_import_register_tests(void)
 {
 	g_test_add_func("/ffaudio-playlist/import-during-playback",
 			test_import_during_playback);
+	g_test_add_func("/ffaudio-playlist/import-eof-before-batch",
+			test_import_eof_before_first_batch);
 }

@@ -54,5 +54,8 @@ void playlist_delete_node(GList *node, gboolean *set_info_text,
 			  gboolean *restart_playing);
 void playlist_import_cancel_all(void);
 void playlist_import_play_when_ready(void);
+void playlist_import_cancel_deferred_play(void);
+GList *playlist_dir_collect_files(char *path, const gint *cancelled,
+				  GCancellable *cancellable);
 
 #endif
