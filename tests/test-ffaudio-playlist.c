@@ -62,8 +62,6 @@ void playstatus_set_status(PlayStatus *status, PStatus value)
 }
 void scan_skins(void) {}
 void load_skin(const gchar *path) { (void) path; }
-void playlist_generate_shuffle_list(void) {}
-void __playlist_generate_shuffle_list(void) {}
 void playlist_request_info_scan(void) {}
 
 static void host_vis(int time, AFormat format, int channels, int size, void *data)
@@ -482,6 +480,7 @@ int main(int argc, char **argv)
 	playlist_ffaudio_identity_register_tests();
 	playlist_ffaudio_song_change_register_tests();
 	playlist_ffaudio_eof_register_tests();
+	playlist_ffaudio_import_register_tests();
 	output_test_register_tests();
 	return g_test_run();
 }

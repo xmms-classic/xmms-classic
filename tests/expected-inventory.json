@@ -1618,7 +1618,8 @@
         "/ffaudio-playlist/eof-during-idle-flood",
         "/ffaudio-playlist/vis-feed-pause-decode-ahead",
         "/ffaudio-playlist/active-output-controls",
-        "/ffaudio-playlist/open-failure-recovery"
+        "/ffaudio-playlist/open-failure-recovery",
+        "/ffaudio-playlist/import-during-playback"
       ]
     },
     "test-ffaudio-variations": {
@@ -2486,7 +2487,13 @@
         "/playlist-model/identity-persistent-worker-reuse",
         "/playlist-model/identity-first-callback-after-seek",
         "/playlist-model/identity-http-helper-status",
-        "/playlist-model/legacy-callback-fallback"
+        "/playlist-model/legacy-callback-fallback",
+        "/playlist-model/import-batches-ordered",
+        "/playlist-model/import-cancel-on-clear",
+        "/playlist-model/import-edits-and-search",
+        "/playlist-model/import-fixed-position",
+        "/playlist-model/import-failures-and-sync",
+        "/playlist-model/work-bulk-queue-priority"
       ]
     },
     "test-playlist-snap": {
