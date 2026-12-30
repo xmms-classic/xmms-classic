@@ -191,9 +191,11 @@ printed its `not ok` lines, child exit status, phase and trace through
 `tests/meson/run-test.sh` runs each command in its own session/process group
 and polls it until exit or its 170-second default runner deadline, ten seconds
 below the usual 180-second Meson timeout. This covers non-Xvfb tests too,
-including tests that start their own Xvfb display. `--timeout SECONDS`
-overrides the deadline (`0` disables it), and the deadline includes Xvfb lock
-and startup setup. On timeout the runner prints `run-test.sh: TIMEOUT:
+including tests that start their own Xvfb display. Registrations with a longer
+Meson budget pass a matching `--timeout`, such as `290` for 300-second tests
+and `230` for `test-profile-coexistence`; `--timeout SECONDS` overrides the
+deadline (`0` disables it), and the deadline includes Xvfb lock and startup
+setup. On timeout the runner prints `run-test.sh: TIMEOUT:
 command=... phase=... elapsed=... limit=... processes=...`, sends TERM then
 KILL to the test's root, session and token-tracked descendants, reaps it,
 releases the Xvfb lock and removes private temporary paths. A watchdog enforces

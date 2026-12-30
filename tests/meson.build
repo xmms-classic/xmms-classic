@@ -509,8 +509,16 @@ test(
 test(
   'test-c-lint',
   test_runner,
-  args: ['--', tests_source_dir / 'test-c-lint.sh', source_root, build_root],
-  env: test_env, workdir: tests_build_dir,
+  args: [
+    '--timeout',
+    '290',
+    '--',
+    tests_source_dir / 'test-c-lint.sh',
+    source_root,
+    build_root,
+  ],
+  env: test_env,
+  workdir: tests_build_dir,
   suite: ['unit', 'portability'],
   timeout: 300,
 )
@@ -562,6 +570,8 @@ test(
   'test-cleanup-legacy-autotools',
   test_runner,
   args: [
+    '--timeout',
+    '290',
     '--',
     tests_source_dir / 'test-cleanup-legacy-autotools.sh',
     source_root,
@@ -574,7 +584,13 @@ test(
 test(
   'test-cleanup-merged',
   test_runner,
-  args: ['--', tests_source_dir / 'test-cleanup-merged.sh', source_root],
+  args: [
+    '--timeout',
+    '290',
+    '--',
+    tests_source_dir / 'test-cleanup-merged.sh',
+    source_root,
+  ],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['integration'],
@@ -583,23 +599,43 @@ test(
 test(
   'test-dev-just',
   test_runner,
-  args: ['--', tests_source_dir / 'test-dev-just.sh', source_root],
-  env: test_env, workdir: tests_build_dir,
+  args: [
+    '--timeout',
+    '290',
+    '--',
+    tests_source_dir / 'test-dev-just.sh',
+    source_root,
+  ],
+  env: test_env,
+  workdir: tests_build_dir,
   suite: ['integration'],
   timeout: 300,
 )
 test(
   'test-dev-scheduler',
   test_runner,
-  args: ['--', tests_source_dir / 'test-dev-scheduler.sh', source_root],
-  env: test_env, workdir: tests_build_dir,
+  args: [
+    '--timeout',
+    '290',
+    '--',
+    tests_source_dir / 'test-dev-scheduler.sh',
+    source_root,
+  ],
+  env: test_env,
+  workdir: tests_build_dir,
   suite: ['integration'],
   timeout: 300,
 )
 test(
   'test-diagnostics',
   test_runner,
-  args: ['--', tests_source_dir / 'test-diagnostics.sh', source_root],
+  args: [
+    '--timeout',
+    '290',
+    '--',
+    tests_source_dir / 'test-diagnostics.sh',
+    source_root,
+  ],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['unit', 'portability'],
@@ -608,7 +644,13 @@ test(
 test(
   'test-verification-gates',
   test_runner,
-  args: ['--', tests_source_dir / 'test-verification-gates.sh', source_root],
+  args: [
+    '--timeout',
+    '290',
+    '--',
+    tests_source_dir / 'test-verification-gates.sh',
+    source_root,
+  ],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['unit', 'portability'],
@@ -617,7 +659,13 @@ test(
 test(
   'test-ci-wait',
   test_runner,
-  args: ['--', tests_source_dir / 'test-ci-wait.sh', source_root],
+  args: [
+    '--timeout',
+    '290',
+    '--',
+    tests_source_dir / 'test-ci-wait.sh',
+    source_root,
+  ],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['unit', 'portability'],
@@ -626,7 +674,13 @@ test(
 test(
   'test-dual-ci',
   test_runner,
-  args: ['--', tests_source_dir / 'test-dual-ci.sh', source_root],
+  args: [
+    '--timeout',
+    '290',
+    '--',
+    tests_source_dir / 'test-dual-ci.sh',
+    source_root,
+  ],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['integration', 'portability'],
@@ -643,7 +697,13 @@ test(
 test(
   'test-build-parity',
   test_runner,
-  args: ['--', tests_source_dir / 'test-build-parity.sh', source_root],
+  args: [
+    '--timeout',
+    '290',
+    '--',
+    tests_source_dir / 'test-build-parity.sh',
+    source_root,
+  ],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['integration', 'packaging', 'portability'],
@@ -668,7 +728,13 @@ test(
 test(
   'test-audio-hardware',
   test_runner,
-  args: ['--', tests_source_dir / 'test-audio-hardware.sh', source_root],
+  args: [
+    '--timeout',
+    '290',
+    '--',
+    tests_source_dir / 'test-audio-hardware.sh',
+    source_root,
+  ],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['packaging', 'unit'],
@@ -677,7 +743,13 @@ test(
 test(
   'test-package-commands',
   test_runner,
-  args: ['--', tests_source_dir / 'test-package-commands.sh', source_root],
+  args: [
+    '--timeout',
+    '290',
+    '--',
+    tests_source_dir / 'test-package-commands.sh',
+    source_root,
+  ],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['packaging'],
@@ -721,7 +793,13 @@ test(
 test(
   'test-quality-tools',
   test_runner,
-  args: ['--', tests_source_dir / 'test-quality-tools.sh', source_root],
+  args: [
+    '--timeout',
+    '290',
+    '--',
+    tests_source_dir / 'test-quality-tools.sh',
+    source_root,
+  ],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['unit', 'portability'],
@@ -4110,14 +4188,23 @@ exe = executable(
   install: false,
 )
 test(
-  'test-vis-christmas-tree', test_runner,
+  'test-vis-christmas-tree',
+  test_runner,
   args: [
-    '--require', santa_module,
-    '--skip-message', 'test-vis-christmas-tree: SKIP (Santa DJ visualizer not built)',
-    '--', tests_build_dir / 'test-vis-christmas-tree',
+    '--timeout',
+    '290',
+    '--require',
+    santa_module,
+    '--skip-message',
+    'test-vis-christmas-tree: SKIP (Santa DJ visualizer not built)',
+    '--',
+    tests_build_dir / 'test-vis-christmas-tree',
   ],
-  env: test_env, workdir: tests_build_dir, suite: ['plugins', 'ui', 'pixel', 'integration'],
-  depends: [exe, xmms_vis] + test_depends_santa, timeout: 300,
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['plugins', 'ui', 'pixel', 'integration'],
+  depends: [exe, xmms_vis] + test_depends_santa,
+  timeout: 300,
   is_parallel: false,
 )
 
@@ -4261,10 +4348,14 @@ exe = executable(
   install: false,
 )
 test(
-  'test-golden-parity', test_runner,
-  args: ['--', tests_build_dir / 'test-golden-parity'],
-  env: test_env, workdir: tests_build_dir, suite: ['pixel', 'ui', 'integration'],
-  depends: [exe, xmms_classic], timeout: 300,
+  'test-golden-parity',
+  test_runner,
+  args: ['--timeout', '290', '--', tests_build_dir / 'test-golden-parity'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['pixel', 'ui', 'integration'],
+  depends: [exe, xmms_classic],
+  timeout: 300,
   is_parallel: false,
 )
 
