@@ -41,6 +41,8 @@ void config_merge_result_free(ConfigMergeResult *result)
 		return;
 	g_ptr_array_free(result->updates, TRUE);
 	g_ptr_array_free(result->conflicts, TRUE);
+	if (result->orders)
+		g_hash_table_destroy(result->orders);
 	g_free(result);
 }
 
@@ -54,6 +56,7 @@ void config_merge_change_free(gpointer data)
 	g_free(change->key);
 	g_free(change->baseline);
 	g_free(change->desired);
+	config_edit_order_free(change->order);
 	g_free(change);
 }
 
@@ -90,7 +93,22 @@ ConfigMergeState *config_merge_state_new(void)
 					       g_free, g_free);
 	state->rejected = g_hash_table_new_full(g_str_hash, g_str_equal,
 						g_free, g_free);
+	state->local_orders = g_hash_table_new_full(
+		g_str_hash, g_str_equal, g_free, merge_local_order_free);
+	state->orders = config_edit_order_table_new();
 	return state;
+}
+
+static void merge_state_reset_locked(ConfigMergeState *state)
+{
+	g_hash_table_remove_all(state->baseline);
+	g_hash_table_remove_all(state->defaults);
+	g_hash_table_remove_all(state->pending);
+	g_hash_table_remove_all(state->rejected);
+	g_hash_table_remove_all(state->local_orders);
+	g_hash_table_remove_all(state->orders);
+	state->clock = 0;
+	state->generation = 0;
 }
 
 void config_merge_state_clear(ConfigMergeState *state)
@@ -98,11 +116,7 @@ void config_merge_state_clear(ConfigMergeState *state)
 	if (!state)
 		return;
 	g_mutex_lock(&state->lock);
-	g_hash_table_remove_all(state->baseline);
-	g_hash_table_remove_all(state->defaults);
-	g_hash_table_remove_all(state->pending);
-	g_hash_table_remove_all(state->rejected);
-	state->generation = 0;
+	merge_state_reset_locked(state);
 	g_mutex_unlock(&state->lock);
 }
 
@@ -114,6 +128,8 @@ void config_merge_state_free(ConfigMergeState *state)
 	g_hash_table_destroy(state->defaults);
 	g_hash_table_destroy(state->pending);
 	g_hash_table_destroy(state->rejected);
+	g_hash_table_destroy(state->local_orders);
+	g_hash_table_destroy(state->orders);
 	g_mutex_clear(&state->lock);
 	g_free(state);
 }
@@ -125,11 +141,7 @@ void config_merge_state_reset_file(ConfigMergeState *state, ConfigFile *file)
 	if (!state)
 		return;
 	g_mutex_lock(&state->lock);
-	g_hash_table_remove_all(state->baseline);
-	g_hash_table_remove_all(state->defaults);
-	g_hash_table_remove_all(state->pending);
-	g_hash_table_remove_all(state->rejected);
-	state->generation = 0;
+	merge_state_reset_locked(state);
 	for (section_node = file ? file->sections : NULL; section_node;
 	     section_node = g_list_next(section_node))
 	{
@@ -149,10 +161,50 @@ void config_merge_state_reset_file(ConfigMergeState *state, ConfigFile *file)
 	g_mutex_unlock(&state->lock);
 }
 
+static ConfigEditOrder *order_for_change_locked(ConfigMergeState *state,
+						const gchar *identity,
+						const gchar *desired,
+						gboolean dirty)
+{
+	MergeLocalOrder *local;
+
+	if (!dirty)
+	{
+		g_hash_table_remove(state->local_orders, identity);
+		return NULL;
+	}
+	local = g_hash_table_lookup(state->local_orders, identity);
+	if (!local)
+	{
+		local = g_new0(MergeLocalOrder, 1);
+		local->order = merge_state_next_order_locked(state);
+		local->desired = g_strdup(desired);
+		local->desired_known = TRUE;
+		g_hash_table_replace(state->local_orders, g_strdup(identity),
+				     local);
+	}
+	else if (local->desired_known &&
+		 g_strcmp0(local->desired, desired) != 0)
+	{
+		ConfigEditOrder *fresh = merge_state_next_order_locked(state);
+
+		config_edit_order_free(local->order);
+		local->order = fresh;
+		g_free(local->desired);
+		local->desired = g_strdup(desired);
+	}
+	else if (!local->desired_known)
+	{
+		local->desired = g_strdup(desired);
+		local->desired_known = TRUE;
+	}
+	return config_edit_order_copy(local->order);
+}
+
 static void add_change(ConfigMergeState *state, ConfigMergePlan *plan,
 		       const gchar *section, const gchar *key,
 		       const gchar *baseline, const gchar *desired,
-		       gboolean dirty)
+		       gboolean dirty, ConfigEditOrder *order)
 {
 	ConfigMergeChange *change = g_new0(ConfigMergeChange, 1);
 	gchar *identity = merge_identity(section, key);
@@ -162,6 +214,7 @@ static void add_change(ConfigMergeState *state, ConfigMergePlan *plan,
 	change->baseline = g_strdup(baseline);
 	change->desired = g_strdup(desired);
 	change->dirty = dirty;
+	change->order = order;
 	g_ptr_array_add(plan->changes, change);
 	if (dirty)
 		pending_mark_locked(state, identity, plan->generation);
@@ -208,6 +261,7 @@ ConfigMergePlan *config_merge_plan_capture(ConfigMergeState *state,
 				state->rejected, identity);
 			guint64 *pending = g_hash_table_lookup(state->pending,
 							       identity);
+			ConfigEditOrder *order;
 			gboolean dirty;
 
 			if (rejected &&
@@ -230,8 +284,10 @@ ConfigMergePlan *config_merge_plan_capture(ConfigMergeState *state,
 				else
 					dirty = TRUE;
 			}
+			order = order_for_change_locked(state, identity,
+							line->value, dirty);
 			add_change(state, plan, section->name, line->key,
-				   baseline, line->value, dirty);
+				   baseline, line->value, dirty, order);
 			g_free(identity);
 		}
 	}
@@ -244,6 +300,7 @@ ConfigMergePlan *config_merge_plan_capture(ConfigMergeState *state,
 							    identity);
 		const gchar *rejected = g_hash_table_lookup(state->rejected,
 							    identity);
+		ConfigEditOrder *order;
 		gboolean dirty;
 
 		if (rejected &&
@@ -255,14 +312,16 @@ ConfigMergePlan *config_merge_plan_capture(ConfigMergeState *state,
 				g_hash_table_remove(state->rejected, identity);
 			dirty = baseline != NULL;
 		}
+		order = order_for_change_locked(state, identity, NULL, dirty);
 		if (dirty || baseline)
 			add_change(state, plan, key->section, key->key,
-				   baseline, NULL, dirty);
+				   baseline, NULL, dirty, order);
 		else
 		{
 			guint64 *pending = g_hash_table_lookup(state->pending,
 							       identity);
 
+			config_edit_order_free(order);
 			if (pending && *pending == MERGE_LOCAL_PENDING)
 				g_hash_table_remove(state->pending, identity);
 		}
@@ -270,133 +329,4 @@ ConfigMergePlan *config_merge_plan_capture(ConfigMergeState *state,
 	}
 	g_mutex_unlock(&state->lock);
 	return plan;
-}
-
-static gchar *config_value_dup(ConfigFile *file, const gchar *section,
-			       const gchar *key)
-{
-	gchar *value = NULL;
-
-	if (xmms_cfg_read_string(file, (gchar *) section, (gchar *) key,
-				 &value))
-		return value;
-	return NULL;
-}
-
-static void add_update(ConfigMergeResult *result, const ConfigMergeChange *change)
-{
-	ConfigMergeUpdate *update = g_new0(ConfigMergeUpdate, 1);
-
-	update->section = g_strdup(change->section);
-	update->key = g_strdup(change->key);
-	update->value = g_strdup(change->desired);
-	g_ptr_array_add(result->updates, update);
-}
-
-static void add_conflict(ConfigMergeResult *result,
-			 const ConfigMergeChange *change, const gchar *saved)
-{
-	ConfigMergeConflict *conflict = g_new0(ConfigMergeConflict, 1);
-
-	conflict->section = g_strdup(change->section);
-	conflict->key = g_strdup(change->key);
-	conflict->desired = g_strdup(change->desired);
-	conflict->saved = g_strdup(saved);
-	g_ptr_array_add(result->conflicts, conflict);
-}
-
-static gboolean journal_has_value(ConfigFile *journal, const gchar *section,
-				  const gchar *key, const gchar *value)
-{
-	gchar *stored = NULL;
-	gboolean match = FALSE;
-
-	if (!journal || !value)
-		return FALSE;
-	if (xmms_cfg_read_string(journal, (gchar *) section, (gchar *) key,
-				 &stored))
-		match = g_strcmp0(stored, value) == 0;
-	g_free(stored);
-	return match;
-}
-
-void config_merge_plan_apply(ConfigMergePlan *plan, ConfigFile *merged,
-			     const gchar *journal_filename,
-			     ConfigMergeResult **result_out)
-{
-	ConfigMergeResult *result;
-	ConfigFile *journal = NULL;
-	gchar *journal_path = NULL;
-	guint i;
-
-	if (journal_filename)
-	{
-		journal_path = g_strconcat(journal_filename, ".sync", NULL);
-		journal = xmms_cfg_open_file(journal_path);
-	}
-	config_merge_result_free(*result_out);
-	result = g_new0(ConfigMergeResult, 1);
-	result->updates = g_ptr_array_new_with_free_func(config_merge_update_free);
-	result->conflicts = g_ptr_array_new_with_free_func(
-		config_merge_conflict_free);
-	*result_out = result;
-	for (i = 0; plan && i < plan->changes->len; i++)
-	{
-		ConfigMergeChange *change = g_ptr_array_index(plan->changes, i);
-		gchar *current = config_value_dup(merged, change->section,
-						  change->key);
-
-		if (!change->dirty)
-		{
-			if (g_strcmp0(change->desired, current) != 0 &&
-			    !journal_has_value(journal, change->section,
-					       change->key, current) &&
-			    (journal_has_value(journal, change->section,
-					       change->key,
-					       change->desired) ||
-			     journal_has_value(journal, change->section,
-					       change->key,
-					       change->baseline) ||
-			     (!journal && !current && !change->baseline &&
-			      change->desired)))
-			{
-				if (change->desired)
-					xmms_cfg_write_string(
-						merged, change->section,
-						change->key, change->desired);
-				else
-					xmms_cfg_remove_key(
-						merged, change->section,
-						change->key);
-			}
-			g_free(current);
-			continue;
-		}
-		if (g_strcmp0(change->desired, current) == 0)
-		{
-			add_update(result, change);
-		}
-		else if (g_strcmp0(change->baseline, current) == 0)
-		{
-			if (change->desired)
-				xmms_cfg_write_string(merged, change->section,
-						      change->key,
-						      change->desired);
-			else
-				xmms_cfg_remove_key(merged, change->section,
-						    change->key);
-			add_update(result, change);
-		}
-		else
-		{
-			g_warning("Shared setting conflict for %s.%s; "
-				  "keeping the saved value",
-				  change->section, change->key);
-			add_conflict(result, change, current);
-		}
-		g_free(current);
-	}
-	if (journal)
-		xmms_cfg_free(journal);
-	g_free(journal_path);
 }

@@ -30,6 +30,8 @@ typedef struct
 ConfigConflictNotice;
 
 void config_save_note_local(const gchar *section, const gchar *key);
+void config_save_observe_order(const gchar *section, const gchar *key,
+			       const ConfigEditOrder *order);
 void config_snapshot_fill(ConfigFile *cfgfile, ConfigSnapshot *snapshot,
 			  gboolean live);
 void config_snapshot_free(gpointer data);

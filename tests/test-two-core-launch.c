@@ -430,6 +430,13 @@ static void test_first_run_eq_migration_shared_profile(void)
 	g_free(settings);
 }
 
+void run_two_core_order_test(TwoCoreHarness *harness);
+
+static void test_ordered_shared_edits(void)
+{
+	run_two_core_order_test(&harness);
+}
+
 int main(int argc, char **argv)
 {
 	gint result;
@@ -443,6 +450,8 @@ int main(int argc, char **argv)
 			test_shared_settings_sync_and_collision);
 	g_test_add_func("/two-core-launch/first-run-eq-migration",
 			test_first_run_eq_migration_shared_profile);
+	g_test_add_func("/two-core-launch/ordered-shared-edits",
+			test_ordered_shared_edits);
 	result = g_test_run();
 	return two_core_cleanup(&harness, result);
 }

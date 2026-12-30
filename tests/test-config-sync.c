@@ -441,6 +441,9 @@ static void test_first_run_eq_migration_two_processes(void)
 	teardown_profile(dir);
 }
 
+void register_config_sync_order_tests(void);
+void register_config_sync_order_recovery_tests(void);
+
 int main(int argc, char **argv)
 {
 	runtime_root = g_dir_make_tmp("xmms-config-sync-XXXXXX", NULL);
@@ -463,6 +466,8 @@ int main(int argc, char **argv)
 			test_eq_migration_stale_snapshot);
 	g_test_add_func("/config-sync/eq-migration-two-processes",
 			test_first_run_eq_migration_two_processes);
+	register_config_sync_order_tests();
+	register_config_sync_order_recovery_tests();
 	{
 		gint result = g_test_run();
 

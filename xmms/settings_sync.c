@@ -3,6 +3,8 @@
 
 #include "libxmms/configfile.h"
 #include "libxmms/xmms_paths.h"
+#include "config_save.h"
+#include "config_order.h"
 #include "prefs_config.h"
 #include "settings_sync.h"
 
@@ -47,12 +49,14 @@ static void sync_schedule(void)
 static void sync_loaded(GObject *source, GAsyncResult *result, gpointer data)
 {
 	ConfigFile *file;
+	GHashTable *orders;
 	GList *section_node;
 
 	(void) source;
 	(void) data;
 	file = g_task_propagate_pointer(G_TASK(result), NULL);
 	sync_running = FALSE;
+	orders = config_edit_order_journal_read(file);
 	if (file && sync_monitor)
 	{
 		for (section_node = file->sections; section_node;
@@ -67,12 +71,19 @@ static void sync_loaded(GObject *source, GAsyncResult *result, gpointer data)
 			     line_node = g_list_next(line_node))
 			{
 				ConfigLine *line = line_node->data;
+				const ConfigEditOrder *order =
+					config_edit_order_table_get(
+						orders, "xmms", line->key);
 
+				if (order)
+					config_save_observe_order(
+						"xmms", line->key, order);
 				prefs_config_sync_value("xmms", line->key,
 							line->value);
 			}
 		}
 	}
+	g_hash_table_destroy(orders);
 	if (file)
 		xmms_cfg_free(file);
 	if (sync_again && sync_monitor)

@@ -14,8 +14,8 @@
 #include "equalizer.h"
 #include "eq_store_format.h"
 
-gchar *config_journal_build(ConfigMergePlan *plan, ConfigFile *merged,
-			    gsize *length)
+gchar *config_journal_build(ConfigMergePlan *plan, ConfigMergeResult *result,
+			    ConfigFile *merged, gsize *length)
 {
 	ConfigFile *journal = xmms_cfg_new();
 	gchar *buffer;
@@ -40,6 +40,8 @@ gchar *config_journal_build(ConfigMergePlan *plan, ConfigFile *merged,
 			}
 		}
 	}
+	if (result)
+		config_edit_order_journal_write(journal, result->orders);
 	buffer = eq_store_config_serialize(journal, length);
 	xmms_cfg_free(journal);
 	return buffer;
@@ -324,7 +326,8 @@ gchar *config_snapshot_serialize(gpointer data, gsize *length)
 	}
 	g_free(snapshot->sync_payload);
 	snapshot->sync_payload = config_journal_build(
-		snapshot->plan, merged, &snapshot->sync_length);
+		snapshot->plan, snapshot->result, merged,
+		&snapshot->sync_length);
 	buffer = eq_store_config_serialize(merged, length);
 	xmms_cfg_free(merged);
 	return buffer;
@@ -391,7 +394,11 @@ void config_snapshot_record_conflicts(const ConfigMergeResult *result,
 	{
 		const ConfigMergeConflict *conflict = g_ptr_array_index(
 			result->conflicts, i);
-		gchar *message = g_strdup_printf(
+		gchar *message;
+
+		if (conflict->ordered)
+			continue;
+		message = g_strdup_printf(
 			"Shared setting conflict for %s.%s; keeping the saved value %s",
 			conflict->section, conflict->key,
 			conflict->saved ? conflict->saved : "(removed)");

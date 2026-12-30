@@ -131,6 +131,13 @@ void config_save_note_local(const gchar *section, const gchar *key)
 	config_merge_state_note_local(config_merge_get(), section, key);
 }
 
+void config_save_observe_order(const gchar *section, const gchar *key,
+			       const ConfigEditOrder *order)
+{
+	config_merge_state_observe_order(config_merge_get(), section, key,
+					 order);
+}
+
 static gboolean config_save_deliver(gpointer data)
 {
 	ConfigSaveObserver observer;

@@ -8,6 +8,14 @@
 #define MERGE_LOCAL_PENDING G_MAXUINT64
 #define MERGE_REMOVED_SENTINEL "\x1f<removed>"
 
+typedef struct
+{
+	ConfigEditOrder *order;
+	gchar *desired;
+	gboolean desired_known;
+}
+MergeLocalOrder;
+
 struct ConfigMergeState
 {
 	GMutex lock;
@@ -15,6 +23,9 @@ struct ConfigMergeState
 	GHashTable *defaults;
 	GHashTable *pending;
 	GHashTable *rejected;
+	GHashTable *local_orders;
+	GHashTable *orders;
+	guint64 clock;
 	guint64 generation;
 };
 
@@ -37,5 +48,11 @@ static inline void pending_mark_locked(ConfigMergeState *state,
 	*stored = generation;
 	g_hash_table_replace(state->pending, g_strdup(identity), stored);
 }
+
+ConfigEditOrder *merge_state_next_order_locked(ConfigMergeState *state);
+void merge_state_observe_order_locked(ConfigMergeState *state,
+				      const gchar *identity,
+				      const ConfigEditOrder *order);
+void merge_local_order_free(gpointer data);
 
 #endif
