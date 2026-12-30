@@ -95,11 +95,9 @@ require_text tools/source-archive.sh 'meson setup' \
 require_text tools/source-archive.sh 'meson compile' \
 	'builds the extracted archive'
 require_text tools/source-archive.sh 'sh tools/meson-test-selection.sh build "$test_selection"' \
-	'runs required tests from the extracted archive through the shared selector'
+	'runs full tests from the extracted archive through the shared selector'
 require_text tools/source-archive.sh 'XMMS_ARCHIVE_TEST_SELECTION' \
 	'accepts the event-dependent archive test selection'
-require_text tools/source-archive.sh 'meson-test-selection.sh' \
-	'uses the shared PR and unrestricted selection helper'
 require_text tools/source-archive.sh 'meson install' \
 	'verifies a staged install'
 require_text tools/source-archive.sh 'rm -rf build' \
@@ -258,15 +256,39 @@ else
 	printf '%s\n' "$out" >&2
 fi
 
+# An unrelated player failure must not mask the staged install checks.
+printf "test('player-failure', find_program('false'))\n" >> "$good/xmms-0.1.0/meson.build"
+archive_fixture "$good/xmms-0.1.0" "$dir/pr.tar.gz"
+rc=0
+out=$(sh "$tools/source-archive.sh" verify "$dir/pr.tar.gz" 2>&1) || rc=$?
+if [ "$rc" -ne 0 ] && printf '%s\n' "$out" | grep -q 'required tests failed'; then
+	ok 'full archive verification rejects a failing player test'
+else
+	not_ok 'full archive verification rejects a failing player test'
+fi
+
 rc=0
 out=$(XMMS_ARCHIVE_TEST_SELECTION=pr \
-	sh "$tools/source-archive.sh" verify "$good_archive" 2>&1) || rc=$?
+	sh "$tools/source-archive.sh" verify "$dir/pr.tar.gz" 2>&1) || rc=$?
 if [ "$rc" -eq 0 ] &&
-	printf '%s\n' "$out" | grep -q 'required tests passed (pr selection)'; then
+	printf '%s\n' "$out" | grep -q 'staged install verified' &&
+	printf '%s\n' "$out" | grep -q 'build cleanup restored source integrity'; then
 	ok "source archive verification accepts the PR selection"
 else
 	not_ok "source archive verification accepts the PR selection (rc $rc)"
 	printf '%s\n' "$out" >&2
+fi
+
+rm "$good/xmms-0.1.0/fixture-install/usr/share/xmms/coverviewerxp/empty_cover.jpg"
+archive_fixture "$good/xmms-0.1.0" "$dir/missing-cover.tar.gz"
+rc=0
+out=$(XMMS_ARCHIVE_TEST_SELECTION=pr \
+	sh "$tools/source-archive.sh" verify "$dir/missing-cover.tar.gz" 2>&1) || rc=$?
+if [ "$rc" -ne 0 ] &&
+	printf '%s\n' "$out" | grep -q 'staged install is missing .*empty_cover.jpg'; then
+	ok 'PR archive rejects a missing installed resource'
+else
+	not_ok 'PR archive rejects a missing installed resource'
 fi
 
 git_tree=$dir/git

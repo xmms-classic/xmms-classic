@@ -5,7 +5,7 @@
 #   source-archive.sh dist [ARCHIVE]
 #   source-archive.sh create [ARCHIVE]
 #   source-archive.sh verify ARCHIVE
-# XMMS_ARCHIVE_TEST_SELECTION=pr|full selects the shared test path (full default).
+# PRs verify packaging and the installed player. Full also runs the extracted suite.
 # Archive timestamps come from SOURCE_DATE_EPOCH when it is set, else the
 # Git commit time, else the newest mtime of the source files going into the
 # archive (announced on stderr). A tree with no usable non-zero timestamp
@@ -274,14 +274,18 @@ verify_archive()
 	}
 	printf 'source-archive: built with %s jobs\n' "$verify_jobs"
 
-	(
-		cd "$verify_src" || exit 1
-		sh tools/meson-test-selection.sh build "$test_selection"
-	) > "$verify_tmp/check.log" 2>&1 || {
-		show_log "$verify_tmp/check.log"
-		die "required tests failed"
-	}
-	printf 'source-archive: required tests passed (%s selection)\n' "$test_selection"
+	if [ "$test_selection" = full ]; then
+		(
+			cd "$verify_src" || exit 1
+			sh tools/meson-test-selection.sh build "$test_selection"
+		) > "$verify_tmp/check.log" 2>&1 || {
+			show_log "$verify_tmp/check.log"
+			die "required tests failed"
+		}
+		printf 'source-archive: required tests passed (full selection)\n'
+	else
+		printf 'source-archive: PR packaging checks only; player tests run separately\n'
+	fi
 
 	print_binary_hash xmms-classic "$verify_src/build/xmms/xmms-classic"
 	print_binary_hash wmxmms "$verify_src/build/wmxmms/wmxmms"
