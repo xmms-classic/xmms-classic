@@ -22,11 +22,7 @@ static pthread_t irapp_thread;
 
 static void init(void);
 static void cleanup(void);
-void irapp_read_config(void);
-void irapp_save_config(void);
 void irapp_init_port(gchar * ir_port);
-
-irConfig ircfg;
 
 static void *xmms_irapp_routine(void *arg);
 
@@ -60,109 +56,6 @@ static void cleanup(void)
 {
 	keepGoing = FALSE;
 	pthread_join(irapp_thread, NULL);
-}
-
-void irapp_read_config(void)
-{
-	ConfigFile *cfgfile;
-	gchar buttontext[20];
-	gint i;
-
-	ircfg.device = g_strdup("/dev/ttyS1");
-	ircfg.codelen = 6;
-	for (i = 0; i < 10; i++)
-	{
-		ircfg.button[i] = g_strdup("");
-		ircfg.playlist[i] = g_strdup("");
-	}
-	for (i = 10; i < 100; i++)
-		ircfg.playlist[i] = g_strdup("");
-
-	ircfg.button_play = g_strdup("");
-	ircfg.button_stop = g_strdup("");
-	ircfg.button_next = g_strdup("");
-	ircfg.button_prev = g_strdup("");
-	ircfg.button_pause = g_strdup("");
-	ircfg.button_seekf = g_strdup("");
-	ircfg.button_seekb = g_strdup("");
-	ircfg.button_volup = g_strdup("");
-	ircfg.button_voldown = g_strdup("");
-	ircfg.button_shuffle = g_strdup("");
-	ircfg.button_repeat = g_strdup("");
-	ircfg.button_playlist = g_strdup("");
-	ircfg.button_plus100 = g_strdup("");
-
-	cfgfile = xmms_cfg_open_default_file();
-	if (cfgfile)
-	{
-		xmms_cfg_read_string(cfgfile, "irman", "device", &ircfg.device);
-		xmms_cfg_read_int(cfgfile, "irman", "codelen", &ircfg.codelen);
-		for (i = 0; i < 10; i++)
-		{
-			sprintf(buttontext, "button%d", i);
-			xmms_cfg_read_string(cfgfile, "irman", buttontext, &ircfg.button[i]);
-			sprintf(buttontext, "playlist%d", i);
-			xmms_cfg_read_string(cfgfile, "irman", buttontext, &ircfg.playlist[i]);
-		}
-		for (i = 10; i < 100; i++)
-		{
-			sprintf(buttontext, "playlist%d", i);
-			xmms_cfg_read_string(cfgfile, "irman", buttontext, &ircfg.playlist[i]);
-		}
-		xmms_cfg_read_string(cfgfile, "irman", "button_play", &ircfg.button_play);
-		xmms_cfg_read_string(cfgfile, "irman", "button_stop", &ircfg.button_stop);
-		xmms_cfg_read_string(cfgfile, "irman", "button_next", &ircfg.button_next);
-		xmms_cfg_read_string(cfgfile, "irman", "button_prev", &ircfg.button_prev);
-		xmms_cfg_read_string(cfgfile, "irman", "button_pause", &ircfg.button_pause);
-		xmms_cfg_read_string(cfgfile, "irman", "button_seekf", &ircfg.button_seekf);
-		xmms_cfg_read_string(cfgfile, "irman", "button_seekb", &ircfg.button_seekb);
-		xmms_cfg_read_string(cfgfile, "irman", "button_volup", &ircfg.button_volup);
-		xmms_cfg_read_string(cfgfile, "irman", "button_voldown", &ircfg.button_voldown);
-		xmms_cfg_read_string(cfgfile, "irman", "button_shuffle", &ircfg.button_shuffle);
-		xmms_cfg_read_string(cfgfile, "irman", "button_repeat", &ircfg.button_repeat);
-		xmms_cfg_read_string(cfgfile, "irman", "button_playlist", &ircfg.button_playlist);
-		xmms_cfg_read_string(cfgfile, "irman", "button_plus100", &ircfg.button_plus100);
-		xmms_cfg_free(cfgfile);
-	}
-}
-
-void irapp_save_config(void)
-{
-	ConfigFile *cfgfile;
-	gchar buttontext[20];
-	gint i;
-
-	cfgfile = xmms_cfg_open_default_file();
-	xmms_cfg_write_string(cfgfile, "irman", "device", ircfg.device);
-	xmms_cfg_write_int(cfgfile, "irman", "codelen", ircfg.codelen);
-	for (i = 0; i < 10; i++)
-	{
-		sprintf(buttontext, "button%d", i);
-		xmms_cfg_write_string(cfgfile, "irman", buttontext, ircfg.button[i]);
-		sprintf(buttontext, "playlist%d", i);
-		xmms_cfg_write_string(cfgfile, "irman", buttontext, ircfg.playlist[i]);
-	}
-	for (i = 10; i < 100; i++)
-	{
-		sprintf(buttontext, "playlist%d", i);
-		xmms_cfg_write_string(cfgfile, "irman", buttontext, ircfg.playlist[i]);
-	}
-	xmms_cfg_write_string(cfgfile, "irman", "button_play", ircfg.button_play);
-	xmms_cfg_write_string(cfgfile, "irman", "button_stop", ircfg.button_stop);
-	xmms_cfg_write_string(cfgfile, "irman", "button_next", ircfg.button_next);
-	xmms_cfg_write_string(cfgfile, "irman", "button_prev", ircfg.button_prev);
-	xmms_cfg_write_string(cfgfile, "irman", "button_pause", ircfg.button_pause);
-	xmms_cfg_write_string(cfgfile, "irman", "button_seekf", ircfg.button_seekf);
-	xmms_cfg_write_string(cfgfile, "irman", "button_seekb", ircfg.button_seekb);
-	xmms_cfg_write_string(cfgfile, "irman", "button_volup", ircfg.button_volup);
-	xmms_cfg_write_string(cfgfile, "irman", "button_voldown", ircfg.button_voldown);
-	xmms_cfg_write_string(cfgfile, "irman", "button_shuffle", ircfg.button_shuffle);
-	xmms_cfg_write_string(cfgfile, "irman", "button_repeat", ircfg.button_repeat);
-	xmms_cfg_write_string(cfgfile, "irman", "button_playlist", ircfg.button_playlist);
-	xmms_cfg_write_string(cfgfile, "irman", "button_plus100", ircfg.button_plus100);
-
-	xmms_cfg_write_default_file(cfgfile);
-	xmms_cfg_free(cfgfile);
 }
 
 void irapp_init_port(gchar * ir_port)

@@ -27,11 +27,13 @@
 #define EQ_SLIDER_STEP_DB 0.96
 
 typedef void (*EqStateChangedFunc) (gpointer data);
+typedef void (*EqStateEditedFunc) (gpointer data);
 
 gint eq_position_clamp(gint position);
 gint eq_value_to_position(gfloat value);
 gfloat eq_position_to_value(gint position);
 
 void eq_state_set_changed_func(EqStateChangedFunc func, gpointer data);
+void eq_state_set_edited_func(EqStateEditedFunc func, gpointer data);
 
 #endif

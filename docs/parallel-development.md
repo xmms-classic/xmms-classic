@@ -25,8 +25,9 @@ draft PR as soon as full feedback would help. Keep the non-player shortcut.
 
 Remove automatic builds from Git hooks, preserving tracker hooks. After a
 checkout, amend, merge or rebase, a direct launch may run stale code and
-uses the usual XMMS profile. `just run` must stop if the rebuild fails.
-Allow headed debugging on the host with the same profile as the launcher.
+resolves the same persistent worktree development profile as `just run`.
+`just run` must stop if the rebuild fails. Allow headed debugging on the
+host with the same profile as the launcher.
 
 ## Integration batches and post-merge cleanup
 

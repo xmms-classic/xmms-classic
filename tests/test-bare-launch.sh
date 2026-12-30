@@ -200,6 +200,151 @@ renderer_probe()
 renderer_probe unset "GSK_RENDERER unset" "GskCairoRenderer" "unset"
 renderer_probe gl-override "GSK_RENDERER=gl" "GskGLRenderer" "gl"
 
+# 4. A direct uninstalled launch resolves the same worktree profile as
+# just run before reading settings or opening the control socket. A
+# simulated installation keeps default profile forwarding. A broken
+# profile stops before touching a sentinel profile or its player socket.
+phase=worktree-profile
+source_root=$(git -C "$top_builddir" rev-parse --show-toplevel 2>/dev/null || :)
+if test -n "$source_root" && test -f "$source_root/tools/worktree-profile.sh"; then
+	profile_base="$home/profile-contract"
+	profile_sentinel="$profile_base/sentinel-home"
+	profile_tmp="$profile_base/sentinel-tmp"
+	mkdir -p "$profile_sentinel/.xmms" "$profile_tmp"
+	printf 'sentinel config\n' > "$profile_sentinel/.xmms/config"
+	printf 'sentinel playlist\n' > "$profile_sentinel/.xmms/xmms.m3u"
+	sentinel_sum=$(cksum "$profile_sentinel/.xmms/config" \
+		"$profile_sentinel/.xmms/xmms.m3u")
+	profile_data="$profile_base/data"
+	profile_cache="$profile_base/cache"
+	expected_id=$(cd "$source_root" &&
+		XDG_DATA_HOME="$profile_data" XDG_CACHE_HOME="$profile_cache" \
+		sh tools/worktree-profile.sh ensure |
+		sed -n 's/^id=//p')
+	rm -rf "$profile_data"
+	if version=$(env -u XMMS_TEST_ISOLATION -u XMMS_USER_DIR \
+		-u XMMS_CONFIG HOME="$profile_sentinel" TMPDIR="$profile_tmp" \
+		XDG_DATA_HOME="$profile_data" XDG_CACHE_HOME="$profile_cache" \
+		XMMS_SOCKET_ABSTRACT=1 "$xmms" --version 2>&1) &&
+		printf '%s\n' "$version" | grep '^xmms-classic ' >/dev/null &&
+		test -n "$expected_id" &&
+		test -d "$profile_data/xmms-classic/worktree-profiles/$expected_id/user" &&
+		test -d "$profile_data/xmms-classic/worktree-profiles/$expected_id/tmp" &&
+		test "$sentinel_sum" = "$(cksum "$profile_sentinel/.xmms/config" \
+			"$profile_sentinel/.xmms/xmms.m3u")"; then
+		ok "direct launch resolves the worktree profile and leaves the user profile untouched"
+	else
+		not_ok "direct launch resolves the worktree profile and leaves the user profile untouched"
+	fi
+
+	link_dir="$profile_base/link dir"
+	mkdir -p "$link_dir"
+	ln -s "$xmms" "$link_dir/xmms-classic"
+	link_data="$profile_base/link-data"
+	if version=$(env -u XMMS_TEST_ISOLATION -u XMMS_USER_DIR \
+		-u XMMS_CONFIG -u XMMS_SOCKET_ABSTRACT \
+		HOME="$profile_sentinel" TMPDIR="$profile_tmp" \
+		XDG_DATA_HOME="$link_data" XDG_CACHE_HOME="$profile_cache" \
+		"$link_dir/xmms-classic" --version 2>&1) &&
+		printf '%s\n' "$version" | grep '^xmms-classic ' >/dev/null &&
+		test -n "$expected_id" &&
+		test -d "$link_data/xmms-classic/worktree-profiles/$expected_id/user" &&
+		test -d "$link_data/xmms-classic/worktree-profiles/$expected_id/tmp" &&
+		test "$sentinel_sum" = "$(cksum "$profile_sentinel/.xmms/config" \
+			"$profile_sentinel/.xmms/xmms.m3u")"; then
+		ok "symlinked direct launch resolves the real build executable profile"
+	else
+		not_ok "symlinked direct launch resolves the real build executable profile"
+	fi
+
+	config_data="$profile_base/config-data"
+	sentinel_config="$profile_base/sentinel-config"
+	printf 'sentinel config override\n' > "$sentinel_config"
+	config_sum=$(cksum "$sentinel_config" "$profile_sentinel/.xmms/config" \
+		"$profile_sentinel/.xmms/xmms.m3u")
+	if version=$(env -u XMMS_TEST_ISOLATION -u XMMS_USER_DIR \
+		-u XMMS_SOCKET_ABSTRACT XMMS_CONFIG="$sentinel_config" \
+		HOME="$profile_sentinel" TMPDIR="$profile_tmp" \
+		XDG_DATA_HOME="$config_data" XDG_CACHE_HOME="$profile_cache" \
+		"$xmms" --version 2>&1) &&
+		printf '%s\n' "$version" | grep '^xmms-classic ' >/dev/null &&
+		test -n "$expected_id" &&
+		test -d "$config_data/xmms-classic/worktree-profiles/$expected_id/user" &&
+		test -d "$config_data/xmms-classic/worktree-profiles/$expected_id/tmp" &&
+		test "$config_sum" = "$(cksum "$sentinel_config" \
+			"$profile_sentinel/.xmms/config" \
+			"$profile_sentinel/.xmms/xmms.m3u")"; then
+		ok "XMMS_CONFIG does not skip worktree settings and socket isolation"
+	else
+		not_ok "XMMS_CONFIG does not skip worktree settings and socket isolation"
+	fi
+
+	override_data="$profile_base/override-data"
+	if version=$(env -u XMMS_TEST_ISOLATION -u XMMS_CONFIG \
+		-u XMMS_SOCKET_ABSTRACT \
+		XMMS_USER_DIR="$profile_sentinel/.xmms" \
+		HOME="$profile_sentinel" TMPDIR="$profile_tmp" \
+		XDG_DATA_HOME="$override_data" XDG_CACHE_HOME="$profile_cache" \
+		"$xmms" --version 2>&1) &&
+		printf '%s\n' "$version" | grep '^xmms-classic ' >/dev/null &&
+		test -n "$expected_id" &&
+		test -d "$override_data/xmms-classic/worktree-profiles/$expected_id/user" &&
+		test -d "$override_data/xmms-classic/worktree-profiles/$expected_id/tmp" &&
+		test "$sentinel_sum" = "$(cksum "$profile_sentinel/.xmms/config" \
+			"$profile_sentinel/.xmms/xmms.m3u")"; then
+		ok "XMMS_USER_DIR override preserves settings while resolving isolated worktree tmp"
+	else
+		not_ok "XMMS_USER_DIR override preserves settings while resolving isolated worktree tmp"
+	fi
+
+	install_stage="$profile_base/stage/bin"
+	install_data="$profile_base/install-data"
+	install_tmp="$profile_base/install-tmp"
+	mkdir -p "$install_stage" "$install_tmp"
+	cp "$xmms" "$install_stage/xmms-classic"
+	if version=$(env -u XMMS_TEST_ISOLATION -u XMMS_USER_DIR \
+		-u XMMS_CONFIG -u XMMS_SOCKET_ABSTRACT \
+		HOME="$profile_sentinel" TMPDIR="$install_tmp" \
+		XDG_DATA_HOME="$install_data" XDG_CACHE_HOME="$profile_cache" \
+		LD_LIBRARY_PATH="$top_builddir/libxmms${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+		"$install_stage/xmms-classic" --version 2>&1) &&
+		printf '%s\n' "$version" | grep '^xmms-classic ' >/dev/null &&
+		test ! -e "$install_data/xmms-classic/worktree-profiles" &&
+		test "$sentinel_sum" = "$(cksum "$profile_sentinel/.xmms/config" \
+			"$profile_sentinel/.xmms/xmms.m3u")"; then
+		ok "simulated installation retains the default profile"
+	else
+		not_ok "simulated installation retains the default profile"
+	fi
+
+	broken_data="$profile_base/broken-data"
+	: > "$broken_data"
+	sentinel_socket="$profile_tmp/xmms_$(id -un).0"
+	printf 'sentinel socket\n' > "$sentinel_socket"
+	rc=0
+	out=$(env -u XMMS_TEST_ISOLATION -u XMMS_USER_DIR -u XMMS_CONFIG \
+		-u XMMS_SOCKET_ABSTRACT HOME="$profile_sentinel" \
+		TMPDIR="$profile_tmp" XDG_DATA_HOME="$broken_data" \
+		XDG_CACHE_HOME="$profile_cache" "$xmms" --quit 2>&1) || rc=$?
+	if test "$rc" -ne 0 &&
+		printf '%s\n' "$out" | grep -q 'worktree profile' &&
+		test "$sentinel_sum" = "$(cksum "$profile_sentinel/.xmms/config" \
+			"$profile_sentinel/.xmms/xmms.m3u")" &&
+		test -f "$sentinel_socket" &&
+		test "$(cat "$sentinel_socket")" = 'sentinel socket'; then
+		ok "broken profile stops before touching the sentinel profile or socket"
+	else
+		not_ok "broken profile stops before touching the sentinel profile or socket (rc $rc): $out"
+	fi
+else
+	ok "direct worktree profile checks skipped outside a Git worktree"
+	ok "symlinked direct launch check skipped outside a Git worktree"
+	ok "XMMS_CONFIG override check skipped outside a Git worktree"
+	ok "XMMS_USER_DIR override check skipped outside a Git worktree"
+	ok "simulated installation profile check skipped outside a Git worktree"
+	ok "broken profile isolation check skipped outside a Git worktree"
+fi
+
 if test "$failures" -ne 0; then
 	echo "$failures bare launch checks failed" >&2
 	exit 1

@@ -37,6 +37,12 @@ static gboolean updating_cards;
 
 static int current_mixer_card;
 
+static GtkWidget *named_widget(GtkWidget *widget, const gchar *name)
+{
+	gtk_widget_set_name(widget, name);
+	return widget;
+}
+
 #define GET_SPIN_INT(spin) \
 	gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(spin))
 #define GET_TOGGLE(tb) gtk_check_button_get_active(GTK_CHECK_BUTTON(tb))
@@ -99,20 +105,25 @@ static void configure_win_ok_cb(GtkWidget * w, gpointer data)
 
 void alsa_save_config(void)
 {
-	ConfigFile *cfgfile = xmms_cfg_open_default_file();
-
-	xmms_cfg_write_int(cfgfile, "ALSA", "buffer_time", alsa_cfg.buffer_time);
-	xmms_cfg_write_int(cfgfile, "ALSA", "period_time", alsa_cfg.period_time);
-	xmms_cfg_write_int(cfgfile, "ALSA", "thread_buffer_time", alsa_cfg.thread_buffer_time);
-	xmms_cfg_write_string(cfgfile,"ALSA","pcm_device", alsa_cfg.pcm_device);
-	xmms_cfg_write_int(cfgfile, "ALSA", "mixer_card", alsa_cfg.mixer_card);
-	xmms_cfg_write_string(cfgfile,"ALSA","mixer_device", alsa_cfg.mixer_device);
-	xmms_cfg_write_boolean(cfgfile, "ALSA", "soft_volume",
-			       alsa_cfg.soft_volume);
-	xmms_cfg_write_int(cfgfile, "ALSA", "volume_left", alsa_cfg.vol.left);
-	xmms_cfg_write_int(cfgfile, "ALSA", "volume_right", alsa_cfg.vol.right);
-	xmms_cfg_write_default_file(cfgfile);
-	xmms_cfg_free(cfgfile);
+	gchar bt[16], pt[16], tbt[16], mc[16], vl[16], vr[16];
+	g_snprintf(bt, sizeof bt, "%d", alsa_cfg.buffer_time);
+	g_snprintf(pt, sizeof pt, "%d", alsa_cfg.period_time);
+	g_snprintf(tbt, sizeof tbt, "%d", alsa_cfg.thread_buffer_time);
+	g_snprintf(mc, sizeof mc, "%d", alsa_cfg.mixer_card);
+	g_snprintf(vl, sizeof vl, "%d", alsa_cfg.vol.left);
+	g_snprintf(vr, sizeof vr, "%d", alsa_cfg.vol.right);
+	XmmsCfgChange changes[] = {
+		{ "ALSA", "buffer_time", bt },
+		{ "ALSA", "period_time", pt },
+		{ "ALSA", "thread_buffer_time", tbt },
+		{ "ALSA", "pcm_device", alsa_cfg.pcm_device },
+		{ "ALSA", "mixer_card", mc },
+		{ "ALSA", "mixer_device", alsa_cfg.mixer_device },
+		{ "ALSA", "soft_volume", alsa_cfg.soft_volume ? "TRUE" : "FALSE" },
+		{ "ALSA", "volume_left", vl },
+		{ "ALSA", "volume_right", vr },
+	};
+	xmms_cfg_apply_default_changes(changes, G_N_ELEMENTS(changes));
 }
 
 static void free_card_list(gpointer data)
@@ -368,7 +379,7 @@ void alsa_configure(void)
 	gtk_frame_set_child(GTK_FRAME(adevice_frame), adevice_box);
 
 	devices_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 5);
-	devices_entry = gtk_entry_new();
+	devices_entry = named_widget(gtk_entry_new(), "alsa-pcm-device");
 	gtk_widget_set_hexpand(devices_entry, TRUE);
 	gtk_box_append(GTK_BOX(devices_box), devices_entry);
 	devices_drop = gtk_drop_down_new(NULL, NULL);
@@ -389,8 +400,8 @@ void alsa_configure(void)
 	gtk_widget_set_margin_bottom(mixer_box, 5);
 	gtk_frame_set_child(GTK_FRAME(mixer_frame), mixer_box);
 
-	softvolume_toggle_button = gtk_check_button_new_with_label(
-		_("Use software volume control"));
+	softvolume_toggle_button = named_widget(gtk_check_button_new_with_label(
+		_("Use software volume control")), "alsa-soft-volume");
 
 	gtk_box_append(GTK_BOX(mixer_box), softvolume_toggle_button);
 
@@ -414,7 +425,7 @@ void alsa_configure(void)
 	gtk_grid_attach(GTK_GRID(mixer_table), mixer_device_label, 0, 1, 1, 1);
 
 	mixer_devices_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 5);
-	mixer_devices_entry = gtk_entry_new();
+	mixer_devices_entry = named_widget(gtk_entry_new(), "alsa-mixer-device");
 	gtk_widget_set_hexpand(mixer_devices_entry, TRUE);
 	gtk_box_append(GTK_BOX(mixer_devices_box), mixer_devices_entry);
 	mixer_devices_drop = gtk_drop_down_new(NULL, NULL);
@@ -489,7 +500,7 @@ void alsa_configure(void)
 
 	buffer_time_adj = gtk_adjustment_new(alsa_cfg.buffer_time,
 					     200, 10000, 100, 100, 100);
-	buffer_time_spin = gtk_spin_button_new(buffer_time_adj, 8, 0);
+	buffer_time_spin = named_widget(gtk_spin_button_new(buffer_time_adj, 8, 0), "alsa-buffer-time");
 	gtk_widget_set_size_request(buffer_time_spin, 60, -1);
 	gtk_grid_attach(GTK_GRID(buffer_table), buffer_time_spin, 1, 0, 1, 1);
 
@@ -499,7 +510,7 @@ void alsa_configure(void)
 	gtk_grid_attach(GTK_GRID(buffer_table), period_time_label, 0, 1, 1, 1);
 	period_time_adj = gtk_adjustment_new(alsa_cfg.period_time,
 					     1, 500, 1, 100, 100);
-	period_time_spin = gtk_spin_button_new(period_time_adj, 8, 0);
+	period_time_spin = named_widget(gtk_spin_button_new(period_time_adj, 8, 0), "alsa-period-time");
 
 	gtk_widget_set_size_request(period_time_spin, 60, -1);
 	gtk_grid_attach(GTK_GRID(buffer_table), period_time_spin, 1, 1, 1, 1);
@@ -533,8 +544,9 @@ void alsa_configure(void)
 	gtk_grid_attach(GTK_GRID(buffer_table), thread_buffer_time_label, 0, 0, 1, 1);
 	thread_buffer_time_adj = gtk_adjustment_new(alsa_cfg.thread_buffer_time,
 						    1000, 10000, 100, 100, 100);
-	thread_buffer_time_spin =
-		gtk_spin_button_new(thread_buffer_time_adj, 8, 0);
+	thread_buffer_time_spin = named_widget(
+		gtk_spin_button_new(thread_buffer_time_adj, 8, 0),
+		"alsa-thread-buffer-time");
 
 	gtk_widget_set_size_request(thread_buffer_time_spin, 60, -1);
 	gtk_grid_attach(GTK_GRID(buffer_table), thread_buffer_time_spin, 1, 0, 1, 1);
@@ -547,7 +559,7 @@ void alsa_configure(void)
 	gtk_widget_set_halign(bbox, GTK_ALIGN_END);
 	gtk_box_append(GTK_BOX(vbox), bbox);
 
-	ok = gtk_button_new_with_label(_("OK"));
+	ok = named_widget(gtk_button_new_with_label(_("OK")), "alsa-ok");
 	g_signal_connect(ok, "clicked", G_CALLBACK(configure_win_ok_cb), NULL);
 	gtk_box_append(GTK_BOX(bbox), ok);
 	gtk_window_set_default_widget(GTK_WINDOW(configure_win), ok);

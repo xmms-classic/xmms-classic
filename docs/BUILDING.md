@@ -49,14 +49,18 @@ just deep-check            # sanitizers, coverage, warning policy, Valgrind
 just lint                  # mandatory Cppcheck + available changed-code checks
 just pinned [lint|build]   # run lint (default) or build in the pinned CI image with podman
 just clangd                # write a gitignored .clangd for the selected profile
-just setup-mcp / run-mcp   # isolated gtk-mcp build
+just setup-mcp / run-mcp   # isolated gtk-mcp build and MCP profile
+just reset-mcp             # reset only this worktree's MCP profile after closing it
 just dist                  # deterministic source archive + offline verification
 just package deb|appimage|snap|all
 ```
 
 Profiles live under `build/<profile>/` and share the worktree development
 profile described in [dev-profiles.md](dev-profiles.md). `XMMS_PROFILE`
-selects the profile for test/debug commands. `just clean [profile]` cleans one
+selects the profile for test/debug commands. Direct starts of an uninstalled
+`build/<profile>/xmms/xmms-classic` or its client binaries, including IDE and
+debugger sessions, resolve the same worktree profile; installed, packaged
+and portable binaries keep `~/.xmms`. `just clean [profile]` cleans one
 profile; `just distclean` removes known profile directories under `build/`.
 
 `just pinned` uses `podman` to run lint (`sh tools/ci-steps.sh lint`) or

@@ -13,6 +13,7 @@
 
 #include "xmms/config_persist.h"
 #include "xmms/config_eq.h"
+#include "xmms/config_order.h"
 #include "xmms/eq_gain.h"
 #include "xmms/eq_store_format.h"
 
@@ -99,13 +100,101 @@ static void test_config_eq_conflict_keeps_saved_curve(void)
 	file = xmms_cfg_open_file(target);
 	g_assert_nonnull(file);
 	config_eq_snapshot_prepare(&snap, 3.0f, bands);
-	g_test_expect_message(NULL, G_LOG_LEVEL_WARNING,
-			      "*Equalizer gain conflict*");
 	g_assert_true(config_eq_snapshot_apply(&snap, target, TRUE, file));
-	g_test_assert_expected_messages();
 	g_assert_cmpfloat(config_preamp(target), ==, 5.0f);
 	config_eq_snapshot_clear(&snap);
 	xmms_cfg_free(file);
+	g_free(target);
+	remove_tree(dir);
+	g_free(dir);
+}
+
+static void write_curve_journal(const gchar *target, gfloat preamp,
+				const ConfigEditOrder *order)
+{
+	gchar *journal_path = g_strconcat(target, ".sync", NULL);
+	ConfigFile *journal = xmms_cfg_new();
+	GHashTable *orders = config_edit_order_table_new();
+
+	xmms_cfg_write_string(journal, "xmms", EQ_GAIN_FORMAT_CONFIG_KEY,
+			      EQ_GAIN_FORMAT_DB_V1_VALUE);
+	eq_store_write_gain(journal, "xmms", "equalizer_preamp", preamp);
+	config_eq_curve_record_order(orders, order);
+	config_edit_order_journal_write(journal, orders);
+	g_assert_true(xmms_cfg_write_file(journal, journal_path));
+	g_hash_table_destroy(orders);
+	xmms_cfg_free(journal);
+	g_free(journal_path);
+}
+
+static void test_config_eq_ordered_curve(void)
+{
+	gchar *dir = make_dir();
+	gchar *target = g_build_filename(dir, "config", NULL);
+	gfloat bands[CONFIG_EQ_BANDS] = { 0 };
+	ConfigEditOrder *saved = config_edit_order_new(2000, "1");
+	ConfigEditOrder *older = config_edit_order_new(1000, "2");
+	ConfigEditOrder *newer = config_edit_order_new(3000, "3");
+	ConfigFile *file;
+	ConfigEqSnapshot snap;
+
+	{
+		gboolean written = g_file_set_contents(
+			target, "[xmms]\n"
+			"equalizer_gain_format=db-v1\n"
+			"equalizer_preamp=5\n", -1, NULL);
+
+		g_assert_true(written);
+	}
+	config_eq_state_reset();
+	config_eq_note_loaded(EQ_GAIN_FORMAT_DB_V1, 0.0f, bands);
+	write_curve_journal(target, 5.0f, saved);
+
+	file = xmms_cfg_open_file(target);
+	g_assert_nonnull(file);
+	config_eq_snapshot_prepare(&snap, 3.0f, bands);
+	snap.order = config_edit_order_copy(older);
+	g_assert_true(config_eq_snapshot_apply(&snap, target, TRUE, file));
+	g_assert_true(snap.conflict);
+	g_assert_true(snap.stale);
+	g_assert_null(snap.accepted_order);
+	g_assert_cmpfloat(config_preamp(target), ==, 5.0f);
+	config_eq_snapshot_clear(&snap);
+	xmms_cfg_free(file);
+
+	file = xmms_cfg_open_file(target);
+	g_assert_nonnull(file);
+	config_eq_snapshot_prepare(&snap, 3.0f, bands);
+	snap.order = config_edit_order_copy(newer);
+	g_assert_true(config_eq_snapshot_apply(&snap, target, TRUE, file));
+	g_assert_false(snap.conflict);
+	g_assert_nonnull(snap.accepted_order);
+	g_assert_cmpint(config_edit_order_compare(snap.accepted_order, newer),
+			==, 0);
+	g_assert_true(eq_store_write_config_atomic(file, target, NULL));
+	xmms_cfg_free(file);
+	config_eq_snapshot_complete(&snap, TRUE);
+	config_eq_snapshot_clear(&snap);
+	g_assert_cmpfloat(config_preamp(target), ==, 3.0f);
+	{
+		ConfigFile *disk = xmms_cfg_open_file(target);
+		gchar *marker = NULL;
+		gfloat band = 1.0f;
+
+		g_assert_nonnull(disk);
+		g_assert_true(xmms_cfg_read_string(disk, "xmms",
+						   EQ_GAIN_FORMAT_CONFIG_KEY,
+						   &marker));
+		g_assert_cmpstr(marker, ==, EQ_GAIN_FORMAT_DB_V1_VALUE);
+		g_free(marker);
+		g_assert_true(xmms_cfg_read_float(disk, "xmms",
+						  "equalizer_band9", &band));
+		g_assert_cmpfloat(band, ==, 0.0f);
+		xmms_cfg_free(disk);
+	}
+	config_edit_order_free(saved);
+	config_edit_order_free(older);
+	config_edit_order_free(newer);
 	g_free(target);
 	remove_tree(dir);
 	g_free(dir);
@@ -149,6 +238,8 @@ int main(int argc, char **argv)
 			test_config_eq_non_editing_preserves_newer);
 	g_test_add_func("/config-eq/conflict-keeps-saved-curve",
 			test_config_eq_conflict_keeps_saved_curve);
+	g_test_add_func("/config-eq/ordered-curve",
+			test_config_eq_ordered_curve);
 	g_test_add_func("/config-eq/lock-target-failure",
 			test_lock_target_failure_reported);
 	return g_test_run();

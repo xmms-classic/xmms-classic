@@ -11,10 +11,7 @@
 
 #include <glib.h>
 
-#include "libxmms/configfile.h"
-#include "eq_store_format.h"
-
-#define CONFIG_EQ_BANDS 10
+#include "config_eq_curve.h"
 
 typedef struct
 {
@@ -40,6 +37,8 @@ typedef struct
 	gboolean conflict;
 	gboolean stale;
 	gchar *serialize_error;
+	ConfigEditOrder *order;
+	ConfigEditOrder *accepted_order;
 }
 ConfigEqSnapshot;
 

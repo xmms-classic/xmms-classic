@@ -86,12 +86,9 @@ static void cdda_grid_attach(GtkGrid * grid, GtkWidget * child,
 
 static void cdda_configurewin_ok_cb(GtkWidget * w, gpointer data)
 {
-	ConfigFile *cfgfile;
 	struct driveinfo *drive;
 	GList *node;
-	int olddrives, ndrives, i;
 
-	olddrives = g_list_length(cdda_cfg.drives);
 	for (node = cdda_cfg.drives; node; node = node->next)
 	{
 		drive = node->data;
@@ -135,49 +132,7 @@ static void cdda_configurewin_ok_cb(GtkWidget * w, gpointer data)
 	cdda_cfg.use_cddb = GET_TB(cdi_use_cddb);
 	cdda_cddb_set_server(gtk_editable_get_text(GTK_EDITABLE(cdi_cddb_server)));
 
-	cfgfile = xmms_cfg_open_default_file();
-
-	drive = cdda_cfg.drives->data;
-	xmms_cfg_write_string(cfgfile, "CDDA", "device", drive->device);
-	xmms_cfg_write_string(cfgfile, "CDDA", "directory", drive->directory);
-  	xmms_cfg_write_int(cfgfile, "CDDA", "mixer", drive->mixer);
-	xmms_cfg_write_int(cfgfile, "CDDA", "readmode", drive->dae);
-
-
-	for (node = cdda_cfg.drives->next, i = 1; node; node = node->next, i++)
-	{
-		char label[20];
-		drive = node->data;
-
-		sprintf(label, "device%d", i);
-		xmms_cfg_write_string(cfgfile, "CDDA", label, drive->device);
-
-		sprintf(label, "directory%d", i);
-		xmms_cfg_write_string(cfgfile, "CDDA", label, drive->directory);
-
-		sprintf(label, "mixer%d", i);
-		xmms_cfg_write_int(cfgfile, "CDDA", label, drive->mixer);
-
-		sprintf(label, "readmode%d", i);
-		xmms_cfg_write_int(cfgfile, "CDDA", label, drive->dae);
-	}
-
-	ndrives = g_list_length(cdda_cfg.drives);
-
-	for (i = ndrives; i < olddrives; i++)
-		 ;
-
-	xmms_cfg_write_int(cfgfile, "CDDA", "num_drives", ndrives);
-
-	xmms_cfg_write_boolean(cfgfile, "CDDA", "title_override", cdda_cfg.title_override);
-	xmms_cfg_write_string(cfgfile, "CDDA", "name_format", cdda_cfg.name_format);
-	xmms_cfg_write_boolean(cfgfile, "CDDA", "use_cddb", cdda_cfg.use_cddb);
-	xmms_cfg_write_string(cfgfile, "CDDA", "cddb_server", cdda_cfg.cddb_server);
-	xmms_cfg_write_int(cfgfile, "CDDA", "cddb_protocol_level", cdda_cfg.cddb_protocol_level);
-	xmms_cfg_write_boolean(cfgfile, "CDDA", "use_cdin", cdda_cfg.use_cdin);
-	xmms_cfg_write_string(cfgfile, "CDDA", "cdin_server", cdda_cfg.cdin_server);
-	xmms_cfg_write_default_file(cfgfile);
-	xmms_cfg_free(cfgfile);
+	cdda_config_save(&cdda_cfg);
 }
 
 static void configurewin_close(GtkButton *w, gpointer data)

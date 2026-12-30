@@ -30,14 +30,13 @@ static void color_changed(GtkWidget *w, gpointer data)
 
 static void configure_ok(GtkWidget *w, gpointer data)
 {
-	ConfigFile *cfg;
+	gchar color[16];
+	XmmsCfgChange change;
 
-
-	cfg = xmms_cfg_open_default_file();
 	color_changed(NULL, NULL);
-	xmms_cfg_write_int(cfg, "BlurScope", "color", bscope_cfg.color);
-	xmms_cfg_write_default_file(cfg);
-	xmms_cfg_free(cfg);
+	g_snprintf(color, sizeof color, "%d", (gint) bscope_cfg.color);
+	change = (XmmsCfgChange){ "BlurScope", "color", color };
+	xmms_cfg_apply_default_changes(&change, 1);
 	gtk_window_destroy(GTK_WINDOW(configure_win));
 }
 
@@ -62,6 +61,7 @@ void bscope_configure (void)
 	color.alpha = 1.0;
 
 	configure_win = gtk_window_new();
+	gtk_widget_set_name(configure_win, "blur-scope-configure");
 	gtk_window_set_title(GTK_WINDOW(configure_win), _("Color Entry"));
 	gtk_window_set_resizable(GTK_WINDOW(configure_win), FALSE);
 	g_signal_connect(configure_win, "destroy",
@@ -87,6 +87,7 @@ void bscope_configure (void)
 
 	color_dialog = gtk_color_dialog_new();
 	options_colorpicker = gtk_color_dialog_button_new(color_dialog);
+	gtk_widget_set_name(options_colorpicker, "blur-scope-color");
 	gtk_color_dialog_button_set_rgba(GTK_COLOR_DIALOG_BUTTON(options_colorpicker), &color);
 	g_signal_connect(options_colorpicker, "notify::rgba",
 			 G_CALLBACK(color_changed), NULL);
@@ -103,6 +104,7 @@ void bscope_configure (void)
 	gtk_box_append(GTK_BOX(vbox), bbox);
 
 	ok = gtk_button_new_with_label(_("OK"));
+	gtk_widget_set_name(ok, "blur-scope-ok");
 	g_signal_connect(ok, "clicked",
 			   G_CALLBACK(configure_ok), NULL);
 	gtk_box_append(GTK_BOX(bbox), ok);

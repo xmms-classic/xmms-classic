@@ -85,10 +85,11 @@ effective = min(3, baseline + (skin_enlarge ? 1 : 0))
 cfg.doublesize = effective - 1
 ```
 
-`cfg.skin_enlarge` is the persisted boolean for the user's enlargement choice,
-default false. `cfg.doublesize` is a derived integer (`0`, `1`, or `2`
-corresponding to 1x, 2x, or 3x) consumed by drawing and input code. It is not
-the toggle state and must not be treated as a boolean.
+`cfg.skin_enlarge` is the persisted boolean for the user's enlargement choice;
+an absent key defaults false, while a fresh install seeds it true. `cfg.doublesize`
+is a derived effective integer (`0`, `1`, or `2` corresponding to 1x, 2x, or
+3x) consumed by drawing and input code. It is not the toggle state and must
+not be treated as a boolean.
 
 ### The size control
 
@@ -112,23 +113,28 @@ menu checkbox.
 ### Defaults and persistence
 
 A fresh install writes `doublesize=FALSE`, `skin_autoscale=TRUE`,
-`skin_scale=0`, and `skin_enlarge=FALSE`. It starts at the automatic baseline
-with the toggle unchecked: classic 1x on 1080p, doublesize on 4K, triple size
-on 8K.
+`skin_scale=0`, and `skin_enlarge=TRUE`. It starts one step above the automatic
+baseline with the toggle checked: doublesize on a 1080p desktop whose baseline
+is 1x, triple size on 4K, and capped triple size on 8K.
 
 On exit, `save_config()` writes:
 
-- `skin_enlarge`: the relative enlargement choice.
+- `skin_enlarge`: the relative enlargement choice. A deliberate Ctrl+D, menu,
+  or Preferences change records its edit order when accepted; a running peer
+  updates the shared choice without resizing its own windows.
 - `skin_scale` and `skin_autoscale`: the baseline inputs.
 - `doublesize`: `TRUE` when `cfg.skin_baseline_scale > 1`, kept for legacy
   opt-out configs. With `skin_autoscale=FALSE` and no `skin_scale`, startup
   reads this bit as the baseline, preserving the old size of configs that
   opted out of autoscale.
-- `window_scale`: `cfg.doublesize + 1`, the effective scale that produced the
-  saved window coordinates.
+- `window_scale`: `cfg.doublesize + 1` for normal saves, or the baseline scale
+  during the temporary enlarged view, because saved positions are baseline
+  coordinates.
 
-Existing autoscale configs ignore the saved `doublesize` bit for the toggle.
-They keep their display-selected baseline with enlargement off unless
+The persisted `doublesize` and `window_scale` values are automatic derived
+bookkeeping. Their merge never claims deliberate edit priority or raises a
+conflict. Existing autoscale configs ignore the saved `doublesize` bit for the
+toggle. They keep their display-selected baseline with enlargement off unless
 `skin_enlarge=TRUE` is present. The `eq_doublesize_linked` preference controls
 whether the equalizer follows the player's effective scale. When it is
 disabled, the equalizer stays at 1x instead of following player enlargement.

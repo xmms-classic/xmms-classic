@@ -52,8 +52,9 @@ remain the direct interface: each profile configures `build/<profile>/` and
 | `just debug-vis [profile] [args...]` | Same as `debug` for `build/<profile>/vis/xmms-vis`. |
 | `just debug-test <name> [args...]` | Build `XMMS_PROFILE` (default `debug`), then debug the compiled executable in `build/<profile>/tests/` from that directory; shell-only tests are rejected with the matching `just test` hint. |
 | `just clangd [profile]` | Ensure the profile setup exists, then write a gitignored `.clangd` with a relative `CompilationDatabase: build/<profile>`. No absolute paths are committed. |
-| `just setup-mcp` | Configure the isolated `build/mcp` with `-Dgtk-mcp=enabled`, detecting gtk-mcp from pkg-config, `XMMS_GTK_MCP_PREFIX`, `$HOME/.local`, or normal search paths. Missing files fail with an actionable message and install nothing. |
-| `just run-mcp [args...]` | Build `build/mcp` through the scheduler, release the slot and lock, add the detected gtk-mcp library directory to `LD_LIBRARY_PATH`, and launch the MCP-enabled player with the worktree profile environment. |
+| `just setup-mcp` | Configure the isolated `build/mcp` with `-Dgtk-mcp=enabled`, detecting gtk-mcp from pkg-config, `XMMS_GTK_MCP_PREFIX`, `$HOME/.local`, or normal search paths. Missing files fail with an actionable message and install nothing. Also initializes this worktree's separate MCP profile. |
+| `just run-mcp [args...]` | Build `build/mcp` through the scheduler, release the slot and lock, add the detected gtk-mcp library directory to `LD_LIBRARY_PATH`, and launch the MCP-enabled player with this worktree's persistent MCP profile. It refuses to launch rather than falling back to the development or installed profile if isolation cannot be established. |
+| `just reset-mcp` | Reset only this worktree's persistent MCP profile (settings, playlists and control sockets) to fresh defaults. Refuses while an inspection player or its control socket is active; the development profile and other worktrees are untouched. |
 | `just clean [profile]` | Bounded `meson compile --clean` for the selected profile only. |
 | `just distclean` | Remove the known profile directories and isolated `build/mcp` under `build/`; leave worktree profiles and unrelated files alone. |
 
@@ -201,23 +202,94 @@ and survives worktree removal until explicitly deleted:
             abstract socket names
   logs/     build logs from just run/build
   runs/     per-run state; failure runs are kept, success is cleaned up
+  mcp/
+    user/   separate XMMS_USER_DIR for GTK inspection
+    tmp/    separate TMPDIR for inspection control sockets
+    logs/   build logs from just setup-mcp/run-mcp
+    runs/   per-run inspection state
+    active.pid  live inspection player record for reset/delete protection
 ~/.cache/xmms-classic/worktree-profiles/<id>/
   focused/  private writable build copy reused by focused runs only;
             wiped automatically after an interrupted build
 ```
 
 `tools/worktree-profile.sh` manages the registry: `ensure` (idempotent,
-run by the Just recipes), `list` (retained profiles by ID and last known
-path), `delete <id>` (profile plus cache, explicit only), and
+run by the Just recipes), `mcp-ensure` (idempotent, creates the separate MCP
+profile and prints its paths), `mcp-reset` (remove and recreate only the MCP
+profile), `list` (retained profiles by ID and last known path),
+`delete <id>` (profile plus cache, explicit only), and
 `prune-cache <id|path>` (drop only the container build cache, for example
-after a direct `git worktree remove`).
+after a direct `git worktree remove`). Deletion and cache pruning refuse while
+a development or MCP player or its control socket is active; MCP reset refuses
+the same way for that worktree's MCP profile and leaves the development
+profile alone. Inspection launches fail with a diagnostic instead of falling
+back when the MCP profile cannot be created or validated.
 
 The player core and the control clients it spawns inherit `XMMS_USER_DIR`
 and `TMPDIR`, so a worktree's player, its preferences client and its vis
-clients share one private profile and one private control socket. Manual
-`wmxmms` or debugger launches must export the same variables, printed by
-`tools/worktree-profile.sh ensure`. Direct `build/debug/xmms/xmms-classic`
-invocation is unchanged and still uses the usual `~/.xmms` profile.
+clients share one private profile and one private control socket. Direct
+uninstalled launches of `build/<profile>/xmms/xmms-classic`,
+`prefs/xmms-prefs`, `vis/xmms-vis` or `wmxmms/wmxmms` resolve the same
+persistent worktree profile before reading settings or sending commands, so
+IDE and debugger starts agree with `just run` across build variants. A
+replacement checkout at the same path gets a fresh profile ID. Installed
+and packaged binaries, including portable builds, keep the normal
+`~/.xmms` profile and default forwarding.
+
+An explicit `XMMS_USER_DIR` value is preserved for settings, while the
+control socket still uses the worktree profile's private `tmp`; matching MCP
+paths keep their own `mcp/tmp`. `XMMS_CONFIG` is a build helper variable not
+read at runtime, so it does not skip worktree resolution.
+`XMMS_TEST_ISOLATION=1`, set by the Meson test environment, skips automatic
+resolution so tests keep their private environment. `just run`, debugger
+launches and MCP launches already set that explicit environment. For an
+inspection player, use the MCP paths printed by
+`tools/worktree-profile.sh mcp-ensure`; `just run-mcp` unsets
+`XMMS_SOCKET_ABSTRACT` and `XMMS_CONFIG` so it cannot fall back to an
+installed player's settings or shared abstract socket. Symlinked or
+canonically overlapping profile directories are rejected. If the worktree
+profile cannot be created, validated or written, the direct launch exits
+with a diagnostic before reading the user's settings or opening or
+contacting a control socket.
+
+## Concurrent profile coexistence
+
+`tests/test-profile-coexistence.sh` (`just test test-profile-coexistence`)
+is the local coexistence scenario. It runs a simulated installed player, two
+disposable Git worktree profiles through the `just run` wrapper backend, two
+separate MCP profile players and a direct automated-test-profile player at
+once on the runner's private Xvfb display, using generated silent WAV
+fixtures and a null ALSA device. It changes one shared preference and
+playlist entry per profile, checks targeted control commands, restarts
+manual and inspection profiles, refuses and performs MCP resets across
+worktrees, compares direct and wrapper launches in the source worktree with
+private roots, and forces a profile failure while other players stay active.
+
+Expected isolation and safe failure behaviour:
+
+- Settings and playlists live only under each profile's settings root.
+  Changes persist across restart and never appear in another profile.
+- Control commands follow the profile's private filesystem `TMPDIR`, not its
+  settings directory. A client with another profile's settings directory but
+  a profile's socket `TMPDIR` reaches that socket's player; an unrelated
+  `TMPDIR` reaches no player.
+- The MCP profile is separate from the worktree development profile. Reset
+  refuses while its player or socket is live and otherwise removes only the
+  MCP settings, playlists and sockets. A relaunched MCP player starts fresh
+  while other profiles keep their state.
+- Broken profile roots and failed inspection launches exit nonzero with a
+  diagnostic before reading or writing fallback settings or contacting an
+  active player's socket.
+
+The scenario uses only temporary `HOME`, XDG roots, disposable worktrees and
+sentinel directories; it never addresses the real user profile or network
+services. When a `build/mcp` MCP-enabled binary and gtk-mcp prefix are
+available (for example `XMMS_GTK_MCP_PREFIX=$HOME/.local just test
+test-profile-coexistence` after `just setup-mcp` and building that tree), the
+MCP player launches through `run-mcp` and is checked to load the agent
+library. Otherwise the same profile checks use the ordinary binary and the
+MCP-enabled check reports as skipped, so ordinary builds remain usable with
+MCP disabled.
 
 ## Source archive and package checks
 

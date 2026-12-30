@@ -36,33 +36,9 @@
 #include "xmms/plugin.h"
 #include "libxmms/xmmsctrl.h"
 #include "libxmms/configfile.h"
-
-typedef enum joy_cmd_en
-{
-	JC_PLAYPAUSE, JC_STOP, JC_NEXT, JC_PREV, JC_FWD5, JC_BWD5, JC_VOLUP,
-	JC_VOLDWN, JC_FWD, JC_RWD, JC_SHUFFLE, JC_REPEAT, JC_ALT, JC_NONE
-}
-joy_cmd;
-
-typedef struct joy_config_st
-{
-	int sens;
-	gchar *device_1, *device_2;
-	int up, down, left, right;
-	int alt_up, alt_down, alt_left, alt_right;
-	int num_buttons;
-	int *button_cmd;
-}
-joy_config;
-
-extern joy_config joy_cfg;
-
+#include "joy_config.h"
 
 void joy_about(void);
 void joy_configure(void);
-void joyapp_read_config(void);
-void joyapp_save_config(void);
-void joyapp_read_buttoncmd(void);
-void joyapp_save_buttoncmd(void);
 
 #endif

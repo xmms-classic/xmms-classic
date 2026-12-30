@@ -127,6 +127,16 @@ static gpointer persist_worker(gpointer data)
 		writer->writing = TRUE;
 		g_mutex_unlock(&writer->lock);
 		locked = TRUE;
+#ifdef XMMS_CONFIG_PERSIST_TEST_HOOK
+		if (!config_persist_test_run_hook("before-lock",
+						  job->filename))
+		{
+			locked = FALSE;
+			error = g_strdup("test-hook: failed");
+			errno = EIO;
+		}
+		else
+#endif
 		if (writer->ops->lock_target)
 		{
 			gchar *lock_error = NULL;

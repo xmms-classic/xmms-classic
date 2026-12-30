@@ -153,9 +153,14 @@ client. Replies queue in an outbox (`control_outbox.c`) and go out as the
 connection accepts them, which also keeps a client that stops reading from
 stalling the server.
 
-The control-client commands (`CMD_PLUGIN_LIST`, `CMD_PLUGIN_SET_ENABLED`,
-`CMD_PLUGIN_CONFIGURE`, `CMD_PLUGIN_ABOUT`, `CMD_OUTPUT_SELECT`,
-`CMD_CONFIG_GET`, `CMD_CONFIG_SET`, `CMD_VIS_FRAME`) are handled by
+`CMD_CONFIG_SET` for a known shared Preference uses the preferences apply
+batch; for an unregistered section and key the core submits one sparse change
+through the protected config merge and atomic writer, preserving unrelated
+edits and returning the accepted pending value to `CMD_CONFIG_GET` before the
+disk write completes. The control-client commands (`CMD_PLUGIN_LIST`,
+`CMD_PLUGIN_SET_ENABLED`, `CMD_PLUGIN_CONFIGURE`, `CMD_PLUGIN_ABOUT`,
+`CMD_OUTPUT_SELECT`, `CMD_CONFIG_GET`, `CMD_CONFIG_SET`, `CMD_VIS_FRAME`) are
+handled by
 [`control_server.c`](../../xmms/control_server.c) and
 [`control_server_plugins.c`](../../xmms/control_server_plugins.c), display-free
 command handlers, through the core adapter in
@@ -444,10 +449,11 @@ it through `save_config()`. Preferences never writes `~/.xmms/config`
 directly: the core validates edits, merges accepted shared-setting writes
 against its baseline, journals the accepted merged config snapshot to
 `config.sync` so other instances can apply `xmms` updates live and check
-merge acceptance across sections, and reports same-setting conflicts without
-overwriting newer saved changes. Unknown keys
-(plugin-private sections) still read and write the config file directly.
-See [shared-settings.md](shared-settings.md).
+merge acceptance across sections, and keeps newer saved changes on same-setting
+merge conflicts with only opt-in debug diagnostics. Save and journal failures
+remain visible errors with Retry. Bundled plugin-private sections submit
+sparse updates through the same writer, preserving unknown entries and newer
+values; see [shared-settings.md](shared-settings.md).
 
 `CMD_CONFIG_SNAPSHOT` (86) returns one reply containing the values for
 every requested `xmms` key. Every field is explicit fixed-width little-endian:
@@ -490,9 +496,16 @@ unique keys; other batches report an uncertain outcome without changing the
 baseline. For a reconcilable batch, settings observed at the new value advance
 their baseline, settings still at their old baseline keep the old baseline so
 a retry sends only the remaining edits, and settings that cannot be read are
-reported as uncertain. Mixed outcomes report an uncertain outcome without
-rolling back or replaying settings already observed, and pending output changes
-are not committed; retrying then skips settings already in place.
+reported as uncertain. A setting observed at a different current value is
+treated as a resolved conflict: the readback advances its baseline and
+refreshes the Preferences field before the uncertain outcome is reported, so
+retrying does not turn the reconciled value into a new edit. Mixed outcomes
+report an uncertain outcome without rolling back or replaying settings already
+observed, and pending output changes are not committed; retrying then skips
+settings already in place, including an observed conflict, while retaining
+unapplied fields for the retry. Same-key edits accepted by the core keep
+their acceptance order; a stale unchanged field or a reconciled reply carries
+no new edit priority, and real persistence failures stay visible with Retry.
 
 `CMD_PLUGIN_LIST_BATCH_IDENTITIES` (87) takes a non-empty array of up to
 `XMMS_CTRL_PLUGIN_BATCH_MAX` `XmmsCtrlCategoryRequest` records, each four

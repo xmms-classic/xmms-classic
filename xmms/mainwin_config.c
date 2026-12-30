@@ -25,6 +25,8 @@
 #include "window_layout.h"
 #include "libxmms/xmms_paths.h"
 #include "instance_identity.h"
+#include <errno.h>
+#include <glib/gstdio.h>
 
 void make_xmms_dir(void)
 {
@@ -41,9 +43,20 @@ void make_xmms_dir(void)
 	g_free(filename);
 }
 
-static void write_first_run_config(const gchar *filename)
+static gboolean config_file_missing(const gchar *filename)
+{
+	GStatBuf st;
+
+	if (g_lstat(filename, &st) == 0)
+		return FALSE;
+	return errno == ENOENT;
+}
+
+static gboolean write_first_run_config(const gchar *filename,
+				       ConfigFile **written)
 {
 	ConfigFile *cfgfile;
+	gboolean ok;
 
 	make_xmms_dir();
 	cfgfile = xmms_cfg_new();
@@ -60,8 +73,12 @@ static void write_first_run_config(const gchar *filename)
 			       CVR_DEFAULT_MARKER_KEY, TRUE);
 	xmms_cfg_write_string(cfgfile, "xmms", EQ_GAIN_FORMAT_CONFIG_KEY,
 			      EQ_GAIN_FORMAT_DB_V1_VALUE);
-	xmms_cfg_write_file(cfgfile, filename);
-	xmms_cfg_free(cfgfile);
+	ok = xmms_cfg_write_file(cfgfile, filename);
+	if (ok && written)
+		*written = cfgfile;
+	else
+		xmms_cfg_free(cfgfile);
+	return ok;
 }
 
 static gfloat read_config_gain(ConfigFile *cfgfile, const gchar *key,
@@ -127,6 +144,7 @@ void read_config(void)
 	gboolean doublesize_flag = FALSE;
 	gboolean cvr_default_applied = FALSE;
 	gboolean config_needs_eq_migration = FALSE;
+	gboolean config_available = FALSE;
 
 	cvr_default_state_reset();
 	config_eq_state_reset();
@@ -315,10 +333,12 @@ void read_config(void)
 		xmms_cfg_read_string(cfgfile, "xmms", "generic_title_format", &cfg.gentitle_format);
 		config_save_note_loaded(cfgfile);
 		xmms_cfg_free(cfgfile);
+		config_available = TRUE;
 	}
-	else
+	else if (config_file_missing(filename))
 	{
-		config_save_note_loaded(NULL);
+		ConfigFile *starter = NULL;
+
 		cfg.doublesize = 0;
 		cfg.skin_autoscale = TRUE;
 		cfg.skin_enlarge = TRUE;
@@ -328,11 +348,41 @@ void read_config(void)
 		cfg.playlist_width = XMMS_FIRST_RUN_PLAYLIST_WIDTH;
 		cfg.enabled_gplugins = g_strdup(CVR_DEFAULT_PLUGIN_BASENAME);
 		xmms_first_run = TRUE;
-		write_first_run_config(filename);
+		config_available = TRUE;
+		if (write_first_run_config(filename, &starter))
+		{
+			config_save_note_loaded(starter);
+			xmms_cfg_free(starter);
+		}
+		else
+		{
+			gchar *error = g_strdup_printf(
+				"write-config: unable to write initial "
+				"configuration at %s", filename);
+
+			config_save_note_loaded(NULL);
+			g_warning("%s", error);
+			config_save_note_startup_error(error);
+			g_free(error);
+		}
 		config_eq_note_loaded(EQ_GAIN_FORMAT_DB_V1,
 				      cfg.equalizer_preamp,
 				      cfg.equalizer_bands);
 	}
+	else
+	{
+		gchar *error = g_strdup_printf(
+			"read-config: unable to read existing configuration at "
+			"%s", filename);
+
+		config_save_note_loaded(NULL);
+		config_eq_note_loaded(EQ_GAIN_FORMAT_UNKNOWN,
+				      cfg.equalizer_preamp, cfg.equalizer_bands);
+		g_warning("%s", error);
+		config_save_note_startup_error(error);
+		g_free(error);
+	}
+	if (config_available)
 	{
 		CvrDefaultDecision decision =
 			cvr_default_decide(xmms_first_run, cvr_default_applied,

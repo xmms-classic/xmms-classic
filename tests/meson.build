@@ -22,7 +22,7 @@ test_common_c_args = [
 ]
 # The headless test environment keeps GTK_A11Y=none and disables
 # MALLOC_PERTURB_ for the Santa DJ GL tests.
-test_env = ['GTK_A11Y=none', 'MALLOC_PERTURB_=0']
+test_env = ['GTK_A11Y=none', 'MALLOC_PERTURB_=0', 'XMMS_TEST_ISOLATION=1']
 test_timeout = 180
 
 # Audio selections nest: PR fast tests also run in the standard and full local
@@ -422,9 +422,12 @@ eq_objects = static_library(
     '../xmms/eq_gain.c',
     '../xmms/eq_store_format.c',
     '../xmms/config_eq.c',
+    '../xmms/config_eq_curve.c',
+    '../xmms/config_order.c',
     '../xmms/config_persist.c',
     '../xmms/config_persist_file.c',
     '../libxmms/configfile.c',
+    '../libxmms/configupdate.c',
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps + [threads_dep] + m_deps,
@@ -526,6 +529,20 @@ test(
     '--',
     python3.full_path(),
     tests_source_dir / 'test-architecture-guard.py',
+    source_root,
+  ],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit', 'portability'],
+  timeout: test_timeout,
+)
+test(
+  'test-plugin-config-writer-guard',
+  test_runner,
+  args: [
+    '--',
+    python3.full_path(),
+    tests_source_dir / 'test-plugin-config-writer-guard.py',
     source_root,
   ],
   env: test_env,
@@ -778,9 +795,44 @@ test(
   env: test_env, workdir: tests_build_dir, suite: ['unit', 'smoke'], depends: [exe], timeout: test_timeout,
 )
 
+exe = executable(
+  'test-general-config',
+  files(
+    'test-general-config.c',
+    '../General/general_config.c',
+    '../General/coverviewerxp/cvr_config.c',
+    '../General/coverviewerxp/cvr_paths.c',
+    '../General/song_change/song_change_config.c',
+    '../General/ir/ir_config.c',
+    '../General/joystick/joy_config.c',
+    '../xmms/window_geometry.c',
+    '../xmms/window_geometry_hint.c',
+    '../xmms/instance_identity.c',
+    '../libxmms/configfile.c',
+    '../libxmms/configupdate.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + m_deps,
+  c_args: test_common_c_args + have_config,
+  install: false,
+)
+test(
+  'test-general-config',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-general-config'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
 cvr_plugin_sources = files(
+  '../libxmms/configupdate.c',
   '../libxmms/trace.c',
   '../libxmms/trace_input.c',
+  '../General/general_config.c',
+  '../General/general_config.h',
   '../General/coverviewerxp/cvr_lrc.c',
   '../General/coverviewerxp/cvr_paths.c',
   '../xmms/window_geometry.c',
@@ -1249,7 +1301,9 @@ exe = executable(
     '../xmms/mainwin_config.c',
     '../xmms/config_save.c',
     '../xmms/config_merge.c',
+    '../xmms/config_merge_apply.c',
     '../xmms/config_merge_state.c',
+    '../xmms/config_order.c',
     '../xmms/config_journal.c',
     '../xmms/eq_state.c',
     '../xmms/window_positions_config.c',
@@ -1285,11 +1339,35 @@ exe = executable(
   'test-config-sync',
   files(
     'test-config-sync.c',
+    'test-config-sync-eq.c',
+    'test-config-sync-order.c',
+    'test-config-sync-order-recovery.c',
+    'test-config-sync-order-support.c',
+    'test-config-sync-startup.c',
+    'test-config-sync-updates.c',
+    'test-config-general-updates.c',
+    'test-config-sync-input-plugins.c',
+    'test-config-sync-conflict.c',
+    '../Input/ffaudio/config.c',
+    '../Input/mpg123/config.c',
+    '../Input/vorbis/config.c',
+    '../Input/cdaudio/config.c',
+    '../Input/mikmod/config.c',
     'eq-store-migration-support.c',
+    '../General/general_config.c',
+    '../General/coverviewerxp/cvr_config.c',
+    '../General/coverviewerxp/cvr_paths.c',
+    '../General/song_change/song_change_config.c',
+    '../General/ir/ir_config.c',
+    '../General/joystick/joy_config.c',
     '../xmms/mainwin_config.c',
     '../xmms/config_save.c',
+    '../xmms/vis_host_lifecycle.c',
+    '../xmms/vis_host_spawn.c',
     '../xmms/config_merge.c',
+    '../xmms/config_merge_apply.c',
     '../xmms/config_merge_state.c',
+    '../xmms/config_order.c',
     '../xmms/config_journal.c',
     '../xmms/eq_state.c',
     '../xmms/window_positions_config.c',
@@ -1306,6 +1384,7 @@ exe = executable(
   c_args: test_common_c_args + have_config + [
     '-DXMMS_EQ_STORE_TEST_HOOK',
     '-DXMMS_CONFIG_PERSIST_TEST_HOOK',
+    '-DXMMS_VIS_BUILD_PATH="' + vis_binary + '"',
   ],
   link_with: [eq_objects],
   install: false,
@@ -1317,7 +1396,7 @@ test(
   env: test_env,
   workdir: tests_build_dir,
   suite: ['unit'],
-  depends: [exe],
+  depends: [exe, xmms_vis],
   timeout: test_timeout,
 )
 
@@ -1665,9 +1744,12 @@ exe = executable(
   'test-config-persist',
   files(
     'test-config-persist.c',
+    'test-config-persist-order.c',
     '../xmms/config_persist.c',
     '../xmms/config_persist_file.c',
     '../xmms/config_eq.c',
+    '../xmms/config_eq_curve.c',
+    '../xmms/config_order.c',
     '../xmms/eq_store_format.c',
     '../xmms/eq_gain.c',
     '../libxmms/configfile.c',
@@ -1694,6 +1776,8 @@ exe = executable(
     '../xmms/config_persist.c',
     '../xmms/config_persist_file.c',
     '../xmms/config_eq.c',
+    '../xmms/config_eq_curve.c',
+    '../xmms/config_order.c',
     '../xmms/eq_store_format.c',
     '../xmms/eq_gain.c',
     '../libxmms/configfile.c',
@@ -1909,10 +1993,13 @@ exe = executable(
     '../xmms/mainwin_config.c',
     '../xmms/config_save.c',
     '../xmms/config_merge.c',
+    '../xmms/config_merge_apply.c',
     '../xmms/config_merge_state.c',
+    '../xmms/config_order.c',
     '../xmms/config_journal.c',
     '../xmms/eq_state.c',
     '../xmms/config_eq.c',
+    '../xmms/config_eq_curve.c',
     '../xmms/eq_store_format.c',
     '../xmms/eq_gain.c',
     '../xmms/config_persist.c',
@@ -1924,6 +2011,7 @@ exe = executable(
     '../xmms/window_layout.c',
     '../xmms/window_layout_fit.c',
     '../libxmms/configfile.c',
+    '../libxmms/configupdate.c',
     '../libxmms/trace.c',
     '../xmms/instance_identity.c',
   ),
@@ -1978,6 +2066,8 @@ exe = executable(
     'test-cvr-upgrade.c',
     '../xmms/mainwin_config.c',
     '../xmms/config_eq.c',
+    '../xmms/config_eq_curve.c',
+    '../xmms/config_order.c',
     '../xmms/eq_store_format.c',
     '../xmms/config_persist.c',
     '../xmms/config_persist_file.c',
@@ -2504,6 +2594,8 @@ if not get_option('coverviewerxp').disabled()
     'test-scale-layout-restart',
     files(
       'test-scale-layout-restart.c',
+      'test-scale-layout-restart-fresh.c',
+      'test-scale-layout-policy.c',
       'test-scale-seams-support.c',
     ),
     include_directories: test_include_dirs,
@@ -2906,6 +2998,7 @@ exe = executable(
   files(
     'test-prefs-launch.c',
     'test-prefs-launch-batch.c',
+    'test-prefs-launch-conflict.c',
     'test-prefs-launch-present.c',
     'test-prefs-launch-shutdown.c',
     'prefs-fake-server.c',
@@ -3035,6 +3128,8 @@ exe = executable(
   'test-two-core-launch',
   files(
     'test-two-core-launch.c',
+    'test-two-core-order.c',
+    'test-two-core-enlarge.c',
     'test-two-core-launch-support.c',
     'test-two-core-config-support.c',
   ),
@@ -3055,6 +3150,33 @@ test(
   suite: ['integration', 'ui'],
   depends: [exe, xmms_classic],
   timeout: test_timeout,
+  is_parallel: false,
+)
+profile_client = executable(
+  'test-profile-client',
+  files('test-profile-client.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [m_deps],
+  link_with: [libxmms],
+  c_args: test_common_c_args,
+  install: false,
+)
+test(
+  'test-profile-coexistence',
+  test_runner,
+  args: [
+    '--xvfb',
+    '--',
+    tests_source_dir / 'test-profile-coexistence.sh',
+    source_root,
+    build_root,
+    tests_build_dir / 'test-profile-client',
+  ],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['integration', 'ui'],
+  depends: [profile_client, xmms_classic],
+  timeout: 240,
   is_parallel: false,
 )
 
@@ -3582,6 +3704,7 @@ exe = executable(
     '../xmms/vis_host_spawn.c',
     '../libxmms/trace.c',
     '../libxmms/configfile.c',
+    '../libxmms/configupdate.c',
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps,
@@ -3604,6 +3727,7 @@ exe = executable(
     '../xmms/vis_host_spawn.c',
     '../libxmms/trace.c',
     '../libxmms/configfile.c',
+    '../libxmms/configupdate.c',
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps,
@@ -3657,6 +3781,7 @@ exe = executable(
     '../xmms/vis_host_spawn.c',
     '../libxmms/trace.c',
     '../libxmms/configfile.c',
+    '../libxmms/configupdate.c',
     '../libxmms/ctrlproto.c',
     '../libxmms/ctrlproto_v2.c',
     '../libxmms/ctrlproto_v2_client.c',
@@ -3687,6 +3812,7 @@ exe = executable(
     '../xmms/vis_host_spawn.c',
     '../libxmms/trace.c',
     '../libxmms/configfile.c',
+    '../libxmms/configupdate.c',
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps,
@@ -5958,6 +6084,119 @@ test(
   args: ['--', tests_build_dir / 'test-vis-redraw'],
   env: test_env, workdir: tests_build_dir, suite: ['unit', 'ui'], depends: [exe], timeout: test_timeout,
 )
+
+exe = executable(
+  'test-plugin-config-saves',
+  files('test-plugin-config-saves.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [gmodule_dep] + dl_deps,
+  link_with: libxmms,
+  export_dynamic: true,
+  c_args: test_common_c_args,
+  install: false,
+)
+test(
+  'test-plugin-config-saves',
+  test_runner,
+  args: [
+    '--xvfb',
+    '--',
+    tests_build_dir / 'test-plugin-config-saves',
+    dev_plugin_dirs['Output'] / 'libdisk_writer.so',
+    dev_plugin_dirs['Effect'] / 'libecho.so',
+    dev_plugin_dirs['Effect'] / 'libstereo.so',
+    dev_plugin_dirs['Visualization'] / 'libbscope.so',
+  ],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['plugins', 'ui'],
+  depends: [exe, disk_writer_stage, echo_stage, stereo_stage, blur_scope_stage],
+  timeout: test_timeout,
+  is_parallel: false,
+)
+
+exe = executable(
+  'test-plugin-config-saves-optional',
+  files('test-plugin-config-saves-optional.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [gmodule_dep] + dl_deps,
+  link_with: libxmms,
+  export_dynamic: true,
+  c_args: test_common_c_args,
+  install: false,
+)
+if have_alsa
+  test(
+    'test-plugin-config-saves-alsa',
+    test_runner,
+    args: [
+      '--xvfb',
+      '--require',
+      alsa_module,
+      '--skip-message',
+      'test-plugin-config-saves-alsa: SKIP (ALSA output plugin not built)',
+      '--',
+      tests_build_dir / 'test-plugin-config-saves-optional',
+      'alsa',
+      alsa_module,
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['plugins', 'ui'],
+    depends: [exe] + test_depends_alsa,
+    timeout: test_timeout,
+    is_parallel: false,
+  )
+else
+  test(
+    'test-plugin-config-saves-alsa',
+    test_runner,
+    args: [
+      '--skip',
+      'test-plugin-config-saves-alsa: SKIP (ALSA output plugin not built)',
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['plugins', 'ui'],
+    timeout: test_timeout,
+  )
+endif
+if have_opengl
+  test(
+    'test-plugin-config-saves-opengl',
+    test_runner,
+    args: [
+      '--xvfb',
+      '--require',
+      opengl_module,
+      '--skip-message',
+      'test-plugin-config-saves-opengl: SKIP (in-process OpenGL plugin not built)',
+      '--',
+      tests_build_dir / 'test-plugin-config-saves-optional',
+      'opengl',
+      opengl_module,
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['plugins', 'ui'],
+    depends: [exe] + test_depends_opengl,
+    timeout: test_timeout,
+    is_parallel: false,
+  )
+else
+  test(
+    'test-plugin-config-saves-opengl',
+    test_runner,
+    args: [
+      '--skip',
+      'test-plugin-config-saves-opengl: SKIP (in-process OpenGL plugin not built)',
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['plugins', 'ui'],
+    timeout: test_timeout,
+  )
+endif
 
 exe = executable(
   'test-blur-scope-render',

@@ -510,12 +510,16 @@ Before XMMS Classic first migrates an existing application-owned file
 `<file>.pre-db-v1.bak`. The backup is created only when that path is absent and
 is never overwritten by later saves. Migrated files are replaced atomically.
 Writers sharing one profile coordinate through a file lock so a newer curve is
-not overwritten; a conflicting edit keeps the saved curve and logs a warning.
-If creating the backup or replacing the file fails, XMMS reports the error,
-leaves the original in place and keeps using the converted values in memory.
-The migration is retried later and can also be triggered on shutdown.
+not overwritten; a conflicting edit keeps the saved curve, emits an opt-in
+debug diagnostic and reconciles the accepted curve into live state without a
+dialog or warning. If creating the backup or replacing the file fails, XMMS
+reports the error, leaves the original in place and keeps using the converted
+values in memory. The migration is retried later and can also be triggered on
+shutdown.
 
-Configuration and preset writes run off the GTK and audio threads. Newer edits
+Configuration and preset writes run off the GTK and audio threads. Successful
+merges and same-setting conflicts are quiet and produce only debug diagnostics;
+a real save or journal failure remains a visible error with Retry. Newer edits
 replace pending writes, and a pending failure is reported when XMMS closes.
 When a file carries an unknown format marker, such as `future-v2`, XMMS warns,
 leaves the affected gains and marker untouched, and still saves unrelated
@@ -681,7 +685,9 @@ Here you change most of XMMS's behavior and settings.
   CoverViewerXP to their right, and the playlist editor spanning below both
   columns. Existing configs are never rewritten with these fresh defaults,
   and subsequent runs restore saved positions rather than the first-run
-  layout.
+  layout. With players sharing one profile, saving Enlarge changes the shared
+  choice for the next launch without moving another running player's windows;
+  its later unrelated save or exit keeps the newer deliberate choice.
 - **Smooth title scroll** — Makes the title scroll go smoother.
 - **Snap window at [ ] pixels** — Tells XMMS how close you can position the
   three windows until they dock / snap together with each other.

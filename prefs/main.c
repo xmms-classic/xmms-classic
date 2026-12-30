@@ -11,6 +11,7 @@
 #include "libxmms/ctrlproto_client.h"
 #include "libxmms/trace.h"
 #include "libxmms/xmms_paths.h"
+#include "libxmms/xmms_worktree_profile.h"
 #include "libxmms/xmmsctrl.h"
 #include "gtktheme.h"
 #include "prefs_client_private.h"
@@ -246,6 +247,19 @@ int main(int argc, char **argv)
 		{ NULL, 0, 0, 0, NULL, NULL, NULL }
 	};
 
+	{
+		GError *profile_error = NULL;
+
+		if (!xmms_worktree_profile_apply(argc > 0 ? argv[0] : NULL,
+						 &profile_error))
+		{
+			g_printerr("%s: %s\n",
+				   argc > 0 ? argv[0] : "xmms-prefs",
+				   profile_error->message);
+			g_clear_error(&profile_error);
+			return 1;
+		}
+	}
 	setlocale(LC_ALL, "");
 	bindtextdomain(PACKAGE, XMMS_LOCALE_DIR);
 	textdomain(PACKAGE);

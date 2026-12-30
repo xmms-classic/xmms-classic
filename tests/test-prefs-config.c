@@ -1,12 +1,11 @@
 #include <glib.h>
 #include <string.h>
-
 #include "xmms.h"
 #include "main_internal.h"
 #include "equalizer_internal.h"
 #include "playlistwin_internal.h"
 #include "../xmms/prefs_config.h"
-
+#include "test-prefs-config-stubs.h"
 Config cfg;
 TextBox *mainwin_info;
 SkinnedWindow *main_sw, *equalizer_sw;
@@ -15,7 +14,6 @@ PButton *mainwin_menubtn, *mainwin_minimize, *mainwin_shade, *mainwin_close;
 PButton *equalizerwin_close;
 PButton *playlistwin_shade, *playlistwin_close;
 gboolean mainwin_focus, equalizerwin_focus, playlistwin_focus;
-
 static gint save_calls;
 static gint playlist_format_calls;
 static gint scale_calls;
@@ -32,42 +30,34 @@ static gint equalizer_recreate_calls;
 static gint playlist_recreate_calls;
 static PButton dummy_button;
 static TextBox dummy_info;
-
 void save_config(void)
 {
 	save_calls++;
 }
-
 void playlist_persist_format_changed(void)
 {
 	playlist_format_calls++;
 }
-
 void mainwin_recreate(void)
 {
 	mainwin_recreate_calls++;
 }
-
 void equalizerwin_recreate(void)
 {
 	equalizer_recreate_calls++;
 }
-
 void playlistwin_recreate(void)
 {
 	playlist_recreate_calls++;
 }
-
 void hint_set_always(gboolean always)
 {
 	(void) always;
 }
-
 void hint_set_sticky(gboolean sticky)
 {
 	(void) sticky;
 }
-
 void hint_set_skip_winlist(GtkWidget *window)
 {
 	(void) window;
@@ -200,11 +190,15 @@ static void test_batch_merge_conflict_and_acknowledge(void)
 	gchar *snap;
 
 	reset_state();
+	test_prefs_config_reset_note_local();
 	dim = current_value("dim_titlebar");
 	edits[0] = (PrefsConfigEdit){ "xmms", "dim_titlebar", dim, "TRUE" };
 	g_assert_true(prefs_config_apply(edits, 1, statuses));
 	g_assert_cmpuint(statuses[0], ==, XMMS_CONFIG_APPLY_OK);
 	g_assert_true(cfg.dim_titlebar);
+	g_assert_cmpuint(test_prefs_config_note_local_calls(), ==, 1);
+	g_assert_cmpstr(test_prefs_config_last_note_local_key(), ==,
+			"dim_titlebar");
 	g_assert_cmpint(save_calls, ==, 0);
 	prefs_config_flush();
 	g_assert_cmpint(save_calls, ==, 1);
@@ -212,6 +206,7 @@ static void test_batch_merge_conflict_and_acknowledge(void)
 
 	g_assert_true(prefs_config_set("xmms", "snap_distance", "25"));
 	prefs_config_flush();
+	g_assert_cmpuint(test_prefs_config_note_local_calls(), ==, 2);
 	save_calls = 0;
 	dim = current_value("dim_titlebar");
 	snap = current_value("snap_distance");
@@ -220,6 +215,9 @@ static void test_batch_merge_conflict_and_acknowledge(void)
 	g_assert_true(prefs_config_apply(edits, 2, statuses));
 	g_assert_cmpuint(statuses[0], ==, XMMS_CONFIG_APPLY_OK);
 	g_assert_cmpuint(statuses[1], ==, XMMS_CONFIG_APPLY_CONFLICT);
+	g_assert_cmpuint(test_prefs_config_note_local_calls(), ==, 3);
+	g_assert_cmpstr(test_prefs_config_last_note_local_key(), ==,
+			"dim_titlebar");
 	g_assert_false(cfg.dim_titlebar);
 	g_assert_cmpuint(cfg.snap_distance, ==, 25);
 	prefs_config_flush();
@@ -231,6 +229,7 @@ static void test_batch_merge_conflict_and_acknowledge(void)
 	edits[0] = (PrefsConfigEdit){ "xmms", "dim_titlebar", "TRUE", "FALSE" };
 	g_assert_true(prefs_config_apply(edits, 1, statuses));
 	g_assert_cmpuint(statuses[0], ==, XMMS_CONFIG_APPLY_OK);
+	g_assert_cmpuint(test_prefs_config_note_local_calls(), ==, 3);
 	prefs_config_flush();
 	g_assert_cmpint(save_calls, ==, 0);
 	g_free(dim);

@@ -20,6 +20,7 @@ Primary sources:
 | Comment ratio guard | [`tools/check-comment-ratio.py`](../../tools/check-comment-ratio.py), [`.beads/hooks/pre-push`](../../.beads/hooks/pre-push) |
 | File length guard | [`tools/check-file-length.py`](../../tools/check-file-length.py), [`tools/file-length-baseline.txt`](../../tools/file-length-baseline.txt) |
 | Architecture guard | [`tools/check-architecture.py`](../../tools/check-architecture.py), [`tools/architecture-exceptions.tsv`](../../tools/architecture-exceptions.tsv) |
+| Plugin config writer guard | [`tools/check-plugin-config-writes.py`](../../tools/check-plugin-config-writes.py), [`tools/plugin-config-write-exceptions.tsv`](../../tools/plugin-config-write-exceptions.tsv) |
 | Developer scheduler | [`tools/dev-just.sh`](../../tools/dev-just.sh), [`tools/dev-meson.sh`](../../tools/dev-meson.sh), [`tools/dev-scheduler.sh`](../../tools/dev-scheduler.sh), [`tools/dev-bounds.sh`](../../tools/dev-bounds.sh) |
 | Packaging | [`packaging/debian/`](../../packaging/debian), [`snap/snapcraft.yaml`](../../snap/snapcraft.yaml), [`tools/package.sh`](../../tools/package.sh) |
 | CI | [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml), [`.github/workflows/release-gates.yml`](../../.github/workflows/release-gates.yml) |
@@ -78,7 +79,10 @@ they use the per-worktree build lock and the shared native slot from
 [`tools/dev-scheduler.sh`](../../tools/dev-scheduler.sh), so parallel worktrees
 share one native build (up to six jobs) instead of oversubscribing the host.
 A direct `build/debug/xmms/xmms-classic` launch may run stale code after a
-checkout or merge; run `just run` or `just build` first.
+checkout or merge; run `just run` or `just build` first. Direct uninstalled
+launches and debugger sessions resolve the same worktree development profile
+as `just run` before reading settings or sending commands; installed and
+packaged binaries keep the normal user profile.
 
 ### Runtime plugin locations
 
@@ -129,7 +133,13 @@ default; leave it off in release builds.
 `just setup-mcp` configures the isolated `build/mcp` directory and detects
 gtk-mcp from pkg-config, `XMMS_GTK_MCP_PREFIX`, `$HOME/.local`, or normal
 search paths; `just run-mcp` builds it through the scheduler and adds the
-detected library directory to `LD_LIBRARY_PATH`. Normal profiles pass
+detected library directory to `LD_LIBRARY_PATH`. Each worktree's inspection
+player uses its own persistent MCP profile under
+`~/.local/share/xmms-classic/worktree-profiles/<id>/mcp/{user,tmp}`, separate
+from manual playback in that worktree and from every other worktree. The
+launcher clears inherited `XMMS_SOCKET_ABSTRACT` and `XMMS_CONFIG` and refuses
+to start if the profile cannot be created or validated, rather than falling
+back to the development or installed profile. Normal profiles pass
 `-Dgtk-mcp=disabled` and reject a profile build directory with
 `HAVE_GTK_MCP` enabled, so MCP stays out of ordinary development and release
 builds.
@@ -144,13 +154,32 @@ just setup-mcp
 just run-mcp
 ```
 
+The MCP profile is reused across `just run-mcp` launches and rebuilds. To
+return it to first-run defaults, close the inspection player first and run:
+
+```sh
+just reset-mcp
+```
+
+Reset deletes and recreates only the current worktree's MCP profile, leaving
+the development profile and other worktrees intact. It refuses while an
+inspection player or its control socket is active. For control clients such
+as `wmxmms` or `xmms-prefs` that must reach the inspection player, use the
+same `XMMS_USER_DIR` and `TMPDIR` printed by
+`tools/worktree-profile.sh mcp-ensure` and clear `XMMS_SOCKET_ABSTRACT`; never
+reuse the development profile or the installed profile's variables.
+
 The link step does not add an rpath, so `run-mcp` sets `LD_LIBRARY_PATH` for a
 `$HOME/.local` install. The direct equivalent is:
 
 ```sh
+eval "$(tools/worktree-profile.sh mcp-ensure)"
 meson setup build/mcp -Dgtk-mcp=enabled -Dgtk-mcp-prefix="$HOME/.local"
 meson compile -C build/mcp
-LD_LIBRARY_PATH="$HOME/.local/lib" ./build/mcp/xmms/xmms-classic
+env -u XMMS_SOCKET_ABSTRACT -u XMMS_CONFIG \
+  LD_LIBRARY_PATH="$HOME/.local/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+  XMMS_USER_DIR="$user_dir" TMPDIR="$tmp_dir" \
+  ./build/mcp/xmms/xmms-classic
 ```
 
 ---
@@ -341,6 +370,25 @@ as narrow rule, path, symbol, function and reason rows; stale rows fail so the
 list only shrinks. `tests/test-architecture-guard.py` covers accepted and
 rejected fixtures for every rule, including stale exceptions. Timing-sensitive
 performance checks stay in opt-in measurements, not this guard.
+
+### Plugin config writer guard
+
+[`tools/check-plugin-config-writes.py`](../../tools/check-plugin-config-writes.py)
+is registered as the required Meson test `test-plugin-config-writer-guard`
+with its contract test
+[`tests/test-plugin-config-writer-guard.py`](../../tests/test-plugin-config-writer-guard.py).
+It scans the bundled General, Input, Output, Effect, Visualization and vis
+host plugin sources for `xmms_cfg_write_default_file()`, explicit writes to the
+shared config filename or `xmms_user_path("config")`, and unclassified
+`xmms_cfg_write_file()` targets. Comments and `#if 0` regions are ignored.
+Protected `xmms_cfg_apply_default_changes()` updates pass, private plugin files
+such as `cdinfo` and cover exports pass when their target is clearly private,
+and standalone plugin sources outside the bundled families are outside the
+guard. Ambiguous private writes require a narrow reviewed entry in
+[`tools/plugin-config-write-exceptions.tsv`](../../tools/plugin-config-write-exceptions.tsv);
+stale entries fail. The source scan covers optional plugin families even when
+their build options are disabled locally. The approved contributor path is in
+[shared-settings.md](shared-settings.md#approved-plugin-writer-path).
 
 ---
 

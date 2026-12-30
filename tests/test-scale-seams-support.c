@@ -286,6 +286,18 @@ void start_fixture(Fixture *f, const gchar *config, gboolean cover)
 	spawn_fixture(f, cover);
 }
 
+void start_fresh_fixture(Fixture *f, gboolean cover)
+{
+	GError *error = NULL;
+
+	memset(f, 0, sizeof (*f));
+	f->display_name = g_strdup(g_getenv("DISPLAY"));
+	g_assert_nonnull(f->display_name);
+	f->runtime_dir = g_dir_make_tmp("xmms-scale-seams-XXXXXX", &error);
+	g_assert_no_error(error);
+	spawn_fixture(f, cover);
+}
+
 void restart_fixture(Fixture *f, gboolean cover)
 {
 	f->child = 0;

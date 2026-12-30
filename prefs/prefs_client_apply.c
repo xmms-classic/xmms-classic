@@ -28,7 +28,8 @@ static void apply_result_free(gpointer data)
 }
 
 static PrefsClientConfigApplyResult *apply_result_new(
-	const PrefsClientConfigChange *edit, guint status, const gchar *current)
+	const PrefsClientConfigChange *edit, guint status, const gchar *current,
+	gboolean observed)
 {
 	PrefsClientConfigApplyResult *result =
 		g_new0(PrefsClientConfigApplyResult, 1);
@@ -38,7 +39,25 @@ static PrefsClientConfigApplyResult *apply_result_new(
 	result->value = g_strdup(edit->value);
 	result->current = g_strdup(current);
 	result->status = status;
+	result->observed = observed;
 	return result;
+}
+
+static gboolean apply_results_need_refresh(GPtrArray *results)
+{
+	guint i;
+
+	for (i = 0; results && i < results->len; i++)
+	{
+		PrefsClientConfigApplyResult *item =
+			g_ptr_array_index(results, i);
+
+		if (item->observed &&
+		    item->status == PREFS_CLIENT_APPLY_CONFLICT &&
+		    g_strcmp0(item->current, item->value) != 0)
+			return TRUE;
+	}
+	return FALSE;
 }
 
 static void apply_context_free(ApplyContext *context)
@@ -59,8 +78,8 @@ static void apply_finish(ApplyContext *context, const GError *error)
 {
 	PrefsClientConfigApplyFunc callback = context->callback;
 	PrefsClient *client = prefs_client_ref(context->client);
-	GPtrArray *results = error ? NULL :
-		g_ptr_array_ref(context->results);
+	gboolean keep = !error || apply_results_need_refresh(context->results);
+	GPtrArray *results = keep ? g_ptr_array_ref(context->results) : NULL;
 
 	callback(client, results, error, context->data);
 	if (results)
@@ -126,7 +145,7 @@ static gboolean parse_config_apply_reply(gconstpointer reply, guint32 length,
 				return FALSE;
 			offset += entry.value_length;
 		}
-		result = apply_result_new(edit, entry.status, current);
+		result = apply_result_new(edit, entry.status, current, TRUE);
 		g_ptr_array_add(results, result);
 	}
 	return offset == length;
@@ -167,33 +186,40 @@ static void apply_reconcile_ready(PrefsClient *client, GHashTable *values,
 	gboolean any_unapplied = FALSE;
 	gboolean any_observed = FALSE;
 	GError *partial = NULL;
+	const gchar **observed_values;
 
 	if (error || !values)
 	{
 		apply_reconcile_failed(context);
 		return;
 	}
+	observed_values = g_new0(const gchar *, context->edits->len);
+	for (i = 0; i < context->edits->len; i++)
+	{
+		PrefsClientConfigChange *edit = g_ptr_array_index(
+			context->edits, i);
+
+		observed_values[i] = g_hash_table_lookup(values, edit->key);
+		if (!observed_values[i])
+		{
+			g_free(observed_values);
+			apply_reconcile_failed(context);
+			return;
+		}
+	}
 	for (i = 0; i < context->edits->len; i++)
 	{
 		PrefsClientConfigChange *edit = g_ptr_array_index(
 			context->edits, i);
 		const gchar *baseline = g_ptr_array_index(context->baselines, i);
-		const gchar *observed = g_hash_table_lookup(values, edit->key);
+		const gchar *observed = observed_values[i];
 		PrefsClientConfigApplyResult *result;
-		guint status;
+		gboolean at_baseline = g_strcmp0(observed, baseline) == 0;
+		guint status = g_strcmp0(observed, edit->value) == 0 ?
+			PREFS_CLIENT_APPLY_OK : PREFS_CLIENT_APPLY_CONFLICT;
 
-		if (!observed)
-		{
-			apply_reconcile_failed(context);
-			return;
-		}
-		if (g_strcmp0(observed, baseline) == 0)
-		{
+		if (at_baseline)
 			any_unapplied = TRUE;
-			prefs_client_config_baseline_set(client, edit->section,
-							 edit->key,
-							 baseline);
-		}
 		else
 		{
 			any_observed = TRUE;
@@ -201,11 +227,10 @@ static void apply_reconcile_ready(PrefsClient *client, GHashTable *values,
 							 edit->key,
 							 observed);
 		}
-		status = g_strcmp0(observed, edit->value) == 0 ?
-			PREFS_CLIENT_APPLY_OK : PREFS_CLIENT_APPLY_CONFLICT;
-		result = apply_result_new(edit, status, observed);
+		result = apply_result_new(edit, status, observed, !at_baseline);
 		g_ptr_array_add(context->results, result);
 	}
+	g_free(observed_values);
 	if (any_unapplied)
 	{
 		if (!any_observed)

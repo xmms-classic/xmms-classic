@@ -12,15 +12,6 @@
 #include "eq_gain.h"
 #include "eq_store_format.h"
 
-typedef struct
-{
-	EqGainFormat format;
-	gchar *unknown;
-	gfloat preamp;
-	gfloat bands[CONFIG_EQ_BANDS];
-}
-CurrentGains;
-
 static struct
 {
 	gboolean baseline_valid;
@@ -38,77 +29,6 @@ static struct
 state;
 
 G_LOCK_DEFINE_STATIC(config_eq_state);
-
-static gboolean gains_equal(gfloat a, const gfloat ab[CONFIG_EQ_BANDS],
-			    gfloat b, const gfloat bb[CONFIG_EQ_BANDS])
-{
-	gint i;
-
-	if (a != b)
-		return FALSE;
-	for (i = 0; i < CONFIG_EQ_BANDS; i++)
-		if (ab[i] != bb[i])
-			return FALSE;
-	return TRUE;
-}
-
-static void eq_keys(gchar key[24], gint band)
-{
-	if (band < 0)
-		g_strlcpy(key, "equalizer_preamp", 24);
-	else
-		g_snprintf(key, 24, "equalizer_band%d", band);
-}
-
-static void write_section_gains(ConfigFile * cfg, gfloat preamp,
-				const gfloat bands[CONFIG_EQ_BANDS])
-{
-	gchar key[24];
-	gint i;
-
-	xmms_cfg_write_string(cfg, "xmms", EQ_GAIN_FORMAT_CONFIG_KEY,
-			      EQ_GAIN_FORMAT_DB_V1_VALUE);
-	eq_keys(key, -1);
-	eq_store_write_gain(cfg, "xmms", key, preamp);
-	for (i = 0; i < CONFIG_EQ_BANDS; i++)
-	{
-		eq_keys(key, i);
-		eq_store_write_gain(cfg, "xmms", key, bands[i]);
-	}
-}
-
-static void read_current(ConfigFile * cfg, CurrentGains * current)
-{
-	gchar key[24];
-	gint i;
-
-	memset(current, 0, sizeof (*current));
-	current->format = eq_store_format_read(cfg, "xmms",
-					       EQ_GAIN_FORMAT_CONFIG_KEY,
-					       &current->unknown);
-	if (current->format == EQ_GAIN_FORMAT_UNKNOWN)
-	{
-		current->preamp = 0.0f;
-		return;
-	}
-	for (i = -1; i < CONFIG_EQ_BANDS; i++)
-	{
-		gfloat value = 0.0f;
-		EqGainValueResult result;
-
-		eq_keys(key, i);
-		result = eq_store_read_gain(cfg, "xmms", key,
-					    current->format ==
-					    EQ_GAIN_FORMAT_ABSENT, &value);
-		if (result == EQ_GAIN_VALUE_INVALID)
-			g_warning("Ignoring invalid equalizer setting %s",
-				  key);
-		if (i < 0)
-			current->preamp = value;
-		else
-			current->bands[i] = value;
-	}
-}
 
 void config_eq_state_reset(void)
 {
@@ -180,17 +100,19 @@ void config_eq_snapshot_prepare(ConfigEqSnapshot * snapshot, gfloat preamp,
 	snapshot->desired_preamp = preamp;
 	memcpy(snapshot->desired_bands, bands, sizeof (snapshot->desired_bands));
 	if (snapshot->rejected_valid &&
-	    gains_equal(preamp, bands, snapshot->rejected_preamp,
-			snapshot->rejected_bands))
+	    config_eq_curve_values_equal(preamp, bands,
+					 snapshot->rejected_preamp,
+					 snapshot->rejected_bands))
 		snapshot->unchanged = TRUE;
 	else if (snapshot->own_valid)
-		snapshot->unchanged = gains_equal(preamp, bands,
-						  snapshot->own_preamp,
-						  snapshot->own_bands);
+		snapshot->unchanged = config_eq_curve_values_equal(
+			preamp, bands, snapshot->own_preamp,
+			snapshot->own_bands);
 	else
 		snapshot->unchanged = !snapshot->baseline_valid ||
-			gains_equal(preamp, bands, snapshot->baseline_preamp,
-				    snapshot->baseline_bands);
+			config_eq_curve_values_equal(preamp, bands,
+						     snapshot->baseline_preamp,
+						     snapshot->baseline_bands);
 }
 
 void config_eq_snapshot_migration(ConfigEqSnapshot * snapshot, gfloat preamp,
@@ -213,24 +135,33 @@ static void set_committed(ConfigEqSnapshot * snapshot, gfloat preamp,
 	       sizeof (snapshot->committed_bands));
 }
 
+static void accept_curve_order(ConfigEqSnapshot * snapshot)
+{
+	config_edit_order_free(snapshot->accepted_order);
+	snapshot->accepted_order = config_edit_order_copy(snapshot->order);
+}
+
 gboolean config_eq_snapshot_apply(ConfigEqSnapshot * snapshot,
 				  const gchar * filename,
 				  gboolean file_existed, ConfigFile * merged)
 {
-	CurrentGains current;
+	ConfigEqCurve current;
 	gboolean current_is_baseline;
 	gboolean current_is_own;
 	gboolean current_is_desired;
 	gboolean desired_is_baseline;
+	ConfigEditOrder *saved = NULL;
 
 	g_free(snapshot->serialize_error);
 	snapshot->serialize_error = NULL;
 	snapshot->committed_valid = FALSE;
 	snapshot->conflict = FALSE;
 	snapshot->stale = FALSE;
+	config_edit_order_free(snapshot->accepted_order);
+	snapshot->accepted_order = NULL;
 	if (!snapshot->enabled)
 		return TRUE;
-	read_current(merged, &current);
+	config_eq_curve_read(merged, &current);
 	if (current.format == EQ_GAIN_FORMAT_UNKNOWN)
 	{
 		g_warning("Ignoring unsupported equalizer gain format '%s'",
@@ -259,20 +190,26 @@ gboolean config_eq_snapshot_apply(ConfigEqSnapshot * snapshot,
 			}
 			else
 			{
-				write_section_gains(merged, current.preamp,
-						    current.bands);
+				config_eq_curve_write(merged, current.preamp,
+						      current.bands);
 				set_committed(snapshot, current.preamp,
 					      current.bands);
+				accept_curve_order(snapshot);
 			}
 		}
 		else
 		{
 			snapshot->stale = TRUE;
 			if (!snapshot->baseline_valid ||
-			    !gains_equal(current.preamp, current.bands,
-					 snapshot->baseline_preamp,
-					 snapshot->baseline_bands))
+			    !config_eq_curve_values_equal(
+				    current.preamp, current.bands,
+				    snapshot->baseline_preamp,
+				    snapshot->baseline_bands))
+			{
 				snapshot->conflict = TRUE;
+				g_debug("Equalizer gain conflict; keeping the "
+					"saved curve");
+			}
 			set_committed(snapshot, current.preamp, current.bands);
 		}
 		g_free(current.unknown);
@@ -301,28 +238,32 @@ gboolean config_eq_snapshot_apply(ConfigEqSnapshot * snapshot,
 			preamp = current.preamp;
 			memcpy(bands, current.bands, sizeof (bands));
 		}
-		write_section_gains(merged, preamp, bands);
+		config_eq_curve_write(merged, preamp, bands);
 		set_committed(snapshot, preamp, bands);
+		accept_curve_order(snapshot);
 		g_free(current.unknown);
 		return TRUE;
 	}
 	current_is_baseline = snapshot->baseline_valid &&
-		gains_equal(current.preamp, current.bands,
-			    snapshot->baseline_preamp,
-			    snapshot->baseline_bands);
+		config_eq_curve_values_equal(current.preamp, current.bands,
+					     snapshot->baseline_preamp,
+					     snapshot->baseline_bands);
 	current_is_own = snapshot->own_valid &&
-		gains_equal(current.preamp, current.bands,
-			    snapshot->own_preamp, snapshot->own_bands);
-	current_is_desired = gains_equal(current.preamp, current.bands,
-					 snapshot->desired_preamp,
-					 snapshot->desired_bands);
+		config_eq_curve_values_equal(current.preamp, current.bands,
+					     snapshot->own_preamp,
+					     snapshot->own_bands);
+	current_is_desired = config_eq_curve_values_equal(
+		current.preamp, current.bands, snapshot->desired_preamp,
+		snapshot->desired_bands);
 	desired_is_baseline = snapshot->baseline_valid &&
-		gains_equal(snapshot->desired_preamp, snapshot->desired_bands,
-			    snapshot->baseline_preamp,
-			    snapshot->baseline_bands);
+		config_eq_curve_values_equal(snapshot->desired_preamp,
+					     snapshot->desired_bands,
+					     snapshot->baseline_preamp,
+					     snapshot->baseline_bands);
 	if (current_is_desired)
 	{
 		set_committed(snapshot, current.preamp, current.bands);
+		accept_curve_order(snapshot);
 		g_free(current.unknown);
 		return TRUE;
 	}
@@ -333,20 +274,50 @@ gboolean config_eq_snapshot_apply(ConfigEqSnapshot * snapshot,
 		g_free(current.unknown);
 		return TRUE;
 	}
-	if (!snapshot->baseline_valid || current_is_baseline ||
-	    current_is_own)
+	saved = config_eq_curve_saved_order(filename, current.format,
+					    current.preamp, current.bands);
+	if (!snapshot->baseline_valid || current_is_baseline || current_is_own)
 	{
-		write_section_gains(merged, snapshot->desired_preamp,
-				    snapshot->desired_bands);
-		set_committed(snapshot, snapshot->desired_preamp,
-			      snapshot->desired_bands);
+		if (saved && (!snapshot->order ||
+			      config_edit_order_compare(snapshot->order,
+							saved) <= 0))
+		{
+			g_debug("Equalizer gain conflict; keeping the saved "
+				"curve");
+			snapshot->conflict = TRUE;
+			snapshot->stale = TRUE;
+			set_committed(snapshot, current.preamp, current.bands);
+		}
+		else
+		{
+			config_eq_curve_write(merged,
+					      snapshot->desired_preamp,
+					      snapshot->desired_bands);
+			set_committed(snapshot, snapshot->desired_preamp,
+				      snapshot->desired_bands);
+			accept_curve_order(snapshot);
+		}
+		config_edit_order_free(saved);
 		g_free(current.unknown);
 		return TRUE;
 	}
-	g_warning("Equalizer gain conflict; keeping the saved curve");
-	snapshot->conflict = TRUE;
-	snapshot->stale = TRUE;
-	set_committed(snapshot, current.preamp, current.bands);
+	if (saved && snapshot->order &&
+	    config_edit_order_compare(snapshot->order, saved) > 0)
+	{
+		config_eq_curve_write(merged, snapshot->desired_preamp,
+				      snapshot->desired_bands);
+		set_committed(snapshot, snapshot->desired_preamp,
+			      snapshot->desired_bands);
+		accept_curve_order(snapshot);
+	}
+	else
+	{
+		g_debug("Equalizer gain conflict; keeping the saved curve");
+		snapshot->conflict = TRUE;
+		snapshot->stale = TRUE;
+		set_committed(snapshot, current.preamp, current.bands);
+	}
+	config_edit_order_free(saved);
 	g_free(current.unknown);
 	return TRUE;
 }
@@ -393,4 +364,8 @@ void config_eq_snapshot_clear(ConfigEqSnapshot * snapshot)
 {
 	g_free(snapshot->serialize_error);
 	snapshot->serialize_error = NULL;
+	config_edit_order_free(snapshot->order);
+	snapshot->order = NULL;
+	config_edit_order_free(snapshot->accepted_order);
+	snapshot->accepted_order = NULL;
 }

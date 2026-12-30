@@ -123,6 +123,7 @@ void cvr_plugin_apply_window_geometry(gint x, gint y, gint skin_w, gint skin_h)
 	if (cfg.enlarge_view_active)
 	{
 		cvr_window_sync_main(state, x, y);
+		cvr_config_save(&state->cfg);
 		return;
 	}
 	if (cfg.cover_apply_recovery)

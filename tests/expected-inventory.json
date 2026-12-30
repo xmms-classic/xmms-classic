@@ -665,14 +665,39 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/config-sync/default-filename-process-lifetime",
         "/config-sync/eq-curve-group",
         "/config-sync/eq-migration-stale-snapshot",
         "/config-sync/eq-migration-two-processes",
+        "/config-sync/explicit-scale-restart-save",
         "/config-sync/external-edit-repeated-saves",
+        "/config-sync/first-run-autoscale-layout-save",
+        "/config-sync/first-run-failed-write-not-baseline",
+        "/config-sync/first-run-normal-scale-manual-enlarge",
+        "/config-sync/general-coverviewerxp-failure",
+        "/config-sync/general-coverviewerxp-interleave",
+        "/config-sync/general-plugins-roundtrip",
         "/config-sync/independent-edits-merge",
+        "/config-sync/input-cdaudio-save",
+        "/config-sync/input-ffaudio-migration",
+        "/config-sync/input-ffaudio-retry",
+        "/config-sync/input-ffaudio-save",
+        "/config-sync/input-mikmod-save",
+        "/config-sync/input-mpg123-save",
+        "/config-sync/input-vorbis-save",
         "/config-sync/journal-write-failure",
+        "/config-sync/legacy-scale-restart-save",
+        "/config-sync/order-auto-scale-no-priority",
+        "/config-sync/order-enlarge-both-exit-orders",
+        "/config-sync/plugin-pause-interleave",
+        "/config-sync/plugin-removal-order",
+        "/config-sync/plugin-same-key-order",
+        "/config-sync/plugin-stale-copy",
+        "/config-sync/plugin-write-retry",
         "/config-sync/same-key-conflict",
-        "/config-sync/stale-snapshot"
+        "/config-sync/stale-snapshot",
+        "/config-sync/unreadable-config-preserved",
+        "/config-sync/vis-enable-core"
       ]
     },
     "test-comment-guard": {
@@ -1740,6 +1765,7 @@
       "required_cases": [
         "/ffaudio/configure/defaults",
         "/ffaudio/configure/edit-save-preserve-legacy",
+        "/ffaudio/configure/save-preserves-concurrent",
         "/ffaudio/configure/cancel-no-save",
         "/ffaudio/configure/proxy-port-validation"
       ]
@@ -1897,6 +1923,19 @@
         "/font/scale-keeps-dashed-encoding",
         "/font/scale-wildcard-is-null",
         "/font/scaled-playlist-font-loads-smaller"
+      ]
+    },
+    "test-general-config": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/general-config/coverviewerxp-roundtrip",
+        "/general-config/coverviewerxp-unchanged-save",
+        "/general-config/infrared-roundtrip",
+        "/general-config/joystick-roundtrip",
+        "/general-config/song-change-roundtrip"
       ]
     },
     "test-golden-parity": {
@@ -2583,6 +2622,79 @@
         "/plugin-dialog/unload-shutdown-rejects-callbacks"
       ]
     },
+    "test-plugin-config-writer-guard": {
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required"
+    },
+    "test-plugin-config-saves": {
+      "suites": [
+        "plugins",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ],
+      "required_cases": [
+        "/plugin-config/output-disk-writer",
+        "/plugin-config/effect-echo",
+        "/plugin-config/effect-stereo",
+        "/plugin-config/visualization-blur-scope",
+        "/plugin-config/public-entry-points"
+      ]
+    },
+    "test-plugin-config-saves-alsa": {
+      "suites": [
+        "plugins",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-plugin-config-saves-alsa: SKIP (ALSA output plugin not built)",
+          "absent_artifacts": [
+            "plugins/Output/libALSA.so",
+            "Output/alsa/libALSA.so"
+          ]
+        },
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ],
+      "required_cases": [
+        "/plugin-config/output-alsa"
+      ]
+    },
+    "test-plugin-config-saves-opengl": {
+      "suites": [
+        "plugins",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-plugin-config-saves-opengl: SKIP (in-process OpenGL plugin not built)",
+          "absent_artifacts": [
+            "plugins/Visualization/libogl_spectrum.so",
+            "Visualization/libogl_spectrum.so"
+          ]
+        },
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ],
+      "required_cases": [
+        "/plugin-config/visualization-opengl-spectrum"
+      ]
+    },
     "test-plugin-linkage": {
       "suites": [
         "audio",
@@ -2819,6 +2931,7 @@
         "/prefsclient/config-apply-reconcile-accepted",
         "/prefsclient/config-apply-reconcile-cancel",
         "/prefsclient/config-apply-reconcile-cancel-before-acceptance",
+        "/prefsclient/config-apply-reconcile-mixed-conflict",
         "/prefsclient/config-apply-reconcile-mixed-outcome",
         "/prefsclient/config-apply-reconcile-not-applied",
         "/prefsclient/config-apply-reconcile-reconnect-pending",
@@ -2869,11 +2982,13 @@
       "required_cases": [
         "/prefs-save/close-after-acceptance-reconciles",
         "/prefs-save/dropped-connection-preserves-pending",
+        "/prefs-save/edited-cancel-writes-nothing",
         "/prefs-save/edit-revert",
         "/prefs-save/equalizer-conflict-refresh",
         "/prefs-save/immediate-plugin-toggle",
         "/prefs-save/initial-load-guards-and-cancels",
         "/prefs-save/lost-reply-reconciles",
+        "/prefs-save/mixed-reconcile-conflict-refresh",
         "/prefs-save/options-conflict-refresh",
         "/prefs-save/output-failure",
         "/prefs-save/plugin-toggle-failure",
@@ -2882,6 +2997,7 @@
         "/prefs-save/slow-apply-close",
         "/prefs-save/slow-initial-reads",
         "/prefs-save/slow-plugin-close",
+        "/prefs-save/stale-unchanged-not-replayed",
         "/prefs-save/startup-failure-keeps-page-insensitive",
         "/prefs-save/truncated-reply-body-preserves-pending",
         "/prefs-save/uncertain-reply-preserves-pending",
@@ -2909,6 +3025,23 @@
       "policy": "required",
       "required_cases": [
         "/prefstrace/interaction"
+      ]
+    },
+    "test-profile-coexistence": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        },
+        {
+          "reason": "SKIP: git is not available",
+          "missing_command": "git"
+        }
       ]
     },
     "test-quality-tools": {
@@ -2999,11 +3132,16 @@
       "required_cases": [
         "/scale-layout/detached-window-shifts-independently",
         "/scale-layout/edge-group-shifts-and-restores",
+        "/scale-layout/explicit-override-enlarge-restore",
+        "/scale-layout/fresh-profile-autoscale-restart",
+        "/scale-layout/fresh-profile-restart-enlarge",
+        "/scale-layout/legacy-opt-out-enlarge-restore",
         "/scale-layout/move-enlarged-restores-baseline",
         "/scale-layout/oversized-group-allows-overflow",
         "/scale-layout/resize-enlarged-restores-size",
         "/scale-layout/restart-enlarged-restores-baseline",
-        "/scale-layout/shaded-restart-restores-baseline"
+        "/scale-layout/shaded-restart-restores-baseline",
+        "/scale-layout/triple-baseline-toggle-ignored"
       ]
     },
     "test-scale-manual-match": {
@@ -3141,7 +3279,9 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/two-core-launch/enlarge-shared-edits",
         "/two-core-launch/first-run-eq-migration",
+        "/two-core-launch/prefs-apply-reconcile",
         "/two-core-launch/save-restart-both-orders",
         "/two-core-launch/separate-window-placement",
         "/two-core-launch/shared-settings-sync"

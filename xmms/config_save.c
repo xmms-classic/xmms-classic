@@ -10,6 +10,7 @@
 #include "main_internal.h"
 #include "cvr_default.h"
 #include "config_eq.h"
+#include "eq_state.h"
 #include "window_layout.h"
 #include "config_persist.h"
 #include "config_merge.h"
@@ -17,43 +18,17 @@
 #include "libxmms/xmms_paths.h"
 #include "instance_identity.h"
 #include "config_save.h"
+#include "libxmms/configupdate_internal.h"
 
 static ConfigPersistWriter *config_writer;
 static ConfigMergeState *config_merge;
 static ConfigSaveObserver config_observer;
 static gpointer config_observer_data;
-static ConfigConflictObserver config_conflict_observer;
-static gpointer config_conflict_observer_data;
 static gboolean config_save_failing;
 static guint config_failure_serial;
-static guint config_conflict_serial;
 static gint config_notify_scheduled;
-
-static GPtrArray *config_conflicts_process(void)
-{
-	GPtrArray *messages = config_conflicts_take_messages();
-	guint i;
-
-	if (messages->len)
-	{
-		GString *joined = g_string_new(NULL);
-		ConfigConflictObserver observer = config_conflict_observer;
-		gpointer observer_data = config_conflict_observer_data;
-		guint serial;
-
-		for (i = 0; i < messages->len; i++)
-		{
-			if (i)
-				g_string_append_c(joined, '\n');
-			g_string_append(joined, g_ptr_array_index(messages, i));
-		}
-		serial = ++config_conflict_serial;
-		if (observer)
-			observer(joined->str, serial, observer_data);
-		g_string_free(joined, TRUE);
-	}
-	return messages;
-}
+static gchar *config_startup_error;
+static gint config_submit_sequence;
 
 static void config_save_writer_notify(gpointer data);
 
@@ -64,13 +39,63 @@ static ConfigMergeState *config_merge_get(void)
 	return config_merge;
 }
 
+gboolean config_save_note_update(const gchar *section, const gchar *key,
+				 const gchar *value)
+{
+	return config_merge_state_note_update(config_merge_get(), section,
+					      key, value);
+}
+
+gboolean config_save_get_update(const gchar *section, const gchar *key,
+				gchar **value)
+{
+	if (!config_merge)
+		return FALSE;
+	return config_merge_state_update_get(config_merge, section, key,
+					     value);
+}
+
+static gboolean config_save_apply_changes(const XmmsCfgChange *changes,
+					  guint n_changes, gpointer data)
+{
+	guint i;
+
+	(void) data;
+	for (i = 0; i < n_changes; i++)
+	{
+		if (!changes[i].section || !changes[i].section[0] ||
+		    !changes[i].key || !changes[i].key[0])
+			return FALSE;
+	}
+	if (n_changes == 0)
+		return TRUE;
+	for (i = 0; i < n_changes; i++)
+		config_save_note_update(changes[i].section, changes[i].key,
+					changes[i].value);
+	save_config();
+	return TRUE;
+}
+
+static void config_save_eq_edited(gpointer data)
+{
+	(void) data;
+	config_merge_state_note_equalizer(config_merge_get(),
+					  cfg.equalizer_preamp,
+					  cfg.equalizer_bands);
+}
+
 void config_save_note_loaded(ConfigFile *cfgfile)
 {
 	ConfigMergeState *state = config_merge_get();
+
+	xmms_cfg_set_change_handler(config_save_apply_changes, NULL);
+	eq_state_set_edited_func(config_save_eq_edited, NULL);
 	ConfigSnapshot defaults = { 0 };
 	GList *section_node;
 	guint i;
 
+	g_free(config_startup_error);
+	config_startup_error = NULL;
 	config_merge_state_reset_file(state, cfgfile);
 	defaults.cfgfile = xmms_cfg_new();
 	config_snapshot_fill(defaults.cfgfile, &defaults, FALSE);
@@ -131,6 +156,28 @@ void config_save_note_local(const gchar *section, const gchar *key)
 	config_merge_state_note_local(config_merge_get(), section, key);
 }
 
+void config_save_observe_order(const gchar *section, const gchar *key,
+			       const ConfigEditOrder *order)
+{
+	config_merge_state_observe_order(config_merge_get(), section, key,
+					 order);
+}
+
+void config_save_note_startup_error(const gchar *error)
+{
+	g_free(config_startup_error);
+	config_startup_error = error ? g_strdup(error) : NULL;
+	if (!config_startup_error || !config_observer)
+		return;
+	if (!config_save_failing)
+	{
+		config_save_failing = TRUE;
+		config_failure_serial++;
+	}
+	config_observer(TRUE, config_startup_error, config_failure_serial,
+			config_observer_data);
+}
+
 static gboolean config_save_deliver(gpointer data)
 {
 	ConfigSaveObserver observer;
@@ -165,12 +212,7 @@ static gboolean config_save_deliver(gpointer data)
 				 observer_data);
 	}
 	g_free(error);
-	{
-		GPtrArray *messages = config_conflicts_process();
-
-		if (messages)
-			g_ptr_array_free(messages, TRUE);
-	}
+	config_reconciliation_apply();
 	return G_SOURCE_REMOVE;
 }
 
@@ -191,11 +233,30 @@ static void config_snapshot_complete(gpointer data, gpointer snapshot_data,
 	(void) error;
 	if (ok)
 	{
+		gboolean reconcile;
+
+		g_free(config_startup_error);
+		config_startup_error = NULL;
 		config_merge_state_commit(config_merge, snapshot->plan,
 					  snapshot->result);
 		config_eq_snapshot_complete(&snapshot->eq, TRUE);
-		config_snapshot_record_conflicts(snapshot->result,
-						 &snapshot->eq);
+		config_merge_state_equalizer_complete(config_merge,
+						      snapshot->eq.order);
+		if (snapshot->sequence !=
+		    (guint64) g_atomic_int_get(&config_submit_sequence))
+			return;
+		reconcile = snapshot->eq.committed_valid &&
+			!snapshot->eq.blocked &&
+			(snapshot->eq.conflict ||
+			 !config_eq_curve_values_equal(
+				 snapshot->eq.desired_preamp,
+				 snapshot->eq.desired_bands,
+				 snapshot->eq.committed_preamp,
+				 snapshot->eq.committed_bands));
+		if (reconcile)
+			config_snapshot_record_reconciliation(&snapshot->eq);
+		else
+			config_reconciliation_clear();
 	}
 	else
 		config_eq_snapshot_complete(&snapshot->eq, FALSE);
@@ -223,16 +284,28 @@ static ConfigPersistWriter *config_writer_get(void)
 	return config_writer;
 }
 
+static void config_save_submit_snapshot(ConfigSnapshot *snapshot)
+{
+	snapshot->sequence =
+		(guint64) g_atomic_int_add(&config_submit_sequence, 1) + 1;
+	config_persist_writer_submit(config_writer_get(), snapshot->filename,
+				      snapshot);
+}
+
 void config_save_schedule_eq_migration(void)
 {
 	ConfigSnapshot *snapshot = g_new0(ConfigSnapshot, 1);
 
 	snapshot->filename = xmms_user_path("config");
 	snapshot->cfgfile = xmms_cfg_new();
+	snapshot->plan = g_new0(ConfigMergePlan, 1);
+	snapshot->plan->changes =
+		g_ptr_array_new_with_free_func(config_merge_change_free);
 	config_eq_snapshot_migration(&snapshot->eq, cfg.equalizer_preamp,
 				     cfg.equalizer_bands);
-	config_persist_writer_submit(config_writer_get(), snapshot->filename,
-				      snapshot);
+	snapshot->eq.order = config_merge_state_next_order(
+		config_merge_get());
+	config_save_submit_snapshot(snapshot);
 }
 
 void config_save_set_observer(ConfigSaveObserver observer, gpointer data)
@@ -241,8 +314,20 @@ void config_save_set_observer(ConfigSaveObserver observer, gpointer data)
 
 	config_observer = observer;
 	config_observer_data = data;
-	if (!observer || !config_writer ||
-	    config_persist_writer_last_ok(config_writer))
+	if (!observer)
+		return;
+	if (config_startup_error)
+	{
+		if (!config_save_failing)
+		{
+			config_save_failing = TRUE;
+			config_failure_serial++;
+		}
+		observer(TRUE, config_startup_error, config_failure_serial,
+			 data);
+		return;
+	}
+	if (!config_writer || config_persist_writer_last_ok(config_writer))
 		return;
 	error = config_persist_writer_dup_error(config_writer);
 	if (!error)
@@ -256,15 +341,10 @@ void config_save_set_observer(ConfigSaveObserver observer, gpointer data)
 	g_free(error);
 }
 
-void config_save_set_conflict_observer(ConfigConflictObserver observer,
-				       gpointer data)
-{
-	config_conflict_observer = observer;
-	config_conflict_observer_data = data;
-}
-
 void config_save_retry(void)
 {
+	if (config_startup_error)
+		save_config();
 	if (config_writer)
 		config_persist_writer_retry(config_writer);
 }
@@ -283,48 +363,57 @@ gboolean config_save_shutdown_pending(void)
 
 gboolean config_save_shutdown_ok(void)
 {
+	if (config_startup_error)
+		return FALSE;
 	return config_writer ?
 		config_persist_writer_last_ok(config_writer) : TRUE;
 }
 
 gchar *config_save_shutdown_error(void)
 {
+	if (config_startup_error)
+		return g_strdup(config_startup_error);
 	return config_writer ?
 		config_persist_writer_dup_error(config_writer) : NULL;
 }
 
 void config_save_shutdown_retry(void)
 {
+	if (config_startup_error)
+	{
+		save_config();
+		if (config_writer)
+			config_persist_writer_shutdown_begin(config_writer);
+	}
 	if (config_writer)
 		config_persist_writer_retry(config_writer);
 }
 
 void config_save_shutdown_cleanup(void)
 {
-	if (!config_writer)
-		return;
-	config_persist_writer_free(config_writer);
-	config_writer = NULL;
+	xmms_cfg_set_change_handler(NULL, NULL);
+	eq_state_set_edited_func(NULL, NULL);
+	if (config_writer)
+	{
+		config_persist_writer_free(config_writer);
+		config_writer = NULL;
+	}
 	config_merge_state_free(config_merge);
 	config_merge = NULL;
+	g_free(config_startup_error);
+	config_startup_error = NULL;
 	config_save_failing = FALSE;
 	config_failure_serial = 0;
-	{
-		GPtrArray *messages = config_conflicts_take_messages();
-
-		if (messages)
-			g_ptr_array_free(messages, TRUE);
-	}
+	g_atomic_int_set(&config_submit_sequence, 0);
+	config_reconciliation_clear();
 }
 
 gboolean config_save_flush(void)
 {
 	gboolean ok = config_writer ?
 		config_persist_writer_flush(config_writer) : TRUE;
-	GPtrArray *messages = config_conflicts_process();
 
-	if (messages)
-		g_ptr_array_free(messages, TRUE);
+	config_reconciliation_apply();
 	return ok;
 }
 
@@ -362,8 +451,18 @@ void save_config(void)
 	config_snapshot_fill(cfgfile, snapshot, TRUE);
 	config_eq_snapshot_prepare(&snapshot->eq, cfg.equalizer_preamp,
 				   cfg.equalizer_bands);
+	{
+		gboolean need_order = snapshot->eq.enabled &&
+			!snapshot->eq.blocked &&
+			(!snapshot->eq.unchanged ||
+			 (snapshot->eq.baseline_valid &&
+			  snapshot->eq.baseline_legacy));
+
+		snapshot->eq.order = config_merge_state_equalizer_order(
+			config_merge_get(), cfg.equalizer_preamp,
+			cfg.equalizer_bands, need_order);
+	}
 	snapshot->plan = config_merge_plan_capture(
 		config_merge_get(), snapshot->cfgfile, snapshot->removals);
-	config_persist_writer_submit(config_writer_get(), snapshot->filename,
-				      snapshot);
+	config_save_submit_snapshot(snapshot);
 }

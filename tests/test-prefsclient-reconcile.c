@@ -314,8 +314,59 @@ static void test_apply_reconcile_cancel_after_acceptance(void)
 	prefs_fake_server_stop(&fake);
 }
 
+static void test_apply_reconcile_mixed_conflict_observation(void)
+{
+	PrefsFakeServer fake;
+	gint session;
+	PrefsClient *client;
+	GPtrArray *changes;
+	ReconcileResult result = { 0 };
+	PrefsClientConfigApplyResult *item;
+
+	start_fake(&fake, &session);
+	prefs_fake_server_set_value(&fake, "playlist_font", "peer-font");
+	g_mutex_lock(&fake.lock);
+	fake.drop_apply_reply = TRUE;
+	fake.drop_apply_changes_from = 1;
+	g_mutex_unlock(&fake.lock);
+	client = prefs_client_new(session);
+	prefs_client_config_baseline_set(client, "xmms", "playlist_font",
+					 "fixed");
+	prefs_client_config_baseline_set(client, "xmms", "mainwin_font",
+					 "fixed");
+	changes = g_ptr_array_new_with_free_func(
+		prefs_client_config_change_free);
+	g_ptr_array_add(changes, prefs_client_config_change_new(
+		"xmms", "playlist_font", "mine-font"));
+	g_ptr_array_add(changes, prefs_client_config_change_new(
+		"xmms", "mainwin_font", "mine-main"));
+	prefs_client_config_apply_async(client, changes, NULL,
+					reconcile_done, &result);
+	wait_reconcile(&result);
+	g_assert_nonnull(result.error);
+	g_assert_cmpint(result.error->code, ==, PREFS_CLIENT_ERROR_UNCERTAIN);
+	g_assert_nonnull(result.results);
+	g_assert_cmpuint(result.results->len, ==, 2);
+	item = g_ptr_array_index(result.results, 0);
+	g_assert_cmpstr(item->key, ==, "playlist_font");
+	g_assert_cmpuint(item->status, ==, PREFS_CLIENT_APPLY_CONFLICT);
+	g_assert_cmpstr(item->current, ==, "peer-font");
+	g_assert_true(item->observed);
+	item = g_ptr_array_index(result.results, 1);
+	g_assert_cmpstr(item->key, ==, "mainwin_font");
+	g_assert_cmpuint(item->status, ==, PREFS_CLIENT_APPLY_CONFLICT);
+	g_assert_cmpstr(item->current, ==, "fixed");
+	g_assert_false(item->observed);
+	clear_reconcile_result(&result);
+	g_ptr_array_unref(changes);
+	prefs_client_free(client);
+	prefs_fake_server_stop(&fake);
+}
+
 void register_prefsclient_reconcile_tests(void)
 {
+	g_test_add_func("/prefsclient/config-apply-reconcile-mixed-conflict",
+			test_apply_reconcile_mixed_conflict_observation);
 	g_test_add_func("/prefsclient/config-apply-reconcile-accepted",
 			test_apply_reconcile_lost_reply_accepted);
 	g_test_add_func("/prefsclient/config-apply-reconcile-not-applied",

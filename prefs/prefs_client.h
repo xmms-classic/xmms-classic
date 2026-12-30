@@ -58,6 +58,7 @@ typedef struct
 	gchar *value;
 	gchar *current;
 	guint status;
+	gboolean observed;
 }
 PrefsClientConfigApplyResult;
 

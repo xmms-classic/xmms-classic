@@ -184,6 +184,10 @@ clangd profile="debug":
 setup-mcp:
     @sh tools/dev-just.sh setup-mcp
 
-# Build and launch the isolated build/mcp player with auto-detected gtk-mcp runtime path.
+# Build and launch the isolated build/mcp player in this worktree's MCP profile.
 run-mcp *args:
     @sh tools/dev-just.sh run-mcp "$@"
+
+# Reset only this worktree's persistent MCP inspection profile.
+reset-mcp:
+    @sh tools/dev-just.sh reset-mcp

@@ -21,11 +21,19 @@
 
 static EqStateChangedFunc eq_state_changed;
 static gpointer eq_state_changed_data;
+static EqStateEditedFunc eq_state_edited;
+static gpointer eq_state_edited_data;
 
 void eq_state_set_changed_func(EqStateChangedFunc func, gpointer data)
 {
 	eq_state_changed = func;
 	eq_state_changed_data = data;
+}
+
+void eq_state_set_edited_func(EqStateEditedFunc func, gpointer data)
+{
+	eq_state_edited = func;
+	eq_state_edited_data = data;
 }
 
 gint eq_position_clamp(gint position)
@@ -72,32 +80,48 @@ static void eq_state_emit(void)
 		eq_state_changed(eq_state_changed_data);
 }
 
+static void eq_state_notify_edited(void)
+{
+	if (eq_state_edited)
+		eq_state_edited(eq_state_edited_data);
+}
+
 void equalizerwin_set_preamp(gfloat preamp)
 {
 	gfloat clamped;
+	gboolean changed;
 
 	if (!eq_gain_clamp_db(preamp, &clamped))
 		return;
+	changed = cfg.equalizer_preamp != clamped;
 	cfg.equalizer_preamp = clamped;
+	if (changed)
+		eq_state_notify_edited();
 	eq_state_emit();
 }
 
 void equalizerwin_set_band(gint band, gfloat value)
 {
 	gfloat clamped;
+	gboolean changed;
 
 	g_return_if_fail(band >= 0 && band < EQ_STATE_BANDS);
 	if (!eq_gain_clamp_db(value, &clamped))
 		return;
+	changed = cfg.equalizer_bands[band] != clamped;
 	cfg.equalizer_bands[band] = clamped;
+	if (changed)
+		eq_state_notify_edited();
 	eq_state_emit();
 }
 
-void equalizerwin_set_values(gfloat preamp,
-			     const gfloat bands[EQ_STATE_BANDS])
+static void eq_state_apply_values(gfloat preamp,
+				  const gfloat bands[EQ_STATE_BANDS],
+				  gboolean edited)
 {
 	gfloat clamped_preamp;
 	gfloat clamped_bands[EQ_STATE_BANDS];
+	gboolean changed;
 	gint i;
 
 	if (!eq_gain_clamp_db(preamp, &clamped_preamp))
@@ -105,10 +129,28 @@ void equalizerwin_set_values(gfloat preamp,
 	for (i = 0; i < EQ_STATE_BANDS; i++)
 		if (!eq_gain_clamp_db(bands[i], &clamped_bands[i]))
 			return;
+	changed = cfg.equalizer_preamp != clamped_preamp;
+	for (i = 0; i < EQ_STATE_BANDS; i++)
+		if (cfg.equalizer_bands[i] != clamped_bands[i])
+			changed = TRUE;
 	cfg.equalizer_preamp = clamped_preamp;
 	for (i = 0; i < EQ_STATE_BANDS; i++)
 		cfg.equalizer_bands[i] = clamped_bands[i];
+	if (edited && changed)
+		eq_state_notify_edited();
 	eq_state_emit();
+}
+
+void equalizerwin_set_values(gfloat preamp,
+			     const gfloat bands[EQ_STATE_BANDS])
+{
+	eq_state_apply_values(preamp, bands, TRUE);
+}
+
+void equalizerwin_reconcile_values(gfloat preamp,
+				   const gfloat bands[EQ_STATE_BANDS])
+{
+	eq_state_apply_values(preamp, bands, FALSE);
 }
 
 void equalizerwin_set_active(gboolean active)

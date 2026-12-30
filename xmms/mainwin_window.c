@@ -19,8 +19,10 @@
  */
 
 #include "main_internal.h"
+#include "config_save.h"
 #include "config_save_ui.h"
 #include "cvr_first_run_layout.h"
+#include "cvr_layout_common.h"
 #include "cvr_upgrade_layout.h"
 #include "window_placement.h"
 #include "libxmms/trace.h"
@@ -86,15 +88,18 @@ void mainwin_set_enlarged(gboolean enlarged)
 {
 	gint scale;
 
-	if (cfg.skin_baseline_scale >= XMMS_SKIN_MAX_SCALE)
+	if (cfg.skin_baseline_scale >= XMMS_SKIN_MAX_SCALE ||
+	    cfg.skin_enlarge == enlarged)
 		return;
 	window_placement_cancel_pending();
 	cfg.skin_enlarge = enlarged;
+	config_save_note_local("xmms", "skin_enlarge");
 	scale = cfg.skin_baseline_scale + (enlarged ? 1 : 0);
 	if (!playlist_font_scale_from_config)
 		cfg.playlist_font_scale =
 			util_playlist_font_scale_for_skin_scale(scale);
 	skinnedwin_set_scale_all(scale);
+	save_config();
 }
 
 void mainwin_set_shade(gboolean shaded)
@@ -351,6 +356,23 @@ void mainwin_quit_cb(void)
 	if (shutdown_state != SHUTDOWN_IDLE)
 		return;
 	shutdown_state = SHUTDOWN_DRAINING;
+	{
+		CvrLayoutPlugin cvr;
+		gint x = 0, y = 0, skin_w = 0, skin_h = 0;
+
+		if (cvr_layout_resolve_plugin(&cvr) &&
+		    cvr.get_geometry &&
+		    cvr.get_geometry(&x, &y, &skin_w, &skin_h))
+		{
+			if (!cfg.enlarge_view_active)
+				cfg.cover_apply_recovery =
+					cfg.position_meta[
+						WINDOW_RECOVERY_ROLE_COVER].
+					recovery_present;
+			cvr.apply_geometry(x, y, skin_w, skin_h);
+			cfg.cover_apply_recovery = FALSE;
+		}
+	}
 	xmms_quitting = TRUE;
 	xmms_trace_stage("shutdown.begin", NULL);
 	settings_sync_stop();

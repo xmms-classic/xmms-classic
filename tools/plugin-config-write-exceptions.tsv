@@ -1,0 +1,3 @@
+# Reviewed plugin-config-write-guard exceptions
+# (rule, path, symbol, function, reason).
+# Keep every entry narrow and prune it when the code stops needing it.

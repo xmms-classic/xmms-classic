@@ -50,6 +50,7 @@ ConfigFile *xmms_cfg_new(void);
 ConfigFile *xmms_cfg_open_file(gchar * filename);
 gboolean xmms_cfg_write_file(ConfigFile * cfg, gchar * filename);
 void xmms_cfg_free(ConfigFile * cfg);
+gchar *xmms_cfg_get_default_filename(void);
 ConfigFile *xmms_cfg_open_default_file(void);
 gboolean xmms_cfg_write_default_file(ConfigFile * cfg);
 void xmms_cfg_lock_file(void);
@@ -69,6 +70,17 @@ void xmms_cfg_write_float(ConfigFile * cfg, gchar * section, gchar * key, gfloat
 void xmms_cfg_write_double(ConfigFile * cfg, gchar * section, gchar * key, gdouble value);
 
 void xmms_cfg_remove_key(ConfigFile * cfg, gchar * section, gchar * key);
+
+typedef struct
+{
+	const gchar *section;
+	const gchar *key;
+	const gchar *value;
+}
+XmmsCfgChange;
+
+gboolean xmms_cfg_apply_default_changes(const XmmsCfgChange * changes,
+					guint n_changes);
 
 #ifdef __cplusplus
 }

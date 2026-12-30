@@ -67,14 +67,13 @@ static void about(void)
 
 static void conf_ok_cb(GtkButton * button, gpointer data)
 {
-	ConfigFile *cfg;
+	gchar intensity[G_ASCII_DTOSTR_BUF_SIZE] = { 0 };
+	XmmsCfgChange change;
 
 	value = gtk_adjustment_get_value(GTK_ADJUSTMENT(data));
-
-	cfg = xmms_cfg_open_default_file();
-	xmms_cfg_write_float(cfg, "extra_stereo", "intensity", value);
-	xmms_cfg_write_default_file(cfg);
-	xmms_cfg_free(cfg);
+	g_ascii_formatd(intensity, sizeof intensity, "%g", value);
+	change = (XmmsCfgChange){ "extra_stereo", "intensity", intensity };
+	xmms_cfg_apply_default_changes(&change, 1);
 	gtk_window_destroy(GTK_WINDOW(conf_dialog));
 }
 
@@ -97,6 +96,7 @@ static void configure(void)
 		return;
 
 	conf_dialog = gtk_dialog_new();
+	gtk_widget_set_name(conf_dialog, "stereo-configure");
 	g_signal_connect(conf_dialog, "destroy",
 			 G_CALLBACK(stereo_dialog_destroyed), &conf_dialog);
 	gtk_window_set_title(GTK_WINDOW(conf_dialog), _("Configure Extra Stereo"));
@@ -115,10 +115,12 @@ static void configure(void)
 
 	adjustment = gtk_adjustment_new(value, 0.0, 15.0 + 1.0, 0.1, 1.0, 1.0);
 	scale = gtk_scale_new(GTK_ORIENTATION_HORIZONTAL, adjustment);
+	gtk_widget_set_name(scale, "stereo-intensity");
 	gtk_box_append(GTK_BOX(hbox), scale);
 
 	button = gtk_dialog_add_button(GTK_DIALOG(conf_dialog), _("OK"),
 				       GTK_RESPONSE_OK);
+	gtk_widget_set_name(button, "stereo-ok");
 	g_signal_connect(button, "clicked", G_CALLBACK(conf_ok_cb), adjustment);
 	gtk_window_set_default_widget(GTK_WINDOW(conf_dialog), button);
 
@@ -128,6 +130,7 @@ static void configure(void)
 
 	button = gtk_dialog_add_button(GTK_DIALOG(conf_dialog), _("Apply"),
 				       GTK_RESPONSE_APPLY);
+	gtk_widget_set_name(button, "stereo-apply");
 	g_signal_connect(button, "clicked", G_CALLBACK(conf_apply_cb), adjustment);
 
 	gtk_window_present(GTK_WINDOW(conf_dialog));

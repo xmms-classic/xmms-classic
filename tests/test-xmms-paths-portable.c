@@ -8,8 +8,10 @@
 #define LOCALEDIR "/opt/xmms/share/locale"
 #define DEV_PLUGIN_DIR "/build/plugins"
 #define XMMS_SOURCE_DIR "/source"
+#define XMMS_BUILD_DIR "/source/build/debug"
 
 #include "libxmms/xmms_paths.h"
+#include "libxmms/xmms_worktree_profile.h"
 
 static void test_portable_defaults(void)
 {
@@ -103,6 +105,21 @@ static void test_portable_vis_assets(void)
 	g_free(exe_dir);
 }
 
+static void test_portable_worktree_profile_skip(void)
+{
+	GError *error = NULL;
+	const gchar *user;
+
+	g_unsetenv("XMMS_USER_DIR");
+	g_unsetenv("TMPDIR");
+	g_unsetenv("XMMS_CONFIG");
+	g_assert_true(xmms_worktree_profile_apply(
+		"/source/build/debug/xmms/xmms-classic", &error));
+	g_assert_no_error(error);
+	user = g_getenv("XMMS_USER_DIR");
+	g_assert_null(user);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -110,5 +127,7 @@ int main(int argc, char **argv)
 	g_test_add_func("/paths/portable-overrides", test_portable_overrides);
 	g_test_add_func("/paths/portable-helpers", test_portable_helpers);
 	g_test_add_func("/paths/portable-vis-assets", test_portable_vis_assets);
+	g_test_add_func("/paths/portable-worktree-skip",
+			test_portable_worktree_profile_skip);
 	return g_test_run();
 }

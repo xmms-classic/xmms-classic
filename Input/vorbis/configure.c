@@ -39,7 +39,6 @@ static void vorbis_widget_destroyed(GtkWidget * widget, gpointer data)
 
 static void vorbis_configurewin_ok(GtkWidget * widget, gpointer data)
 {
-	ConfigFile *cfg;
 	GtkCheckButton *tb;
 
 	vorbis_cfg.http_buffer_size =
@@ -86,44 +85,7 @@ static void vorbis_configurewin_ok(GtkWidget * widget, gpointer data)
 		vorbis_cfg.replaygain_mode = REPLAYGAIN_MODE_ALBUM;
 
 
-	cfg = xmms_cfg_open_default_file();
-
-	xmms_cfg_write_int(cfg, "vorbis", "http_buffer_size",
-			   vorbis_cfg.http_buffer_size);
-	xmms_cfg_write_int(cfg, "vorbis", "http_prebuffer",
-			   vorbis_cfg.http_prebuffer);
-	xmms_cfg_write_boolean(cfg, "vorbis", "use_proxy",
-			       vorbis_cfg.use_proxy);
-	xmms_cfg_write_string(cfg, "vorbis", "proxy_host",
-			      vorbis_cfg.proxy_host);
-	xmms_cfg_write_boolean(cfg, "vorbis", "save_http_stream",
-			       vorbis_cfg.save_http_stream);
-	xmms_cfg_write_string(cfg, "vorbis", "save_http_path",
-			      vorbis_cfg.save_http_path);
-	xmms_cfg_write_boolean(cfg, "vorbis", "tag_override",
-			       vorbis_cfg.tag_override);
-	xmms_cfg_write_string(cfg, "vorbis", "tag_format",
-			      vorbis_cfg.tag_format);
-	xmms_cfg_write_int(cfg, "vorbis", "proxy_port",
-			   vorbis_cfg.proxy_port);
-	xmms_cfg_write_boolean(cfg, "vorbis", "proxy_use_auth",
-			       vorbis_cfg.proxy_use_auth);
-	if (vorbis_cfg.proxy_user)
-		xmms_cfg_write_string(cfg, "vorbis", "proxy_user",
-				      vorbis_cfg.proxy_user);
-	else
-		xmms_cfg_remove_key(cfg, "vorbis", "proxy_user");
-	if (vorbis_cfg.proxy_pass)
-		xmms_cfg_write_string(cfg, "vorbis", "proxy_pass",
-				      vorbis_cfg.proxy_pass);
-	else
-		xmms_cfg_remove_key(cfg, "vorbis", "proxy_pass");
-	xmms_cfg_write_boolean(cfg, "vorbis", "use_anticlip", vorbis_cfg.use_anticlip);
-	xmms_cfg_write_boolean(cfg, "vorbis", "use_replaygain", vorbis_cfg.use_replaygain);
-	xmms_cfg_write_int(cfg, "vorbis", "replaygain_mode", vorbis_cfg.replaygain_mode);
-	xmms_cfg_write_boolean(cfg, "vorbis", "use_booster", vorbis_cfg.use_booster);
-	xmms_cfg_write_default_file(cfg);
-	xmms_cfg_free(cfg);
+	vorbis_config_save(&vorbis_cfg);
 	gtk_window_destroy(GTK_WINDOW(vorbis_configurewin));
 }
 

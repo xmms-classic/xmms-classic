@@ -29,6 +29,7 @@ enum {
 #include "xmms/i18n.h"
 #include "dxhead.h"
 #include "id3.h"
+#include "settings.h"
 
 #define real float
 
@@ -130,28 +131,6 @@ struct frame
 };
 
 void mpg123_configure(void);
-
-typedef struct
-{
-	gint resolution;
-	gint channels;
-	gint downsample;
-	gint http_buffer_size;
-	gint http_prebuffer;
-	gboolean use_proxy;
-	gchar *proxy_host;
-	gint proxy_port;
-	gboolean proxy_use_auth;
-	gchar *proxy_user, *proxy_pass;
-	gboolean save_http_stream;
-	gchar *save_http_path;
-	gboolean cast_title_streaming;
-	gboolean use_udp_channel;
-	gchar *id3_format;
-	gboolean title_override, disable_id3v2;
-	int detect_by;
-}
-MPG123Config;
 
 extern MPG123Config mpg123_cfg;
 

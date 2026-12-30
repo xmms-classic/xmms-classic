@@ -52,13 +52,31 @@ Removal of an input plugin once XMMS can provide all its user-facing
 capabilities without it, including any tag editing and radio playback.
 
 **Development profile**:
-The persistent XMMS settings and playlists for manual playback in one
-worktree. Each profile has its own player controls.
+The persistent XMMS settings, playlists and player controls for manual
+playback in one worktree. Rebuilding the player keeps the same profile.
 _Avoid_: player session
+
+**MCP profile**:
+The persistent XMMS settings, playlists and player controls for GTK
+inspection in one worktree. Resetting this profile leaves the development
+profile intact.
+
+**Test profile**:
+Temporary XMMS settings, playlists and player controls for one automated
+test. A test can run several players in the same test profile.
 
 **Build profile**:
 A named set of choices for compiling and checking XMMS. Several build
 profiles can share one worktree's development profile.
+
+**Shared setting**:
+A preference with one saved value for all players using the same profile.
+Running players can differ in when they adopt that value.
+
+**Preference edit**:
+A deliberate change to a setting through XMMS or a control client.
+Automatic display scaling and saving an unchanged preference on exit
+do not count as edits.
 
 **Control socket**:
 The per-session AF_UNIX socket on which the player core serves commands

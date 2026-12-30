@@ -33,8 +33,6 @@ static void mpg123_widget_destroyed(GtkWidget * widget, gpointer data)
 
 static void mpg123_configurewin_ok(GtkWidget * widget, gpointer data)
 {
-	ConfigFile *cfg;
-
 	if (gtk_check_button_get_active(GTK_CHECK_BUTTON(decode_res_16)))
 		mpg123_cfg.resolution = 16;
 	else if (gtk_check_button_get_active(GTK_CHECK_BUTTON(decode_res_8)))
@@ -96,34 +94,7 @@ static void mpg123_configurewin_ok(GtkWidget * widget, gpointer data)
 	g_free(mpg123_cfg.id3_format);
 	mpg123_cfg.id3_format = g_strdup(gtk_editable_get_text(GTK_EDITABLE(title_id3_entry)));
 
-	cfg = xmms_cfg_open_default_file();
-	xmms_cfg_write_int(cfg, "MPG123", "resolution", mpg123_cfg.resolution);
-	xmms_cfg_write_int(cfg, "MPG123", "channels", mpg123_cfg.channels);
-	xmms_cfg_write_int(cfg, "MPG123", "downsample", mpg123_cfg.downsample);
-	xmms_cfg_write_int(cfg, "MPG123", "http_buffer_size", mpg123_cfg.http_buffer_size);
-	xmms_cfg_write_int(cfg, "MPG123", "http_prebuffer", mpg123_cfg.http_prebuffer);
-	xmms_cfg_write_boolean(cfg, "MPG123", "use_proxy", mpg123_cfg.use_proxy);
-	xmms_cfg_write_string(cfg, "MPG123", "proxy_host", mpg123_cfg.proxy_host);
-	xmms_cfg_write_int(cfg, "MPG123", "proxy_port", mpg123_cfg.proxy_port);
-	xmms_cfg_write_boolean(cfg, "MPG123", "proxy_use_auth", mpg123_cfg.proxy_use_auth);
-	if(mpg123_cfg.proxy_user)
-		xmms_cfg_write_string(cfg, "MPG123", "proxy_user", mpg123_cfg.proxy_user);
-	else
-		xmms_cfg_remove_key(cfg, "MPG123", "proxy_user");
-	if(mpg123_cfg.proxy_pass)
-		xmms_cfg_write_string(cfg, "MPG123", "proxy_pass", mpg123_cfg.proxy_pass);
-	else
-		xmms_cfg_remove_key(cfg, "MPG123", "proxy_pass");
-	xmms_cfg_write_boolean(cfg, "MPG123", "save_http_stream", mpg123_cfg.save_http_stream);
-	xmms_cfg_write_string(cfg, "MPG123", "save_http_path", mpg123_cfg.save_http_path);
-	xmms_cfg_write_boolean(cfg, "MPG123", "cast_title_streaming", mpg123_cfg.cast_title_streaming);
-	xmms_cfg_write_boolean(cfg, "MPG123", "use_udp_channel", mpg123_cfg.use_udp_channel);
-	xmms_cfg_write_boolean(cfg, "MPG123", "title_override", mpg123_cfg.title_override);
-	xmms_cfg_write_boolean(cfg, "MPG123", "disable_id3v2", mpg123_cfg.disable_id3v2);
-	xmms_cfg_write_string(cfg, "MPG123", "id3_format", mpg123_cfg.id3_format);
-	xmms_cfg_write_int(cfg, "MPG123", "detect_by", mpg123_cfg.detect_by);
-	xmms_cfg_write_default_file(cfg);
-	xmms_cfg_free(cfg);
+	mpg123_config_save(&mpg123_cfg);
 	gtk_window_destroy(GTK_WINDOW(mpg123_configurewin));
 }
 

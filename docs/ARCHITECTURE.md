@@ -227,6 +227,10 @@ bounds in CI, ignoring comments and `#if 0` disabled regions. Its reviewed
 exceptions live in
 [`tools/architecture-exceptions.tsv`](../tools/architecture-exceptions.tsv);
 see [build-and-test.md](architecture/build-and-test.md#architecture-guard).
+[`tools/check-plugin-config-writes.py`](../tools/check-plugin-config-writes.py)
+separately keeps bundled plugin code on protected sparse config updates and
+off whole-profile rewrites; see
+[shared-settings.md](architecture/shared-settings.md#approved-plugin-writer-path).
 
 ---
 
@@ -318,9 +322,10 @@ The core validates and applies Preferences edits and persists accepted shared
 settings through its ordered merge writer. Multiple player instances may
 persist the shared file: each write re-reads the file, merges independent
 changes against its loaded baseline, journals the accepted merged config
-snapshot to `config.sync` (peers apply only `xmms` keys live), and reports
-same-setting conflicts without
-overwriting newer saved values. Plugin-private sections still use direct
+snapshot to `config.sync` (peers apply only `xmms` keys live), and resolves
+same-setting conflicts without overwriting newer saved values, leaving only
+opt-in debug diagnostics. Save and journal failures remain visible errors with
+Retry. Plugin-private sections still use direct
 `libxmms` config-file access; see
 [external-control.md](architecture/external-control.md) and
 [shared-settings.md](architecture/shared-settings.md).
@@ -631,6 +636,7 @@ live in [build-and-test.md](architecture/build-and-test.md).
 | Understand equalizer gain migration and its implementation record | [Equalizer migration](architecture/equalizer-migration.md), [ADR-0019](adr/0019-equalizer-gain-in-decibels.md) |
 | Add or debug a plugin | [Plugin system](architecture/plugin-system.md) |
 | Control the player from another process | [External control](architecture/external-control.md) |
+| Understand preference conflicts and profile isolation | [Shared settings](architecture/shared-settings.md), [ADR-0020](adr/0020-shared-settings-and-profile-isolation.md) |
 | Write or run a vis host plugin | [Vis client ABI](architecture/vis-client-abi.md), [ADR-0009](adr/0009-vis-host-plugin-layout.md) |
 | Work on playlist metadata or streaming | [Playlist and streaming](architecture/playlist-and-streaming.md) |
 | Change the build, tests, packaging, or CI | [Build and test](architecture/build-and-test.md) |

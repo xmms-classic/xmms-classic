@@ -4,6 +4,7 @@
 #include <glib.h>
 
 #include "libxmms/configfile.h"
+#include "config_order.h"
 
 typedef struct
 {
@@ -19,6 +20,8 @@ typedef struct
 	gchar *baseline;
 	gchar *desired;
 	gboolean dirty;
+	gboolean derived;
+	ConfigEditOrder *order;
 }
 ConfigMergeChange;
 
@@ -45,6 +48,7 @@ typedef struct
 	gchar *key;
 	gchar *desired;
 	gchar *saved;
+	gboolean ordered;
 }
 ConfigMergeConflict;
 
@@ -52,9 +56,11 @@ typedef struct
 {
 	GPtrArray *updates;
 	GPtrArray *conflicts;
+	GHashTable *orders;
 }
 ConfigMergeResult;
 
+gboolean config_merge_key_derived(const gchar *section, const gchar *key);
 ConfigMergeKey *config_merge_key_new(const gchar *section, const gchar *key);
 void config_merge_key_free(gpointer data);
 
@@ -84,6 +90,26 @@ void config_merge_state_note_default(ConfigMergeState *state,
 				     const gchar *value);
 void config_merge_state_note_local(ConfigMergeState *state,
 				   const gchar *section, const gchar *key);
+gboolean config_merge_state_note_update(ConfigMergeState *state,
+					const gchar *section,
+					const gchar *key,
+					const gchar *value);
+gboolean config_merge_state_update_get(ConfigMergeState *state,
+				       const gchar *section,
+				       const gchar *key,
+				       gchar **value);
+void config_merge_state_observe_order(ConfigMergeState *state,
+				      const gchar *section, const gchar *key,
+				      const ConfigEditOrder *order);
+ConfigEditOrder *config_merge_state_next_order(ConfigMergeState *state);
+void config_merge_state_note_equalizer(ConfigMergeState *state, gfloat preamp,
+				       const gfloat bands[10]);
+ConfigEditOrder *config_merge_state_equalizer_order(ConfigMergeState *state,
+						    gfloat preamp,
+						    const gfloat bands[10],
+						    gboolean need_order);
+void config_merge_state_equalizer_complete(ConfigMergeState *state,
+					   const ConfigEditOrder *order);
 gboolean config_merge_state_has_baseline(ConfigMergeState *state,
 					 const gchar *section,
 					 const gchar *key);

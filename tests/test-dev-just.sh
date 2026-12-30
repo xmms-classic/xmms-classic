@@ -2,9 +2,9 @@
 # Contract tests for the optional Just developer commands
 # (xmms-classic-9bj.6.1 and 9bj.6.2): static Justfile/helper wiring, doctor
 # required/optional reporting, profile setup/build/run, tests, bench-build,
-# debugger targets, clangd exposure, isolated gtk-mcp builds, shared
-# scheduler serialization, per-worktree locking, ccache configuration and
-# cleanup isolation. Doctor scenarios use only shell-builtin utilities plus
+# debugger targets, clangd exposure, isolated gtk-mcp builds and MCP profile
+# isolation/reset, shared scheduler serialization, per-worktree locking,
+# ccache configuration and cleanup isolation. Doctor scenarios use only shell-builtin utilities plus
 # stubs, so they run in the pinned CI image. Dynamic just scenarios are
 # reported as skipped there because the image has no just, meson, ninja or
 # git; debugger and clangd assertions use stubs, not host installations.
@@ -90,6 +90,7 @@ require_text Justfile 'debug-test name *args:' 'exposes debug-test in the Justfi
 require_text Justfile 'clangd profile="debug":' 'exposes clangd in the Justfile'
 require_text Justfile 'setup-mcp:' 'exposes setup-mcp in the Justfile'
 require_text Justfile 'run-mcp *args:' 'exposes run-mcp in the Justfile'
+require_text Justfile 'reset-mcp:' 'exposes reset-mcp in the Justfile'
 require_text Justfile 'release-check:' 'exposes release-check in the Justfile'
 require_text Justfile 'release-prepare version:' 'exposes release-prepare in the Justfile'
 require_text Justfile 'pinned step="lint":' 'exposes pinned in the Justfile'
@@ -103,6 +104,14 @@ require_text tools/dev-just.sh 'dev-bounds.sh' \
 	'uses the shared ten-minute bounds'
 require_text tools/dev-just.sh 'worktree-profile.sh' \
 	'preserves the worktree development profile'
+require_text tools/dev-just.sh 'mcp-ensure' \
+	'uses the separate persistent MCP profile for inspection launches'
+require_text tools/dev-just.sh 'mcp-reset' \
+	'resets only the selected worktree MCP profile'
+require_text tools/worktree-profile.sh 'mcp-ensure' \
+	'manages the separate MCP profile'
+require_text tools/worktree-profile.sh 'mcp-reset' \
+	'exposes explicit MCP profile reset'
 require_text tools/dev-just.sh 'cap_jobs' \
 	'applies the approved hard job cap'
 require_text tools/dev-just.sh 'native-build.lock' \
@@ -198,7 +207,7 @@ require_text tools/dev-doctor.sh '1.3.2' \
 	'requires Meson 1.3.2 or newer'
 require_text tools/dev-doctor.sh 'sudo apt install' \
 	'prints Ubuntu install suggestions without installing'
-for file in Justfile tools/dev-just.sh tools/dev-doctor.sh tools/dev-meson.sh tools/dev-pinned.sh tools/test-skip-hints.py tests/test-dev-just.sh tools/prepare-release.sh; do
+for file in Justfile tools/dev-just.sh tools/dev-doctor.sh tools/dev-meson.sh tools/dev-pinned.sh tools/worktree-profile.sh tools/test-skip-hints.py tests/test-dev-just.sh tools/prepare-release.sh; do
 	require_file "$file"
 done
 
@@ -494,6 +503,11 @@ if [ "$have_just" -eq 0 ]; then
 	ok "just pinned build configures and builds in the pinned CI image through podman (skipped: just or required host tools not available)"
 	ok "just setup-mcp detects a prefix and configures isolated build/mcp (skipped: just or required host tools not available)"
 	ok "just run-mcp builds build/mcp and sets the gtk-mcp runtime path (skipped: just or required host tools not available)"
+	ok "just run-mcp reuses a persistent MCP profile separate from manual playback and inherited environment (skipped: just or required host tools not available)"
+	ok "MCP profiles stay separate across worktrees and reset only the selected one (skipped: just or required host tools not available)"
+	ok "active MCP and development profiles are protected from reset and deletion (skipped: just or required host tools not available)"
+	ok "worktree profile identity persists across rebuilds and is fresh per worktree or replacement checkout (skipped: just or required host tools not available)"
+	ok "MCP isolation failure stops before launching or touching fallback settings (skipped: just or required host tools not available)"
 	ok "just setup-mcp fails actionably when gtk-mcp is unavailable (skipped: just or required host tools not available)"
 	ok "normal profiles disable gtk-mcp and reject MCP-enabled directories (skipped: just or required host tools not available)"
 else
@@ -538,10 +552,12 @@ case ${1:-} in
 		fi
 		cat > "$bdir/xmms/xmms-classic" <<'PLAYER'
 #!/bin/sh
+printf 'pid=%s\n' "$$"
 printf 'args=%s\n' "$*"
 printf 'XMMS_USER_DIR=%s\n' "${XMMS_USER_DIR:-}"
 printf 'TMPDIR=%s\n' "${TMPDIR:-}"
 printf 'LD_LIBRARY_PATH=%s\n' "${LD_LIBRARY_PATH:-}"
+printf 'XMMS_CONFIG=%s\n' "${XMMS_CONFIG:-unset}"
 printf 'cwd=%s\n' "$PWD"
 if [ "${XMMS_SOCKET_ABSTRACT+x}" = x ]; then
 	printf 'XMMS_SOCKET_ABSTRACT=%s\n' "$XMMS_SOCKET_ABSTRACT"
@@ -552,6 +568,15 @@ if [ -e "${XMMS_SCHED_DIR:-/nonexistent}/native.holder" ]; then
 	printf 'slot=held\n'
 else
 	printf 'slot=released\n'
+fi
+if [ -n "${STUB_PLAYER_PIDFILE:-}" ]; then
+	printf '%s\n' "$$" > "$STUB_PLAYER_PIDFILE"
+fi
+if [ -n "${STUB_PLAYER_SOCKET:-}" ]; then
+	: > "${TMPDIR:-/tmp}/xmms_stub.0"
+fi
+if [ -n "${STUB_PLAYER_SLEEP:-}" ]; then
+	exec sleep "$STUB_PLAYER_SLEEP"
 fi
 exit 0
 PLAYER
@@ -1524,23 +1549,408 @@ EOF
 		not_ok "just setup-mcp detects a prefix and configures isolated build/mcp (rc $rc)"
 	fi
 
+	mcp_user_t=$data_t/xmms-classic/worktree-profiles/$profile_t/mcp/user
+	mcp_tmp_t=$data_t/xmms-classic/worktree-profiles/$profile_t/mcp/tmp
+	mkdir -p "$dir/sentinel-user" "$dir/sentinel-tmp"
 	: > "$STUB_LOG"
 	export XMMS_GTK_MCP_PREFIX="$mcp_prefix"
 	export XMMS_SOCKET_ABSTRACT=1
+	export XMMS_USER_DIR="$dir/sentinel-user"
+	export TMPDIR="$dir/sentinel-tmp"
+	export XMMS_CONFIG="$dir/sentinel-config"
 	rc=0
 	out=$(run_just_in "$repo_t" "$fakebin" "$data_t" "$cache_t" "$sched_t" \
 		run-mcp --version 'two words' 2>&1) || rc=$?
-	unset XMMS_GTK_MCP_PREFIX XMMS_SOCKET_ABSTRACT
+	unset XMMS_GTK_MCP_PREFIX XMMS_SOCKET_ABSTRACT XMMS_USER_DIR TMPDIR XMMS_CONFIG
 	if [ "$rc" -eq 0 ] &&
 		grep -q '^meson compile -C .*build/mcp -j 6$' "$STUB_LOG" &&
 		printf '%s\n' "$out" | grep -q '^args=--version two words$' &&
 		printf '%s\n' "$out" | grep -q "^LD_LIBRARY_PATH=$mcp_prefix/lib" &&
 		printf '%s\n' "$out" | grep -q "gtk-mcp runtime path: $mcp_prefix/lib)" &&
 		printf '%s\n' "$out" | grep -q '^slot=released$' &&
-		printf '%s\n' "$out" | grep -q "^XMMS_USER_DIR=$data_t/xmms-classic/worktree-profiles/$profile_t/user$"; then
+		printf '%s\n' "$out" | grep -q "^XMMS_USER_DIR=$mcp_user_t$" &&
+		printf '%s\n' "$out" | grep -q "^TMPDIR=$mcp_tmp_t$" &&
+		printf '%s\n' "$out" | grep -q '^XMMS_CONFIG=unset$' &&
+		printf '%s\n' "$out" | grep -q '^XMMS_SOCKET_ABSTRACT=unset$'; then
 		ok "just run-mcp builds build/mcp and sets the gtk-mcp runtime path"
 	else
 		not_ok "just run-mcp builds build/mcp and sets the gtk-mcp runtime path (rc $rc)"
+	fi
+
+	# The MCP profile persists across launches and stays separate from the
+	# development profile, even while manual playback is active.
+	printf 'mcp-settings\n' > "$mcp_user_t/settings.ini"
+	dev_user_t=$data_t/xmms-classic/worktree-profiles/$profile_t/user
+	dev_tmp_t=$data_t/xmms-classic/worktree-profiles/$profile_t/tmp
+	printf 'dev-settings\n' > "$dev_user_t/settings.ini"
+	printf 'dev-marker\n' > "$dev_tmp_t/dev.marker"
+	export XMMS_GTK_MCP_PREFIX="$mcp_prefix"
+	STUB_PLAYER_SOCKET=1 STUB_PLAYER_SLEEP=3 \
+		STUB_PLAYER_PIDFILE="$dir/manual-player.pid" \
+		run_just_in "$repo_t" "$fakebin" "$data_t" "$cache_t" "$sched_t" \
+		run debug --version > "$dir/manual-active.out" 2>&1 &
+	manual_bg=$!
+	wait_count=0
+	while [ ! -s "$dir/manual-player.pid" ] && [ "$wait_count" -lt 50 ]; do
+		sleep 0.1
+		wait_count=$((wait_count + 1))
+	done
+	manual_pid=$(cat "$dir/manual-player.pid" 2>/dev/null || :)
+	export XMMS_SOCKET_ABSTRACT=1
+	export XMMS_USER_DIR="$dir/sentinel-user"
+	export TMPDIR="$dir/sentinel-tmp"
+	export XMMS_CONFIG="$dir/sentinel-config"
+	rc=0
+	out=$(run_just_in "$repo_t" "$fakebin" "$data_t" "$cache_t" "$sched_t" \
+		run-mcp --version 2>&1) || rc=$?
+	unset XMMS_GTK_MCP_PREFIX XMMS_SOCKET_ABSTRACT XMMS_USER_DIR TMPDIR \
+		XMMS_CONFIG
+	[ -n "$manual_pid" ] && kill "$manual_pid" 2>/dev/null || :
+	wait "$manual_bg" 2>/dev/null || :
+	if [ "$rc" -eq 0 ] && [ -n "$manual_pid" ] &&
+		[ -e "$dev_tmp_t/xmms_stub.0" ] &&
+		printf '%s\n' "$out" | grep -q "^XMMS_USER_DIR=$mcp_user_t$" &&
+		printf '%s\n' "$out" | grep -q "^TMPDIR=$mcp_tmp_t$" &&
+		[ -f "$mcp_user_t/settings.ini" ] &&
+		[ -f "$dev_user_t/settings.ini" ] &&
+		[ -f "$dev_tmp_t/dev.marker" ]; then
+		ok "just run-mcp reuses a persistent MCP profile separate from manual playback and inherited environment"
+	else
+		not_ok "just run-mcp reuses a persistent MCP profile separate from manual playback and inherited environment (rc $rc)"
+	fi
+
+	# A second worktree gets its own MCP profile; reset applies only to the
+	# selected worktree and preserves development and other-worktree data.
+	repo_mcp_b=$dir/repo-mcp-b
+	make_repo "$repo_mcp_b"
+	: > "$STUB_LOG"
+	export XMMS_GTK_MCP_PREFIX="$mcp_prefix"
+	rc_b=0
+	out_b=$(run_just_in "$repo_mcp_b" "$fakebin" "$data_t" "$cache_t" "$sched_t" \
+		run-mcp --version 2>&1) || rc_b=$?
+	mcp_user_b=$(printf '%s\n' "$out_b" | sed -n 's/^XMMS_USER_DIR=//p')
+	if [ -n "$mcp_user_b" ]; then
+		mkdir -p "$mcp_user_b"
+		printf 'b-settings\n' > "$mcp_user_b/settings.ini"
+	fi
+	printf 'changed\n' > "$mcp_user_t/settings.ini"
+	rc_reset=0
+	out_reset=$(run_just_in "$repo_t" "$fakebin" "$data_t" "$cache_t" "$sched_t" \
+		reset-mcp 2>&1) || rc_reset=$?
+	rc_after=0
+	out_after=$(run_just_in "$repo_t" "$fakebin" "$data_t" "$cache_t" "$sched_t" \
+		run-mcp --version 2>&1) || rc_after=$?
+	unset XMMS_GTK_MCP_PREFIX
+	if [ "$rc_b" -eq 0 ] && [ "$rc_reset" -eq 0 ] && [ "$rc_after" -eq 0 ] &&
+		[ -n "$mcp_user_b" ] && [ "$mcp_user_b" != "$mcp_user_t" ] &&
+		printf '%s\n' "$out_after" | grep -q "^XMMS_USER_DIR=$mcp_user_t$" &&
+		[ ! -e "$mcp_user_t/settings.ini" ] &&
+		[ -f "$dev_user_t/settings.ini" ] &&
+		[ -f "$dev_tmp_t/dev.marker" ] &&
+		[ -f "$mcp_user_b/settings.ini" ] &&
+		printf '%s\n' "$out_reset" | grep -qi 'reset'; then
+		ok "MCP profiles stay separate across worktrees and reset only the selected one"
+	else
+		not_ok "MCP profiles stay separate across worktrees and reset only the selected one (rc $rc_b/$rc_reset/$rc_after)"
+	fi
+
+	# Active MCP and development profiles refuse reset and deletion.
+	printf 'active-keep\n' > "$mcp_user_t/settings.ini"
+	mcp_active_file=$data_t/xmms-classic/worktree-profiles/$profile_t/mcp/active.pid
+	rm -f "$mcp_active_file" "$dir/mcp-active.pid"
+	: > "$STUB_LOG"
+	export XMMS_GTK_MCP_PREFIX="$mcp_prefix"
+	export STUB_PLAYER_SLEEP=3 STUB_PLAYER_PIDFILE="$dir/mcp-active.pid"
+	run_just_in "$repo_t" "$fakebin" "$data_t" "$cache_t" "$sched_t" \
+		run-mcp --version > "$dir/mcp-active.out" 2>&1 &
+	mcp_bg=$!
+	wait_count=0
+	while [ ! -s "$mcp_active_file" ] && [ "$wait_count" -lt 50 ]; do
+		sleep 0.1
+		wait_count=$((wait_count + 1))
+	done
+	wait_count=0
+	while [ ! -s "$dir/mcp-active.pid" ] && [ "$wait_count" -lt 50 ]; do
+		sleep 0.1
+		wait_count=$((wait_count + 1))
+	done
+	export XMMS_SCHED_DIR="$sched_t"
+	rc_active_reset=0
+	out_active_reset=$(run_just_in "$repo_t" "$fakebin" "$data_t" \
+		"$cache_t" "$sched_t" reset-mcp 2>&1) || rc_active_reset=$?
+	rc_active_delete=0
+	out_active_delete=$(cd "$repo_t" && \
+		XDG_DATA_HOME="$data_t" XDG_CACHE_HOME="$cache_t" \
+		sh "$tools/worktree-profile.sh" delete "$profile_t" 2>&1) || \
+		rc_active_delete=$?
+	active_kept=0
+	[ -f "$mcp_user_t/settings.ini" ] && active_kept=1
+	mcp_pid=$(cat "$dir/mcp-active.pid" 2>/dev/null || :)
+	[ -n "$mcp_pid" ] && kill "$mcp_pid" 2>/dev/null || :
+	wait "$mcp_bg" 2>/dev/null || :
+	unset XMMS_GTK_MCP_PREFIX STUB_PLAYER_SLEEP STUB_PLAYER_PIDFILE
+	rc_reset_live=0
+	out_reset_live=$(run_just_in "$repo_t" "$fakebin" "$data_t" \
+		"$cache_t" "$sched_t" reset-mcp 2>&1) || rc_reset_live=$?
+	# Development profile deletion is also refused while its socket exists.
+	profile_repo=$dir/repo-profile-tool
+	make_repo "$profile_repo"
+	data_p=$dir/data-profile-tool
+	cache_p=$dir/cache-profile-tool
+	profile_id_p=$(cd "$profile_repo" && XDG_DATA_HOME="$data_p" \
+		XDG_CACHE_HOME="$cache_p" sh "$tools/worktree-profile.sh" ensure |
+		sed -n 's/^id=//p')
+	if [ -n "$profile_id_p" ]; then
+		printf '%s\n' "$$" > \
+			"$data_p/xmms-classic/worktree-profiles/$profile_id_p/active.pid"
+	fi
+	rc_dev_delete=0
+	out_dev_delete=$(cd "$profile_repo" && XDG_DATA_HOME="$data_p" \
+		XDG_CACHE_HOME="$cache_p" sh "$tools/worktree-profile.sh" \
+		delete "$profile_id_p" 2>&1) || rc_dev_delete=$?
+	if [ "$rc_active_reset" -ne 0 ] && [ "$rc_active_delete" -ne 0 ] &&
+		[ "$rc_reset_live" -eq 0 ] && [ "$rc_dev_delete" -ne 0 ] &&
+		[ "$active_kept" -eq 1 ] &&
+		printf '%s\n' "$out_active_reset" | grep -q 'active' &&
+		printf '%s\n' "$out_active_delete" | grep -q 'active' &&
+		printf '%s\n' "$out_dev_delete" | grep -q 'active' &&
+		[ ! -e "$mcp_user_t/settings.ini" ] &&
+		[ -f "$dev_user_t/settings.ini" ] &&
+		[ -d "$data_p/xmms-classic/worktree-profiles/$profile_id_p" ]; then
+		ok "active MCP and development profiles are protected from reset and deletion"
+	else
+		not_ok "active MCP and development profiles are protected from reset and deletion (rc $rc_active_reset/$rc_active_delete/$rc_reset_live/$rc_dev_delete)"
+	fi
+
+	# Worktree profile identity survives rebuilds, stays distinct across
+	# worktrees, and is fresh after a checkout is replaced at the same path.
+	profile_git=$dir/profile-git-base
+	mkdir -p "$profile_git"
+	git init -q -b main "$profile_git"
+	printf 'base\n' > "$profile_git/README"
+	git -C "$profile_git" add README
+	git -C "$profile_git" -c user.name=Test -c user.email=test@example.com \
+		commit -q -m initial
+	profile_wt="$dir/wt with spaces"
+	git -C "$profile_git" worktree add -q -b profile-wt "$profile_wt"
+	profile_data_w=$dir/data-profile-wt
+	profile_cache_w=$dir/cache-profile-wt
+	profile_id_w1=$(cd "$profile_wt" && XDG_DATA_HOME="$profile_data_w" \
+		XDG_CACHE_HOME="$profile_cache_w" \
+		sh "$tools/worktree-profile.sh" ensure | sed -n 's/^id=//p')
+	profile_id_w2=$(cd "$profile_wt" && XDG_DATA_HOME="$profile_data_w" \
+		XDG_CACHE_HOME="$profile_cache_w" \
+		sh "$tools/worktree-profile.sh" ensure | sed -n 's/^id=//p')
+	profile_wt_other="$dir/wt-other"
+	git -C "$profile_git" worktree add -q -b profile-wt-other \
+		"$profile_wt_other"
+	profile_id_other=$(cd "$profile_wt_other" && \
+		XDG_DATA_HOME="$profile_data_w" XDG_CACHE_HOME="$profile_cache_w" \
+		sh "$tools/worktree-profile.sh" ensure | sed -n 's/^id=//p')
+	git -C "$profile_git" worktree remove --force "$profile_wt"
+	git -C "$profile_git" worktree add -q -b profile-wt-replacement \
+		"$profile_wt"
+	profile_id_replacement=$(cd "$profile_wt" && \
+		XDG_DATA_HOME="$profile_data_w" XDG_CACHE_HOME="$profile_cache_w" \
+		sh "$tools/worktree-profile.sh" ensure | sed -n 's/^id=//p')
+	if [ -n "$profile_id_w1" ] && [ "$profile_id_w1" = "$profile_id_w2" ] &&
+		[ "$profile_id_w1" != "$profile_id_other" ] &&
+		[ "$profile_id_w1" != "$profile_id_replacement" ] &&
+		[ -n "$profile_id_replacement" ]; then
+		ok "worktree profile identity persists across rebuilds and is fresh per worktree or replacement checkout"
+	else
+		not_ok "worktree profile identity persists across rebuilds and is fresh per worktree or replacement checkout (ids '$profile_id_w1' '$profile_id_w2' '$profile_id_other' '$profile_id_replacement')"
+	fi
+
+	# Concurrent ensure calls on one fresh worktree mint one shared ID.
+	profile_concurrent="$dir/wt-concurrent"
+	git -C "$profile_git" worktree add -q -b profile-concurrent \
+		"$profile_concurrent"
+	concurrent_data=$dir/data-profile-concurrent
+	concurrent_cache=$dir/cache-profile-concurrent
+	concurrent_pids=
+	i=1
+	while [ "$i" -le 16 ]; do
+		(
+			cd "$profile_concurrent" || exit 1
+			XDG_DATA_HOME="$concurrent_data" \
+				XDG_CACHE_HOME="$concurrent_cache" \
+				sh "$tools/worktree-profile.sh" ensure |
+				sed -n 's/^id=//p' > "$dir/concurrent-id-$i"
+		) &
+		concurrent_pids="$concurrent_pids $!"
+		i=$((i + 1))
+	done
+	concurrent_rc=0
+	for pid in $concurrent_pids; do
+		wait "$pid" || concurrent_rc=1
+	done
+	concurrent_id=$(cat "$dir/concurrent-id-1" 2>/dev/null || :)
+	concurrent_same=1
+	i=1
+	while [ "$i" -le 16 ]; do
+		if [ ! -s "$dir/concurrent-id-$i" ] ||
+			[ "$(cat "$dir/concurrent-id-$i")" != "$concurrent_id" ]; then
+			concurrent_same=0
+		fi
+		i=$((i + 1))
+	done
+	concurrent_count=0
+	for d in "$concurrent_data"/xmms-classic/worktree-profiles/*/; do
+		[ -d "$d" ] && concurrent_count=$((concurrent_count + 1))
+	done
+	if [ "$concurrent_rc" -eq 0 ] && [ "$concurrent_same" -eq 1 ] &&
+		[ -n "$concurrent_id" ] && [ "$concurrent_count" -eq 1 ]; then
+		ok "concurrent ensure calls share one atomically created worktree profile ID"
+	else
+		not_ok "concurrent ensure calls share one atomically created worktree profile ID (rc $concurrent_rc same $concurrent_same count $concurrent_count)"
+	fi
+
+	# A failed atomic ID publication must stop ensure instead of falling
+	# through with an empty ID and shared profile root directories.
+	profile_fail="$dir/wt-profile-fail"
+	git -C "$profile_git" worktree add -q -b profile-fail \
+		"$profile_fail"
+	fail_bin=$dir/bin-profile-fail
+	mkdir -p "$fail_bin"
+	cat > "$fail_bin/ln" <<'EOF'
+#!/bin/sh
+exit 1
+EOF
+	chmod +x "$fail_bin/ln"
+	fail_data=$dir/data-profile-fail
+	fail_rc=0
+	(
+		cd "$profile_fail" || exit 1
+		PATH="$fail_bin:$PATH" XDG_DATA_HOME="$fail_data" \
+			XDG_CACHE_HOME="$dir/cache-profile-fail" \
+			sh "$tools/worktree-profile.sh" ensure >/dev/null 2>&1
+	) || fail_rc=$?
+	if [ "$fail_rc" -ne 0 ] &&
+		[ ! -d "$fail_data/xmms-classic/worktree-profiles" ]; then
+		ok "failed atomic worktree profile ID publication stops ensure"
+	else
+		not_ok "failed atomic worktree profile ID publication stops ensure (rc $fail_rc)"
+	fi
+
+	# Symlinked MCP directories or canonical overlap with the development
+	# profile are rejected instead of redirecting inspection onto it.
+	link_repo=$dir/repo-profile-links
+	make_repo "$link_repo"
+	link_data=$dir/data-profile-links
+	link_cache=$dir/cache-profile-links
+	export XMMS_GTK_MCP_PREFIX="$mcp_prefix"
+	link_id=$(cd "$link_repo" && XDG_DATA_HOME="$link_data" \
+		XDG_CACHE_HOME="$link_cache" \
+		sh "$tools/worktree-profile.sh" ensure | sed -n 's/^id=//p')
+	link_base=$link_data/xmms-classic/worktree-profiles/$link_id
+	(cd "$link_repo" && XDG_DATA_HOME="$link_data" \
+		XDG_CACHE_HOME="$link_cache" \
+		sh "$tools/worktree-profile.sh" mcp-ensure >/dev/null)
+	rm -rf "$link_base/mcp/user"
+	ln -s "$link_base/user" "$link_base/mcp/user"
+	rc_link_user=0
+	out_link_user=$(cd "$link_repo" && XDG_DATA_HOME="$link_data" \
+		XDG_CACHE_HOME="$link_cache" \
+		sh "$tools/worktree-profile.sh" mcp-ensure 2>&1) || rc_link_user=$?
+	rm -f "$link_base/mcp/user"
+	mkdir -p "$link_base/mcp/user"
+	rm -rf "$link_base/mcp/tmp"
+	ln -s "$link_base/tmp" "$link_base/mcp/tmp"
+	rc_link_tmp=0
+	out_link_tmp=$(cd "$link_repo" && XDG_DATA_HOME="$link_data" \
+		XDG_CACHE_HOME="$link_cache" \
+		sh "$tools/worktree-profile.sh" mcp-ensure 2>&1) || rc_link_tmp=$?
+	rc_link_launch=0
+	out_link_launch=$(run_just_in "$link_repo" "$fakebin" "$link_data" \
+		"$link_cache" "$sched_t" run-mcp --version 2>&1) || \
+		rc_link_launch=$?
+	if [ "$rc_link_user" -ne 0 ] && [ "$rc_link_tmp" -ne 0 ] &&
+		[ "$rc_link_launch" -ne 0 ] &&
+		printf '%s\n' "$out_link_user" | grep -q 'not usable\|overlap' &&
+		printf '%s\n' "$out_link_tmp" | grep -q 'not usable\|overlap' &&
+		printf '%s\n' "$out_link_launch" | grep -q 'refusing' &&
+		! printf '%s\n' "$out_link_launch" | grep -q '^args='; then
+		ok "symlinked MCP profile directories are rejected and launches fail closed"
+	else
+		not_ok "symlinked MCP profile directories are rejected and launches fail closed (rc $rc_link_user/$rc_link_tmp/$rc_link_launch)"
+	fi
+
+	# Launcher validation rejects canonical overlap even through a symlinked
+	# ancestor component that leaves the final directory entries unsymlinked.
+	fake_tools=$dir/fake-profile-tools
+	mkdir -p "$fake_tools"
+	for script in dev-just.sh dev-bounds.sh dev-scheduler.sh dev-meson.sh; do
+		ln -s "$tools/$script" "$fake_tools/$script"
+	done
+	fake_prof_parent=$link_data/xmms-classic/worktree-profiles
+	ln -s "$fake_prof_parent" "$dir/profile-alias"
+	fake_user_dir=$dir/profile-alias/$link_id/user
+	fake_tmp_dir=$dir/safe-mcp-tmp
+	mkdir -p "$fake_tmp_dir"
+	cat > "$fake_tools/worktree-profile.sh" <<EOF
+#!/bin/sh
+case \$1 in
+mcp-ensure)
+	echo "id=$link_id"
+	echo "user_dir=$fake_user_dir"
+	echo "tmp_dir=$fake_tmp_dir"
+	echo "logs_dir=$fake_tmp_dir"
+	echo "runs_dir=$fake_tmp_dir"
+	echo "cache_dir=$fake_tmp_dir"
+	echo "base_user_dir=$link_base/user"
+	echo "base_tmp_dir=$link_base/tmp"
+	echo "mcp_dir=$dir/profile-alias/$link_id"
+	echo "active_file=$fake_tmp_dir/active.pid"
+	;;
+*) exit 1 ;;
+esac
+EOF
+	chmod +x "$fake_tools/worktree-profile.sh"
+	fake_repo=$dir/repo-fake-profile
+	make_repo "$fake_repo"
+	rm -f "$fake_repo/tools"
+	ln -s "$fake_tools" "$fake_repo/tools"
+	rc_fake_overlap=0
+	out_fake_overlap=$(run_just_in "$fake_repo" "$fakebin" "$link_data" \
+		"$link_cache" "$sched_t" run-mcp --version 2>&1) || \
+		rc_fake_overlap=$?
+	unset XMMS_GTK_MCP_PREFIX
+	if [ "$rc_fake_overlap" -ne 0 ] &&
+		printf '%s\n' "$out_fake_overlap" | grep -q 'refusing' &&
+		! printf '%s\n' "$out_fake_overlap" | grep -q '^args=' &&
+		! printf '%s\n' "$out_fake_overlap" | grep -q '^slot='; then
+		ok "MCP launcher rejects canonical profile overlap through a symlinked component"
+	else
+		not_ok "MCP launcher rejects canonical profile overlap through a symlinked component (rc $rc_fake_overlap)"
+	fi
+
+	# An unusable profile root stops inspection launches before they can
+	# fall back to inherited, manual or installed settings.
+	printf 'iso-keep\n' > "$dev_user_t/iso-keep"
+	printf 'sentinel-keep\n' > "$dir/sentinel-user/keep"
+	data_bad=$dir/data-not-a-directory
+	: > "$data_bad"
+	export XMMS_GTK_MCP_PREFIX="$mcp_prefix"
+	export XMMS_USER_DIR="$dir/sentinel-user" TMPDIR="$dir/sentinel-tmp"
+	rc=0
+	out=$(run_just_in "$repo_t" "$fakebin" "$data_bad" "$cache_t" "$sched_t" \
+		run-mcp --version 2>&1) || rc=$?
+	rc_bad_reset=0
+	out_bad_reset=$(run_just_in "$repo_t" "$fakebin" "$data_bad" \
+		"$cache_t" "$sched_t" reset-mcp 2>&1) || rc_bad_reset=$?
+	unset XMMS_GTK_MCP_PREFIX XMMS_USER_DIR TMPDIR
+	if [ "$rc" -ne 0 ] && [ "$rc_bad_reset" -ne 0 ] &&
+		printf '%s\n' "$out" | grep -q 'cannot establish\|cannot create' &&
+		printf '%s\n' "$out" | grep -q 'refusing' &&
+		! printf '%s\n' "$out" | grep -q '^args=' &&
+		! printf '%s\n' "$out" | grep -q '^slot=' &&
+		printf '%s\n' "$out_bad_reset" | grep -q 'cannot\|failed' &&
+		[ -f "$dev_user_t/iso-keep" ] &&
+		[ -f "$dir/sentinel-user/keep" ]; then
+		ok "MCP isolation failure stops before launching or touching fallback settings"
+	else
+		not_ok "MCP isolation failure stops before launching or touching fallback settings (rc $rc/$rc_bad_reset)"
 	fi
 
 	: > "$STUB_LOG"

@@ -279,6 +279,87 @@ static void test_edit_save_and_preserve_legacy(void)
 	input_harness_close();
 }
 
+static void test_save_preserves_concurrent_edits_and_unknown(void)
+{
+	InputCapture audio;
+	InputPlugin *plugin;
+	GtkWidget *window;
+	ConfigFile *cfg = xmms_cfg_new();
+
+	g_unlink(config_file);
+	xmms_cfg_write_boolean(cfg, "ffaudio", "use_replaygain", FALSE);
+	xmms_cfg_write_string(cfg, "ffaudio", "proxy_user", "old-user");
+	xmms_cfg_write_string(cfg, "ffaudio", "proxy_pass", "old-pass");
+	xmms_cfg_write_string(cfg, "ffaudio", "proxy_host", "old-host");
+	xmms_cfg_write_string(cfg, "ffaudio", "unknown_key", "keep");
+	xmms_cfg_write_boolean(cfg, "vorbis", "use_replaygain", TRUE);
+	xmms_cfg_write_int(cfg, "vorbis", "http_buffer_size", 256);
+	xmms_cfg_write_boolean(cfg, "xmms", "dim_titlebar", FALSE);
+	xmms_cfg_write_string(cfg, "future", "keep", "one");
+	write_config(cfg);
+
+	plugin = input_harness_open(FFAUDIO_MODULE, &audio);
+	plugin->configure();
+	window = find_window("ffaudio-configure");
+	g_assert_nonnull(window);
+	g_assert_cmpint(spin_value(window, "ffaudio-http-buffer-size"), ==, 256);
+	g_assert_cmpstr(entry_text(window, "ffaudio-proxy-user"), ==,
+			"old-user");
+	g_assert_cmpstr(entry_text(window, "ffaudio-proxy-pass"), ==,
+			"old-pass");
+
+	set_check(window, "ffaudio-use-replaygain", TRUE);
+	set_check(window, "ffaudio-use-proxy", TRUE);
+	set_entry(window, "ffaudio-proxy-host", "new-host");
+	set_entry(window, "ffaudio-proxy-user", "");
+	set_entry(window, "ffaudio-proxy-pass", "");
+
+	ConfigFile *disk = open_config();
+
+	xmms_cfg_write_boolean(disk, "xmms", "dim_titlebar", TRUE);
+	xmms_cfg_write_int(disk, "xmms", "snap_distance", 37);
+	xmms_cfg_write_string(disk, "future", "keep", "two");
+	xmms_cfg_write_string(disk, "future", "added", "yes");
+	g_assert_true(xmms_cfg_write_file(disk, config_file));
+	xmms_cfg_free(disk);
+
+	click(window, "ffaudio-ok");
+	g_assert_null(find_window("ffaudio-configure"));
+
+	ConfigFile *saved = open_config();
+	gchar *value = NULL;
+
+	read_string(saved, "ffaudio", "use_replaygain", "TRUE");
+	read_string(saved, "ffaudio", "http_buffer_size", "256");
+	read_string(saved, "ffaudio", "proxy_host", "new-host");
+	g_assert_false(xmms_cfg_read_string(saved, "ffaudio", "proxy_user",
+					    &value));
+	g_assert_null(value);
+	g_assert_false(xmms_cfg_read_string(saved, "ffaudio", "proxy_pass",
+					    &value));
+	g_assert_null(value);
+	read_string(saved, "ffaudio", "unknown_key", "keep");
+	read_string(saved, "xmms", "dim_titlebar", "TRUE");
+	read_string(saved, "xmms", "snap_distance", "37");
+	read_string(saved, "future", "keep", "two");
+	read_string(saved, "future", "added", "yes");
+	read_string(saved, "vorbis", "use_replaygain", "TRUE");
+	read_string(saved, "vorbis", "http_buffer_size", "256");
+	xmms_cfg_free(saved);
+
+	plugin->configure();
+	window = find_window("ffaudio-configure");
+	g_assert_nonnull(window);
+	g_assert_true(check_active(window, "ffaudio-use-replaygain"));
+	g_assert_cmpstr(entry_text(window, "ffaudio-proxy-host"), ==,
+			"new-host");
+	g_assert_cmpstr(entry_text(window, "ffaudio-proxy-user"), ==, "");
+	g_assert_cmpstr(entry_text(window, "ffaudio-proxy-pass"), ==, "");
+	click(window, "ffaudio-cancel");
+	g_assert_null(find_window("ffaudio-configure"));
+	input_harness_close();
+}
+
 static void test_cancel_does_not_save(void)
 {
 	InputCapture audio;
@@ -382,6 +463,8 @@ int main(int argc, char **argv)
 	g_test_add_func("/ffaudio/configure/defaults", test_defaults);
 	g_test_add_func("/ffaudio/configure/edit-save-preserve-legacy",
 			test_edit_save_and_preserve_legacy);
+	g_test_add_func("/ffaudio/configure/save-preserves-concurrent",
+			test_save_preserves_concurrent_edits_and_unknown);
 	g_test_add_func("/ffaudio/configure/cancel-no-save",
 			test_cancel_does_not_save);
 	g_test_add_func("/ffaudio/configure/proxy-port-validation",

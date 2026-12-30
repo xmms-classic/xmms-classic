@@ -50,6 +50,16 @@ static gint server_set_calls(void)
 	return calls;
 }
 
+static gint server_apply_edits(void)
+{
+	gint edits;
+
+	g_mutex_lock(&server.lock);
+	edits = server.config_apply_edits;
+	g_mutex_unlock(&server.lock);
+	return edits;
+}
+
 static gint server_finished(void)
 {
 	gint finished;
@@ -339,8 +349,122 @@ static void test_dropped_connection_preserves_pending(void)
 	prefs_client_free(client);
 }
 
+static void test_stale_unchanged_field_not_replayed(void)
+{
+	PrefsClient *client = connect_client();
+	PrefsWindow *window;
+	gboolean destroyed;
+	GtkWidget *dim;
+	gint edits_before = server_apply_edits();
+	gint changed_before = server_changed_sets();
+	gchar *value;
+
+	window = build_window(client, &destroyed);
+	prefs_fake_server_set_value(&server, "snap_distance", "30");
+	dim = find_check_button(stack_page(window, "options"),
+				"Dim titlebar when inactive");
+	g_assert_nonnull(dim);
+	gtk_check_button_set_active(GTK_CHECK_BUTTON(dim), TRUE);
+	click(window, "Apply");
+	wait_apply(window);
+	g_assert_false(destroyed);
+	g_assert_cmpint(message_calls, ==, 0);
+	g_assert_cmpint(server_apply_edits(), ==, edits_before + 1);
+	g_assert_cmpint(server_changed_sets(), ==, changed_before + 1);
+	value = prefs_fake_server_get_value(&server, "snap_distance");
+	g_assert_cmpstr(value, ==, "30");
+	g_free(value);
+	click(window, "OK");
+	g_assert_true(pump_until(destroyed_ready, &destroyed));
+	g_assert_cmpint(server_apply_edits(), ==, edits_before + 1);
+	g_assert_cmpint(server_changed_sets(), ==, changed_before + 1);
+	prefs_client_free(client);
+}
+
+static void test_mixed_reconcile_conflict_refreshes_without_replay(void)
+{
+	PrefsClient *client = connect_client();
+	PrefsWindow *window;
+	gboolean destroyed;
+	GtkWidget *font;
+	GtkWidget *main_font;
+	gint apply_before = server_apply_calls();
+	gint edits_before = server_apply_edits();
+	gint changed_before = server_changed_sets();
+	gchar *value;
+
+	window = build_window(client, &destroyed);
+	prefs_fake_server_set_value(&server, "playlist_font", "peer-font");
+	set_entry(stack_page(window, "fonts"), 0, "mine-font");
+	set_entry(stack_page(window, "fonts"), 1, "mine-main");
+	g_mutex_lock(&server.lock);
+	server.drop_apply_reply = TRUE;
+	server.drop_apply_changes_from = 1;
+	g_mutex_unlock(&server.lock);
+	click(window, "Apply");
+	g_assert_true(pump_until(message_ready, NULL));
+	wait_apply(window);
+	g_assert_false(destroyed);
+	g_assert_cmpint(message_calls, ==, 1);
+	g_assert_nonnull(strstr(last_message, "Unable to confirm"));
+	g_assert_cmpint(server_apply_calls(), ==, apply_before + 1);
+	g_assert_cmpint(server_changed_sets(), ==, changed_before);
+	font = find_widget(stack_page(window, "fonts"), GTK_TYPE_ENTRY, 0);
+	main_font = find_widget(stack_page(window, "fonts"),
+				GTK_TYPE_ENTRY, 1);
+	g_assert_cmpstr(gtk_editable_get_text(GTK_EDITABLE(font)), ==,
+			"peer-font");
+	g_assert_cmpstr(gtk_editable_get_text(GTK_EDITABLE(main_font)), ==,
+			"mine-main");
+
+	g_mutex_lock(&server.lock);
+	server.drop_apply_reply = FALSE;
+	server.drop_apply_changes_from = 0;
+	g_mutex_unlock(&server.lock);
+	click(window, "Apply");
+	wait_apply(window);
+	g_assert_cmpint(message_calls, ==, 1);
+	g_assert_cmpint(server_apply_calls(), ==, apply_before + 2);
+	g_assert_cmpint(server_apply_edits(), ==, edits_before + 3);
+	g_assert_cmpint(server_changed_sets(), ==, changed_before + 1);
+	value = prefs_fake_server_get_value(&server, "playlist_font");
+	g_assert_cmpstr(value, ==, "peer-font");
+	g_free(value);
+	value = prefs_fake_server_get_value(&server, "mainwin_font");
+	g_assert_cmpstr(value, ==, "mine-main");
+	g_free(value);
+	click(window, "OK");
+	g_assert_true(pump_until(destroyed_ready, &destroyed));
+	g_assert_cmpint(server_changed_sets(), ==, changed_before + 1);
+	prefs_client_free(client);
+}
+
+static void test_cancel_after_edit_writes_nothing(void)
+{
+	PrefsClient *client = connect_client();
+	PrefsWindow *window;
+	gboolean destroyed;
+	gint apply_before = server_apply_calls();
+	gint sets_before = server_set_calls();
+
+	window = build_window(client, &destroyed);
+	set_entry(stack_page(window, "fonts"), 0, "discard-font");
+	click(window, "Cancel");
+	g_assert_true(destroyed);
+	g_assert_cmpint(server_apply_calls(), ==, apply_before);
+	g_assert_cmpint(server_set_calls(), ==, sets_before);
+	g_assert_cmpint(message_calls, ==, 0);
+	prefs_client_free(client);
+}
+
 void register_prefs_save_reconcile_tests(void)
 {
+	g_test_add_func("/prefs-save/edited-cancel-writes-nothing",
+			test_cancel_after_edit_writes_nothing);
+	g_test_add_func("/prefs-save/stale-unchanged-not-replayed",
+			test_stale_unchanged_field_not_replayed);
+	g_test_add_func("/prefs-save/mixed-reconcile-conflict-refresh",
+			test_mixed_reconcile_conflict_refreshes_without_replay);
 	g_test_add_func("/prefs-save/lost-reply-reconciles",
 			test_lost_apply_reply_reconciles);
 	g_test_add_func("/prefs-save/uncertain-reply-preserves-pending",

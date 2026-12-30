@@ -13,6 +13,7 @@ libxmms_version = '@0@.@1@.@2@'.format(
 
 libxmms_sources = files(
   'configfile.c',
+  'configupdate.c',
   'xmmsctrl.c',
   'xmmsctrl_commands.c',
   'xmmsctrl_eq.c',

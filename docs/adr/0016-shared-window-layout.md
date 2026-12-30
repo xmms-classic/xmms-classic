@@ -111,3 +111,10 @@ already enabled uses the normal startup placement and recovery rules; it
 does not apply the Default window layout reset at launch. A later exit to
 baseline in that process, which has no pre-entry snapshot, scales current
 positions down by the scale ratio and fits them into work areas.
+
+Baseline positions and sizes, the display-selected baseline scale, the
+effective skin scale and the temporary enlarged layout stay separate. The
+deliberate `skin_enlarge` choice is ordered across shared players, while
+automatic `doublesize` and `window_scale` bookkeeping never claims edit
+priority or raises a conflict. Saving Enlarge in one player leaves another
+running player's window geometry untouched.

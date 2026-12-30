@@ -43,6 +43,7 @@ void equalizerwin_set_balance_slider(gint percent);
 void equalizerwin_set_preamp(gfloat preamp);
 void equalizerwin_set_band(gint band, gfloat value);
 void equalizerwin_set_values(gfloat preamp, const gfloat bands[10]);
+void equalizerwin_reconcile_values(gfloat preamp, const gfloat bands[10]);
 void equalizerwin_set_active(gboolean active);
 void equalizerwin_apply_state(void);
 gfloat equalizerwin_get_preamp(void);
