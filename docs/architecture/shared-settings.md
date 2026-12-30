@@ -10,8 +10,9 @@ Primary sources: [`config_save.c`](../../xmms/config_save.c),
 [`config_merge.c`](../../xmms/config_merge.c),
 [`config_journal.c`](../../xmms/config_journal.c),
 [`settings_sync.c`](../../xmms/settings_sync.c),
-[`prefs_config.c`](../../xmms/prefs_config.c), and
-[`config_persist.c`](../../xmms/config_persist.c).
+[`prefs_config.c`](../../xmms/prefs_config.c),
+[`config_persist.c`](../../xmms/config_persist.c), and
+[`configupdate.c`](../../libxmms/configupdate.c).
 
 ## Baseline and save plan
 
@@ -98,6 +99,41 @@ saved value, records a conflict and emits the quiet `g_debug` diagnostic. Old
 profiles remain readable, and the next successful write adds the metadata
 section.
 
+## Sparse writer updates
+
+Bundled writers submit only their intended keys and removals through
+`xmms_cfg_apply_default_changes()` in `libxmms/configfile.h`. Each
+`XmmsCfgChange` names a section and key; a non-NULL value sets or replaces the
+key and a NULL value removes it. The public libxmms signatures and exported
+plugin vtable ABI are unchanged. Explicit `xmms_cfg_write_file()` calls for
+exports, preset files and other paths outside the shared profile keep their
+existing direct behavior.
+
+Inside the player core, an accepted change records its local edit order
+immediately and joins the player's pending sparse updates. Every later save
+snapshot includes those pending changes until the snapshot commits or loses an
+ordered conflict, so coalesced snapshots, delayed writes, retries and shutdown
+saves cannot drop them. The ordinary merge worker re-reads `config` under the
+profile lock, applies only the listed changes and removals, keeps unrelated
+edits and unknown sections, and replaces the file atomically. A failed write
+leaves the last valid file in place and keeps the sparse update pending with
+the same observer error and retry path as player saves. Pending accepted values
+are visible to control `CMD_CONFIG_GET` before disk completion. A later edit to
+the same key through any writer supersedes the earlier order; repeated
+submission of the same pending value reuses its order and action.
+
+Unregistered single-key `CMD_CONFIG_SET` requests use one sparse change.
+Visualization host enablement writes `[xmms] enabled_vis_host_plugins`, or
+removes that key when the enabled set becomes empty, through one sparse change.
+When no player core handler is registered, as in isolated plugin tests,
+libxmms applies the same sparse change list to a freshly read default file
+under the config lock and replaces it atomically.
+
+Remaining bundled plugin migrations replace whole-profile
+`xmms_cfg_open_default_file()` and `xmms_cfg_write_default_file()` saves with
+the sparse update call, listing only keys the plugin intends to write or
+remove; shared Preferences keys continue to use `CMD_CONFIG_APPLY`.
+
 ## Successful merges, diagnostics and failures
 
 A successful merge is quiet: conflict diagnostics are `g_debug` messages
@@ -136,7 +172,8 @@ baseline. `settings_sync_stop()` removes the watch during shutdown.
 
 Preferences never writes `config` directly: the core validates edits, applies
 accepted changes in memory, and persists through the merge writer and
-journal. Unknown keys in plugin-private sections still use `libxmms`
-config-file read/write helpers directly. The journal and watcher cover the
-shared Preferences settings; per-instance placement, active output and
-secondary playlists remain owned by their own storage.
+journal. Plugin-private sections submitted through `libxmms` use the sparse
+update path described above; direct default-file rewrites remain only in
+plugin families awaiting migration. The journal and watcher cover the shared
+Preferences settings; per-instance placement, active output and secondary
+playlists remain owned by their own storage.

@@ -270,6 +270,7 @@ static void test_first_run_eq_migration_two_processes(void)
 void register_config_sync_order_tests(void);
 void register_config_sync_order_recovery_tests(void);
 void register_config_sync_startup_tests(void);
+void register_config_sync_update_tests(void);
 
 int main(int argc, char **argv)
 {
@@ -293,6 +294,7 @@ int main(int argc, char **argv)
 	register_config_sync_order_tests();
 	register_config_sync_order_recovery_tests();
 	register_config_sync_startup_tests();
+	register_config_sync_update_tests();
 	{
 		gint result = g_test_run();
 

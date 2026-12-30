@@ -70,6 +70,17 @@ void xmms_cfg_write_double(ConfigFile * cfg, gchar * section, gchar * key, gdoub
 
 void xmms_cfg_remove_key(ConfigFile * cfg, gchar * section, gchar * key);
 
+typedef struct
+{
+	const gchar *section;
+	const gchar *key;
+	const gchar *value;
+}
+XmmsCfgChange;
+
+gboolean xmms_cfg_apply_default_changes(const XmmsCfgChange * changes,
+					guint n_changes);
+
 #ifdef __cplusplus
 }
 #endif

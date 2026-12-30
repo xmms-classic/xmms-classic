@@ -134,24 +134,17 @@ static gchar *stringify_enabled(void)
  * removed when the set is empty. */
 static void persist_enabled_set(void)
 {
-	ConfigFile *cfgfile;
+	XmmsCfgChange change;
 	gchar *list;
 
 	if (restoring)
 		return;
-	cfgfile = xmms_cfg_open_default_file();
 	list = stringify_enabled();
-	if (list)
-	{
-		xmms_cfg_write_string(cfgfile, "xmms",
-				      "enabled_vis_host_plugins", list);
-		g_free(list);
-	}
-	else
-		xmms_cfg_remove_key(cfgfile, "xmms",
-				    "enabled_vis_host_plugins");
-	xmms_cfg_write_default_file(cfgfile);
-	xmms_cfg_free(cfgfile);
+	change.section = "xmms";
+	change.key = "enabled_vis_host_plugins";
+	change.value = list;
+	xmms_cfg_apply_default_changes(&change, 1);
+	g_free(list);
 }
 
 static void child_exited_cb(GPid pid, gint status, gpointer data)

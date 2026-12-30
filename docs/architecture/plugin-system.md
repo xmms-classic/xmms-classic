@@ -265,6 +265,16 @@ sequenceDiagram
     PE->>SO: InputPlugin.init() for each
 ```
 
+Bundled plugin settings that live in the shared profile should submit only
+their intended keys and removals with `xmms_cfg_apply_default_changes()` from
+`libxmms/configfile.h`. The player core records the edit order, merges the
+sparse change into the current file under its profile lock, and replaces the
+file atomically while preserving unrelated settings and unknown sections;
+isolated tests without the core receive the same sparse read-apply-atomic
+behavior from libxmms. Remaining plugin families migrate from opening and
+rewriting the whole default file to this call without changing their public
+plugin ABI.
+
 Shutdown (`cleanup_plugins`) reverses this carefully: stop playback, cancel
 plugin dialog work, call input/effect cleanups (pumping the GTK main loop
 between plugins), disable general/vis plugins, then `g_module_close`

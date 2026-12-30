@@ -17,6 +17,7 @@
 #include "libxmms/xmms_paths.h"
 #include "instance_identity.h"
 #include "config_save.h"
+#include "libxmms/configupdate_internal.h"
 
 static ConfigPersistWriter *config_writer;
 static ConfigMergeState *config_merge;
@@ -36,9 +37,54 @@ static ConfigMergeState *config_merge_get(void)
 	return config_merge;
 }
 
+gboolean config_save_note_update(const gchar *section, const gchar *key,
+				 const gchar *value)
+{
+	return config_merge_state_note_update(config_merge_get(), section,
+					      key, value);
+}
+
+gboolean config_save_get_update(const gchar *section, const gchar *key,
+				gchar **value)
+{
+	if (!config_merge)
+		return FALSE;
+	return config_merge_state_update_get(config_merge, section, key,
+					     value);
+}
+
+static gboolean config_save_apply_changes(const XmmsCfgChange *changes,
+					  guint n_changes, gpointer data)
+{
+	guint i;
+
+	(void) data;
+	for (i = 0; i < n_changes; i++)
+	{
+		if (!changes[i].section || !changes[i].section[0] ||
+		    !changes[i].key || !changes[i].key[0])
+			return FALSE;
+	}
+	if (n_changes == 0)
+		return TRUE;
+	for (i = 0; i < n_changes; i++)
+	{
+		gchar *value = changes[i].value ?
+			g_strstrip(g_strdup(changes[i].value)) : NULL;
+
+		config_save_note_update(changes[i].section, changes[i].key,
+					value);
+		g_free(value);
+	}
+	save_config();
+	return TRUE;
+}
+
 void config_save_note_loaded(ConfigFile *cfgfile)
 {
 	ConfigMergeState *state = config_merge_get();
+
+	xmms_cfg_set_change_handler(config_save_apply_changes, NULL);
 	ConfigSnapshot defaults = { 0 };
 	GList *section_node;
 	guint i;

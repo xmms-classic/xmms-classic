@@ -153,9 +153,14 @@ client. Replies queue in an outbox (`control_outbox.c`) and go out as the
 connection accepts them, which also keeps a client that stops reading from
 stalling the server.
 
-The control-client commands (`CMD_PLUGIN_LIST`, `CMD_PLUGIN_SET_ENABLED`,
-`CMD_PLUGIN_CONFIGURE`, `CMD_PLUGIN_ABOUT`, `CMD_OUTPUT_SELECT`,
-`CMD_CONFIG_GET`, `CMD_CONFIG_SET`, `CMD_VIS_FRAME`) are handled by
+`CMD_CONFIG_SET` for a known shared Preference uses the preferences apply
+batch; for an unregistered section and key the core submits one sparse change
+through the protected config merge and atomic writer, preserving unrelated
+edits and returning the accepted pending value to `CMD_CONFIG_GET` before the
+disk write completes. The control-client commands (`CMD_PLUGIN_LIST`,
+`CMD_PLUGIN_SET_ENABLED`, `CMD_PLUGIN_CONFIGURE`, `CMD_PLUGIN_ABOUT`,
+`CMD_OUTPUT_SELECT`, `CMD_CONFIG_GET`, `CMD_CONFIG_SET`, `CMD_VIS_FRAME`) are
+handled by
 [`control_server.c`](../../xmms/control_server.c) and
 [`control_server_plugins.c`](../../xmms/control_server_plugins.c), display-free
 command handlers, through the core adapter in
