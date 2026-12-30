@@ -364,24 +364,13 @@ void mainwin_quit_cb(void)
 		    cvr.get_geometry &&
 		    cvr.get_geometry(&x, &y, &skin_w, &skin_h))
 		{
-			WindowPositionMeta *meta =
-				&cfg.position_meta[
-					WINDOW_RECOVERY_ROLE_COVER];
-			gboolean enlarged = cfg.enlarge_view_active;
-			gboolean recovered = meta->recovery_present;
-
-			if (enlarged)
-			{
-				x = recovered ? meta->recovery_x :
-					cfg.cover_x;
-				y = recovered ? meta->recovery_y :
-					cfg.cover_y;
-			}
-			cfg.enlarge_view_active = FALSE;
-			cfg.cover_apply_recovery = recovered;
+			if (!cfg.enlarge_view_active)
+				cfg.cover_apply_recovery =
+					cfg.position_meta[
+						WINDOW_RECOVERY_ROLE_COVER].
+					recovery_present;
 			cvr.apply_geometry(x, y, skin_w, skin_h);
 			cfg.cover_apply_recovery = FALSE;
-			cfg.enlarge_view_active = enlarged;
 		}
 	}
 	xmms_quitting = TRUE;
