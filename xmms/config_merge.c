@@ -292,6 +292,7 @@ ConfigMergePlan *config_merge_plan_capture(ConfigMergeState *state,
 							       identity);
 			ConfigEditOrder *order;
 			gboolean dirty;
+			gboolean pending_edit = pending != NULL;
 
 			if (rejected &&
 			    g_strcmp0(rejected, rejected_value(line->value)) == 0)
@@ -301,12 +302,11 @@ ConfigMergePlan *config_merge_plan_capture(ConfigMergeState *state,
 				if (rejected)
 					g_hash_table_remove(state->rejected,
 							    identity);
-				if (baseline)
+				if (pending_edit)
+					dirty = TRUE;
+				else if (baseline)
 					dirty = g_strcmp0(baseline,
 							  line->value) != 0;
-				else if (pending &&
-					 *pending == MERGE_LOCAL_PENDING)
-					dirty = TRUE;
 				else if (default_value)
 					dirty = g_strcmp0(default_value,
 							  line->value) != 0;
@@ -407,6 +407,8 @@ ConfigMergePlan *config_merge_plan_capture(ConfigMergeState *state,
 		pending = g_hash_table_lookup(state->pending, identity);
 		if (value)
 		{
+			gboolean pending_edit = pending != NULL;
+
 			if (rejected &&
 			    g_strcmp0(rejected, value) == 0)
 				dirty = FALSE;
@@ -415,12 +417,11 @@ ConfigMergePlan *config_merge_plan_capture(ConfigMergeState *state,
 				if (rejected)
 					g_hash_table_remove(state->rejected,
 							    identity);
-				if (baseline)
+				if (pending_edit)
+					dirty = TRUE;
+				else if (baseline)
 					dirty = g_strcmp0(baseline,
 							  value) != 0;
-				else if (pending &&
-					 *pending == MERGE_LOCAL_PENDING)
-					dirty = TRUE;
 				else if (default_value)
 					dirty = g_strcmp0(default_value,
 							  value) != 0;
