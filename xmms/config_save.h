@@ -21,15 +21,6 @@ typedef struct
 }
 ConfigSnapshot;
 
-typedef struct
-{
-	gchar *message;
-	gboolean eq;
-	gfloat preamp;
-	gfloat bands[CONFIG_EQ_BANDS];
-}
-ConfigConflictNotice;
-
 void config_save_note_local(const gchar *section, const gchar *key);
 void config_save_observe_order(const gchar *section, const gchar *key,
 			       const ConfigEditOrder *order);
@@ -42,8 +33,8 @@ gboolean config_snapshot_post_write(gpointer data, const gchar *filename,
 				    gpointer snapshot_data, gboolean ok,
 				    gchar **error);
 gchar *config_snapshot_error_detail(gpointer data);
-void config_snapshot_record_conflicts(const ConfigMergeResult *result,
-				      const ConfigEqSnapshot *eq);
-GPtrArray *config_conflicts_take_messages(void);
+void config_snapshot_record_reconciliation(const ConfigEqSnapshot *eq);
+void config_reconciliation_apply(void);
+void config_reconciliation_clear(void);
 
 #endif

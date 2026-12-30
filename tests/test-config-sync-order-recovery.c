@@ -18,6 +18,7 @@
 #include "libxmms/configfile.h"
 #include "eq-store-migration-support.h"
 #include "test-config-sync-order-support.h"
+#include "test-config-sync-conflict.h"
 
 static void test_unchanged_peer_and_shutdown_keep_order(void)
 {
@@ -84,11 +85,12 @@ static void test_old_manual_and_external_recovery(void)
 	g_assert_true(xmms_cfg_write_file(file, path));
 	xmms_cfg_free(file);
 	cfg.snap_distance = 40;
-	g_test_expect_message(NULL, G_LOG_LEVEL_WARNING,
-			      "*Shared setting conflict for xmms.snap_distance*");
+	config_sync_clear_captured_debug();
 	save_config();
 	g_assert_true(config_save_flush());
-	g_test_assert_expected_messages();
+	g_assert_true(config_sync_saw_captured_debug(
+		"Shared setting conflict for xmms.snap_distance"));
+	g_assert_true(config_sync_saw_captured_debug("saved value 25"));
 	order_assert_config_int(path, "snap_distance", 25);
 	config_save_shutdown_cleanup();
 	write_text(path, order_initial_config);

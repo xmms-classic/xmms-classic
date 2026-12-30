@@ -218,9 +218,10 @@ void config_merge_plan_apply(ConfigMergePlan *plan, ConfigFile *merged,
 			}
 			else
 			{
-				g_warning("Shared setting conflict for %s.%s; "
-					  "keeping the saved value",
-					  change->section, change->key);
+				g_debug("Shared setting conflict for %s.%s; "
+					"keeping the saved value %s",
+					change->section, change->key,
+					current ? current : "(removed)");
 				add_conflict(result, change, current, FALSE);
 			}
 		}

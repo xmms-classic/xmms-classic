@@ -115,8 +115,6 @@ extern gboolean pposition_broken;
 
 typedef void (*ConfigSaveObserver)(gboolean failed, const gchar *error,
 				   guint serial, gpointer data);
-typedef void (*ConfigConflictObserver)(const gchar *message, guint serial,
-				       gpointer data);
 
 void save_config(void);
 void config_save_note_loaded(ConfigFile *cfgfile);
@@ -136,8 +134,6 @@ gchar *config_save_shutdown_error(void);
 void config_save_shutdown_retry(void);
 void config_save_shutdown_cleanup(void);
 void config_save_set_observer(ConfigSaveObserver observer, gpointer data);
-void config_save_set_conflict_observer(ConfigConflictObserver observer,
-				       gpointer data);
 void gtk_mcp_init(void);
 
 void mainwin_quit_cb(void);

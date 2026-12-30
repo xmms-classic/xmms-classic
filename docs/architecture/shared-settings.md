@@ -25,7 +25,8 @@ treated as missing: XMMS preserves it, refuses to replace it through the
 writer, and reports the read error. Preferences edits arrive through
 `CMD_CONFIG_APPLY`, are validated as one batch, compared with their
 per-edit baselines and live values, and either merged, reported unchanged or
-reported as a per-setting conflict. Changed edits schedule a save.
+reported as a per-setting apply conflict to the Preferences client. Changed
+edits schedule a save.
 
 `save_config()` builds a desired snapshot and a removal list, then
 `config_merge_plan_capture()` marks each key dirty when it is absent from the
@@ -43,8 +44,9 @@ current `config` file, and applies the plan to that fresh file:
   in-memory value only when `config.sync` still records the desired or baseline
   value as the last accepted shared write, rejecting an unaccepted direct edit;
 - a dirty key whose current value changed from its baseline resolves the
-  change with the edit order below, or keeps the saved value and logs a warning
-  when no accepted order describes the saved value.
+  change with the edit order below when both values have accepted orders;
+  otherwise it keeps the saved value, emits a `g_debug` diagnostic naming the
+  section, key and saved value, and records a conflict in `ConfigMergeResult`.
 
 The merged `ConfigFile` is serialized to a temporary file, fsynced and renamed
 over `config`, so the last valid file remains on failure. Independent edits
@@ -82,8 +84,25 @@ A newer or equal saved order stays; the local edit is recorded as an ordered
 loss without a conflict notice so a later shutdown save cannot replay it. A
 disk value without a matching journal order, including a missing journal, an
 old journal without metadata, or an external edit during playback, keeps the
-saved value and reports a conflict. Old profiles remain readable, and the next
-successful write adds the metadata section.
+saved value, records a conflict and emits the quiet `g_debug` diagnostic. Old
+profiles remain readable, and the next successful write adds the metadata
+section.
+
+## Successful merges, diagnostics and failures
+
+A successful merge is quiet: conflict diagnostics are `g_debug` messages
+visible only with opt-in logging such as `G_MESSAGES_DEBUG=all`, and no
+warning, dialog, toast or status message is shown. Conflict reporting is
+separate from reconciliation: after an accepted equalizer curve wins a
+collision, the main loop applies that committed curve to live state so a later
+save cannot replay the losing snapshot.
+
+Real persistence failures remain actionable. A failed config or `config.sync`
+journal write stays pending, retries with bounded backoff, keeps applied
+values active in memory and reports the error through the save observer.
+While running, the player shows the error with Retry and Dismiss; while
+quitting, it shows Retry and Exit Anyway with the failure detail. Manual retry
+writes the latest pending snapshot rather than an older failed one.
 
 ## Accepted-write journal and peer sync
 

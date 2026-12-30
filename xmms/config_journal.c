@@ -373,84 +373,64 @@ gchar *config_snapshot_error_detail(gpointer data)
 	return config_eq_snapshot_error_detail(&snapshot->eq);
 }
 
-G_LOCK_DEFINE_STATIC(config_conflicts);
-static GPtrArray *config_conflict_notices;
-
-static void conflict_notice_free(gpointer data)
+typedef struct
 {
-	ConfigConflictNotice *notice = data;
+	gfloat preamp;
+	gfloat bands[CONFIG_EQ_BANDS];
+}
+ConfigReconcileCurve;
 
-	g_free(notice->message);
-	g_free(notice);
+G_LOCK_DEFINE_STATIC(config_reconcile);
+static GPtrArray *config_reconcile_curves;
+
+static GPtrArray *take_reconcile_curves(void)
+{
+	GPtrArray *curves;
+
+	G_LOCK(config_reconcile);
+	curves = config_reconcile_curves;
+	config_reconcile_curves = NULL;
+	G_UNLOCK(config_reconcile);
+	return curves;
 }
 
-static void conflict_notice_add(const gchar *message, gboolean eq,
-				const ConfigEqSnapshot *eq_snapshot)
+void config_snapshot_record_reconciliation(const ConfigEqSnapshot *eq)
 {
-	ConfigConflictNotice *notice = g_new0(ConfigConflictNotice, 1);
+	ConfigReconcileCurve *curve;
 
-	notice->message = g_strdup(message);
-	notice->eq = eq;
-	if (eq && eq_snapshot)
-	{
-		notice->preamp = eq_snapshot->committed_preamp;
-		memcpy(notice->bands, eq_snapshot->committed_bands,
-		       sizeof (notice->bands));
-	}
-	G_LOCK(config_conflicts);
-	if (!config_conflict_notices)
-		config_conflict_notices = g_ptr_array_new_with_free_func(
-			conflict_notice_free);
-	g_ptr_array_add(config_conflict_notices, notice);
-	G_UNLOCK(config_conflicts);
+	if (!eq || !eq->conflict || !eq->committed_valid || eq->blocked)
+		return;
+	curve = g_new0(ConfigReconcileCurve, 1);
+	curve->preamp = eq->committed_preamp;
+	memcpy(curve->bands, eq->committed_bands, sizeof (curve->bands));
+	G_LOCK(config_reconcile);
+	if (!config_reconcile_curves)
+		config_reconcile_curves = g_ptr_array_new_with_free_func(
+			g_free);
+	g_ptr_array_add(config_reconcile_curves, curve);
+	G_UNLOCK(config_reconcile);
 }
 
-void config_snapshot_record_conflicts(const ConfigMergeResult *result,
-				      const ConfigEqSnapshot *eq)
+void config_reconciliation_apply(void)
 {
+	GPtrArray *curves = take_reconcile_curves();
 	guint i;
 
-	for (i = 0; result && i < result->conflicts->len; i++)
+	for (i = 0; curves && i < curves->len; i++)
 	{
-		const ConfigMergeConflict *conflict = g_ptr_array_index(
-			result->conflicts, i);
-		gchar *message;
+		ConfigReconcileCurve *curve = g_ptr_array_index(curves, i);
 
-		if (conflict->ordered)
-			continue;
-		message = g_strdup_printf(
-			"Shared setting conflict for %s.%s; keeping the saved value %s",
-			conflict->section, conflict->key,
-			conflict->saved ? conflict->saved : "(removed)");
 
-		conflict_notice_add(message, FALSE, NULL);
-		g_free(message);
+		equalizerwin_set_values(curve->preamp, curve->bands);
 	}
-	if (eq && eq->conflict)
-		conflict_notice_add(
-			"Equalizer gain conflict; keeping the saved curve",
-			TRUE, eq);
+	if (curves)
+		g_ptr_array_free(curves, TRUE);
 }
 
-GPtrArray *config_conflicts_take_messages(void)
+void config_reconciliation_clear(void)
 {
-	GPtrArray *notices;
-	GPtrArray *messages = g_ptr_array_new_with_free_func(g_free);
-	guint i;
+	GPtrArray *curves = take_reconcile_curves();
 
-	G_LOCK(config_conflicts);
-	notices = config_conflict_notices;
-	config_conflict_notices = NULL;
-	G_UNLOCK(config_conflicts);
-	for (i = 0; notices && i < notices->len; i++)
-	{
-		ConfigConflictNotice *notice = g_ptr_array_index(notices, i);
-
-		g_ptr_array_add(messages, g_strdup(notice->message));
-		if (notice->eq)
-			equalizerwin_set_values(notice->preamp, notice->bands);
-	}
-	if (notices)
-		g_ptr_array_free(notices, TRUE);
-	return messages;
+	if (curves)
+		g_ptr_array_free(curves, TRUE);
 }
