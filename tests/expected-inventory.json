@@ -435,8 +435,8 @@
             "PRs 353 and 354 and local 464fa0af failed scale layout restart window checks"
           ]
         },
-        "assessment": "Scale layout restart failures are intermittent under PR test load; xmms-classic-9fbp.18 tracks the diagnosis and no product fix has been verified.",
-        "protection": "PR test-scale-layout-restart-representative covers enlargement, baseline restoration, first-run, group movement and restart cases; full and nightly run all 12 cases.",
+        "assessment": "Reproduced and fixed in 903e720d: an uncommitted local edit returning to baseline was treated as clean and a coalesced shutdown snapshot dropped its order. The explicit-override case now runs in the representative PR schedule; the full matrix remains scheduled outside required PR core until expiry.",
+        "protection": "PR test-scale-layout-restart-representative covers 5 cases (explicit override, enlargement, baseline restoration, first-run, group movement and restart); full and nightly run all 12 cases.",
         "local_command": "just test test-scale-layout-restart"
       },
       {
@@ -614,6 +614,7 @@
         ],
         "representative_cases": [
           "/scale-layout/edge-group-shifts-and-restores",
+          "/scale-layout/explicit-override-enlarge-restore",
           "/scale-layout/restart-enlarged-restores-baseline",
           "/scale-layout/move-enlarged-restores-baseline",
           "/scale-layout/fresh-profile-restart-enlarge"
@@ -632,8 +633,8 @@
           "/scale-layout/shaded-restart-restores-baseline",
           "/scale-layout/triple-baseline-toggle-ignored"
         ],
-        "representative_matrix": "4 cases, 7 player launches",
-        "full_matrix": "12 cases, 18 player launches"
+        "representative_matrix": "5 cases, 9 player launches",
+        "full_matrix": "12 cases, 19 player launches"
       }
     }
   },
@@ -3937,6 +3938,7 @@
       "policy": "optional",
       "required_cases": [
         "/scale-layout/edge-group-shifts-and-restores",
+        "/scale-layout/explicit-override-enlarge-restore",
         "/scale-layout/restart-enlarged-restores-baseline",
         "/scale-layout/move-enlarged-restores-baseline",
         "/scale-layout/fresh-profile-restart-enlarge"
