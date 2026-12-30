@@ -188,8 +188,8 @@ if [ "$rc" -eq 0 ] &&
 	require_out "$out" 'status: PASS' 'reports a green nightly run' &&
 	require_out "$out" 'revision: 1111111111111111111111111111111111111111' 'shows tested revision' &&
 	require_out "$out" 'last good revision: 2222222222222222222222222222222222222222' 'shows last good revision' &&
-	require_out "$out" 'selected tests: 227' 'shows selected test count' &&
-	require_out "$out" 'executed tests: 227' 'shows executed test count' &&
+	require_out "$out" 'selected tests: 226' 'shows selected test count' &&
+	require_out "$out" 'executed tests: 226' 'shows executed test count' &&
 	require_out "$out" 'selected cases:' 'shows selected case count' &&
 	require_out "$out" 'executed cases:' 'shows executed case count' &&
 	require_out "$out" 'moved cases verified:' 'shows moved case verification' &&

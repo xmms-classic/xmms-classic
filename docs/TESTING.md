@@ -144,7 +144,7 @@ player behaviours to reliable checks:
 | Playback, media policy and required cases | `audio-fast`, including the enabled policy and exact-case checks |
 | Golden comparisons | `test-golden-parity`, `test-pixel-baselines`, reference media comparisons in `audio-fast` |
 | Playlist recovery | `test-playlist-model`, `test-ffaudio-playlist` |
-| Representative UI | `test-window-geometry`, `test-window-layout`, `test-window-recovery`, `test-golden-parity` and the `<source>-representative` UI tests in the mapping below |
+| Representative UI | `test-window-geometry`, `test-window-layout`, `test-window-recovery`, `test-golden-parity` and the representative UI checks in the mapping below |
 | Core smoke helpers | The ten `smoke` suite tests |
 
 The first pass runs the explicit core; the second runs `audio-fast`, including
@@ -197,9 +197,10 @@ matrices in the full and nightly selections. New `<source>-representative`
 Meson registrations reuse the same test executables with
 `XMMS_UI_CASE_SET=representative`; unset keeps the complete matrix, so a
 focused `just test` run remains unrestricted. The representative registrations
-are the only UI e2e entries in the PR core. All GUI tests still use their
-private runner profiles, displays and `is_parallel: false`; no test
-parallelism was added.
+and `test-window-recovery-e2e` (three cases with no scale matrix; its
+representative alias was removed) are the UI e2e entries in the PR core. All
+GUI tests still use their private runner profiles, displays and
+`is_parallel: false`; no test parallelism was added.
 
 | Behaviour | PR representative cases | Nightly full matrix |
 |---|---|---|

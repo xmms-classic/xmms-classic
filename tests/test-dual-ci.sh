@@ -840,7 +840,7 @@ if [ "$rc" -eq 0 ] &&
 	printf '%s\n' "$out" | grep -Fq 'reason: window --' &&
 	printf '%s\n' "$out" | grep -Fq 'added area tests (8 tests):' &&
 	printf '%s\n' "$out" | grep -Fq 'deferred area tests' &&
-	printf '%s\n' "$out" | grep -Fq 'pr core (41 tests):' &&
+	printf '%s\n' "$out" | grep -Fq 'pr core (42 tests):' &&
 	printf '%s\n' "$out" | grep -Fq 'comparison OK' &&
 	printf '%s\n' "$out" | grep -Fq 'test-window-positions' &&
 	printf '%s\n' "$out" | grep -Fq 'test-output-core'; then

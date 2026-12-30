@@ -700,8 +700,8 @@ PY
 		printf '%s\n' "$out" | grep -q 'pr core (34 tests)' &&
 		printf '%s\n' "$out" | grep -q 'pr suites (20 tests)' &&
 		printf '%s\n' "$out" | grep -q 'pr total (54 tests)' &&
-		printf '%s\n' "$out" | grep -q 'full (227 tests)' &&
-		printf '%s\n' "$out" | grep -q 'deferred from PR (173 tests)' &&
+		printf '%s\n' "$out" | grep -q 'full (226 tests)' &&
+		printf '%s\n' "$out" | grep -q 'deferred from PR (172 tests)' &&
 		printf '%s\n' "$out" | grep -q 'launch-and-control: test-bare-launch' &&
 		printf '%s\n' "$out" | grep -q 'comparison OK: PR selection is a subset of full'; then
 		ok 'selection report prints and compares the PR and full selections'
@@ -859,7 +859,7 @@ PY
 	out=$(PATH="$realbin" sh "$tools/meson-test-selection.sh" \
 		"$full_build" full --check-deferred 2>&1) || rc=$?
 	if [ "$rc" -eq 0 ] &&
-		printf '%s\n' "$out" | grep -q 'deferred coverage OK: 173 deferred tests' &&
+		printf '%s\n' "$out" | grep -q 'deferred coverage OK: 172 deferred tests' &&
 		printf '%s\n' "$out" | grep -q 'pr-deferred windows 3/3 OK'; then
 		ok 'deferred coverage check proves the PR-deferred scenarios execute in full'
 	else

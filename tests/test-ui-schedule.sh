@@ -278,7 +278,7 @@ out=$(PATH="$PATH" sh "$tools/meson-test-selection.sh" \
 	"$sel_build" full --check-deferred 2>&1) || rc=$?
 if [ "$rc" -eq 0 ] &&
 	printf '%s\n' "$out" | grep -q 'deferred coverage OK' &&
-	printf '%s\n' "$out" | grep -q 'ui full matrices 9/9 OK' &&
+	printf '%s\n' "$out" | grep -q 'ui full matrices 8/8 OK' &&
 	printf '%s\n' "$out" | grep -q 'pr-deferred windows 3/3 OK'; then
 	ok 'deferred coverage check accepts full UI matrix execution'
 else

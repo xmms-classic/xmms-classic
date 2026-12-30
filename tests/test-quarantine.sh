@@ -518,7 +518,7 @@ out=$(XMMS_QUARANTINE_NOW=2026-12-31 sh \
 	"$current/tools/meson-test-selection.sh" "$current/build" full \
 	--check-deferred 2>&1) || rc=$?
 if [ "$rc" -eq 0 ] &&
-	printf '%s\n' "$out" | grep -q 'deferred coverage OK: 173 deferred tests' &&
+	printf '%s\n' "$out" | grep -q 'deferred coverage OK: 172 deferred tests' &&
 	printf '%s\n' "$out" | grep -q 'pr-deferred windows 3/3 OK' &&
 	printf '%s\n' "$out" | grep -q 'quarantine (3 active' &&
 	printf '%s\n' "$out" | grep -q 'protection:'; then
