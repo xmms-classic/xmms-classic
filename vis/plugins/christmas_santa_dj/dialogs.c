@@ -33,9 +33,25 @@ static SantaPreference preferences[PREF_COUNT] = {
 	{ "santa-dj-strobe", TRUE },
 	{ "santa-dj-keep-awake", TRUE }
 };
-static gboolean preferences_initialized;
+static gint preference_holders;
+static gboolean preferences_loaded;
 static GFileMonitor *config_monitor;
 static GFileMonitor *root_monitor;
+
+static void clear_monitor(GFileMonitor **monitor)
+{
+	if (!*monitor)
+		return;
+	g_file_monitor_cancel(*monitor);
+	g_clear_object(monitor);
+}
+
+static void dialog_destroyed(GtkWidget *widget, gpointer data)
+{
+	(void) widget;
+	(void) data;
+	santa_dj_preferences_shutdown();
+}
 
 static GtkWidget *new_dialog(const gchar *title, const gchar *heading,
 			     GtkWidget **box_out)
@@ -54,6 +70,8 @@ static GtkWidget *new_dialog(const gchar *title, const gchar *heading,
 	gtk_widget_set_margin_top(box, 18);
 	gtk_widget_set_margin_bottom(box, 18);
 	gtk_window_set_child(GTK_WINDOW(window), box);
+	g_signal_connect(window, "destroy", G_CALLBACK(dialog_destroyed), NULL);
+	santa_dj_preferences_init();
 	*box_out = box;
 	return window;
 }
@@ -134,6 +152,7 @@ static void start_config_monitor(void)
 		if (monitor)
 		{
 			config_monitor = monitor;
+			clear_monitor(&root_monitor);
 			g_signal_connect(config_monitor, "changed",
 					 G_CALLBACK(directory_changed), NULL);
 		}
@@ -169,38 +188,39 @@ static void root_changed(GFileMonitor *monitor, GFile *file, GFile *other,
 	refresh_preferences();
 }
 
+static void ensure_preferences_loaded(void)
+{
+	if (preferences_loaded)
+		return;
+	preferences_loaded = TRUE;
+	refresh_preferences();
+}
+
 void santa_dj_preferences_init(void)
 {
-	if (preferences_initialized)
-		return;
-	preferences_initialized = TRUE;
-	refresh_preferences();
-	start_config_monitor();
+	if (preference_holders == 0)
+	{
+		ensure_preferences_loaded();
+		start_config_monitor();
+	}
+	preference_holders++;
 }
 
 void santa_dj_preferences_shutdown(void)
 {
-	if (config_monitor)
-	{
-		g_file_monitor_cancel(config_monitor);
-		g_clear_object(&config_monitor);
-	}
-	if (root_monitor)
-	{
-		g_file_monitor_cancel(root_monitor);
-		g_clear_object(&root_monitor);
-	}
-	preferences_initialized = FALSE;
-}
-
-__attribute__((destructor)) static void preferences_module_cleanup(void)
-{
-	santa_dj_preferences_shutdown();
+	if (preference_holders == 0)
+		return;
+	preference_holders--;
+	if (preference_holders > 0)
+		return;
+	clear_monitor(&config_monitor);
+	clear_monitor(&root_monitor);
+	preferences_loaded = FALSE;
 }
 
 static gboolean preference_enabled(SantaPreference *preference)
 {
-	santa_dj_preferences_init();
+	ensure_preferences_loaded();
 	return g_atomic_int_get(&preference->enabled) != 0;
 }
 
@@ -227,7 +247,7 @@ static void toggle_setting(GtkCheckButton *button, gpointer data)
 	g_autofree gchar *dir = g_path_get_dirname(path);
 	gboolean enabled = gtk_check_button_get_active(button);
 
-	santa_dj_preferences_init();
+	ensure_preferences_loaded();
 	if (g_mkdir_with_parents(dir, 0700) != 0 ||
 	    !g_file_set_contents(path, enabled ? "enabled\n" : "disabled\n", -1, NULL))
 	{

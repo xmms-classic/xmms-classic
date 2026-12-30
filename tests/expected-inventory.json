@@ -3461,6 +3461,22 @@
         "/vis/widget-dirty-notifies-owner"
       ]
     },
+    "test-vis-window-keep-awake": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ],
+      "required_cases": [
+        "/vis-window-keep-awake/fullscreen-transitions"
+      ]
+    },
     "test-visclient": {
       "suites": [
         "integration"
