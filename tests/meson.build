@@ -1408,7 +1408,11 @@ test(
 
 exe = executable(
   'test-prefplugin',
-  files('test-prefplugin.c'),
+  files(
+    'test-prefplugin.c',
+    'test-prefplugin-status.c',
+    'test-prefplugin-dropdown.c',
+  ),
   include_directories: test_include_dirs,
   dependencies: common_deps,
   c_args: test_common_c_args,
@@ -1463,6 +1467,39 @@ test(
     'ui',
     'plugins',
   ],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
+  'test-prefs-plugin-watch',
+  files(
+    'test-prefs-plugin-watch.c',
+    '../prefs/prefs_plugin_watch.c',
+    '../libxmms/ctrlproto.c',
+    '../libxmms/ctrlproto_v2.c',
+    '../libxmms/ctrlproto_v2_client.c',
+    '../libxmms/ctrlproto_v2_session.c',
+    '../libxmms/ctrlproto_v2_reader.c',
+    '../libxmms/ctrlproto_v2_subscription.c',
+    '../libxmms/ctrlproto_v2_subscribe.c',
+    '../libxmms/xmmsctrl.c',
+    '../libxmms/xmmsctrl_commands.c',
+    '../libxmms/xmmsctrl_internal.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + m_deps,
+  c_args: test_common_c_args + have_config,
+  link_with: [xmms_trace],
+  install: false,
+)
+test(
+  'test-prefs-plugin-watch',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-prefs-plugin-watch'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['integration', 'unit'],
   depends: [exe],
   timeout: test_timeout,
 )
@@ -1757,6 +1794,7 @@ exe = executable(
     '../prefs/prefs_equalizer.c',
     '../prefs/prefs_plugin.c',
     '../prefs/prefs_plugin_ops.c',
+    '../prefs/prefs_plugin_watch.c',
     '../prefs/prefs_vis.c',
     '../prefs/prefplugin.c',
     '../prefs/prefplugin_async.c',
@@ -1778,6 +1816,8 @@ exe = executable(
     '../libxmms/ctrlproto_v2_client.c',
     '../libxmms/ctrlproto_v2_session.c',
     '../libxmms/ctrlproto_v2_reader.c',
+    '../libxmms/ctrlproto_v2_subscription.c',
+    '../libxmms/ctrlproto_v2_subscribe.c',
     '../libxmms/xmmsctrl.c',
     '../libxmms/xmmsctrl_commands.c',
     '../libxmms/xmmsctrl_internal.c',
@@ -1816,6 +1856,7 @@ exe = executable(
     '../prefs/prefs_equalizer.c',
     '../prefs/prefs_plugin.c',
     '../prefs/prefs_plugin_ops.c',
+    '../prefs/prefs_plugin_watch.c',
     '../prefs/prefs_vis.c',
     '../prefs/prefplugin.c',
     '../prefs/prefplugin_async.c',
@@ -1837,6 +1878,8 @@ exe = executable(
     '../libxmms/ctrlproto_v2_client.c',
     '../libxmms/ctrlproto_v2_session.c',
     '../libxmms/ctrlproto_v2_reader.c',
+    '../libxmms/ctrlproto_v2_subscription.c',
+    '../libxmms/ctrlproto_v2_subscribe.c',
     '../libxmms/xmmsctrl.c',
     '../libxmms/xmmsctrl_commands.c',
     '../libxmms/xmmsctrl_internal.c',
@@ -3132,6 +3175,7 @@ exe = executable(
     'test-ctrlserver-dispatch.c',
     'test-ctrlserver-v2.c',
     'test-ctrlserver-subscriptions.c',
+    'test-ctrlserver-plugin-state.c',
     'test-ctrlsubscription-client.c',
     '../libxmms/ctrlproto.c',
     '../libxmms/ctrlproto_v2.c',
@@ -3394,6 +3438,71 @@ test(
 )
 
 exe = executable(
+  'test-wmxmms-async',
+  files(
+    'test-wmxmms-async.c',
+    'wmx-fake-server.c',
+    'wmx-fake-v1.c',
+    'wmx-fake-subscribe.c',
+    '../wmxmms/async_client.c',
+    '../wmxmms/playback_client.c',
+    '../libxmms/ctrlproto.c',
+    '../libxmms/ctrlproto_v2.c',
+    '../libxmms/ctrlproto_v2_client.c',
+    '../libxmms/ctrlproto_v2_session.c',
+    '../libxmms/ctrlproto_v2_reader.c',
+    '../libxmms/ctrlproto_v2_subscription.c',
+    '../libxmms/ctrlproto_v2_subscribe.c',
+    '../libxmms/xmmsctrl.c',
+    '../libxmms/xmmsctrl_commands.c',
+    '../libxmms/xmmsctrl_internal.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [threads_dep] + m_deps,
+  c_args: test_common_c_args + have_config,
+  install: false,
+)
+test(
+  'test-wmxmms-async',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-wmxmms-async'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['integration', 'unit'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
+  'test-wmxmms-dock',
+  files(
+    'test-wmxmms-dock.c',
+    'wmx-fake-server.c',
+    'wmx-fake-v1.c',
+    'wmx-fake-subscribe.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep] + xtst_deps + [threads_dep] + m_deps,
+  link_with: [libxmms, test_spawn_objects],
+  c_args: test_common_c_args + have_config + [
+    '-DWMXMMS_BINARY="' + (build_root / 'wmxmms' / 'wmxmms') + '"',
+    '-DWMXMMS_ICON="' + (source_root / 'wmxmms' / 'wmxmms.xpm') + '"',
+  ],
+  install: false,
+)
+test(
+  'test-wmxmms-dock',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-wmxmms-dock'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['integration', 'ui'],
+  depends: [exe, wmxmms],
+  timeout: test_timeout,
+  is_parallel: false,
+)
+
+exe = executable(
   'test-vis-host-plugin',
   files(
     'test-vis-host-plugin.c',
@@ -3470,6 +3579,7 @@ exe = executable(
   files(
     'test-vis-host-lifecycle.c',
     '../xmms/vis_host_lifecycle.c',
+    '../xmms/vis_host_spawn.c',
     '../libxmms/trace.c',
     '../libxmms/configfile.c',
   ),
@@ -3491,6 +3601,7 @@ exe = executable(
   files(
     'test-vis-host-restore.c',
     '../xmms/vis_host_lifecycle.c',
+    '../xmms/vis_host_spawn.c',
     '../libxmms/trace.c',
     '../libxmms/configfile.c',
   ),
@@ -3543,6 +3654,7 @@ exe = executable(
     'test-vis-server.c',
     'test-x11-capture.c',
     '../xmms/vis_host_lifecycle.c',
+    '../xmms/vis_host_spawn.c',
     '../libxmms/trace.c',
     '../libxmms/configfile.c',
     '../libxmms/ctrlproto.c',
@@ -3572,6 +3684,7 @@ exe = executable(
   files(
     'test-vis-host-early-exit.c',
     '../xmms/vis_host_lifecycle.c',
+    '../xmms/vis_host_spawn.c',
     '../libxmms/trace.c',
     '../libxmms/configfile.c',
   ),
@@ -4834,10 +4947,12 @@ if have_ffaudio
       'test-ffaudio-playlist-identity.c',
       'test-ffaudio-playlist-song-change.c',
       'test-ffaudio-playlist-eof.c',
+      'test-ffaudio-playlist-output.c',
       '../General/song_change/song_change_core.c',
       'test-ffaudio-fixture.c',
       'input-harness.c',
       '../xmms/input.c',
+      '../xmms/output.c',
       '../xmms/vis_frame.c',
       '../xmms/vis_format.c',
       '../xmms/fft.c',

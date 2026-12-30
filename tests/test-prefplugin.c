@@ -441,28 +441,6 @@ static void test_dropdown_empty_and_sensitivity(void)
 	g_assert_cmpint(commit_calls, ==, 0);
 }
 
-static void test_dropdown_missing_current_selects_first(void)
-{
-	PrefPluginOps ops = make_ops(PREF_CONTAINER_DROPDOWN, PREF_MARK_NONE,
-				     FALSE, TRUE);
-	PrefPluginPage *page;
-	PageWidgets widgets;
-	reset_fakes();
-	current_index = -1;
-	ops.current = fake_current;
-	ops.commit = fake_commit;
-	page = prefplugin_page_new(&ops);
-	widgets = widgets_of(page);
-
-	g_assert_cmpint(gtk_drop_down_get_selected(
-		GTK_DROP_DOWN(widgets.dropdown)), ==, 0);
-	g_assert_cmpint(prefplugin_page_selected(page), ==, 0);
-	g_assert_true(gtk_widget_get_sensitive(widgets.configure));
-	g_assert_false(gtk_widget_get_sensitive(widgets.about));
-	g_assert_true(prefplugin_page_commit(page));
-	g_assert_cmpint(commit_calls, ==, 0);
-}
-
 static void test_list_page_commit_is_noop(void)
 {
 	PrefPluginOps ops = make_ops(PREF_CONTAINER_LIST, PREF_MARK_ENABLED,
@@ -477,9 +455,16 @@ static void test_list_page_commit_is_noop(void)
 	g_assert_cmpint(commit_calls, ==, 0);
 }
 
+void prefplugin_status_test(void);
+void prefplugin_dropdown_follows_external_test(void);
+void prefplugin_dropdown_missing_current_test(void);
+
 int main(void)
 {
 	gtk_init();
+	prefplugin_status_test();
+	prefplugin_dropdown_follows_external_test();
+	prefplugin_dropdown_missing_current_test();
 
 	test_rows_and_checkboxes();
 	test_empty_list_disables_all();
@@ -489,7 +474,6 @@ int main(void)
 	test_refresh_keeps_selection_and_scroll();
 	test_dropdown_defers_commit();
 	test_dropdown_empty_and_sensitivity();
-	test_dropdown_missing_current_selects_first();
 	test_list_page_commit_is_noop();
 
 	g_print("test-prefplugin: OK\n");

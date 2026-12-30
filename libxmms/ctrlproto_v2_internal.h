@@ -3,8 +3,19 @@
 
 #include <glib.h>
 
+#include "ctrlproto.h"
+
 gboolean xmms_ctrl_v2_recv_exact_timeout(gint fd, void *buffer, gsize count,
 					  gint timeout_ms);
+gboolean xmms_ctrl_v2_decode_plugin_state(
+	const XmmsCtrlV2Reply *reply, XmmsCtrlPluginStateSnapshot *state);
+gboolean xmms_ctrl_v2_request_plugin_snapshot(
+	XmmsCtrlV2Client *client, gint timeout_ms,
+	XmmsCtrlPluginStateSnapshot *state);
+gboolean xmms_ctrl_v2_plugin_event(
+	XmmsCtrlV2Client *client, const XmmsCtrlV2Reply *reply,
+	gint timeout_ms, guint64 *revision, gboolean *have_snapshot,
+	XmmsCtrlPluginStateSnapshot *state, gboolean *resync);
 
 #define XMMS_CTRL_V2_FRAME_MAGIC "XM2F"
 #define XMMS_CTRL_V2_FRAME_MAGIC_SIZE 4

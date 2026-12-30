@@ -134,7 +134,7 @@ Version 1 (v1) framing keeps native-layout requests and its distinct reply seman
 
 Version 2 (v2) runs over the same socket transport with negotiated capabilities, explicit little-endian framing, fixed-width fields, length limits and a fresh per-start instance identity. Client request IDs let independent requests overlap and match replies that arrive out of order, while dependent operations stay ordered (including the `CMD_SYNC` barrier). Replies distinguish rejection, disconnection and unknown outcome so a client can reconcile an uncertain command such as Next instead of blindly sending it twice.
 
-Clients can subscribe by interest to playback state and position updates. A subscription starts from a revisioned snapshot without a snapshot-to-notification gap, resynchronizes after a revision gap, reconnects after temporary loss, drops data when a different core instance claims the same session number and handles in-band shutdown notification. Client adoption is partial today: `wmxmms` consumes the v2 playback/volume/position subscription but still sends transport and track-length requests as v1 one-shots. `xmms-prefs` and `xmms-vis` use v1 framing on nonblocking one-shot sockets, with additive batched commands for snapshots and apply.
+Clients can subscribe by interest to playback state and position updates. A subscription starts from a revisioned snapshot without a snapshot-to-notification gap, resynchronizes after a revision gap, reconnects after temporary loss, drops data when a different core instance claims the same session number and handles in-band shutdown notification. `wmxmms` consumes the v2 playback/volume/position subscription on a background worker and runs its transport, window, playlist, seek, track-length and volume requests through asynchronous workers. Consecutive pending volume changes coalesce to the final value while button commands stay ordered, and legacy cores use the same workers over asynchronous v1 one-shots. `xmms-prefs` and `xmms-vis` use v1 framing on nonblocking one-shot sockets, with additive batched commands for snapshots and apply.
 
 ### Preferences and persistence today
 
@@ -168,15 +168,15 @@ Everything in this section is planned rather than current behavior, including it
 
 ### Control clients, presentation and shutdown
 
-The remaining client work moves `wmxmms` transport and track-length requests off synchronous v1 one-shot calls, since in-band presentation, page selection and orderly shutdown for registered Preferences clients are already implemented. Further protocol work extends subscriptions and error recovery where needed and tightens reconciliation for lost replies to multi-section or non-unique-key settings batches.
+In-band presentation, page selection and orderly shutdown for registered Preferences clients are implemented, and the dock no longer blocks GTK on socket requests. Further protocol work extends subscriptions and error recovery where needed and tightens reconciliation for lost replies to multi-section or non-unique-key settings batches.
 
 Normal player shutdown still needs one explicit sequence. The core should quiesce new commands and stop new work, notify clients, cancel pending background work and refuse callbacks after plugin close or unload. It must protect modules from unloading while workers still reference them, finish critical pending saves while keeping GTK responsive, and surface unresolved persistence errors before normal exit, using bounded escalation for any child processes that do not exit.
 
 ### Shared settings, outputs and player instances
 
-Preferences still needs to refresh when plugin lists or plugin-provided settings change outside the dialog. That lifecycle update amends the polling assumptions of ADR 0007 while keeping lifecycle ownership in the player core.
+Preferences refreshes enabled and selected plugin state from core notifications when the core supports plugin-state subscriptions, preserves pending selections, resynchronizes after revision gaps or reconnects, and keeps polling legacy cores. The player core retains lifecycle ownership under ADR 0007.
 
-Shared settings are still common across running instances, so planned changes merge concurrent edits to that shared store without losing unrelated fields or overwriting newer values. Separate saved playlists and placement per session are already in place. Output selection needs an explicit pending state: choosing a new output should mark it pending until the next playback start while volume, pause, seek and timing continue on the active output. Initialization failure should be reported separately with a recovery path, and the player must never silently redirect audio to another sink such as Disk Writer.
+Shared settings are common across running instances: concurrent edits merge without losing unrelated fields or overwriting newer values. Separate saved playlists and placement per session are already in place. Output selection keeps an explicit pending state: choosing a new output marks it pending until the next playback start while volume, pause, seek and timing continue on the active output. Initialization failure is reported separately with an explicit recovery path, and the player never silently redirects audio to another sink such as Disk Writer.
 
 ### Directory import and remaining interaction costs
 

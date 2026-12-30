@@ -178,6 +178,56 @@ void prefs_window_start_apply(PrefsWindow *window, gboolean close_after)
 	g_ptr_array_unref(changes);
 }
 
+static void refresh_plugin_pages(PrefsWindow *window)
+{
+	prefplugin_page_refresh(window->input_page);
+	prefplugin_page_refresh(window->output_page);
+	prefplugin_page_refresh(window->effect_page);
+	prefplugin_page_refresh(window->general_page);
+	prefs_vis_page_refresh(window->vis_page);
+}
+
+static void set_plugin_polling(PrefsWindow *window, gboolean enabled)
+{
+	prefplugin_page_set_poll_enabled(window->input_page, enabled);
+	prefplugin_page_set_poll_enabled(window->output_page, enabled);
+	prefplugin_page_set_poll_enabled(window->effect_page, enabled);
+	prefplugin_page_set_poll_enabled(window->general_page, enabled);
+	prefs_vis_page_set_poll_enabled(window->vis_page, enabled);
+}
+
+static void plugin_watch_state(const XmmsCtrlPluginStateSnapshot *state,
+			       gboolean resync, gpointer data)
+{
+	PrefsWindow *window = data;
+	gboolean changed;
+
+	if (!window || window->destroyed)
+		return;
+	changed = prefs_plugin_apply_state(state);
+	if (window->loaded && (changed || resync))
+		refresh_plugin_pages(window);
+}
+
+static void plugin_watch_mode(gboolean subscribed, gpointer data)
+{
+	PrefsWindow *window = data;
+
+	if (!window || window->destroyed)
+		return;
+	window->plugin_watch_subscribed = subscribed;
+	set_plugin_polling(window, !subscribed);
+}
+
+static void start_plugin_watch(PrefsWindow *window)
+{
+	if (window->plugin_watch || !window->client || window->destroyed)
+		return;
+	window->plugin_watch = prefs_plugin_watch_new(
+		prefs_client_get_session(window->client),
+		plugin_watch_state, plugin_watch_mode, window);
+}
+
 static void load_context_free(LoadContext *context)
 {
 	prefs_async_state_clear(&context->state);
@@ -216,6 +266,7 @@ static void load_finish(LoadContext *context)
 			prefplugin_page_refresh(window->general_page);
 			prefs_vis_page_refresh(window->vis_page);
 			prefs_window_set_content_sensitive(window, TRUE);
+			start_plugin_watch(window);
 		}
 		else
 			prefs_window_show_error(

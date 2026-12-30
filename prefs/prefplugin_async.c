@@ -51,6 +51,7 @@ static void commit_ready(gboolean ok, const gchar *message, gpointer data)
 		page = request->page;
 		if (ok)
 			page->baseline = request->index;
+		prefplugin_page_update_status(page);
 	}
 	(void) message;
 	page_request_free(request);
@@ -93,6 +94,8 @@ static void action_ready(gboolean ok, const gchar *message, gpointer data)
 			page_show_error(page, message);
 		if (request->kind == REQUEST_ACTION)
 			prefplugin_page_refresh(page);
+		else
+			prefplugin_page_update_status(page);
 	}
 	page_request_free(request);
 }
@@ -125,7 +128,7 @@ void prefplugin_page_poll_stop(PrefPluginPage *page)
 }
 static void prefplugin_page_poll_start(PrefPluginPage *page)
 {
-	if (page->poll_source || !page->visible)
+	if (page->poll_source || !page->visible || !page->poll_enabled)
 		return;
 	page->poll_source = g_timeout_add(page->poll_interval_ms, poll_timeout,
 					  page);
@@ -149,6 +152,16 @@ void prefplugin_page_set_poll_interval(PrefPluginPage *page, guint interval_ms)
 		prefplugin_page_poll_stop(page);
 		prefplugin_page_poll_start(page);
 	}
+}
+void prefplugin_page_set_poll_enabled(PrefPluginPage *page, gboolean enabled)
+{
+	if (page->poll_enabled == enabled)
+		return;
+	page->poll_enabled = enabled;
+	if (enabled)
+		prefplugin_page_poll_start(page);
+	else
+		prefplugin_page_poll_stop(page);
 }
 void prefplugin_page_commit_async(PrefPluginPage *page,
 				  PrefPluginCommitDone done, gpointer data)

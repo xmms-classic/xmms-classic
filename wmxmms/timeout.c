@@ -21,9 +21,8 @@
 #include <X11/Xutil.h>
 
 #include "config.h"
+#include "async_client.h"
 #include "dock.h"
-#include "playback_client.h"
-#include "libxmms/xmmsctrl.h"
 
 extern gboolean has_geometry;
 extern GtkWidget *icon_win;
@@ -32,21 +31,17 @@ void apply_shape(GtkWidget *w, GdkPixbuf *src);
 void set_window_hints(GtkWidget *w, gboolean position);
 void set_class_hint(GtkWidget *w);
 
-static WmxPlaybackClient *playback_client;
-static guint64 cached_playback_id;
-static gint cached_playlist_pos = -1;
-static gint cached_track_len = -1;
-
 static gboolean window_hints_set = FALSE;
 
 int timeout_func(gpointer data)
 {
 	XMMS_TRACE_CALLBACK("dock.poll");
-	int new_pos, pos;
-	gboolean playing, running;
-	gboolean subscribed;
-	WmxPlaybackState playback;
+	WmxClientState playback;
+	WmxPlaybackState *state;
+	int new_pos;
+	gboolean running, playing;
 
+	(void) data;
 	if (!window_hints_set && gtk_widget_get_mapped(window))
 	{
 		set_class_hint(window);
@@ -56,17 +51,11 @@ int timeout_func(gpointer data)
 		window_hints_set = TRUE;
 	}
 
-	if (!playback_client)
-		playback_client = wmx_playback_client_new(xmms_session);
-	subscribed = wmx_playback_client_update(playback_client, 20,
-						&playback) ==
-		WMX_PLAYBACK_MODE_SUBSCRIBED;
-	if (subscribed)
-		running = TRUE;
-	else
-		XMMS_TRACE_WAIT("dock.ipc.is_running",
-				running = xmms_remote_is_running(xmms_session));
-
+	if (!wmx_client)
+		return TRUE;
+	wmx_async_client_get_state(wmx_client, &playback);
+	state = &playback.playback;
+	running = playback.running;
 	if (running)
 	{
 		if (!xmms_running)
@@ -76,57 +65,24 @@ int timeout_func(gpointer data)
 			xmms_running = running;
 			redraw_window();
 		}
-		if (subscribed)
+		if (!volslider_dragging)
 		{
-			if (!volslider_dragging)
+			int peak = state->volume_left > state->volume_right ?
+				state->volume_left : state->volume_right;
+
+			new_pos = (peak * 40) / 100;
+			if (new_pos < 0)
+				new_pos = 0;
+			if (new_pos > VOLSLIDER_HEIGHT)
+				new_pos = VOLSLIDER_HEIGHT;
+			if (volslider_pos != new_pos)
 			{
-				int peak = playback.volume_left >
-					   playback.volume_right ?
-					   playback.volume_left :
-					   playback.volume_right;
-
-				new_pos = (peak * 40) / 100;
-				if (new_pos < 0)
-					new_pos = 0;
-				if (new_pos > VOLSLIDER_HEIGHT)
-					new_pos = VOLSLIDER_HEIGHT;
-				if (volslider_pos != new_pos)
-				{
-					volslider_pos = new_pos;
-					redraw_window();
-				}
+				volslider_pos = new_pos;
+				redraw_window();
 			}
-			update_tooltip_snapshot(playback.playlist_pos,
-						playback.title);
-			playing = playback.playing;
 		}
-		else
-		{
-			if (!volslider_dragging)
-			{
-				int vl, vr;
-				XMMS_TRACE_WAIT("dock.ipc.get_volume",
-					xmms_remote_get_volume(xmms_session, &vl, &vr));
-
-				new_pos = ((vl > vr ? vl : vr) * 40) / 100;
-
-				if (new_pos < 0)
-					new_pos = 0;
-				if (new_pos > VOLSLIDER_HEIGHT)
-					new_pos = VOLSLIDER_HEIGHT;
-
-				if (volslider_pos != new_pos)
-				{
-					volslider_pos = new_pos;
-					redraw_window();
-				}
-			}
-
-			update_tooltip();
-
-			XMMS_TRACE_WAIT("dock.ipc.is_playing",
-					playing = xmms_remote_is_playing(xmms_session));
-		}
+		update_tooltip_snapshot(state->playlist_pos, state->title);
+		playing = state->playing;
 		if (!playing && seekslider_visible)
 		{
 			seekslider_visible = FALSE;
@@ -136,31 +92,8 @@ int timeout_func(gpointer data)
 		}
 		else if (playing)
 		{
-			int len, p;
-			if (subscribed)
-			{
-				p = playback.playlist_pos;
-				if (playback.replaced ||
-				    p != cached_playlist_pos ||
-				    playback.playback_id != cached_playback_id ||
-				    cached_track_len < 0)
-				{
-					cached_playback_id =
-						playback.playback_id;
-					cached_playlist_pos = p;
-					cached_track_len =
-						xmms_remote_get_playlist_time(
-							xmms_session, p);
-				}
-				len = cached_track_len;
-			}
-			else
-			{
-				XMMS_TRACE_WAIT("dock.ipc.get_playlist_pos",
-					p = xmms_remote_get_playlist_pos(xmms_session));
-				XMMS_TRACE_WAIT("dock.ipc.get_playlist_time",
-					len = xmms_remote_get_playlist_time(xmms_session, p));
-			}
+			int len = playback.track_len;
+
 			if (len == -1)
 			{
 				seekslider_visible = FALSE;
@@ -171,13 +104,9 @@ int timeout_func(gpointer data)
 			else if (!seekslider_dragging)
 			{
 				seekslider_visible = TRUE;
-				if (subscribed)
-					pos = playback.time_ms;
-				else
-					XMMS_TRACE_WAIT("dock.ipc.get_output_time",
-						pos = xmms_remote_get_output_time(xmms_session));
 				if (len != 0)
-					new_pos = (pos * SEEKSLIDER_MAX) / len;
+					new_pos = (state->time_ms *
+						   SEEKSLIDER_MAX) / len;
 				else
 					new_pos = 0;
 				if (new_pos < 0)
@@ -192,21 +121,17 @@ int timeout_func(gpointer data)
 			}
 		}
 	}
-	else
+	else if (xmms_running)
 	{
-		if (xmms_running)
+		if (song_title)
 		{
-			if (song_title)
-			{
-				gtk_widget_set_tooltip_text(window_area, NULL);
-				gtk_widget_set_tooltip_text(icon_area, NULL);
-			}
-			apply_shape(icon_win, launch_pixmap);
-			apply_shape(window, launch_pixmap);
-			xmms_running = FALSE;
-			redraw_window();
+			gtk_widget_set_tooltip_text(window_area, NULL);
+			gtk_widget_set_tooltip_text(icon_area, NULL);
 		}
+		apply_shape(icon_win, launch_pixmap);
+		apply_shape(window, launch_pixmap);
+		xmms_running = FALSE;
+		redraw_window();
 	}
-
 	return TRUE;
 }

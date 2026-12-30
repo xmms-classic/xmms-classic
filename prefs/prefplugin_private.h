@@ -13,8 +13,9 @@ struct PrefPluginPage
 	GtkWidget *configure;
 	GtkWidget *about;
 	GtkWidget *hint;
+	GtkWidget *status;
 	gint selected, baseline;
-	gboolean updating, visible, poll_in_flight;
+	gboolean updating, visible, poll_enabled, poll_in_flight;
 	guint poll_interval_ms, poll_source;
 	GCancellable *life_cancel;
 	GCancellable *poll_cancel;
@@ -22,6 +23,7 @@ struct PrefPluginPage
 	gpointer selection_data;
 };
 
+void prefplugin_page_update_status(PrefPluginPage *page);
 void prefplugin_page_poll_stop(PrefPluginPage *page);
 void prefplugin_page_start_reload(PrefPluginPage *page);
 void prefplugin_page_start_set_enabled(PrefPluginPage *page, gint index,

@@ -39,6 +39,7 @@
 #define XMMS_CTRL_V2_CAP_PLUGIN_IDENTITIES	(1u << 1)
 #define XMMS_CTRL_V2_CAP_SUBSCRIPTIONS	(1u << 2)
 #define XMMS_CTRL_V2_CAP_VIS_STREAM	(1u << 3)
+#define XMMS_CTRL_V2_CAP_PLUGIN_STATE	(1u << 4)
 #define XMMS_CTRL_V2_FLAG_REJECTED	(1u << 0)
 #define XMMS_CTRL_PLUGIN_IDENTITIES_MAGIC	0x584d5049u
 #define XMMS_CTRL_CONFIG_SNAPSHOT_MAGIC	0x584d4353u
@@ -105,7 +106,9 @@ enum
 	CMD_PLUGIN_LIST_BATCH_IDENTITIES,
 	CMD_CONFIG_APPLY,
 	CMD_CLIENT_PRESENT, CMD_CLIENT_SHOW,
-	CMD_VIS_STREAM, CMD_VIS_STREAM_FRAME
+	CMD_VIS_STREAM, CMD_VIS_STREAM_FRAME,
+	CMD_PLUGIN_STATE_SNAPSHOT,
+	CMD_PLUGIN_STATE
 };
 
 static inline gboolean xmms_ctrl_plugin_identity_command(guint32 command)
@@ -124,15 +127,17 @@ static inline gboolean xmms_ctrl_batch_command(guint32 command)
 
 static inline gboolean xmms_ctrl_subscription_command(guint32 command)
 {
-	return command >= CMD_SUBSCRIBE &&
-	       command <= CMD_PLAYBACK_SNAPSHOT;
+	return (command >= CMD_SUBSCRIBE &&
+		command <= CMD_PLAYBACK_SNAPSHOT) ||
+	       command == CMD_PLUGIN_STATE_SNAPSHOT;
 }
 
 static inline gboolean xmms_ctrl_event_command(guint32 command)
 {
 	return (command >= CMD_PLAYBACK_STATE &&
 		command <= CMD_SHUTDOWN_EVENT) ||
-	       command == CMD_VIS_STREAM_FRAME;
+	       command == CMD_VIS_STREAM_FRAME ||
+	       command == CMD_PLUGIN_STATE;
 }
 
 static inline gboolean xmms_ctrl_v1_request_command(guint32 command)
@@ -155,7 +160,8 @@ static inline gboolean xmms_ctrl_v2_request_command(guint32 command)
 	return (command >= CMD_PLUGIN_LIST_IDENTITIES &&
 		command <= CMD_PLAYBACK_SNAPSHOT) ||
 	       xmms_ctrl_batch_command(command) || command == CMD_CLIENT_SHOW ||
-	       command == CMD_VIS_STREAM;
+	       command == CMD_VIS_STREAM ||
+	       command == CMD_PLUGIN_STATE_SNAPSHOT;
 }
 
 /* Plugin categories mirror the preference pages. New values are
@@ -171,6 +177,8 @@ enum
 #define XMMS_CTRL_PLUGIN_SELECTED	(1 << 1)
 #define XMMS_CTRL_PLUGIN_CONFIGURABLE	(1 << 2)
 #define XMMS_CTRL_PLUGIN_ABOUTABLE	(1 << 3)
+#define XMMS_CTRL_PLUGIN_ACTIVE		(1 << 4)
+#define XMMS_CTRL_PLUGIN_FAILED		(1 << 5)
 
 #include "ctrlproto_vis.h"
 

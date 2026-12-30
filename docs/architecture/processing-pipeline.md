@@ -121,9 +121,9 @@ Key points from the code:
    the current playlist entry, then calls `input_play(filename)`.
 2. **`input_play()`** walks the input list (skipping disabled plugins) and
    picks the first plugin whose `is_our_file()` returns true.
-3. Before `play_file`, the core **injects** `ip->output =
-   get_current_output_plugin()` so the decoder always talks to the selected
-   output through the `OutputPlugin` vtable.
+3. Before `play_file`, the core **activates** the pending selected output and
+   injects `ip->output = get_active_output_plugin()` so the decoder keeps
+   talking to the active output through the `OutputPlugin` vtable.
 4. After play starts successfully, the playlist applies the **equalizer** via
    `input_set_eq_db` → optional native extension or legacy
    `InputPlugin.set_eq`.
@@ -460,8 +460,8 @@ stateDiagram-v2
 | Seek | Free vis queue; input seeks; output `flush(time)` |
 | Stop | `InputPlugin.stop` → `close_audio`; clear vis; `vis_playback_stop` |
 | EOF (`get_time() == -1`) | Playlist advances (next / repeat / stop) |
-| Output failure (`-2`) | Stop and show error dialog |
-| Change output plugin | Next `open_audio` uses the new vtable (typically after stop) |
+| Output failure (`-2`) | Report the active plugin failure without changing selection; offer retry |
+| Change output plugin | Pending until next playback start; active controls keep the active vtable |
 | Toggle effect | Append/remove from `enabled_list`; `init`/`cleanup` |
 
 Volume is special-cased: if the **current input** implements

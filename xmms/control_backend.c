@@ -251,6 +251,34 @@ static gboolean core_playback_snapshot_reply(gpointer data, GByteArray **reply)
 	return xmms_ctrl_subscriptions_snapshot(ctrl_subscriptions, reply);
 }
 
+static GPtrArray *core_plugin_state_list(gpointer data)
+{
+	GPtrArray *all = g_ptr_array_new();
+	guint16 category;
+	(void) data;
+	for (category = XMMS_CTRL_PLUGIN_INPUT;
+	     category <= XMMS_CTRL_PLUGIN_VIS_CLIENT; category++)
+	{
+		GPtrArray *part = core_plugin_list(NULL, category);
+		if (!part)
+			continue;
+		while (part->len > 0)
+			g_ptr_array_add(all,
+					g_ptr_array_steal_index(part, 0));
+		g_ptr_array_unref(part);
+	}
+	g_ptr_array_set_free_func(all, xmms_ctrl_plugin_info_free);
+	return all;
+}
+
+static gboolean core_plugin_state_snapshot_reply(gpointer data,
+						 GByteArray **reply)
+{
+	(void) data;
+	return xmms_ctrl_subscriptions_plugin_snapshot(
+		ctrl_subscriptions, reply);
+}
+
 static const XmmsCtrlBackend core_backend = {
 	.user_data = NULL,
 	.list_plugins = core_plugin_list,
@@ -266,6 +294,7 @@ static const XmmsCtrlBackend core_backend = {
 	.subscribe = core_subscribe,
 	.unsubscribe = core_unsubscribe,
 	.playback_snapshot = core_playback_snapshot_reply,
+	.plugin_state_snapshot = core_plugin_state_snapshot_reply,
 };
 
 const XmmsCtrlBackend *ctrlsocket_backend(void)
@@ -281,6 +310,8 @@ void ctrlsocket_backend_init(XmmsCtrlOutbox *outbox)
 	ctrl_subscriptions = xmms_ctrl_subscriptions_new(outbox);
 	xmms_ctrl_subscriptions_set_provider(ctrl_subscriptions,
 					     core_playback_snapshot, NULL);
+	xmms_ctrl_subscriptions_set_plugin_provider(
+		ctrl_subscriptions, core_plugin_state_list, NULL);
 	metadata_listener = playlist_notify_add_metadata_listener(
 		core_subscription_metadata, NULL);
 	position_listener = playlist_notify_add_position_listener(
@@ -333,6 +364,11 @@ void ctrlsocket_backend_client_closed(gint fd)
 {
 	vis_stream_hub_unsubscribe(vis_stream, fd);
 	xmms_ctrl_subscriptions_remove_fd(ctrl_subscriptions, fd);
+}
+
+void ctrlsocket_backend_plugins_changed(void)
+{
+	xmms_ctrl_subscriptions_publish_plugins(ctrl_subscriptions);
 }
 
 gboolean ctrlsocket_vis_stream_subscribe(

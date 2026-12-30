@@ -21,6 +21,9 @@ gchar *encode_track(AudioFixtureContext *ctx, const char *name,
 gboolean pump_until(int position, int opens, gboolean stopped);
 void setup_host(InputPlugin **plugin);
 void teardown_host(InputPlugin *plugin);
+void output_test_setup(void);
+void output_test_teardown(void);
+void output_test_register_tests(void);
 void playlist_ffaudio_notify_register_tests(void);
 void playlist_ffaudio_identity_register_tests(void);
 void playlist_ffaudio_song_change_register_tests(void);

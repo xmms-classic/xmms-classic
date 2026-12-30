@@ -18,6 +18,7 @@
 
 #include "i18n.h"
 #include "libxmms/util.h"
+#include "control_backend.h"
 #include "vis_host_lifecycle.h"
 #include "vis_host_plugins.h"
 
@@ -122,12 +123,21 @@ gboolean vis_host_control_about(const gchar *identity)
 	return show_plugin_dialog(identity, TRUE);
 }
 
+static void vis_host_changed(const gchar *module_path, gboolean enabled)
+{
+	(void) module_path;
+	(void) enabled;
+	ctrlsocket_backend_plugins_changed();
+}
+
 void vis_host_control_init(void)
 {
 	vis_host_lifecycle_set_exit_report_func(report_vis_client_exit);
+	vis_host_lifecycle_set_change_func(vis_host_changed);
 }
 
 void vis_host_control_shutdown(void)
 {
+	vis_host_lifecycle_set_change_func(NULL);
 	vis_host_lifecycle_set_exit_report_func(NULL);
 }

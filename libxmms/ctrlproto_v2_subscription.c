@@ -124,3 +124,187 @@ gboolean xmms_ctrl_v2_shutdown_event_decode(const guint8 *in, gsize length,
 	event->reserved = xmms_ctrl_v2_get_le32(in + 4);
 	return TRUE;
 }
+
+void xmms_ctrl_plugin_state_header_encode(
+	guint32 magic, guint32 count, guint64 revision,
+	guint8 out[XMMS_CTRL_PLUGIN_STATE_HEADER_SIZE])
+{
+	xmms_ctrl_v2_put_le32(out, magic);
+	xmms_ctrl_v2_put_le32(out + 4, count);
+	xmms_ctrl_v2_put_le64(out + 8, revision);
+}
+
+gboolean xmms_ctrl_plugin_state_header_decode(
+	const guint8 *in, gsize length, guint32 *magic, guint32 *count,
+	guint64 *revision)
+{
+	if (!in || length != XMMS_CTRL_PLUGIN_STATE_HEADER_SIZE)
+		return FALSE;
+	if (magic)
+		*magic = xmms_ctrl_v2_get_le32(in);
+	if (count)
+		*count = xmms_ctrl_v2_get_le32(in + 4);
+	if (revision)
+		*revision = xmms_ctrl_v2_get_le64(in + 8);
+	return TRUE;
+}
+
+void xmms_ctrl_plugin_state_entry_encode(
+	const XmmsCtrlPluginStateEntry *entry,
+	guint8 out[XMMS_CTRL_PLUGIN_STATE_ENTRY_SIZE])
+{
+	xmms_ctrl_v2_put_le16(out, entry->category);
+	xmms_ctrl_v2_put_le16(out + 2, entry->flags);
+	xmms_ctrl_v2_put_le16(out + 4, entry->identity_length);
+	xmms_ctrl_v2_put_le16(out + 6, entry->reserved);
+}
+
+gboolean xmms_ctrl_plugin_state_entry_decode(
+	const guint8 *in, gsize length,
+	XmmsCtrlPluginStateEntry *entry)
+{
+	if (!in || !entry || length != XMMS_CTRL_PLUGIN_STATE_ENTRY_SIZE)
+		return FALSE;
+	entry->category = xmms_ctrl_v2_get_le16(in);
+	entry->flags = xmms_ctrl_v2_get_le16(in + 2);
+	entry->identity_length = xmms_ctrl_v2_get_le16(in + 4);
+	entry->reserved = xmms_ctrl_v2_get_le16(in + 6);
+	return TRUE;
+}
+
+static void plugin_state_item_free(gpointer data)
+{
+	XmmsCtrlPluginStateItem *item = data;
+
+	if (!item)
+		return;
+	g_free(item->identity);
+	g_free(item);
+}
+
+void xmms_ctrl_plugin_state_clear(XmmsCtrlPluginStateSnapshot *state)
+{
+	if (!state)
+		return;
+	if (state->items)
+		g_ptr_array_unref(state->items);
+	memset(state, 0, sizeof (*state));
+}
+
+void xmms_ctrl_plugin_state_items_init(XmmsCtrlPluginStateSnapshot *state)
+{
+	if (!state->items)
+		state->items = g_ptr_array_new_with_free_func(
+			plugin_state_item_free);
+}
+
+void xmms_ctrl_subscription_event_clear(XmmsCtrlSubscriptionEvent *event)
+{
+	if (!event)
+		return;
+	xmms_ctrl_plugin_state_clear(&event->plugin);
+}
+
+gboolean xmms_ctrl_v2_decode_plugin_state(
+	const XmmsCtrlV2Reply *reply, XmmsCtrlPluginStateSnapshot *state)
+{
+	const guint8 *bytes = reply->data;
+	guint32 magic;
+	guint32 count;
+	guint32 offset = XMMS_CTRL_PLUGIN_STATE_HEADER_SIZE;
+	guint32 i;
+
+	memset(state, 0, sizeof (*state));
+	if (!bytes || reply->header.length < offset ||
+	    !xmms_ctrl_plugin_state_header_decode(bytes, offset, &magic,
+						  &count,
+						  &state->revision) ||
+	    magic != XMMS_CTRL_PLUGIN_STATE_MAGIC ||
+	    count > XMMS_CTRL_MAX_PAYLOAD /
+		    XMMS_CTRL_PLUGIN_STATE_ENTRY_SIZE)
+		return FALSE;
+	xmms_ctrl_plugin_state_items_init(state);
+	for (i = 0; i < count; i++)
+	{
+		XmmsCtrlPluginStateEntry wire;
+		XmmsCtrlPluginStateItem *item;
+
+		if (reply->header.length - offset <
+		    XMMS_CTRL_PLUGIN_STATE_ENTRY_SIZE ||
+		    !xmms_ctrl_plugin_state_entry_decode(
+			    bytes + offset,
+			    XMMS_CTRL_PLUGIN_STATE_ENTRY_SIZE, &wire) ||
+		    wire.reserved || wire.identity_length == 0)
+			goto invalid;
+		offset += XMMS_CTRL_PLUGIN_STATE_ENTRY_SIZE;
+		if (reply->header.length - offset < wire.identity_length ||
+		    bytes[offset + wire.identity_length - 1] != '\0')
+			goto invalid;
+		item = g_new0(XmmsCtrlPluginStateItem, 1);
+		item->category = wire.category;
+		item->flags = wire.flags;
+		item->identity = g_strndup(
+			(const gchar *) bytes + offset,
+			wire.identity_length - 1);
+		offset += wire.identity_length;
+		g_ptr_array_add(state->items, item);
+	}
+	if (offset != reply->header.length)
+		goto invalid;
+	return TRUE;
+invalid:
+	xmms_ctrl_plugin_state_clear(state);
+	return FALSE;
+}
+
+gboolean xmms_ctrl_v2_request_plugin_snapshot(
+	XmmsCtrlV2Client *client, gint timeout_ms,
+	XmmsCtrlPluginStateSnapshot *state)
+{
+	XmmsCtrlV2Reply reply = { { 0 }, NULL };
+	XmmsCtrlV2Outcome outcome = xmms_ctrl_v2_client_request(
+		client, CMD_PLUGIN_STATE_SNAPSHOT, NULL, 0, &reply,
+		timeout_ms);
+	gboolean decoded = outcome == XMMS_CTRL_V2_OUTCOME_OK &&
+		xmms_ctrl_v2_decode_plugin_state(&reply, state);
+
+	g_free(reply.data);
+	return decoded;
+}
+
+gboolean xmms_ctrl_v2_plugin_event(
+	XmmsCtrlV2Client *client, const XmmsCtrlV2Reply *reply,
+	gint timeout_ms, guint64 *revision, gboolean *have_snapshot,
+	XmmsCtrlPluginStateSnapshot *state, gboolean *resync)
+{
+	XmmsCtrlPluginStateSnapshot decoded;
+	gboolean gap;
+
+	if (!xmms_ctrl_v2_decode_plugin_state(reply, &decoded))
+		return FALSE;
+	if (*have_snapshot && decoded.revision <= *revision)
+	{
+		xmms_ctrl_plugin_state_clear(&decoded);
+		return FALSE;
+	}
+	gap = !*have_snapshot || decoded.revision != *revision + 1;
+	if (gap)
+	{
+		XmmsCtrlPluginStateSnapshot snapshot;
+
+		xmms_ctrl_plugin_state_clear(&decoded);
+		if (!xmms_ctrl_v2_request_plugin_snapshot(
+			    client, timeout_ms, &snapshot))
+			return FALSE;
+		*revision = snapshot.revision;
+		*have_snapshot = TRUE;
+		*state = snapshot;
+		*resync = TRUE;
+		return TRUE;
+	}
+	*revision = decoded.revision;
+	*have_snapshot = TRUE;
+	*state = decoded;
+	*resync = FALSE;
+	return TRUE;
+}

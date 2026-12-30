@@ -38,6 +38,24 @@
 
 static gchar *scratch_home;
 static gchar *config_path;
+static gint change_calls;
+static gchar *change_path;
+static gboolean change_enabled;
+
+static void lifecycle_changed(const gchar *module_path, gboolean enabled)
+{
+	change_calls++;
+	g_free(change_path);
+	change_path = g_strdup(module_path);
+	change_enabled = enabled;
+}
+
+static void reset_changes(void)
+{
+	change_calls = 0;
+	g_clear_pointer(&change_path, g_free);
+	change_enabled = FALSE;
+}
 
 static gchar *config_contents(void)
 {
@@ -220,6 +238,69 @@ static void test_rapid_toggle_keeps_new_host(void)
 	test_terminate_child(xvfb);
 }
 
+static void test_lifecycle_notifications(void)
+{
+	TestVisServer server;
+	gint session = 7000 + (gint) (getpid() % 1000);
+	gchar *display_name = NULL;
+	gchar *alpha_path;
+	gchar *zulu_path;
+	Display *display;
+	GPid xvfb = 0;
+
+	alpha_path = g_build_filename(g_get_current_dir(), ALPHA_MODULE,
+				      NULL);
+	zulu_path = g_build_filename(g_get_current_dir(), ZULU_MODULE,
+				     NULL);
+	g_assert_true(test_start_xvfb("1280x1024x24", &xvfb, &display_name));
+	display = XOpenDisplay(display_name);
+	g_assert_nonnull(display);
+	XSetErrorHandler(test_record_x_error);
+	test_vis_server_start(&server, session);
+	g_setenv("DISPLAY", display_name, TRUE);
+	g_setenv("GDK_BACKEND", "x11", TRUE);
+	g_setenv("GSK_RENDERER", "cairo", TRUE);
+	vis_host_lifecycle_init(session);
+	reset_changes();
+	vis_host_lifecycle_set_change_func(lifecycle_changed);
+
+	g_assert_true(vis_host_lifecycle_enable(alpha_path, NULL));
+	g_assert_cmpint(change_calls, ==, 1);
+	g_assert_cmpstr(change_path, ==, alpha_path);
+	g_assert_true(change_enabled);
+	g_assert_true(vis_host_lifecycle_disable(alpha_path));
+	g_assert_cmpint(change_calls, ==, 2);
+	g_assert_cmpstr(change_path, ==, alpha_path);
+	g_assert_false(change_enabled);
+
+	g_assert_true(vis_host_lifecycle_enable(zulu_path, NULL));
+	g_assert_cmpint(change_calls, ==, 3);
+	g_assert_cmpstr(change_path, ==, zulu_path);
+	g_assert_true(change_enabled);
+	test_vis_server_stop(&server);
+	wait_until_disabled(zulu_path);
+	g_assert_cmpint(change_calls, ==, 4);
+	g_assert_cmpstr(change_path, ==, zulu_path);
+	g_assert_false(change_enabled);
+
+	test_vis_server_start(&server, session);
+	g_assert_true(vis_host_lifecycle_enable(alpha_path, NULL));
+	g_assert_cmpint(change_calls, ==, 5);
+	g_assert_true(change_enabled);
+	reset_changes();
+	vis_host_lifecycle_shutdown();
+	g_assert_cmpint(change_calls, ==, 0);
+	vis_host_lifecycle_set_change_func(NULL);
+	reset_changes();
+	test_vis_server_stop(&server);
+	g_assert_cmpint(test_unexpected_x_error, ==, 0);
+	XCloseDisplay(display);
+	g_free(zulu_path);
+	g_free(alpha_path);
+	g_free(display_name);
+	test_terminate_child(xvfb);
+}
+
 int main(int argc, char **argv)
 {
 	gint result;
@@ -239,6 +320,8 @@ int main(int argc, char **argv)
 			test_toggle_launches_and_closes_windows);
 	g_test_add_func("/vis-host-toggle/rapid-toggle-keeps-new-host",
 			test_rapid_toggle_keeps_new_host);
+	g_test_add_func("/vis-host-toggle/lifecycle-notifications",
+			test_lifecycle_notifications);
 
 	result = g_test_run();
 	g_free(config_path);

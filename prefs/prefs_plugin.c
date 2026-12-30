@@ -277,6 +277,42 @@ static void init_ready(PrefsClient *client, GPtrArray *plugins,
 	init_context_free(context);
 }
 
+gboolean prefs_plugin_apply_state(const XmmsCtrlPluginStateSnapshot *state)
+{
+	gboolean changed = FALSE;
+	guint i;
+
+	if (!state || !state->items)
+		return FALSE;
+	for (i = 0; i < state->items->len; i++)
+	{
+		XmmsCtrlPluginStateItem *item =
+			g_ptr_array_index(state->items, i);
+		gint kind = kind_for_category(item->category);
+		GPtrArray *entries;
+		guint j;
+
+		if (kind < 0)
+			continue;
+		entries = plugin_entries[kind];
+		for (j = 0; entries && j < entries->len; j++)
+		{
+			PrefsPluginEntry *entry =
+				g_ptr_array_index(entries, j);
+
+			if (g_strcmp0(entry->identity, item->identity) != 0)
+				continue;
+			if (entry->flags != item->flags)
+			{
+				entry->flags = item->flags;
+				changed = TRUE;
+			}
+			break;
+		}
+	}
+	return changed;
+}
+
 void prefs_plugin_init_async(PrefsClient *client, GCancellable *cancellable,
 			     PrefsClientResultFunc callback, gpointer data)
 {

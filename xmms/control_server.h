@@ -65,6 +65,8 @@ typedef struct
 	gboolean (*unsubscribe)(gpointer user_data, gint fd);
 	gboolean (*playback_snapshot)(gpointer user_data,
 				      GByteArray **reply);
+	gboolean (*plugin_state_snapshot)(gpointer user_data,
+					  GByteArray **reply);
 }
 XmmsCtrlBackend;
 

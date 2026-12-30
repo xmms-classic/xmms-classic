@@ -108,9 +108,11 @@ static void test_batch_wire_layout(void)
 	g_assert_false(xmms_ctrl_v1_request_command(CMD_PLAYBACK_STATE));
 	g_assert_false(xmms_ctrl_v1_request_command(CMD_PLAYBACK_POSITION));
 	g_assert_false(xmms_ctrl_v1_request_command(CMD_SHUTDOWN_EVENT));
+	g_assert_false(xmms_ctrl_v1_request_command(CMD_PLUGIN_STATE_SNAPSHOT));
 	g_assert_true(xmms_ctrl_v2_request_command(CMD_SYNC));
 	g_assert_true(xmms_ctrl_v2_request_command(CMD_SUBSCRIBE));
 	g_assert_true(xmms_ctrl_v2_request_command(CMD_PLAYBACK_SNAPSHOT));
+	g_assert_true(xmms_ctrl_v2_request_command(CMD_PLUGIN_STATE_SNAPSHOT));
 	g_assert_true(xmms_ctrl_v2_request_command(CMD_CONFIG_SNAPSHOT));
 	g_assert_false(xmms_ctrl_v2_request_command(CMD_PLAYBACK_STATE));
 	g_assert_false(xmms_ctrl_v2_request_command(CMD_PLAYBACK_POSITION));

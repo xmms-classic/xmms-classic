@@ -194,6 +194,11 @@ static void prefs_window_destroyed(GtkWidget *widget, gpointer data)
 
 	(void) widget;
 	window->destroyed = TRUE;
+	if (window->plugin_watch)
+	{
+		prefs_plugin_watch_free(window->plugin_watch);
+		window->plugin_watch = NULL;
+	}
 	if (window->load_cancel)
 		g_cancellable_cancel(window->load_cancel);
 	if (window->apply_cancel)

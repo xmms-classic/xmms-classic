@@ -29,6 +29,8 @@ typedef struct
 	gint drain_clock;
 	gint drain_step_ms;
 	gint drain_time_ms;
+	int volume_l, volume_r;
+	gint volume_sets;
 } InputCapture;
 
 InputPlugin *input_harness_open(const char *path, InputCapture *capture);

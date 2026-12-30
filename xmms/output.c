@@ -18,6 +18,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 #include "xmms.h"
+#include "control_backend.h"
 #include "libxmms/trace.h"
 
 struct OutputPluginData *op_data;
@@ -27,6 +28,11 @@ OutputPlugin *get_current_output_plugin(void)
 	return op_data->current_output_plugin;
 }
 
+OutputPlugin *get_active_output_plugin(void)
+{
+	return op_data->active_output_plugin;
+}
+
 void set_current_output_plugin(int i)
 {
 	GList *node = g_list_nth(op_data->output_list, i);
@@ -34,6 +40,31 @@ void set_current_output_plugin(int i)
 		op_data->current_output_plugin = node->data;
 	else
 		op_data->current_output_plugin = NULL;
+}
+
+void output_activate_selected(void)
+{
+	gboolean changed =
+		op_data->active_output_plugin != op_data->current_output_plugin ||
+		op_data->failed_output_plugin != NULL;
+
+	op_data->active_output_plugin = op_data->current_output_plugin;
+	op_data->failed_output_plugin = NULL;
+	if (changed)
+		ctrlsocket_backend_plugins_changed();
+}
+
+void output_report_init_failure(void)
+{
+	if (op_data->failed_output_plugin == op_data->active_output_plugin)
+		return;
+	op_data->failed_output_plugin = op_data->active_output_plugin;
+	ctrlsocket_backend_plugins_changed();
+}
+
+gboolean output_init_failed(void)
+{
+	return op_data->failed_output_plugin != NULL;
 }
 
 GList *get_output_list(void)
@@ -61,14 +92,20 @@ void output_configure(int i)
 
 void output_get_volume(int *l, int *r)
 {
-	if (op_data->current_output_plugin && op_data->current_output_plugin->get_volume)
-		op_data->current_output_plugin->get_volume(l, r);
+	OutputPlugin *active = op_data->active_output_plugin ?
+		op_data->active_output_plugin : op_data->current_output_plugin;
+
+	if (active && active->get_volume)
+		active->get_volume(l, r);
 	else
 		(*l) = (*r) = -1;
 }
 
 void output_set_volume(int l, int r)
 {
-	if (op_data->current_output_plugin && op_data->current_output_plugin->set_volume)
-		op_data->current_output_plugin->set_volume(l, r);
+	OutputPlugin *active = op_data->active_output_plugin ?
+		op_data->active_output_plugin : op_data->current_output_plugin;
+
+	if (active && active->set_volume)
+		active->set_volume(l, r);
 }

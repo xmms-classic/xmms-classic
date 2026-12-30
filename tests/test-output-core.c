@@ -427,6 +427,7 @@ static void test_reopen_failure_stops_writing(void)
 
 	g_assert_false(output_core_write(f->core, data, sizeof(data)));
 	g_assert_false(output_core_is_going(f->core));
+	g_assert_true(output_core_failed(f->core));
 	g_assert_cmpint(output_core_used(f->core), ==, 0);
 
 	fixture_free(f);

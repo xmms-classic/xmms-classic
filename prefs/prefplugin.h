@@ -59,6 +59,7 @@ typedef struct {
 			    gpointer data, GCancellable *cancel);
 	void (*commit_async)(gint index, PrefPluginAsyncDone done,
 			     gpointer data, GCancellable *cancel);
+	gchar *(*status)(void);
 	void (*error)(const gchar *message);
 } PrefPluginOps;
 
@@ -70,6 +71,7 @@ GtkWidget *prefplugin_page_widget(PrefPluginPage *page);
 void prefplugin_page_refresh(PrefPluginPage *page);
 void prefplugin_page_set_visible(PrefPluginPage *page, gboolean visible);
 void prefplugin_page_set_poll_interval(PrefPluginPage *page, guint interval_ms);
+void prefplugin_page_set_poll_enabled(PrefPluginPage *page, gboolean enabled);
 gboolean prefplugin_page_commit(PrefPluginPage *page);
 void prefplugin_page_commit_async(PrefPluginPage *page,
 				  PrefPluginCommitDone done, gpointer data);

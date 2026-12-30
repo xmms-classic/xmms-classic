@@ -977,6 +977,8 @@
         "/ctrlserver/client-show-legacy",
         "/ctrlserver/empty-identity",
         "/ctrlserver/partial-registration-deadline",
+        "/ctrlserver/plugin-state-capability",
+        "/ctrlserver/plugin-state-snapshot",
         "/ctrlserver/registration",
         "/ctrlserver/registration-lifetime-slow",
         "/ctrlserver/registration-payload-limit",
@@ -1614,7 +1616,9 @@
         "/ffaudio-playlist/song-change-repeated-stop-fixture",
         "/ffaudio-playlist/song-change-no-advance-end",
         "/ffaudio-playlist/eof-during-idle-flood",
-        "/ffaudio-playlist/vis-feed-pause-decode-ahead"
+        "/ffaudio-playlist/vis-feed-pause-decode-ahead",
+        "/ffaudio-playlist/active-output-controls",
+        "/ffaudio-playlist/open-failure-recovery"
       ]
     },
     "test-ffaudio-variations": {
@@ -2672,6 +2676,8 @@
         "/prefplugin-poll/async-teardown-context",
         "/prefplugin-poll/external-changes",
         "/prefplugin-poll/hidden-page",
+        "/prefplugin-poll/notification-dropdown",
+        "/prefplugin-poll/notification-refresh",
         "/prefplugin-poll/preserves-selection",
         "/prefplugin-poll/toggle"
       ]
@@ -2740,6 +2746,21 @@
         "/prefslaunch/shutdown-clean-restart",
         "/prefslaunch/shutdown-failed-save-report",
         "/prefslaunch/slow-peer"
+      ]
+    },
+    "test-prefs-plugin-watch": {
+      "suites": [
+        "integration",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/prefs-plugin-watch/burst-keeps-mode",
+        "/prefs-plugin-watch/legacy-fallback",
+        "/prefs-plugin-watch/old-v2-fallback",
+        "/prefs-plugin-watch/revision-gap-resync",
+        "/prefs-plugin-watch/stream-and-state",
+        "/prefs-plugin-watch/unsupported-fallback"
       ]
     },
     "test-prefs-preset-live": {
@@ -3349,6 +3370,7 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/vis-host-toggle/lifecycle-notifications",
         "/vis-host-toggle/rapid-toggle-keeps-new-host",
         "/vis-host-toggle/toggle-lifecycle"
       ]
@@ -3762,6 +3784,31 @@
         "/wmxmms/playback-replacement-core",
         "/wmxmms/playback-subscribed-updates",
         "/wmxmms/playback-v1-and-unsupported-fallback"
+      ]
+    },
+    "test-wmxmms-async": {
+      "suites": [
+        "integration",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/wmxmms/async-core-gone",
+        "/wmxmms/async-playlist-and-window-commands",
+        "/wmxmms/async-position-while-volume-delayed",
+        "/wmxmms/async-subscribed-volume-coalesce-order",
+        "/wmxmms/async-v1-fallback"
+      ]
+    },
+    "test-wmxmms-dock": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/wmxmms-dock/legacy-fallback",
+        "/wmxmms-dock/slow-subscribed"
       ]
     },
     "test-window-positions": {

@@ -9,6 +9,33 @@
 #include <unistd.h>
 
 #include "control_reactor_internal.h"
+#include "libxmms/ctrlproto_subscription.h"
+
+static gboolean v2_request_capable(const ReactorClient *client,
+				   const XmmsCtrlV2FrameHeader *hdr,
+				   const gpointer data)
+{
+	guint32 caps = client->capabilities;
+	XmmsCtrlSubscribeRequest subscribe;
+	gboolean plugins = hdr->command == CMD_SUBSCRIBE &&
+		xmms_ctrl_v2_subscribe_request_decode(data, hdr->length,
+						      &subscribe) &&
+		(subscribe.interests & XMMS_CTRL_SUBSCRIBE_PLUGINS);
+
+	if (xmms_ctrl_plugin_identity_command(hdr->command) &&
+	    !(caps & XMMS_CTRL_V2_CAP_PLUGIN_IDENTITIES))
+		return FALSE;
+	if (xmms_ctrl_subscription_command(hdr->command) &&
+	    !(caps & XMMS_CTRL_V2_CAP_SUBSCRIPTIONS))
+		return FALSE;
+	if (hdr->command == CMD_VIS_STREAM &&
+	    !(caps & XMMS_CTRL_V2_CAP_VIS_STREAM))
+		return FALSE;
+	if ((hdr->command == CMD_PLUGIN_STATE_SNAPSHOT || plugins) &&
+	    !(caps & XMMS_CTRL_V2_CAP_PLUGIN_STATE))
+		return FALSE;
+	return TRUE;
+}
 
 static XmmsCtrlReactor *reactor_alloc(gint request_timeout_ms)
 {
@@ -360,35 +387,8 @@ gint xmms_ctrl_reactor_poll(XmmsCtrlReactor *reactor, gint listen_fd,
 						CMD_PING, NULL, 0, TRUE);
 					g_free(data);
 				}
-				else if (xmms_ctrl_plugin_identity_command(
-						 v2_hdr.command) &&
-					 !(client->capabilities &
-					   XMMS_CTRL_V2_CAP_PLUGIN_IDENTITIES))
-				{
-					xmms_ctrl_reactor_queue_v2_reply_flags(
-						reactor, client->fd,
-						XMMS_CTRL_V2_FLAG_REJECTED,
-						v2_hdr.request_id,
-						v2_hdr.command, NULL, 0,
-						TRUE);
-					g_free(data);
-				}
-				else if (xmms_ctrl_subscription_command(
-						 v2_hdr.command) &&
-					 !(client->capabilities &
-					   XMMS_CTRL_V2_CAP_SUBSCRIPTIONS))
-				{
-					xmms_ctrl_reactor_queue_v2_reply_flags(
-						reactor, client->fd,
-						XMMS_CTRL_V2_FLAG_REJECTED,
-						v2_hdr.request_id,
-						v2_hdr.command, NULL, 0,
-						TRUE);
-					g_free(data);
-				}
-				else if (v2_hdr.command == CMD_VIS_STREAM &&
-					 !(client->capabilities &
-					   XMMS_CTRL_V2_CAP_VIS_STREAM))
+				else if (!v2_request_capable(client, &v2_hdr,
+							    data))
 				{
 					xmms_ctrl_reactor_queue_v2_reply_flags(
 						reactor, client->fd,

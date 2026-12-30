@@ -25,7 +25,7 @@ static gboolean read_chunk(output_core *core, int budget)
 	gboolean wrote = FALSE;
 	int span, written;
 
-	while (budget > 0 && core->going)
+	while (budget > 0 && g_atomic_int_get(&core->going))
 	{
 		span = MIN(budget, core->buffer_size - core->rd_index);
 		written = core->ops->write_chunk(core->ctx,
@@ -35,7 +35,8 @@ static gboolean read_chunk(output_core *core, int budget)
 		 * forever with a full ring. */
 		if (written <= 0)
 		{
-			core->going = FALSE;
+			g_atomic_int_set(&core->going, FALSE);
+			g_atomic_int_set(&core->failed, TRUE);
 			break;
 		}
 
@@ -97,7 +98,7 @@ void *output_core_loop(void *arg)
 {
 	output_core *core = arg;
 
-	while (core->going)
+	while (g_atomic_int_get(&core->going))
 	{
 		if (!output_core_pump_once(core))
 			g_usleep(10000);

@@ -182,6 +182,7 @@ void init_plugins(void)
 			op->init();
 		node = node->next;
 	}
+	op_data->active_output_plugin = op_data->current_output_plugin;
 
 	node = ip_data->input_list;
 	while (node)

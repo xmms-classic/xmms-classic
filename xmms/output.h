@@ -22,11 +22,17 @@ struct OutputPluginData
 {
 	GList *output_list;
 	OutputPlugin *current_output_plugin;
+	OutputPlugin *active_output_plugin;
+	OutputPlugin *failed_output_plugin;
 };
 
 GList *get_output_list(void);
 OutputPlugin *get_current_output_plugin(void);
+OutputPlugin *get_active_output_plugin(void);
 void set_current_output_plugin(int i);
+void output_activate_selected(void);
+void output_report_init_failure(void);
+gboolean output_init_failed(void);
 void output_about(int i);
 void output_configure(int i);
 void output_get_volume(int *l, int *r);

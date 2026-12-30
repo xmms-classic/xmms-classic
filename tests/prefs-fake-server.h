@@ -3,6 +3,9 @@
 #define PREFS_FAKE_SERVER_H
 
 #include <glib.h>
+#include <unistd.h>
+
+#include "../libxmms/ctrlproto.h"
 
 #define PREFS_FAKE_PLUGIN_ENABLED (1 << 0)
 #define PREFS_FAKE_PLUGIN_SELECTED (1 << 1)
@@ -92,5 +95,35 @@ gboolean prefs_fake_server_handle_batch(PrefsFakeServer *fake, gint fd,
 					guint32 length);
 gboolean prefs_fake_server_handle_apply(PrefsFakeServer *fake, gint fd,
 					gconstpointer data, guint32 length);
+
+static inline gboolean prefs_fake_server_handle_v2_probe(
+	gint fd, guint16 command, gpointer data, guint32 length)
+{
+	XmmsCtrlV2HelloRequest request;
+	XmmsCtrlV2HelloReply reply;
+	XmmsCtrlV2FrameHeader frame_header = {
+		XMMS_CTRL_PROTOCOL_VERSION_V2, XMMS_CTRL_V2_FRAME_REPLY,
+		0, 0, CMD_V2_HELLO, XMMS_CTRL_V2_HELLO_REPLY_SIZE
+	};
+	guint8 instance_id[XMMS_CTRL_INSTANCE_ID_SIZE];
+	guint8 payload[XMMS_CTRL_V2_HELLO_REPLY_SIZE];
+
+	if (command != CMD_PING ||
+	    !xmms_ctrl_v2_probe_is_hello(data, length))
+		return FALSE;
+	xmms_ctrl_v2_generate_instance_id(instance_id);
+	if (xmms_ctrl_v2_probe_decode(data, length, &request) &&
+	    xmms_ctrl_v2_negotiate(&request,
+				   XMMS_CTRL_V2_CAP_PING |
+				   XMMS_CTRL_V2_CAP_PLUGIN_IDENTITIES,
+				   instance_id, &reply))
+	{
+		xmms_ctrl_v2_hello_reply_encode(&reply, payload);
+		xmms_ctrl_v2_send_frame(fd, &frame_header, payload,
+					sizeof (payload));
+	}
+	close(fd);
+	return TRUE;
+}
 
 #endif

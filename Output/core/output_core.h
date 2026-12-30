@@ -67,6 +67,7 @@ void output_core_stop(output_core *core);
 gboolean output_core_drain(output_core *core);
 
 int output_core_is_going(output_core *core);
+gboolean output_core_failed(output_core *core);
 int output_core_bytes_per_second(OutputSampleKind kind, int rate, int channels);
 
 gboolean output_core_write(output_core *core, const void *data, int len);

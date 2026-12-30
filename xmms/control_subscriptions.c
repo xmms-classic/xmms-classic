@@ -13,8 +13,11 @@ struct XmmsCtrlSubscriptions
 	GHashTable *interests_by_fd;
 	XmmsCtrlPlaybackProvider provider;
 	gpointer provider_data;
+	XmmsCtrlPluginProvider plugin_provider;
+	gpointer plugin_provider_data;
 	guint64 playback_revision;
 	guint64 position_revision;
+	guint64 plugin_revision;
 };
 
 static gpointer fd_key(gint fd)
@@ -55,6 +58,18 @@ void xmms_ctrl_subscriptions_set_provider(
 	g_mutex_unlock(&subscriptions->lock);
 }
 
+void xmms_ctrl_subscriptions_set_plugin_provider(
+	XmmsCtrlSubscriptions *subscriptions,
+	XmmsCtrlPluginProvider provider, gpointer user_data)
+{
+	if (!subscriptions)
+		return;
+	g_mutex_lock(&subscriptions->lock);
+	subscriptions->plugin_provider = provider;
+	subscriptions->plugin_provider_data = user_data;
+	g_mutex_unlock(&subscriptions->lock);
+}
+
 static gboolean provider_snapshot_locked(
 	XmmsCtrlSubscriptions *subscriptions,
 	XmmsCtrlPlaybackSnapshot *snapshot)
@@ -78,6 +93,54 @@ static GByteArray *encode_snapshot(const XmmsCtrlPlaybackSnapshot *snapshot)
 	return payload;
 }
 
+static GByteArray *encode_plugin_state_locked(
+	XmmsCtrlSubscriptions *subscriptions)
+{
+	GPtrArray *plugins = subscriptions->plugin_provider ?
+		subscriptions->plugin_provider(
+			subscriptions->plugin_provider_data) : NULL;
+	GByteArray *payload;
+	guint8 header[XMMS_CTRL_PLUGIN_STATE_HEADER_SIZE];
+	guint32 count;
+	guint32 i;
+
+	if (!plugins)
+		return NULL;
+	count = plugins->len;
+	xmms_ctrl_plugin_state_header_encode(XMMS_CTRL_PLUGIN_STATE_MAGIC,
+					     count,
+					     subscriptions->plugin_revision,
+					     header);
+	payload = g_byte_array_new();
+	g_byte_array_append(payload, header, sizeof (header));
+	for (i = 0; i < count; i++)
+	{
+		XmmsCtrlPluginInfo *info = g_ptr_array_index(plugins, i);
+		XmmsCtrlPluginStateEntry entry;
+		guint8 encoded[XMMS_CTRL_PLUGIN_STATE_ENTRY_SIZE];
+		const gchar *identity = info->identity ? info->identity : "";
+		gsize identity_length = strlen(identity) + 1;
+
+		if (identity_length > G_MAXUINT16)
+			identity_length = G_MAXUINT16;
+		entry.category = info->category;
+		entry.flags = info->flags;
+		entry.identity_length = (guint16) identity_length;
+		entry.reserved = 0;
+		xmms_ctrl_plugin_state_entry_encode(&entry, encoded);
+		g_byte_array_append(payload, encoded, sizeof (encoded));
+		g_byte_array_append(payload, (const guint8 *) identity,
+				    identity_length);
+	}
+	g_ptr_array_unref(plugins);
+	if (payload->len > XMMS_CTRL_MAX_PAYLOAD)
+	{
+		g_byte_array_free(payload, TRUE);
+		return NULL;
+	}
+	return payload;
+}
+
 gboolean xmms_ctrl_subscriptions_subscribe(
 	XmmsCtrlSubscriptions *subscriptions, gint fd, guint32 interests,
 	GByteArray **reply)
@@ -89,6 +152,9 @@ gboolean xmms_ctrl_subscriptions_subscribe(
 		*reply = NULL;
 	if (!subscriptions || fd < 0 || interests == 0 ||
 	    (interests & ~XMMS_CTRL_SUBSCRIBE_MASK) != 0)
+		return FALSE;
+	if ((interests & XMMS_CTRL_SUBSCRIBE_PLUGINS) &&
+	    !subscriptions->plugin_provider)
 		return FALSE;
 	g_mutex_lock(&subscriptions->lock);
 	if (provider_snapshot_locked(subscriptions, &snapshot))
@@ -138,6 +204,27 @@ gboolean xmms_ctrl_subscriptions_snapshot(
 	return ok;
 }
 
+gboolean xmms_ctrl_subscriptions_plugin_snapshot(
+	XmmsCtrlSubscriptions *subscriptions, GByteArray **reply)
+{
+	GByteArray *payload;
+
+	if (reply)
+		*reply = NULL;
+	if (!subscriptions)
+		return FALSE;
+	g_mutex_lock(&subscriptions->lock);
+	payload = encode_plugin_state_locked(subscriptions);
+	g_mutex_unlock(&subscriptions->lock);
+	if (!payload)
+		return FALSE;
+	if (reply)
+		*reply = payload;
+	else
+		g_byte_array_free(payload, TRUE);
+	return TRUE;
+}
+
 static void queue_event_locked(XmmsCtrlSubscriptions *subscriptions, gint fd,
 			       guint32 command, const guint8 *payload,
 			       guint32 length)
@@ -173,6 +260,28 @@ static void broadcast_locked(XmmsCtrlSubscriptions *subscriptions,
 				   GPOINTER_TO_INT(key) - 1,
 				   command, payload, length);
 	}
+}
+
+void xmms_ctrl_subscriptions_publish_plugins(
+	XmmsCtrlSubscriptions *subscriptions)
+{
+	GByteArray *payload;
+
+	if (!subscriptions)
+		return;
+	g_mutex_lock(&subscriptions->lock);
+	subscriptions->plugin_revision++;
+	if (subscriptions->plugin_revision == 0)
+		subscriptions->plugin_revision = 1;
+	payload = encode_plugin_state_locked(subscriptions);
+	if (payload)
+	{
+		broadcast_locked(subscriptions, XMMS_CTRL_SUBSCRIBE_PLUGINS,
+				 CMD_PLUGIN_STATE, payload->data,
+				 payload->len);
+		g_byte_array_free(payload, TRUE);
+	}
+	g_mutex_unlock(&subscriptions->lock);
 }
 
 void xmms_ctrl_subscriptions_publish_playback(

@@ -229,7 +229,8 @@ void input_play(char *filename)
 		    ip->is_our_file(filename))
 		{
 			set_current_input_plugin(ip);
-			ip->output = get_current_output_plugin();
+			output_activate_selected();
+			ip->output = get_active_output_plugin();
 			ip->play_file(filename);
 			return;
 
