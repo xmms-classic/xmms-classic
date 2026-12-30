@@ -13,7 +13,11 @@ playlist dirty and notifies the model once.
 
 Imports are processed in call order, and `playlist_clear()` cancels all active
 and pending imports. Choosing Play on an empty playlist with a pending import
-defers playback until the first non-empty batch arrives. Synchronous
+defers playback until the first non-empty batch arrives. A natural EOF without
+repeat while an import is active continues into the first newly imported entry
+when the next batch arrives only when playlist advance is enabled; with
+`cfg.no_playlist_advance` set, EOF stops without arming deferred playback.
+Explicit Stop cancels deferred playback. Synchronous
 `playlist_ins_dir(..., FALSE)` keeps its return count and ordering for remote
 URL strings and direct callers. `XmmsWork` accepts a bulk priority that queues
 behind default tasks and delivers at `G_PRIORITY_LOW`.
@@ -31,8 +35,8 @@ Cppcheck 2.21.0, just 1.45.0. The debug profile was configured with
 
 | Check | Command | Result |
 | --- | --- | --- |
-| Playlist import batches, cancellation, edits/search, fixed position anchors, deferred playback, failures, sync path, bulk worker queue | `just test test-playlist-model` | Passed; includes `/playlist-model/import-batches-ordered`, `import-cancel-on-clear`, `import-edits-and-search`, `import-fixed-position`, `import-fixed-anchor-edits`, `import-fixed-anchor-removed`, `import-eof-arms-deferred-play`, `import-stop-cancels-deferred`, `import-live-search`, `import-failures-and-sync`, `work-bulk-queue-priority` |
-| Playback while importing and playback completion across imported entries, including EOF before the first batch | `just test test-ffaudio-playlist` | Passed; includes `/ffaudio-playlist/import-during-playback` and `/ffaudio-playlist/import-eof-before-batch` |
+| Playlist import batches, cancellation, edits/search, fixed position anchors, deferred playback, failures, sync path, bulk worker queue | `just test test-playlist-model` | Passed; includes `/playlist-model/import-batches-ordered`, `import-cancel-on-clear`, `import-edits-and-search`, `import-fixed-position`, `import-fixed-anchor-edits`, `import-fixed-anchor-removed`, `import-eof-arms-deferred-play`, `import-eof-no-advance-stops`, `import-stop-cancels-deferred`, `import-live-search`, `import-failures-and-sync`, `work-bulk-queue-priority` |
+| Playback while importing and playback completion across imported entries, including EOF before the first batch | `just test test-ffaudio-playlist` | Passed; includes `/ffaudio-playlist/import-during-playback`, `/ffaudio-playlist/import-eof-before-batch` and `/ffaudio-playlist/import-eof-no-advance` |
 | Related playlist model targets | `just test test-playlist-font-scale test-playlist-identity` | Passed |
 | Work-module consumers | `just test test-plugin-dialog test-file-info-async` | Passed |
 | Final integrated focused checks | `just test test-playlist-model test-ffaudio-playlist test-vis-keep-awake test-vis-christmas-dialogs test-vis-window-keep-awake test-vis-christmas-tree test-christmas-tree-fallback test-christmas-tree-effects test-vis-christmas-tree-fallback test-vis-christmas-tree-isolation test-popup-interaction` | Passed, 11 tests, 0 failures, 0 skips |

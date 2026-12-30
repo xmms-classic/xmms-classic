@@ -117,6 +117,7 @@ static void test_import_eof_before_first_batch(void)
 	GByteArray *last_pcm, *imported_pcm;
 	InputPlugin *plugin;
 	gchar *root;
+	gchar *first_imported;
 	guint total = 130;
 	gint64 deadline;
 	gboolean resumed = FALSE;
@@ -128,6 +129,8 @@ static void test_import_eof_before_first_batch(void)
 						  550, "Imported",
 						  &imported_pcm);
 	root = make_audio_tree(imported, total);
+	first_imported = g_build_filename(root, "left", "track-000.wav",
+					  NULL);
 	setup_host(&plugin);
 	add_entry(last);
 	playlist_ins_dir(root, -1, TRUE);
@@ -140,7 +143,9 @@ static void test_import_eof_before_first_batch(void)
 	deadline = g_get_monotonic_time() + 5 * G_TIME_SPAN_SECOND;
 	while (g_get_monotonic_time() < deadline)
 	{
-		if (get_playlist_length() > 1 && get_input_playing())
+		if (get_playlist_length() > 1 && get_input_playing() &&
+		    get_playlist_position() == 1 &&
+		    g_strcmp0(current_title(), "Host - Imported") == 0)
 		{
 			resumed = TRUE;
 			break;
@@ -150,6 +155,47 @@ static void test_import_eof_before_first_batch(void)
 	}
 	g_assert_true(resumed);
 	g_assert_cmpint(get_playlist_length(), >, 1);
+	g_assert_cmpint(get_playlist_position(), ==, 1);
+	g_assert_cmpstr(playlist_get_filename(get_playlist_position()), ==,
+			first_imported);
+	g_assert_cmpstr(current_title(), ==, "Host - Imported");
+	teardown_host(plugin);
+	g_byte_array_unref(last_pcm);
+	g_byte_array_unref(imported_pcm);
+	g_free(first_imported);
+	test_remove_tree(root);
+	g_free(root);
+}
+
+static void test_import_eof_no_advance(void)
+{
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffaudio-playlist-import-no-advance");
+	GByteArray *last_pcm, *imported_pcm;
+	InputPlugin *plugin;
+	gchar *root;
+	guint total = 130;
+
+	audio_fixture_begin_case(ctx, "sequence");
+	g_autofree gchar *last = encode_track(ctx, "last.wav", 4800, 440,
+					      "Last", &last_pcm);
+	g_autofree gchar *imported = encode_track(ctx, "imported.wav", 4800,
+						  550, "Imported",
+						  &imported_pcm);
+	root = make_audio_tree(imported, total);
+	setup_host(&plugin);
+	cfg.no_playlist_advance = TRUE;
+	add_entry(last);
+	playlist_ins_dir(root, -1, TRUE);
+	playlist_play();
+	g_assert_true(get_input_playing());
+	g_assert_true(wait_until_input_ended(2000));
+	g_assert_cmpint(get_playlist_length(), ==, 1);
+	playlist_eof_reached();
+	g_assert_false(get_input_playing());
+	g_assert_true(pump_import_without_eof(1 + total, 10000));
+	g_assert_false(get_input_playing());
+	g_assert_cmpint(capture.opens, ==, 1);
 	teardown_host(plugin);
 	g_byte_array_unref(last_pcm);
 	g_byte_array_unref(imported_pcm);
@@ -163,4 +209,6 @@ void playlist_ffaudio_import_register_tests(void)
 			test_import_during_playback);
 	g_test_add_func("/ffaudio-playlist/import-eof-before-batch",
 			test_import_eof_before_first_batch);
+	g_test_add_func("/ffaudio-playlist/import-eof-no-advance",
+			test_import_eof_no_advance);
 }

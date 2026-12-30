@@ -21,6 +21,13 @@
 
 #define PLAYLIST_IMPORT_BATCH_SIZE 64
 
+enum
+{
+	IMPORT_PLAY_NONE,
+	IMPORT_PLAY_NORMAL,
+	IMPORT_PLAY_IMPORTED
+};
+
 typedef struct
 {
 	gint refs;
@@ -38,7 +45,7 @@ static GMutex imports_lock;
 static GList *imports;
 static GList *import_pending;
 static PlaylistImport *import_current;
-static gint import_play_pending;
+static gint import_play_mode;
 
 static gboolean import_cancelled(PlaylistImport *import,
 				 GCancellable *cancellable)
@@ -92,7 +99,7 @@ static void playlist_import_finish(PlaylistImport *import)
 		removed = TRUE;
 	}
 	if (!imports)
-		g_atomic_int_set(&import_play_pending, FALSE);
+		g_atomic_int_set(&import_play_mode, IMPORT_PLAY_NONE);
 	g_mutex_unlock(&imports_lock);
 	if (removed)
 		playlist_import_unref(import);
@@ -164,6 +171,7 @@ static gboolean playlist_import_batch(gpointer data)
 {
 	PlaylistImport *import = data;
 	GList *node, *chunk = NULL, *last = NULL;
+	guint64 first_new_id = 0;
 	guint count = 0;
 	if (import_cancelled(import, NULL))
 	{
@@ -195,6 +203,7 @@ static gboolean playlist_import_batch(gpointer data)
 		PL_LOCK();
 		for (GList *item = chunk; item; item = g_list_next(item))
 			playlist_entry_id_locked(item->data);
+		first_new_id = playlist_entry_id_locked(chunk->data);
 		insert_chunk_locked(import, chunk);
 		__playlist_generate_shuffle_list();
 		PL_UNLOCK();
@@ -202,9 +211,26 @@ static gboolean playlist_import_batch(gpointer data)
 		playlist_persist_mark_dirty();
 		playlist_request_info_scan();
 		playlist_notify_list();
-		if (g_atomic_int_compare_and_exchange(&import_play_pending,
-						      TRUE, FALSE))
+		if (g_atomic_int_compare_and_exchange(&import_play_mode,
+						      IMPORT_PLAY_NORMAL,
+						      IMPORT_PLAY_NONE))
 			playlist_play();
+		else if (g_atomic_int_compare_and_exchange(&import_play_mode,
+							   IMPORT_PLAY_IMPORTED,
+							   IMPORT_PLAY_NONE))
+		{
+			PL_LOCK();
+			{
+				GList *target =
+					find_entry_node_locked(first_new_id);
+
+				if (target)
+					playlist_set_current_locked(
+						target->data);
+			}
+			PL_UNLOCK();
+			playlist_play();
+		}
 	}
 
 	if (import_cancelled(import, NULL) || !import->files)
@@ -296,7 +322,7 @@ static void playlist_import_start_next(void)
 		import_current = NULL;
 	imports = g_list_remove(imports, import);
 	if (!imports)
-		g_atomic_int_set(&import_play_pending, FALSE);
+		g_atomic_int_set(&import_play_mode, IMPORT_PLAY_NONE);
 	g_mutex_unlock(&imports_lock);
 	playlist_import_unref(import);
 	playlist_import_unref(import);
@@ -371,7 +397,7 @@ void playlist_import_cancel_all(void)
 	import_current = NULL;
 	g_list_free(import_pending);
 	import_pending = NULL;
-	g_atomic_int_set(&import_play_pending, FALSE);
+	g_atomic_int_set(&import_play_mode, IMPORT_PLAY_NONE);
 	for (node = list; node; node = node->next)
 		g_atomic_int_set(&((PlaylistImport *) node->data)->cancelled,
 				 TRUE);
@@ -385,13 +411,21 @@ void playlist_import_play_when_ready(void)
 {
 	g_mutex_lock(&imports_lock);
 	if (imports)
-		g_atomic_int_set(&import_play_pending, TRUE);
+		g_atomic_int_set(&import_play_mode, IMPORT_PLAY_NORMAL);
+	g_mutex_unlock(&imports_lock);
+}
+
+void playlist_import_continue_after_eof(void)
+{
+	g_mutex_lock(&imports_lock);
+	if (imports)
+		g_atomic_int_set(&import_play_mode, IMPORT_PLAY_IMPORTED);
 	g_mutex_unlock(&imports_lock);
 }
 
 void playlist_import_cancel_deferred_play(void)
 {
 	g_mutex_lock(&imports_lock);
-	g_atomic_int_set(&import_play_pending, FALSE);
+	g_atomic_int_set(&import_play_mode, IMPORT_PLAY_NONE);
 	g_mutex_unlock(&imports_lock);
 }

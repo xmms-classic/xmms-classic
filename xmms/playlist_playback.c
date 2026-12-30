@@ -449,8 +449,6 @@ void playlist_eof_reached(void)
 		playlist_notify_clear();
 		if (cfg.repeat)
 			playlist_play();
-		else
-			playlist_import_play_when_ready();
 		return;
 	}
 	if (queued_list)
@@ -470,7 +468,7 @@ void playlist_eof_reached(void)
 			playlist_notify_playback_ended();
 			playlist_notify_clear();
 			playlist_notify_info_text();
-			playlist_import_play_when_ready();
+			playlist_import_continue_after_eof();
 			return;
 		}
 	}
