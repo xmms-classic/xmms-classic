@@ -2971,7 +2971,6 @@ if not get_option('coverviewerxp').disabled()
     suite: [
       'ui',
       'integration',
-      'pr-deferred',
     ],
     depends: [
       exe,
@@ -3299,7 +3298,6 @@ else
     'test-window-cover-drag',
   ]
     deferred = cvr_e2e_name in [
-      'test-enlarge-wm-layout',
       'test-first-drag-e2e',
       'test-scale-seams',
       'test-scale-layout-restart',

@@ -159,6 +159,7 @@
       "test-ctrlsocket",
       "test-cmdline-launch",
       "test-bare-launch",
+      "test-enlarge-wm-layout",
       "test-window-startup-e2e-representative",
       "test-first-drag-e2e-representative",
       "test-coverviewerxp-snap-representative",
@@ -410,20 +411,6 @@
   },
   "quarantine": {
     "entries": [
-      {
-        "test": "test-enlarge-wm-layout",
-        "owner": "Tuomo Tuunanen",
-        "issue": "xmms-classic-9fbp.19",
-        "expires": "2027-01-13",
-        "evidence": {
-          "observed_failures": [
-            "PR 356 CI failed /enlarge-wm-layout/rapid-toggles-converge under Clang on 2d485b0"
-          ]
-        },
-        "assessment": "The failure appeared under concurrent PR test load outside the change under test; xmms-classic-9fbp.19 tracks the diagnosis and no product fix has been verified.",
-        "protection": "Full and nightly ui selections run all three enlarge-window cases; PR retains window layout, geometry, recovery and representative UI checks.",
-        "local_command": "just test test-enlarge-wm-layout"
-      },
       {
         "test": "test-first-drag-e2e",
         "owner": "Tuomo Tuunanen",
@@ -4963,7 +4950,6 @@
     "test-enlarge-wm-layout": {
       "suites": [
         "integration",
-        "pr-deferred",
         "ui"
       ],
       "policy": "optional",

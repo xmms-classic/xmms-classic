@@ -130,7 +130,7 @@ plus total elapsed time. Stress, live radio, network services and real audio
 hardware stay out of preflight. On 2026-12-30 a warm local GCC 15.3.0 /
 Meson 1.10.1 / FFmpeg 8.1.2 run on an enabled debugoptimized build completed
 the full preflight in 165 s (2m45s) before the representative UI split;
-the later 62-test preflight took 372 s under concurrent worktree load, still
+the later 63-test preflight took 372 s under concurrent worktree load, still
 under the 5-minute warm target. The host omitted optional Vorbis/MikMod dev
 files, so one documented optional test skip and one feature-gated required
 case were reported.
