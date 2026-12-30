@@ -24,6 +24,7 @@ struct ConfigMergeState
 	GHashTable *pending;
 	GHashTable *rejected;
 	GHashTable *local_orders;
+	GHashTable *sparse;
 	GHashTable *orders;
 	guint64 clock;
 	guint64 generation;

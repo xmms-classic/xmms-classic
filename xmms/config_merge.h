@@ -88,6 +88,14 @@ void config_merge_state_note_default(ConfigMergeState *state,
 				     const gchar *value);
 void config_merge_state_note_local(ConfigMergeState *state,
 				   const gchar *section, const gchar *key);
+gboolean config_merge_state_note_update(ConfigMergeState *state,
+					const gchar *section,
+					const gchar *key,
+					const gchar *value);
+gboolean config_merge_state_update_get(ConfigMergeState *state,
+				       const gchar *section,
+				       const gchar *key,
+				       gchar **value);
 void config_merge_state_observe_order(ConfigMergeState *state,
 				      const gchar *section, const gchar *key,
 				      const ConfigEditOrder *order);

@@ -73,6 +73,7 @@ void config_merge_state_commit(ConfigMergeState *state,
 		}
 		g_hash_table_remove(state->pending, identity);
 		g_hash_table_remove(state->local_orders, identity);
+		g_hash_table_remove(state->sparse, identity);
 		if (update->value)
 			g_hash_table_replace(state->baseline, identity,
 					     g_strdup(update->value));
@@ -99,6 +100,7 @@ void config_merge_state_commit(ConfigMergeState *state,
 		}
 		g_hash_table_remove(state->pending, identity);
 		g_hash_table_remove(state->local_orders, identity);
+		g_hash_table_remove(state->sparse, identity);
 		rejected_key = g_strdup(identity);
 		if (conflict->saved)
 			g_hash_table_replace(state->baseline, identity,
@@ -113,6 +115,7 @@ void config_merge_state_commit(ConfigMergeState *state,
 	}
 	if (result->orders)
 	{
+
 		g_hash_table_iter_init(&iter, result->orders);
 		while (g_hash_table_iter_next(&iter, &key, &value))
 			merge_state_observe_order_locked(state, key, value);
@@ -175,22 +178,79 @@ void config_merge_state_note_default(ConfigMergeState *state,
 	g_mutex_unlock(&state->lock);
 }
 
+static void merge_state_note_local_locked(ConfigMergeState *state,
+					  const gchar *identity)
+{
+	MergeLocalOrder *local = g_new0(MergeLocalOrder, 1);
+
+	local->order = merge_state_next_order_locked(state);
+	pending_mark_locked(state, identity, MERGE_LOCAL_PENDING);
+	g_hash_table_replace(state->local_orders, g_strdup(identity), local);
+}
+
 void config_merge_state_note_local(ConfigMergeState *state,
 				   const gchar *section, const gchar *key)
 {
 	gchar *identity;
-	MergeLocalOrder *local;
 
 	if (!state)
 		return;
 	identity = merge_identity(section, key);
 	g_mutex_lock(&state->lock);
-	local = g_new0(MergeLocalOrder, 1);
-	local->order = merge_state_next_order_locked(state);
-	pending_mark_locked(state, identity, MERGE_LOCAL_PENDING);
-	g_hash_table_replace(state->local_orders, g_strdup(identity), local);
+	g_hash_table_remove(state->sparse, identity);
+	merge_state_note_local_locked(state, identity);
 	g_mutex_unlock(&state->lock);
 	g_free(identity);
+}
+
+gboolean config_merge_state_note_update(ConfigMergeState *state,
+					const gchar *section,
+					const gchar *key,
+					const gchar *value)
+{
+	gchar *identity;
+	gboolean changed = TRUE;
+
+	if (!state)
+		return FALSE;
+	identity = merge_identity(section, key);
+	g_mutex_lock(&state->lock);
+	if (g_hash_table_contains(state->sparse, identity) &&
+	    g_strcmp0(g_hash_table_lookup(state->sparse, identity),
+		      value) == 0)
+		changed = FALSE;
+	else
+	{
+		g_hash_table_replace(state->sparse, g_strdup(identity),
+				     value ? g_strdup(value) : NULL);
+		merge_state_note_local_locked(state, identity);
+	}
+	g_mutex_unlock(&state->lock);
+	g_free(identity);
+	return changed;
+}
+
+gboolean config_merge_state_update_get(ConfigMergeState *state,
+				       const gchar *section,
+				       const gchar *key,
+				       gchar **value)
+{
+	gchar *identity;
+	gboolean found;
+
+	if (value)
+		*value = NULL;
+	if (!state)
+		return FALSE;
+	identity = merge_identity(section, key);
+	g_mutex_lock(&state->lock);
+	found = g_hash_table_contains(state->sparse, identity);
+	if (found && value)
+		*value = g_strdup(g_hash_table_lookup(state->sparse,
+						      identity));
+	g_mutex_unlock(&state->lock);
+	g_free(identity);
+	return found;
 }
 
 gboolean config_merge_state_has_baseline(ConfigMergeState *state,

@@ -95,6 +95,8 @@ ConfigMergeState *config_merge_state_new(void)
 						g_free, g_free);
 	state->local_orders = g_hash_table_new_full(
 		g_str_hash, g_str_equal, g_free, merge_local_order_free);
+	state->sparse = g_hash_table_new_full(g_str_hash, g_str_equal,
+					      g_free, g_free);
 	state->orders = config_edit_order_table_new();
 	return state;
 }
@@ -106,6 +108,7 @@ static void merge_state_reset_locked(ConfigMergeState *state)
 	g_hash_table_remove_all(state->pending);
 	g_hash_table_remove_all(state->rejected);
 	g_hash_table_remove_all(state->local_orders);
+	g_hash_table_remove_all(state->sparse);
 	g_hash_table_remove_all(state->orders);
 	state->clock = 0;
 	state->generation = 0;
@@ -129,6 +132,7 @@ void config_merge_state_free(ConfigMergeState *state)
 	g_hash_table_destroy(state->pending);
 	g_hash_table_destroy(state->rejected);
 	g_hash_table_destroy(state->local_orders);
+	g_hash_table_destroy(state->sparse);
 	g_hash_table_destroy(state->orders);
 	g_mutex_clear(&state->lock);
 	g_free(state);
@@ -233,12 +237,16 @@ ConfigMergePlan *config_merge_plan_capture(ConfigMergeState *state,
 					   const GPtrArray *removals)
 {
 	ConfigMergePlan *plan = g_new0(ConfigMergePlan, 1);
+	GHashTable *seen;
 	GList *section_node;
+	GList *sparse_ids = NULL;
+	GList *node;
 	guint i;
 
 	plan->changes = g_ptr_array_new_with_free_func(config_merge_change_free);
 	if (!state || !desired)
 		return plan;
+	seen = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, NULL);
 	g_mutex_lock(&state->lock);
 	plan->generation = ++state->generation;
 	for (section_node = desired->sections; section_node;
@@ -288,6 +296,7 @@ ConfigMergePlan *config_merge_plan_capture(ConfigMergeState *state,
 							line->value, dirty);
 			add_change(state, plan, section->name, line->key,
 				   baseline, line->value, dirty, order);
+			g_hash_table_add(seen, g_strdup(identity));
 			g_free(identity);
 		}
 	}
@@ -325,8 +334,97 @@ ConfigMergePlan *config_merge_plan_capture(ConfigMergeState *state,
 			if (pending && *pending == MERGE_LOCAL_PENDING)
 				g_hash_table_remove(state->pending, identity);
 		}
+		g_hash_table_add(seen, g_strdup(identity));
 		g_free(identity);
 	}
+	{
+		GHashTableIter iter;
+		gpointer key;
+
+		g_hash_table_iter_init(&iter, state->sparse);
+		while (g_hash_table_iter_next(&iter, &key, NULL))
+			sparse_ids = g_list_append(sparse_ids,
+						   g_strdup(key));
+	}
+	for (node = sparse_ids; node; node = g_list_next(node))
+	{
+		const gchar *identity = node->data;
+		gchar *section = NULL;
+		gchar *key = NULL;
+		const gchar *baseline;
+		const gchar *default_value;
+		const gchar *rejected;
+		const gchar *value;
+		guint64 *pending;
+		ConfigEditOrder *order;
+		gboolean dirty;
+
+		if (g_hash_table_contains(seen, identity))
+		{
+			g_hash_table_remove(state->sparse, identity);
+			continue;
+		}
+		config_edit_order_identity_split(identity, &section, &key);
+		if (!section || !key)
+		{
+			g_free(section);
+			g_free(key);
+			continue;
+		}
+		value = g_hash_table_lookup(state->sparse, identity);
+		baseline = g_hash_table_lookup(state->baseline, identity);
+		default_value = g_hash_table_lookup(state->defaults, identity);
+		rejected = g_hash_table_lookup(state->rejected, identity);
+		pending = g_hash_table_lookup(state->pending, identity);
+		if (value)
+		{
+			if (rejected &&
+			    g_strcmp0(rejected, value) == 0)
+				dirty = FALSE;
+			else
+			{
+				if (rejected)
+					g_hash_table_remove(state->rejected,
+							    identity);
+				if (baseline)
+					dirty = g_strcmp0(baseline,
+							  value) != 0;
+				else if (pending &&
+					 *pending == MERGE_LOCAL_PENDING)
+					dirty = TRUE;
+				else if (default_value)
+					dirty = g_strcmp0(default_value,
+							  value) != 0;
+				else
+					dirty = TRUE;
+			}
+		}
+		else if (rejected &&
+			 g_strcmp0(rejected, MERGE_REMOVED_SENTINEL) == 0)
+			dirty = FALSE;
+		else
+		{
+			if (rejected)
+				g_hash_table_remove(state->rejected,
+						    identity);
+			dirty = baseline != NULL || pending != NULL;
+		}
+		order = order_for_change_locked(state, identity, value, dirty);
+		if (dirty)
+			add_change(state, plan, section, key, baseline, value,
+				   TRUE, order);
+		else
+		{
+			config_edit_order_free(order);
+			if (pending && *pending == MERGE_LOCAL_PENDING)
+				g_hash_table_remove(state->pending, identity);
+			g_hash_table_remove(state->sparse, identity);
+		}
+		g_free(section);
+		g_free(key);
+	}
+	g_list_free_full(sparse_ids, g_free);
+	g_hash_table_destroy(seen);
 	g_mutex_unlock(&state->lock);
 	return plan;
 }

@@ -17,6 +17,7 @@
 #include "vis_frame_request.h"
 #include "vis_stream_hub.h"
 #include "prefs_config.h"
+#include "config_save.h"
 #include "libxmms/configfile.h"
 #include "libxmms/trace.h"
 
@@ -27,11 +28,19 @@ static gboolean core_config_get(gpointer data, const gchar *section,
 				const gchar *key, gchar **value)
 {
 	ConfigFile *cfgfile;
+	gchar *pending = NULL;
 	gboolean found;
 
 	(void) data;
 	if (prefs_config_get(section, key, value))
 		return TRUE;
+	if (config_save_get_update(section, key, &pending))
+	{
+		if (!pending)
+			return FALSE;
+		*value = pending;
+		return TRUE;
+	}
 	cfgfile = xmms_cfg_open_default_file();
 	found = xmms_cfg_read_string(cfgfile, (gchar *) section,
 				     (gchar *) key, value);
@@ -42,18 +51,12 @@ static gboolean core_config_get(gpointer data, const gchar *section,
 static gboolean core_config_set(gpointer data, const gchar *section,
 				const gchar *key, const gchar *value)
 {
-	ConfigFile *cfgfile;
-	gboolean written;
+	XmmsCfgChange change = { section, key, value };
 
 	(void) data;
 	if (prefs_config_known(section, key))
 		return prefs_config_set(section, key, value);
-	cfgfile = xmms_cfg_open_default_file();
-	xmms_cfg_write_string(cfgfile, (gchar *) section, (gchar *) key,
-			      (gchar *) value);
-	written = xmms_cfg_write_default_file(cfgfile);
-	xmms_cfg_free(cfgfile);
-	return written;
+	return xmms_cfg_apply_default_changes(&change, 1);
 }
 
 static gboolean core_config_apply(gpointer data,
