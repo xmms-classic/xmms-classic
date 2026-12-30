@@ -1285,6 +1285,7 @@ exe = executable(
   'test-config-sync',
   files(
     'test-config-sync.c',
+    'test-config-sync-startup.c',
     'eq-store-migration-support.c',
     '../xmms/mainwin_config.c',
     '../xmms/config_save.c',
@@ -2504,6 +2505,7 @@ if not get_option('coverviewerxp').disabled()
     'test-scale-layout-restart',
     files(
       'test-scale-layout-restart.c',
+      'test-scale-layout-restart-fresh.c',
       'test-scale-seams-support.c',
     ),
     include_directories: test_include_dirs,

@@ -296,12 +296,22 @@ void config_snapshot_free(gpointer data)
 	config_eq_snapshot_clear(&snapshot->eq);
 	config_merge_plan_free(snapshot->plan);
 	config_merge_result_free(snapshot->result);
+	g_free(snapshot->serialize_error);
 	g_free(snapshot->sync_payload);
 	xmms_cfg_free(snapshot->cfgfile);
 	if (snapshot->removals)
 		g_ptr_array_free(snapshot->removals, TRUE);
 	g_free(snapshot->filename);
 	g_free(snapshot);
+}
+
+static gboolean config_path_present(const gchar *filename)
+{
+	GStatBuf st;
+
+	if (g_lstat(filename, &st) == 0)
+		return TRUE;
+	return errno != ENOENT;
 }
 
 gchar *config_snapshot_serialize(gpointer data, gsize *length)
@@ -311,6 +321,14 @@ gchar *config_snapshot_serialize(gpointer data, gsize *length)
 	gboolean existed = merged != NULL;
 	gchar *buffer;
 
+	g_free(snapshot->serialize_error);
+	snapshot->serialize_error = NULL;
+	if (!merged && config_path_present(snapshot->filename))
+	{
+		snapshot->serialize_error = g_strdup(
+			"read-config: existing configuration is unreadable");
+		return NULL;
+	}
 	if (!merged)
 		merged = xmms_cfg_new();
 	if (snapshot->plan)
@@ -347,6 +365,8 @@ gchar *config_snapshot_error_detail(gpointer data)
 {
 	ConfigSnapshot *snapshot = data;
 
+	if (snapshot->serialize_error)
+		return g_strdup(snapshot->serialize_error);
 	return config_eq_snapshot_error_detail(&snapshot->eq);
 }
 

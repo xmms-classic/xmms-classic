@@ -15,6 +15,7 @@ typedef struct
 	ConfigEqSnapshot eq;
 	ConfigMergePlan *plan;
 	ConfigMergeResult *result;
+	gchar *serialize_error;
 	gchar *sync_payload;
 	gsize sync_length;
 }
@@ -30,6 +31,7 @@ typedef struct
 ConfigConflictNotice;
 
 void config_save_note_local(const gchar *section, const gchar *key);
+void config_save_note_startup_error(const gchar *error);
 void config_snapshot_fill(ConfigFile *cfgfile, ConfigSnapshot *snapshot,
 			  gboolean live);
 void config_snapshot_free(gpointer data);
