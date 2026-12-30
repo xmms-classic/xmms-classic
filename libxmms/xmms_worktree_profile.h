@@ -7,23 +7,18 @@
 
 #define XMMS_WORKTREE_PROFILE_TEST_ISOLATION "XMMS_TEST_ISOLATION"
 
+static inline gboolean xmms_worktree_profile_test_isolated(void)
+{
+	const gchar *value = g_getenv(XMMS_WORKTREE_PROFILE_TEST_ISOLATION);
+
+	return value && *value;
+}
+
 static inline gboolean xmms_worktree_profile_env_overridden(void)
 {
-	const gchar *values[] = {
-		XMMS_WORKTREE_PROFILE_TEST_ISOLATION,
-		"XMMS_USER_DIR",
-		"XMMS_CONFIG",
-	};
-	guint i;
+	const gchar *value = g_getenv("XMMS_USER_DIR");
 
-	for (i = 0; i < G_N_ELEMENTS(values); i++)
-	{
-		const gchar *value = g_getenv(values[i]);
-
-		if (value && *value)
-			return TRUE;
-	}
-	return FALSE;
+	return value && *value;
 }
 
 static inline gboolean xmms_worktree_profile_path_is_build(const gchar *path,
@@ -47,11 +42,14 @@ static inline gboolean xmms_worktree_profile_path_is_build(const gchar *path,
 	return result;
 }
 
-static inline gchar *xmms_worktree_profile_executable(const gchar *argv0)
+static inline gchar *xmms_worktree_profile_executable_from(const gchar *self_exe,
+							   const gchar *argv0)
 {
 	gchar *found;
 	gchar *canonical;
 
+	if (self_exe && *self_exe)
+		return g_canonicalize_filename(self_exe, NULL);
 	if (argv0 && *argv0)
 	{
 		if (strchr(argv0, G_DIR_SEPARATOR))
@@ -64,7 +62,17 @@ static inline gchar *xmms_worktree_profile_executable(const gchar *argv0)
 			return canonical;
 		}
 	}
-	return g_file_read_link("/proc/self/exe", NULL);
+	return NULL;
+}
+
+static inline gchar *xmms_worktree_profile_executable(const gchar *argv0)
+{
+	gchar *self_exe = g_file_read_link("/proc/self/exe", NULL);
+	gchar *executable =
+		xmms_worktree_profile_executable_from(self_exe, argv0);
+
+	g_free(self_exe);
+	return executable;
 }
 
 static inline gboolean xmms_worktree_profile_parse(const gchar *output,
@@ -118,6 +126,39 @@ static inline void xmms_worktree_profile_apply_environment(const gchar *user_dir
 	g_unsetenv("XMMS_SOCKET_ABSTRACT");
 }
 
+static inline void xmms_worktree_profile_resolve_environment(
+	const gchar *override_user, const gchar *base_user,
+	const gchar *base_tmp, gchar **user_dir, gchar **tmp_dir)
+{
+	gchar *parent;
+	gchar *parent_name;
+	gchar *user_name;
+	gchar *mcp_tmp;
+	gboolean use_mcp_tmp = FALSE;
+
+	if (!override_user || !*override_user)
+	{
+		*user_dir = g_strdup(base_user);
+		*tmp_dir = g_strdup(base_tmp);
+		return;
+	}
+	*user_dir = g_strdup(override_user);
+	parent = g_path_get_dirname(override_user);
+	parent_name = g_path_get_basename(parent);
+	user_name = g_path_get_basename(override_user);
+	mcp_tmp = g_build_filename(parent, "tmp", NULL);
+	if (strcmp(parent_name, "mcp") == 0 &&
+	    strcmp(user_name, "user") == 0 &&
+	    g_file_test(mcp_tmp, G_FILE_TEST_IS_DIR) &&
+	    !g_file_test(mcp_tmp, G_FILE_TEST_IS_SYMLINK))
+		use_mcp_tmp = TRUE;
+	*tmp_dir = g_strdup(use_mcp_tmp ? mcp_tmp : base_tmp);
+	g_free(mcp_tmp);
+	g_free(user_name);
+	g_free(parent_name);
+	g_free(parent);
+}
+
 static inline gboolean xmms_worktree_profile_apply(const gchar *argv0,
 						   GError **error)
 {
@@ -127,6 +168,8 @@ static inline gboolean xmms_worktree_profile_apply(const gchar *argv0,
 	gchar *script;
 	gchar *out = NULL;
 	gchar *err = NULL;
+	gchar *base_user_dir = NULL;
+	gchar *base_tmp_dir = NULL;
 	gchar *user_dir = NULL;
 	gchar *tmp_dir = NULL;
 	gint wait_status = 0;
@@ -135,7 +178,7 @@ static inline gboolean xmms_worktree_profile_apply(const gchar *argv0,
 	const gchar *argv[4];
 	gboolean result = FALSE;
 
-	if (xmms_worktree_profile_env_overridden())
+	if (xmms_worktree_profile_test_isolated())
 		return TRUE;
 	executable = xmms_worktree_profile_executable(argv0);
 	if (!executable)
@@ -190,7 +233,8 @@ static inline gboolean xmms_worktree_profile_apply(const gchar *argv0,
 			    "worktree-profile.sh failed"));
 		g_clear_error(&status_error);
 	}
-	else if (!xmms_worktree_profile_parse(out, &user_dir, &tmp_dir))
+	else if (!xmms_worktree_profile_parse(out, &base_user_dir,
+						    &base_tmp_dir))
 	{
 		g_set_error(error, G_FILE_ERROR, G_FILE_ERROR_FAILED,
 			    "cannot establish worktree profile: invalid profile paths from %s",
@@ -198,11 +242,16 @@ static inline gboolean xmms_worktree_profile_apply(const gchar *argv0,
 	}
 	else
 	{
+		xmms_worktree_profile_resolve_environment(
+			g_getenv("XMMS_USER_DIR"), base_user_dir,
+			base_tmp_dir, &user_dir, &tmp_dir);
 		xmms_worktree_profile_apply_environment(user_dir, tmp_dir);
 		result = TRUE;
 	}
 	g_free(user_dir);
 	g_free(tmp_dir);
+	g_free(base_user_dir);
+	g_free(base_tmp_dir);
 	g_free(out);
 	g_free(err);
 	g_free(script);

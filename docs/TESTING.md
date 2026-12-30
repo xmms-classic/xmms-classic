@@ -400,9 +400,10 @@ also checks direct profile tooling: separate persistent MCP profiles per
 worktree, reset limited to the selected MCP profile, active-session refusal
 for reset/delete, and failure before any fallback to development or installed
 settings. `test-profile-coexistence` runs simulated installed, disposable
-worktree, MCP and automated-test players concurrently with per-profile
-settings, playlists, sockets, restarts, MCP reset and a forced isolation
-failure; it uses the ordinary binary when an MCP-enabled build is absent.
+worktree, two MCP and automated-test players concurrently with per-profile
+settings, playlists, sockets, restarts, MCP reset across worktrees, direct
+versus wrapper launches and a forced isolation failure; it uses the ordinary
+binary when an MCP-enabled build is absent.
 
 ## Opt-in tracing and timing assertions
 

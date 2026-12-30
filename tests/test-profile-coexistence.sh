@@ -23,11 +23,22 @@ wt_b_tmp=
 mcp_user=
 mcp_tmp=
 mcp_profile_dir=
+mcp_b_user=
+mcp_b_tmp=
+mcp_b_profile_dir=
 installed_home=
 installed_user=
 installed_tmp=
 test_user=
 test_tmp=
+direct_home=
+direct_user=
+direct_tmp=
+direct_data=
+direct_cache=
+direct_inherited_tmp=
+temp_build_link=
+temp_build_dir=
 
 ok()
 {
@@ -77,6 +88,12 @@ on_exit()
 		done
 	fi
 	cleanup_players
+	if [ -n "${temp_build_link:-}" ]; then
+		rm -f "$temp_build_link" 2>/dev/null || :
+	fi
+	if [ -n "${temp_build_dir:-}" ]; then
+		rmdir "$temp_build_dir" 2>/dev/null || :
+	fi
 	if [ -n "${base:-}" ]; then
 		rm -rf "$base" 2>/dev/null || :
 	fi
@@ -114,9 +131,10 @@ xdg_data=$base/d
 xdg_cache=$base/h
 fakebin=$base/bin
 mkdir -p "$pid_dir" "$logs" "$fixtures" "$xdg_data" "$xdg_cache" "$fakebin" \
-	"$base/r/i" "$base/r/a" "$base/r/b" "$base/r/m" "$base/r/t" \
-	"$base/ha" "$base/hb" "$base/hm" "$base/sentinel/home/.xmms" \
-	"$base/sentinel/tmp"
+	"$base/r/i" "$base/r/a" "$base/r/b" "$base/r/m" "$base/r/m2" \
+	"$base/r/t" "$base/r/d" \
+	"$base/ha" "$base/hb" "$base/hm" "$base/hm2" \
+	"$base/sentinel/home/.xmms" "$base/sentinel/tmp"
 
 sentinel_snapshot()
 {
@@ -149,7 +167,7 @@ make_wav()
 	} > "$1"
 }
 make_wav "$fixtures/seed.wav"
-for p in installed wt_a wt_b mcp test; do
+for p in installed wt_a wt_b mcp mcp_b test direct; do
 	make_wav "$fixtures/changed-$p.wav"
 done
 
@@ -171,8 +189,8 @@ ln -s "$source_root/tools" "$repo/tools"
 git -C "$repo" add Justfile tools
 git -C "$repo" -c user.name=Test -c user.email=test@example.com \
 	commit -q -m initial
-wt_a=$base/a
-wt_b=$base/b
+wt_a="$base/wt a"
+wt_b="$base/wt b"
 git -C "$repo" worktree add -q -b profile-a "$wt_a"
 git -C "$repo" worktree add -q -b profile-b "$wt_b"
 for wt in "$wt_a" "$wt_b"; do
@@ -248,14 +266,27 @@ eval "$profile_out"
 mcp_user=$user_dir
 mcp_tmp=$tmp_dir
 mcp_profile_dir=$mcp_dir
-[ -n "$wt_a_id" ] && [ "$wt_a_id" != "$wt_b_id" ] ||
-	fail "disposable worktrees received the same profile ID"
+profile_out=$(cd "$wt_b" && XDG_DATA_HOME="$xdg_data" \
+	XDG_CACHE_HOME="$xdg_cache" HOME="$runner_home" \
+	sh tools/worktree-profile.sh mcp-ensure)
+eval "$profile_out"
+mcp_b_user=$user_dir
+mcp_b_tmp=$tmp_dir
+mcp_b_profile_dir=$mcp_dir
+[ -n "$wt_a_id" ] && [ "$wt_a_id" != "$wt_b_id" ] &&
+	[ -n "$mcp_user" ] && [ -n "$mcp_b_user" ] &&
+	[ "$mcp_user" != "$mcp_b_user" ] &&
+	[ "$mcp_tmp" != "$mcp_b_tmp" ] &&
+	[ "$mcp_profile_dir" != "$mcp_b_profile_dir" ] ||
+	fail "disposable worktrees received the same profile ID or MCP paths"
 write_config "$wt_a_user"
 write_playlist "$wt_a_user"
 write_config "$wt_b_user"
 write_playlist "$wt_b_user"
 write_config "$mcp_user"
 write_playlist "$mcp_user"
+write_config "$mcp_b_user"
+write_playlist "$mcp_b_user"
 
 mcp_bin=$xmms_bin
 mcp_ld=$lib_dir
@@ -280,11 +311,13 @@ if [ -n "$mcp_prefix" ] && [ -x "$mcp_build/xmms/xmms-classic" ] &&
 	mcp_bin=$mcp_build/xmms/xmms-classic
 	mcp_ld=$mcp_prefix/lib:$lib_dir
 	mcp_enabled=1
-	mkdir -p "$wt_a/build/mcp/xmms"
-	cp "$mcp_bin" "$wt_a/build/mcp/xmms/xmms-classic"
-	chmod +x "$wt_a/build/mcp/xmms/xmms-classic"
-	printf '#define HAVE_GTK_MCP 1\n' > "$wt_a/build/mcp/config.h"
-	: > "$wt_a/build/mcp/build.ninja"
+	for wt in "$wt_a" "$wt_b"; do
+		mkdir -p "$wt/build/mcp/xmms"
+		cp "$mcp_bin" "$wt/build/mcp/xmms/xmms-classic"
+		chmod +x "$wt/build/mcp/xmms/xmms-classic"
+		printf '#define HAVE_GTK_MCP 1\n' > "$wt/build/mcp/config.h"
+		: > "$wt/build/mcp/build.ninja"
+	done
 fi
 
 profile_home()
@@ -294,7 +327,9 @@ profile_home()
 		wt_a) echo "$base/ha" ;;
 		wt_b) echo "$base/hb" ;;
 		mcp) echo "$base/hm" ;;
+		mcp_b) echo "$base/hm2" ;;
 		test) echo "$runner_home" ;;
+		direct) echo "$direct_home" ;;
 	esac
 }
 profile_user()
@@ -304,7 +339,9 @@ profile_user()
 		wt_a) echo "$wt_a_user" ;;
 		wt_b) echo "$wt_b_user" ;;
 		mcp) echo "$mcp_user" ;;
+		mcp_b) echo "$mcp_b_user" ;;
 		test) echo "$test_user" ;;
+		direct) echo "$direct_user" ;;
 	esac
 }
 profile_tmp()
@@ -314,7 +351,9 @@ profile_tmp()
 		wt_a) echo "$wt_a_tmp" ;;
 		wt_b) echo "$wt_b_tmp" ;;
 		mcp) echo "$mcp_tmp" ;;
+		mcp_b) echo "$mcp_b_tmp" ;;
 		test) echo "$test_tmp" ;;
+		direct) echo "$direct_tmp" ;;
 	esac
 }
 profile_value()
@@ -324,7 +363,9 @@ profile_value()
 		wt_a) echo 22 ;;
 		wt_b) echo 33 ;;
 		mcp) echo 44 ;;
+		mcp_b) echo 46 ;;
 		test) echo 55 ;;
+		direct) echo 66 ;;
 	esac
 }
 
@@ -374,12 +415,18 @@ launch_installed()
 
 launch_mcp()
 {
+	_name=$1
+	_wt=$2
+	_user=$3
+	_tmp=$4
+	_home=$5
+	_runtime=$6
 	if [ "$mcp_enabled" -eq 1 ]; then
 		(
-			cd "$wt_a" && exec env -u XMMS_USER_DIR -u XMMS_CONFIG \
+			cd "$_wt" && exec env -u XMMS_USER_DIR -u XMMS_CONFIG \
 				-u XMMS_SOCKET_ABSTRACT -u SNAP_INSTANCE_NAME \
-				HOME="$base/hm" TMPDIR="$runner_tmpdir" \
-				XDG_RUNTIME_DIR="$base/r/m" \
+				HOME="$_home" TMPDIR="$runner_tmpdir" \
+				XDG_RUNTIME_DIR="$_runtime" \
 				XDG_DATA_HOME="$xdg_data" \
 				XDG_CACHE_HOME="$xdg_cache" \
 				PATH="$fakebin:$PATH" \
@@ -390,20 +437,21 @@ launch_mcp()
 				ALSA_CONFIG_PATH="$alsa" \
 				LD_LIBRARY_PATH="$lib_dir" \
 				sh tools/dev-just.sh run-mcp
-		) > "$logs/mcp.log" 2>&1 &
+		) > "$logs/$_name.log" 2>&1 &
 	else
 		env -u XMMS_TEST_ISOLATION -u XMMS_USER_DIR -u XMMS_CONFIG \
 			-u XMMS_SOCKET_ABSTRACT -u SNAP_INSTANCE_NAME \
-			-u XDG_CONFIG_HOME -u XDG_DATA_HOME -u XDG_CACHE_HOME \
-			-u XDG_STATE_HOME HOME="$base/hm" TMPDIR="$mcp_tmp" \
-			XMMS_USER_DIR="$mcp_user" \
-			XDG_RUNTIME_DIR="$base/r/m" DISPLAY="$DISPLAY" \
+			-u XDG_CONFIG_HOME -u XDG_STATE_HOME \
+			HOME="$_home" TMPDIR="$_tmp" \
+			XDG_DATA_HOME="$xdg_data" XDG_CACHE_HOME="$xdg_cache" \
+			XMMS_USER_DIR="$_user" \
+			XDG_RUNTIME_DIR="$_runtime" DISPLAY="$DISPLAY" \
 			GDK_BACKEND=x11 GSK_RENDERER=cairo GTK_USE_PORTAL=0 \
 			GDK_DEBUG=no-portals LIBGL_ALWAYS_SOFTWARE=1 \
 			ALSA_CONFIG_PATH="$alsa" LD_LIBRARY_PATH="$mcp_ld" \
-			"$mcp_bin" > "$logs/mcp.log" 2>&1 &
+			"$mcp_bin" > "$logs/$_name.log" 2>&1 &
 	fi
-	printf '%s\n' "$!" > "$pid_dir/mcp.pid"
+	printf '%s\n' "$!" > "$pid_dir/$_name.pid"
 }
 
 launch_test_profile()
@@ -511,12 +559,13 @@ phase=launch
 launch_installed
 launch_worktree wt_a "$wt_a" "$base/ha" "$base/r/a"
 launch_worktree wt_b "$wt_b" "$base/hb" "$base/r/b"
-launch_mcp
+launch_mcp mcp "$wt_a" "$mcp_user" "$mcp_tmp" "$base/hm" "$base/r/m"
+launch_mcp mcp_b "$wt_b" "$mcp_b_user" "$mcp_b_tmp" "$base/hm2" "$base/r/m2"
 launch_test_profile
-for p in installed wt_a wt_b mcp test; do
+for p in installed wt_a wt_b mcp mcp_b test; do
 	wait_running "$p"
 done
-for p in installed wt_a wt_b mcp test; do
+for p in installed wt_a wt_b mcp mcp_b test; do
 	_pid=$(cat "$pid_dir/$p.pid")
 	kill -0 "$_pid" 2>/dev/null || fail "$p player is not alive"
 done
@@ -535,28 +584,31 @@ check_exe wt_a "$wt_a/build/debug/xmms/xmms-classic"
 check_exe wt_b "$wt_b/build/debug/xmms/xmms-classic"
 if [ "$mcp_enabled" -eq 1 ]; then
 	check_exe mcp "$wt_a/build/mcp/xmms/xmms-classic"
-	_mcp_pid=$(cat "$pid_dir/mcp.pid")
-	grep -q 'libgtk_mcp_agent_capi' "/proc/$_mcp_pid/maps" ||
-		fail "MCP-enabled player did not load the gtk-mcp agent library"
-	ok "MCP-enabled inspection player launched with the isolated profile"
+	check_exe mcp_b "$wt_b/build/mcp/xmms/xmms-classic"
+	for _mcp_p in mcp mcp_b; do
+		_mcp_pid=$(cat "$pid_dir/$_mcp_p.pid")
+		grep -q 'libgtk_mcp_agent_capi' "/proc/$_mcp_pid/maps" ||
+			fail "MCP-enabled player $_mcp_p did not load the gtk-mcp agent library"
+	done
+	ok "MCP-enabled inspection players launched with their isolated profiles"
 else
 	echo "ok - MCP-enabled binary check (skipped: build/mcp or gtk-mcp unavailable)"
 fi
 check_exe test "$xmms_bin"
-for p in installed wt_a wt_b mcp test; do
+for p in installed wt_a wt_b mcp mcp_b test; do
 	_sock="$(profile_tmp "$p")/xmms_$(id -un).0"
 	[ -S "$_sock" ] || fail "missing private control socket for $p: $_sock"
 done
-ok "five profiles ran concurrently on the private display with silent audio"
+ok "six profiles ran concurrently on the private display with silent audio"
 
 phase=isolation
-for p in installed wt_a wt_b mcp test; do
+for p in installed wt_a wt_b mcp mcp_b test; do
 	profile_ctl "$p" config-set xmms snap_distance "$(profile_value "$p")" ||
 		fail "preference change failed for $p"
 	profile_ctl "$p" playlist-set "$fixtures/changed-$p.wav" ||
 		fail "playlist change failed for $p"
 done
-for p in installed wt_a wt_b mcp test; do
+for p in installed wt_a wt_b mcp mcp_b test; do
 	wait_config_value "$p" "$(profile_value "$p")"
 	_len=$(profile_ctl "$p" playlist-length)
 	[ "$_len" = 1 ] || fail "$p playlist length is $_len after change"
@@ -598,7 +650,7 @@ fi
 for p in installed wt_b; do
 	profile_ctl "$p" play || fail "play command failed for $p"
 	wait_playing "$p"
-	for other in installed wt_a wt_b mcp test; do
+	for other in installed wt_a wt_b mcp mcp_b test; do
 		[ "$other" = "$p" ] && continue
 		if profile_ctl "$other" is-playing; then
 			fail "play command for $p affected $other"
@@ -613,7 +665,7 @@ phase=restart
 quit_player wt_a
 wait_file_contains "$wt_a_user/config" "snap_distance=$(profile_value wt_a)"
 wait_file_contains "$wt_a_user/xmms.m3u" "changed-wt_a.wav"
-for p in installed wt_b mcp test; do
+for p in installed wt_b mcp mcp_b test; do
 	profile_ctl "$p" is-running || fail "$p stopped during wt_a restart"
 	_got=$(profile_ctl "$p" config-get xmms snap_distance)
 	[ "$_got" = "$(profile_value "$p")" ] ||
@@ -626,26 +678,59 @@ _len=$(profile_ctl wt_a playlist-length)
 _file=$(profile_ctl wt_a playlist-file 0)
 [ "$_len" = 1 ] && [ "$_file" = "$fixtures/changed-wt_a.wav" ] ||
 	fail "wt_a did not retain its playlist after restart"
-for p in installed wt_b mcp test; do
+for p in installed wt_b mcp mcp_b test; do
 	profile_ctl "$p" is-running || fail "$p stopped during wt_a relaunch"
+done
+for _m in mcp mcp_b; do
+	case $_m in
+		mcp) _wt=$wt_a; _home=$base/hm; _rt=$base/r/m ;;
+		mcp_b) _wt=$wt_b; _home=$base/hm2; _rt=$base/r/m2 ;;
+	esac
+	_user=$(profile_user "$_m")
+	quit_player "$_m"
+	wait_file_contains "$_user/config" "snap_distance=$(profile_value $_m)"
+	wait_file_contains "$_user/xmms.m3u" "changed-$_m.wav"
+	for p in installed wt_a wt_b mcp mcp_b test; do
+		[ "$p" = "$_m" ] && continue
+		profile_ctl "$p" is-running || fail "$p stopped during $_m restart"
+		_got=$(profile_ctl "$p" config-get xmms snap_distance)
+		[ "$_got" = "$(profile_value "$p")" ] ||
+			fail "$p preference changed during $_m restart"
+	done
+	launch_mcp "$_m" "$_wt" "$_user" "$(profile_tmp "$_m")" "$_home" "$_rt"
+	wait_running "$_m"
+	wait_config_value "$_m" "$(profile_value "$_m")"
+	_len=$(profile_ctl "$_m" playlist-length)
+	_file=$(profile_ctl "$_m" playlist-file 0)
+	[ "$_len" = 1 ] && [ "$_file" = "$fixtures/changed-$_m.wav" ] ||
+		fail "$_m did not retain its playlist after restart"
+done
+for p in installed wt_a wt_b test; do
+	profile_ctl "$p" is-running || fail "$p stopped during MCP relaunch"
 done
 ok "restart retained profile state while other players stayed active"
 
 phase=mcp-reset
-rc=0
-out=$(cd "$wt_a" && env HOME="$base/ha" TMPDIR="$runner_tmpdir" \
-	XDG_DATA_HOME="$xdg_data" XDG_CACHE_HOME="$xdg_cache" \
-	sh tools/dev-just.sh reset-mcp 2>&1) || rc=$?
-if [ "$rc" -eq 0 ]; then
-	fail "MCP reset succeeded while the inspection player was active"
-fi
-printf '%s\n' "$out" | grep -q 'active' ||
-	fail "active MCP reset refusal lacked an active diagnostic"
-wait_config_value mcp "$(profile_value mcp)"
-_len=$(profile_ctl mcp playlist-length)
-_file=$(profile_ctl mcp playlist-file 0)
-[ "$_len" = 1 ] && [ "$_file" = "$fixtures/changed-mcp.wav" ] ||
-	fail "active MCP reset refusal changed the MCP playlist"
+for _m in mcp mcp_b; do
+	case $_m in
+		mcp) _wt=$wt_a; _home=$base/ha ;;
+		mcp_b) _wt=$wt_b; _home=$base/hb ;;
+	esac
+	rc=0
+	out=$(cd "$_wt" && env HOME="$_home" TMPDIR="$runner_tmpdir" \
+		XDG_DATA_HOME="$xdg_data" XDG_CACHE_HOME="$xdg_cache" \
+		sh tools/dev-just.sh reset-mcp 2>&1) || rc=$?
+	if [ "$rc" -eq 0 ]; then
+		fail "MCP reset succeeded while $_m inspection player was active"
+	fi
+	printf '%s\n' "$out" | grep -q 'active' ||
+		fail "active $_m reset refusal lacked an active diagnostic"
+	wait_config_value "$_m" "$(profile_value "$_m")"
+	_len=$(profile_ctl "$_m" playlist-length)
+	_file=$(profile_ctl "$_m" playlist-file 0)
+	[ "$_len" = 1 ] && [ "$_file" = "$fixtures/changed-$_m.wav" ] ||
+		fail "active $_m reset refusal changed the MCP playlist"
+done
 for p in installed wt_a wt_b test; do
 	profile_ctl "$p" is-running || fail "$p stopped during refused MCP reset"
 done
@@ -658,22 +743,52 @@ out=$(cd "$wt_a" && env HOME="$base/ha" TMPDIR="$runner_tmpdir" \
 printf '%s\n' "$out" | grep -q 'reset' || fail "MCP reset printed no confirmation"
 [ ! -e "$mcp_user/config" ] && [ ! -e "$mcp_user/xmms.m3u" ] ||
 	fail "MCP reset left old settings or playlist behind"
-for p in installed wt_a wt_b test; do
+for p in installed wt_a wt_b mcp_b test; do
 	profile_ctl "$p" is-running || fail "$p stopped during MCP reset"
 done
-launch_mcp
+wait_config_value mcp_b "$(profile_value mcp_b)"
+_len=$(profile_ctl mcp_b playlist-length)
+_file=$(profile_ctl mcp_b playlist-file 0)
+[ "$_len" = 1 ] && [ "$_file" = "$fixtures/changed-mcp_b.wav" ] ||
+	fail "other worktree MCP profile changed during wt_a reset"
+launch_mcp mcp "$wt_a" "$mcp_user" "$mcp_tmp" "$base/hm" "$base/r/m"
 wait_running mcp
 _len=$(profile_ctl mcp playlist-length)
 [ "$_len" = 0 ] || fail "fresh MCP profile loaded $_len old playlist entries"
 _fresh=$(profile_ctl mcp config-get xmms snap_distance 2>/dev/null || echo __absent__)
 [ "$_fresh" != "$(profile_value mcp)" ] ||
 	fail "fresh MCP profile retained the old preference"
+for p in installed wt_a wt_b mcp_b test; do
+	_got=$(profile_ctl "$p" config-get xmms snap_distance)
+	[ "$_got" = "$(profile_value "$p")" ] ||
+		fail "$p preference changed during wt_a MCP reset"
+done
+quit_player mcp_b
+rc=0
+out=$(cd "$wt_b" && env HOME="$base/hb" TMPDIR="$runner_tmpdir" \
+	XDG_DATA_HOME="$xdg_data" XDG_CACHE_HOME="$xdg_cache" \
+	sh tools/dev-just.sh reset-mcp 2>&1) || rc=$?
+[ "$rc" -eq 0 ] || fail "second worktree MCP reset failed"
+printf '%s\n' "$out" | grep -q 'reset' ||
+	fail "second worktree MCP reset printed no confirmation"
+[ ! -e "$mcp_b_user/config" ] && [ ! -e "$mcp_b_user/xmms.m3u" ] ||
+	fail "second worktree MCP reset left old settings or playlist behind"
+for p in installed wt_a wt_b mcp test; do
+	profile_ctl "$p" is-running || fail "$p stopped during wt_b MCP reset"
+done
+launch_mcp mcp_b "$wt_b" "$mcp_b_user" "$mcp_b_tmp" "$base/hm2" "$base/r/m2"
+wait_running mcp_b
+_len=$(profile_ctl mcp_b playlist-length)
+[ "$_len" = 0 ] || fail "fresh second MCP profile loaded $_len old entries"
+_fresh=$(profile_ctl mcp_b config-get xmms snap_distance 2>/dev/null || echo __absent__)
+[ "$_fresh" != "$(profile_value mcp_b)" ] ||
+	fail "fresh second MCP profile retained the old preference"
 for p in installed wt_a wt_b test; do
 	_got=$(profile_ctl "$p" config-get xmms snap_distance)
 	[ "$_got" = "$(profile_value "$p")" ] ||
-		fail "$p preference changed during MCP reset"
+		fail "$p preference changed during wt_b MCP reset"
 done
-ok "active MCP reset was refused and reset produced fresh state only for MCP"
+ok "active MCP reset refusals and resets produced fresh state across worktrees"
 
 phase=isolation-failure
 : > "$base/broken-data"
@@ -699,11 +814,150 @@ fi
 	fail "failed isolation launch modified the sentinel profile"
 ok "isolation failure stopped safely while another player stayed active"
 
+phase=direct-vs-wrapper
+select_wrapper_profile()
+{
+	_build_parent=$(dirname "$build_root")
+	_build_name=$(basename "$build_root")
+	case $_build_name in
+		debug|release|debugoptimized|asan|ubsan|tsan|coverage|ci)
+			if [ "$_build_parent" = "$source_root/build" ]; then
+				wrapper_profile=$_build_name
+				return 0
+			fi
+			;;
+	esac
+	for _p in debug release ci coverage asan ubsan tsan debugoptimized; do
+		if [ ! -e "$source_root/build/$_p" ]; then
+			if [ ! -d "$source_root/build" ]; then
+				mkdir -p "$source_root/build" || return 1
+				temp_build_dir=$source_root/build
+			fi
+			ln -s "$build_root" "$source_root/build/$_p" || return 1
+			temp_build_link=$source_root/build/$_p
+			wrapper_profile=$_p
+			return 0
+		fi
+	done
+	return 1
+}
+launch_direct()
+{
+	(
+		cd "$source_root" && exec env -u XMMS_TEST_ISOLATION \
+			-u XMMS_USER_DIR -u XMMS_CONFIG -u XMMS_SOCKET_ABSTRACT \
+			-u SNAP_INSTANCE_NAME -u XDG_CONFIG_HOME -u XDG_STATE_HOME \
+			HOME="$direct_home" TMPDIR="$direct_inherited_tmp" \
+			XDG_RUNTIME_DIR="$base/r/d" XDG_DATA_HOME="$direct_data" \
+			XDG_CACHE_HOME="$direct_cache" PATH="$fakebin:$PATH" \
+			DISPLAY="$DISPLAY" GDK_BACKEND=x11 \
+			GSK_RENDERER=cairo GTK_USE_PORTAL=0 \
+			GDK_DEBUG=no-portals LIBGL_ALWAYS_SOFTWARE=1 \
+			ALSA_CONFIG_PATH="$alsa" LD_LIBRARY_PATH="$lib_dir" \
+			"$xmms_bin" "$@"
+	) > "$logs/direct.log" 2>&1 &
+	printf '%s\n' "$!" > "$pid_dir/direct.pid"
+}
+launch_direct_wrapper()
+{
+	(
+		cd "$source_root" && exec env -u XMMS_TEST_ISOLATION \
+			-u XMMS_USER_DIR -u XMMS_CONFIG -u XMMS_SOCKET_ABSTRACT \
+			-u SNAP_INSTANCE_NAME -u XDG_CONFIG_HOME -u XDG_STATE_HOME \
+			HOME="$direct_home" TMPDIR="$direct_inherited_tmp" \
+			XDG_RUNTIME_DIR="$base/r/d" XDG_DATA_HOME="$direct_data" \
+			XDG_CACHE_HOME="$direct_cache" PATH="$fakebin:$PATH" \
+			XMMS_CCACHE=0 XMMS_SCHED_DIR="$base/ds" \
+			DISPLAY="$DISPLAY" GDK_BACKEND=x11 \
+			GSK_RENDERER=cairo GTK_USE_PORTAL=0 \
+			GDK_DEBUG=no-portals LIBGL_ALWAYS_SOFTWARE=1 \
+			ALSA_CONFIG_PATH="$alsa" LD_LIBRARY_PATH="$lib_dir" \
+			sh tools/dev-just.sh run "$wrapper_profile"
+	) > "$logs/direct.log" 2>&1 &
+	printf '%s\n' "$!" > "$pid_dir/direct.pid"
+}
+if [ -e "$source_root/.git" ] || [ -f "$source_root/.git" ]; then
+	select_wrapper_profile ||
+		fail "cannot prepare a build profile symlink for the direct/launcher check"
+	direct_home=$base/dh
+	direct_data=$base/dd
+	direct_cache=$base/dc
+	direct_inherited_tmp=$base/dt
+	mkdir -p "$direct_home/.xmms" "$direct_data" "$direct_cache" \
+		"$direct_inherited_tmp" "$base/ds"
+	printf 'sentinel config\n' > "$direct_home/.xmms/config"
+	printf 'sentinel playlist\n' > "$direct_home/.xmms/xmms.m3u"
+	printf 'sentinel socket\n' > "$direct_inherited_tmp/xmms_$(id -un).0"
+	direct_sentinel_sum=$(cksum "$direct_home/.xmms/config" \
+		"$direct_home/.xmms/xmms.m3u" \
+		"$direct_inherited_tmp/xmms_$(id -un).0")
+	profile_out=$(cd "$source_root" && env -u XMMS_TEST_ISOLATION \
+		-u XMMS_USER_DIR -u XMMS_CONFIG -u XMMS_SOCKET_ABSTRACT \
+		HOME="$direct_home" TMPDIR="$direct_inherited_tmp" \
+		XDG_DATA_HOME="$direct_data" XDG_CACHE_HOME="$direct_cache" \
+		sh tools/worktree-profile.sh ensure)
+	eval "$profile_out"
+	direct_user=$user_dir
+	direct_tmp=$tmp_dir
+	direct_id=$id
+	write_config "$direct_user"
+	write_playlist "$direct_user"
+	launch_direct
+	wait_running direct
+	check_exe direct "$xmms_bin"
+	profile_ctl direct config-set xmms snap_distance \
+		"$(profile_value direct)" || fail "direct preference change failed"
+	profile_ctl direct playlist-set "$fixtures/changed-direct.wav" ||
+		fail "direct playlist change failed"
+	wait_config_value direct "$(profile_value direct)"
+	_len=$(profile_ctl direct playlist-length)
+	_file=$(profile_ctl direct playlist-file 0)
+	[ "$_len" = 1 ] && [ "$_file" = "$fixtures/changed-direct.wav" ] ||
+		fail "direct playlist state mismatch"
+	quit_player direct
+	wait_file_contains "$direct_user/config" \
+		"snap_distance=$(profile_value direct)"
+	wait_file_contains "$direct_user/xmms.m3u" "changed-direct.wav"
+	launch_direct_wrapper
+	wait_running direct
+	wait_config_value direct "$(profile_value direct)"
+	_len=$(profile_ctl direct playlist-length)
+	_file=$(profile_ctl direct playlist-file 0)
+	[ "$_len" = 1 ] && [ "$_file" = "$fixtures/changed-direct.wav" ] ||
+		fail "launcher start did not share direct profile settings and playlist"
+	profile_ctl direct config-set xmms snap_distance 67 ||
+		fail "launcher preference change failed"
+	wait_config_value direct 67
+	quit_player direct
+	wait_file_contains "$direct_user/config" "snap_distance=67"
+	launch_direct
+	wait_running direct
+	wait_config_value direct 67
+	_len=$(profile_ctl direct playlist-length)
+	_file=$(profile_ctl direct playlist-file 0)
+	[ "$_len" = 1 ] && [ "$_file" = "$fixtures/changed-direct.wav" ] ||
+		fail "direct relaunch after rebuild lost profile state"
+	quit_player direct
+	_profile_count=0
+	for d in "$direct_data"/xmms-classic/worktree-profiles/*/; do
+		[ -d "$d" ] && _profile_count=$((_profile_count + 1))
+	done
+	[ "$_profile_count" -eq 1 ] ||
+		fail "direct and launcher starts used $_profile_count worktree profiles"
+	[ "$direct_sentinel_sum" = "$(cksum "$direct_home/.xmms/config" \
+		"$direct_home/.xmms/xmms.m3u" \
+		"$direct_inherited_tmp/xmms_$(id -un).0")" ] ||
+		fail "direct or launcher start modified the sentinel profile or socket"
+	ok "direct and launcher starts agree on profile settings, playlist, routing and rebuild identity"
+else
+	echo "ok - direct and launcher comparison (skipped: source is not a Git worktree)"
+fi
+
 phase=cleanup
-for p in installed wt_b mcp test wt_a; do
+for p in installed wt_b mcp mcp_b test wt_a; do
 	quit_player "$p"
 done
-for p in installed wt_a wt_b mcp test; do
+for p in installed wt_a wt_b mcp mcp_b test; do
 	if profile_ctl "$p" is-running; then
 		fail "$p still responds after quit"
 	fi
@@ -712,7 +966,7 @@ for p in installed wt_a wt_b test; do
 	_dir=$(profile_user "$p")
 	wait_file_contains "$_dir/config" "snap_distance=$(profile_value "$p")"
 	wait_file_contains "$_dir/xmms.m3u" "changed-$p.wav"
-	for other in installed wt_a wt_b mcp test; do
+	for other in installed wt_a wt_b mcp mcp_b test; do
 		[ "$other" = "$p" ] && continue
 		if grep -Fq -- "snap_distance=$(profile_value "$other")" \
 			"$_dir/config" 2>/dev/null; then
@@ -725,14 +979,17 @@ for p in installed wt_a wt_b test; do
 		fi
 	done
 done
-if grep -Fq -- "snap_distance=$(profile_value mcp)" \
-	"$mcp_user/config" 2>/dev/null; then
-	fail "reset MCP profile regained its old preference"
-fi
-if [ -f "$mcp_user/xmms.m3u" ] &&
-	grep -Fq -- 'changed-mcp.wav' "$mcp_user/xmms.m3u" 2>/dev/null; then
-	fail "reset MCP profile regained its old playlist"
-fi
+for _m in mcp mcp_b; do
+	_user=$(profile_user "$_m")
+	if grep -Fq -- "snap_distance=$(profile_value "$_m")" \
+		"$_user/config" 2>/dev/null; then
+		fail "reset $_m profile regained its old preference"
+	fi
+	if [ -f "$_user/xmms.m3u" ] &&
+		grep -Fq -- "changed-$_m.wav" "$_user/xmms.m3u" 2>/dev/null; then
+		fail "reset $_m profile regained its old playlist"
+	fi
+done
 [ "$sentinel_before" = "$(sentinel_snapshot)" ] ||
 	fail "sentinel profile changed during the scenario"
 for pair in "wt_a:$wt_a_id" "wt_b:$wt_b_id"; do
@@ -751,8 +1008,10 @@ for pair in "wt_a:$wt_a_id" "wt_b:$wt_b_id"; do
 	[ ! -e "$xdg_cache/xmms-classic/worktree-profiles/$_id" ] ||
 		fail "$_p profile cache was not removed"
 done
-[ -n "$mcp_profile_dir" ] && [ ! -e "$mcp_profile_dir" ] ||
-	fail "MCP profile directory remained after worktree profile deletion"
+for _mdir in "$mcp_profile_dir" "$mcp_b_profile_dir"; do
+	[ -n "$_mdir" ] && [ ! -e "$_mdir" ] ||
+		fail "MCP profile directory remained after worktree profile deletion"
+done
 ok "state, sentinel profile and disposable profiles were cleaned up"
 
 echo "test-profile-coexistence: all checks passed"

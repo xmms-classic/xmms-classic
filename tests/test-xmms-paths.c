@@ -286,27 +286,84 @@ static void test_spaces_and_unicode_paths(void)
 	g_free(root);
 }
 
-
 static void test_worktree_profile_overrides(void)
 {
 	g_unsetenv("XMMS_TEST_ISOLATION");
 	g_unsetenv("XMMS_USER_DIR");
 	g_unsetenv("XMMS_CONFIG");
+	g_assert_false(xmms_worktree_profile_test_isolated());
 	g_assert_false(xmms_worktree_profile_env_overridden());
-
 	g_setenv("XMMS_TEST_ISOLATION", "1", TRUE);
-	g_assert_true(xmms_worktree_profile_env_overridden());
+	g_assert_true(xmms_worktree_profile_test_isolated());
+	g_assert_false(xmms_worktree_profile_env_overridden());
 	g_unsetenv("XMMS_TEST_ISOLATION");
-
 	g_setenv("XMMS_USER_DIR", "/profile/user", TRUE);
 	g_assert_true(xmms_worktree_profile_env_overridden());
 	g_setenv("XMMS_USER_DIR", "", TRUE);
 	g_assert_false(xmms_worktree_profile_env_overridden());
 	g_unsetenv("XMMS_USER_DIR");
-
 	g_setenv("XMMS_CONFIG", "/profile/config", TRUE);
-	g_assert_true(xmms_worktree_profile_env_overridden());
+	g_assert_false(xmms_worktree_profile_env_overridden());
 	g_unsetenv("XMMS_CONFIG");
+}
+
+static void test_worktree_profile_executable_preference(void)
+{
+	g_autofree gchar *executable = xmms_worktree_profile_executable_from(
+		"/work tree/build/debug/xmms/xmms-classic",
+		"/outside/link/xmms-classic");
+
+	g_assert_nonnull(executable);
+	g_assert_cmpstr(executable, ==,
+			"/work tree/build/debug/xmms/xmms-classic");
+	g_assert_true(xmms_worktree_profile_path_is_build(
+		executable, "/work tree/build/debug"));
+	g_clear_pointer(&executable, g_free);
+	executable = xmms_worktree_profile_executable_from(
+		NULL, "/fallback/bin/xmms-classic");
+	g_assert_cmpstr(executable, ==, "/fallback/bin/xmms-classic");
+}
+
+static void assert_resolved(const gchar *override_user,
+			    const gchar *base_user, const gchar *base_tmp,
+			    const gchar *want_user, const gchar *want_tmp)
+{
+	gchar *user = NULL;
+	gchar *tmp = NULL;
+	xmms_worktree_profile_resolve_environment(override_user, base_user,
+						   base_tmp, &user, &tmp);
+	g_assert_cmpstr(user, ==, want_user);
+	g_assert_cmpstr(tmp, ==, want_tmp);
+	g_free(user);
+	g_free(tmp);
+}
+
+static void test_worktree_profile_resolve_environment(void)
+{
+	g_autofree gchar *root = g_dir_make_tmp("xmms resolve profile-XXXXXX",
+						 NULL);
+	g_autofree gchar *base_user = g_build_filename(root, "id", "user", NULL);
+	g_autofree gchar *base_tmp = g_build_filename(root, "id", "tmp", NULL);
+	g_autofree gchar *mcp_user = g_build_filename(root, "id", "mcp",
+						     "user", NULL);
+	g_autofree gchar *mcp_tmp = g_build_filename(root, "id", "mcp",
+						    "tmp", NULL);
+	g_autofree gchar *mcp_parent = g_path_get_dirname(mcp_user);
+	g_autofree gchar *id_parent = g_path_get_dirname(mcp_parent);
+
+	g_assert_nonnull(root);
+	g_assert_cmpint(g_mkdir_with_parents(mcp_user, 0700), ==, 0);
+	g_assert_cmpint(g_mkdir_with_parents(mcp_tmp, 0700), ==, 0);
+	assert_resolved(NULL, base_user, base_tmp, base_user, base_tmp);
+	assert_resolved("/custom/user", base_user, base_tmp,
+			"/custom/user", base_tmp);
+	assert_resolved(mcp_user, base_user, base_tmp, mcp_user, mcp_tmp);
+	g_rmdir(mcp_tmp);
+	assert_resolved(mcp_user, base_user, base_tmp, mcp_user, base_tmp);
+	g_rmdir(mcp_user);
+	g_rmdir(mcp_parent);
+	g_rmdir(id_parent);
+	g_rmdir(root);
 }
 
 static void test_worktree_profile_build_path(void)
@@ -331,10 +388,10 @@ static void test_worktree_profile_build_path(void)
 
 static void test_worktree_profile_parse(void)
 {
-	gchar *root = g_dir_make_tmp("xmms profile ü-XXXXXX", NULL);
-	gchar *user = g_build_filename(root, "user dir", NULL);
-	gchar *tmp = g_build_filename(root, "tmp dir", NULL);
-	gchar *file = g_build_filename(root, "not-a-dir", NULL);
+	g_autofree gchar *root = g_dir_make_tmp("xmms profile ü-XXXXXX", NULL);
+	g_autofree gchar *user = g_build_filename(root, "user dir", NULL);
+	g_autofree gchar *tmp = g_build_filename(root, "tmp dir", NULL);
+	g_autofree gchar *file = g_build_filename(root, "not-a-dir", NULL);
 	gchar *out;
 	gchar *parsed_user = NULL;
 	gchar *parsed_tmp = NULL;
@@ -345,47 +402,31 @@ static void test_worktree_profile_parse(void)
 	g_assert_cmpint(g_mkdir(tmp, 0700), ==, 0);
 	written = g_file_set_contents(file, "x", 1, NULL);
 	g_assert_true(written);
-
-	out = g_strdup_printf("id=abc123\nuser_dir=%s\ntmp_dir=%s\n",
-			      user, tmp);
-	g_assert_true(xmms_worktree_profile_parse(out, &parsed_user,
-						  &parsed_tmp));
+	out = g_strdup_printf("id=abc123\nuser_dir=%s\ntmp_dir=%s\n", user, tmp);
+	g_assert_true(xmms_worktree_profile_parse(out, &parsed_user, &parsed_tmp));
 	g_assert_cmpstr(parsed_user, ==, user);
 	g_assert_cmpstr(parsed_tmp, ==, tmp);
 	g_free(parsed_user);
 	g_free(parsed_tmp);
 	g_free(out);
-
 	out = g_strdup_printf("user_dir=%s\ntmp_dir=%s\n", user, tmp);
-	g_assert_false(xmms_worktree_profile_parse(out, &parsed_user,
-						   &parsed_tmp));
+	g_assert_false(xmms_worktree_profile_parse(out, &parsed_user, &parsed_tmp));
 	g_assert_null(parsed_user);
 	g_assert_null(parsed_tmp);
 	g_free(out);
-
 	out = g_strdup_printf("id=abc\nuser_dir=relative\ntmp_dir=%s\n", tmp);
-	g_assert_false(xmms_worktree_profile_parse(out, &parsed_user,
-						   &parsed_tmp));
+	g_assert_false(xmms_worktree_profile_parse(out, &parsed_user, &parsed_tmp));
 	g_free(out);
-
 	out = g_strdup_printf("id=abc\nuser_dir=%s\ntmp_dir=%s\n", file, tmp);
-	g_assert_false(xmms_worktree_profile_parse(out, &parsed_user,
-						   &parsed_tmp));
+	g_assert_false(xmms_worktree_profile_parse(out, &parsed_user, &parsed_tmp));
 	g_free(out);
-
 	out = g_strdup_printf("id=abc\nuser_dir=%s\ntmp_dir=%s\n", user, user);
-	g_assert_false(xmms_worktree_profile_parse(out, &parsed_user,
-						   &parsed_tmp));
+	g_assert_false(xmms_worktree_profile_parse(out, &parsed_user, &parsed_tmp));
 	g_free(out);
-
 	g_remove(file);
 	g_rmdir(user);
 	g_rmdir(tmp);
 	g_rmdir(root);
-	g_free(file);
-	g_free(tmp);
-	g_free(user);
-	g_free(root);
 }
 
 static void test_worktree_profile_environment(void)
@@ -436,6 +477,10 @@ int main(int argc, char **argv)
 	g_test_add_func("/paths/user-dir", test_user_dir);
 	g_test_add_func("/paths/worktree-overrides",
 			test_worktree_profile_overrides);
+	g_test_add_func("/paths/worktree-executable-preference",
+			test_worktree_profile_executable_preference);
+	g_test_add_func("/paths/worktree-resolve-environment",
+			test_worktree_profile_resolve_environment);
 	g_test_add_func("/paths/worktree-build-path",
 			test_worktree_profile_build_path);
 	g_test_add_func("/paths/worktree-parse",

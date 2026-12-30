@@ -66,10 +66,17 @@ register()
 	dir=$data_root/$id
 	mkdir -p "$dir/user" "$dir/tmp" "$dir/logs" "$dir/runs" "$cache_root/$id" || \
 		fail "cannot create profile directories under $data_root (check XDG_DATA_HOME and XDG_CACHE_HOME)"
-	[ ! -L "$dir/user" ] && [ ! -L "$dir/tmp" ] &&
+	[ ! -L "$dir" ] && [ ! -L "$dir/user" ] && [ ! -L "$dir/tmp" ] &&
 		[ -d "$dir/user" ] && [ -d "$dir/tmp" ] &&
 		[ -w "$dir/user" ] && [ -w "$dir/tmp" ] || \
 		fail "profile directories are not usable: $dir"
+	_user_real=$(cd -P -- "$dir/user" 2>/dev/null && pwd -P) || \
+		fail "profile directories are not usable: $dir"
+	_tmp_real=$(cd -P -- "$dir/tmp" 2>/dev/null && pwd -P) || \
+		fail "profile directories are not usable: $dir"
+	[ -n "$_user_real" ] && [ -n "$_tmp_real" ] &&
+		[ "$_user_real" != "$_tmp_real" ] || \
+		fail "profile directories overlap: $dir"
 	# Keep the original registration date; everything else reflects the
 	# last seen state of this registration. Atomic replace, so concurrent
 	# ensure calls (just run and test together) cannot corrupt it.
@@ -79,12 +86,73 @@ register()
 create_mcp_dirs()
 {
 	id=$1
-	mcp_dir=$data_root/$id/mcp
+	base_dir=$data_root/$id
+	mcp_dir=$base_dir/mcp
 	mkdir -p "$mcp_dir/user" "$mcp_dir/tmp" "$mcp_dir/logs" "$mcp_dir/runs" || \
 		fail "cannot create MCP profile directories under $mcp_dir"
-	[ -w "$mcp_dir/user" ] && [ -w "$mcp_dir/tmp" ] || \
-		fail "MCP profile directories are not writable: $mcp_dir"
+	[ ! -L "$base_dir" ] && [ ! -L "$mcp_dir" ] &&
+		[ ! -L "$mcp_dir/user" ] && [ ! -L "$mcp_dir/tmp" ] &&
+		[ ! -L "$mcp_dir/logs" ] && [ ! -L "$mcp_dir/runs" ] &&
+		[ -d "$mcp_dir/user" ] && [ -d "$mcp_dir/tmp" ] &&
+		[ -w "$mcp_dir/user" ] && [ -w "$mcp_dir/tmp" ] || \
+		fail "MCP profile directories are not usable: $mcp_dir"
+	_base_user_real=$(cd -P -- "$base_dir/user" 2>/dev/null && pwd -P) || \
+		fail "MCP profile base directories are not usable: $base_dir"
+	_base_tmp_real=$(cd -P -- "$base_dir/tmp" 2>/dev/null && pwd -P) || \
+		fail "MCP profile base directories are not usable: $base_dir"
+	_mcp_user_real=$(cd -P -- "$mcp_dir/user" 2>/dev/null && pwd -P) || \
+		fail "MCP profile directories are not usable: $mcp_dir"
+	_mcp_tmp_real=$(cd -P -- "$mcp_dir/tmp" 2>/dev/null && pwd -P) || \
+		fail "MCP profile directories are not usable: $mcp_dir"
+	[ -n "$_base_user_real" ] && [ -n "$_base_tmp_real" ] &&
+		[ -n "$_mcp_user_real" ] && [ -n "$_mcp_tmp_real" ] &&
+		[ "$_mcp_user_real" != "$_base_user_real" ] &&
+		[ "$_mcp_user_real" != "$_base_tmp_real" ] &&
+		[ "$_mcp_tmp_real" != "$_base_user_real" ] &&
+		[ "$_mcp_tmp_real" != "$_base_tmp_real" ] &&
+		[ "$_mcp_user_real" != "$_mcp_tmp_real" ] || \
+		fail "MCP profile directories overlap the development profile: $mcp_dir"
 	write_meta "$mcp_dir"
+}
+
+acquire_profile_id()
+{
+	_id_file=$1
+	_id=
+	if [ -f "$_id_file" ]; then
+		read -r _id < "$_id_file" || :
+	fi
+	if [ -n "$_id" ]; then
+		printf '%s\n' "$_id"
+		return 0
+	fi
+	_new=$(mint_id)
+	[ -n "$_new" ] || fail "cannot mint a worktree profile ID"
+	_tmp="$_id_file.$$"
+	(umask 077; printf '%s\n' "$_new" > "$_tmp") || {
+		rm -f "$_tmp"
+		fail "cannot store worktree profile ID in $_id_file"
+	}
+	if ln "$_tmp" "$_id_file" 2>/dev/null; then
+		rm -f "$_tmp"
+		printf '%s\n' "$_new"
+		return 0
+	fi
+	rm -f "$_tmp"
+	_n=0
+	while [ "$_n" -lt 100 ]; do
+		_id=
+		if [ -f "$_id_file" ]; then
+			read -r _id < "$_id_file" || :
+		fi
+		if [ -n "$_id" ]; then
+			printf '%s\n' "$_id"
+			return 0
+		fi
+		_n=$((_n + 1))
+		sleep 0.05
+	done
+	fail "cannot read worktree profile ID from $_id_file"
 }
 
 ensure_worktree_profile()
@@ -94,17 +162,7 @@ ensure_worktree_profile()
 	admin=$(git rev-parse --git-dir 2>/dev/null) || \
 		fail "cannot determine the Git admin directory"
 	id_file=$admin/xmms-profile-id
-	id=
-	if [ -f "$id_file" ]; then
-		read -r id < "$id_file" || :
-	fi
-	# An existing ID file means the same Git registration came back; a
-	# fresh checkout at a reused path starts with no file and mints anew.
-	if [ -z "$id" ]; then
-		id=$(mint_id)
-		[ -n "$id" ] || fail "cannot mint a worktree profile ID"
-		echo "$id" > "$id_file" || fail "cannot store worktree profile ID in $id_file"
-	fi
+	id=$(acquire_profile_id "$id_file")
 	register "$id"
 	user_dir=$data_root/$id/user
 	tmp_dir=$data_root/$id/tmp

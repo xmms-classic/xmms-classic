@@ -61,6 +61,22 @@ prepare_worktree_profile()
 	eval "$_profile_out"
 }
 
+canonical_dir()
+{
+	(CDPATH= cd -- "$1" 2>/dev/null && pwd -P)
+}
+
+paths_overlap()
+{
+	case $1 in
+		"$2"|"$2"/*) return 0 ;;
+	esac
+	case $2 in
+		"$1"|"$1"/*) return 0 ;;
+	esac
+	return 1
+}
+
 prepare_mcp_profile()
 {
 	if ! _mcp_out=$("$here/worktree-profile.sh" mcp-ensure); then
@@ -72,22 +88,47 @@ prepare_mcp_profile()
 		[ -z "${tmp_dir:-}" ] || [ -z "${logs_dir:-}" ] ||
 		[ -z "${runs_dir:-}" ] || [ -z "${cache_dir:-}" ] ||
 		[ -z "${active_file:-}" ] || [ -z "${base_user_dir:-}" ] ||
-		[ -z "${base_tmp_dir:-}" ]; then
+		[ -z "${base_tmp_dir:-}" ] || [ -z "${mcp_dir:-}" ]; then
 		echo "dev-just: incomplete MCP profile from worktree-profile.sh; refusing to launch" >&2
 		exit 1
 	fi
-	case $user_dir:$tmp_dir:$logs_dir:$cache_dir:$active_file in
-		/*:/*:/*:/*:/*) ;;
+	case $user_dir:$tmp_dir:$logs_dir:$cache_dir:$active_file:$mcp_dir in
+		/*:/*:/*:/*:/*:/*) ;;
 		*)
 			echo "dev-just: MCP profile paths must be absolute; refusing to launch" >&2
 			exit 1
 			;;
 	esac
+	_prof_root=${base_user_dir%/*}
+	_base_user_real=$(canonical_dir "$base_user_dir")
+	_base_tmp_real=$(canonical_dir "$base_tmp_dir")
+	_user_real=$(canonical_dir "$user_dir")
+	_tmp_real=$(canonical_dir "$tmp_dir")
+	_home_xmms=${HOME:-}/.xmms
+	_home_xmms_real=$(canonical_dir "$_home_xmms")
 	if [ "$user_dir" = "$base_user_dir" ] ||
 		[ "$tmp_dir" = "$base_tmp_dir" ] ||
-		[ "$user_dir" = "${HOME:-}/.xmms" ] ||
+		[ "$user_dir" = "$_home_xmms" ] ||
+		[ -L "$_prof_root" ] || [ -L "$base_user_dir" ] ||
+		[ -L "$base_tmp_dir" ] || [ -L "$mcp_dir" ] ||
+		[ -L "$user_dir" ] || [ -L "$tmp_dir" ] ||
+		[ -L "$logs_dir" ] || [ -L "$runs_dir" ] ||
 		[ ! -d "$user_dir" ] || [ ! -d "$tmp_dir" ] ||
-		[ ! -w "$user_dir" ] || [ ! -w "$tmp_dir" ]; then
+		[ ! -w "$user_dir" ] || [ ! -w "$tmp_dir" ] ||
+		[ -z "${_base_user_real:-}" ] || [ -z "${_base_tmp_real:-}" ] ||
+		[ -z "${_user_real:-}" ] || [ -z "${_tmp_real:-}" ]; then
+		echo "dev-just: inspection profile isolation could not be established; refusing to fall back to development or installed settings" >&2
+		exit 1
+	fi
+	if paths_overlap "$_user_real" "$_base_user_real" ||
+		paths_overlap "$_user_real" "$_base_tmp_real" ||
+		paths_overlap "$_tmp_real" "$_base_user_real" ||
+		paths_overlap "$_tmp_real" "$_base_tmp_real" ||
+		paths_overlap "$_user_real" "$_tmp_real" ||
+		{ [ -n "${_home_xmms_real:-}" ] &&
+		paths_overlap "$_user_real" "$_home_xmms_real"; } ||
+		{ [ -n "${_home_xmms_real:-}" ] &&
+		paths_overlap "$_tmp_real" "$_home_xmms_real"; }; then
 		echo "dev-just: inspection profile isolation could not be established; refusing to fall back to development or installed settings" >&2
 		exit 1
 	fi

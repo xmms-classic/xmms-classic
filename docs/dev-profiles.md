@@ -236,28 +236,34 @@ replacement checkout at the same path gets a fresh profile ID. Installed
 and packaged binaries, including portable builds, keep the normal
 `~/.xmms` profile and default forwarding.
 
-Explicit `XMMS_USER_DIR` or `XMMS_CONFIG` values are preserved and skip
-automatic worktree resolution, as does the `XMMS_TEST_ISOLATION=1` marker
-the Meson test environment sets. `just run`, debugger launches and MCP
-launches already set that explicit environment. For an inspection player,
-use the MCP paths printed by `tools/worktree-profile.sh mcp-ensure`;
-`just run-mcp` unsets `XMMS_SOCKET_ABSTRACT` and `XMMS_CONFIG` so it cannot
-fall back to an installed player's settings or shared abstract socket. If
-the worktree profile cannot be created, validated or written, the direct
-launch exits with a diagnostic before reading the user's settings or
-opening or contacting a control socket.
+An explicit `XMMS_USER_DIR` value is preserved for settings, while the
+control socket still uses the worktree profile's private `tmp`; matching MCP
+paths keep their own `mcp/tmp`. `XMMS_CONFIG` is a build helper variable not
+read at runtime, so it does not skip worktree resolution.
+`XMMS_TEST_ISOLATION=1`, set by the Meson test environment, skips automatic
+resolution so tests keep their private environment. `just run`, debugger
+launches and MCP launches already set that explicit environment. For an
+inspection player, use the MCP paths printed by
+`tools/worktree-profile.sh mcp-ensure`; `just run-mcp` unsets
+`XMMS_SOCKET_ABSTRACT` and `XMMS_CONFIG` so it cannot fall back to an
+installed player's settings or shared abstract socket. Symlinked or
+canonically overlapping profile directories are rejected. If the worktree
+profile cannot be created, validated or written, the direct launch exits
+with a diagnostic before reading the user's settings or opening or
+contacting a control socket.
 
 ## Concurrent profile coexistence
 
 `tests/test-profile-coexistence.sh` (`just test test-profile-coexistence`)
 is the local coexistence scenario. It runs a simulated installed player, two
-disposable Git worktree profiles through the `just run` wrapper backend, a
-separate MCP profile player and a direct automated-test-profile player at
+disposable Git worktree profiles through the `just run` wrapper backend, two
+separate MCP profile players and a direct automated-test-profile player at
 once on the runner's private Xvfb display, using generated silent WAV
 fixtures and a null ALSA device. It changes one shared preference and
-playlist entry per profile, then checks targeted control commands, restarts
-one profile, refuses and performs an MCP reset, and forces a profile failure
-while other players stay active.
+playlist entry per profile, checks targeted control commands, restarts
+manual and inspection profiles, refuses and performs MCP resets across
+worktrees, compares direct and wrapper launches in the source worktree with
+private roots, and forces a profile failure while other players stay active.
 
 Expected isolation and safe failure behaviour:
 

@@ -1762,6 +1762,142 @@ EOF
 		not_ok "worktree profile identity persists across rebuilds and is fresh per worktree or replacement checkout (ids '$profile_id_w1' '$profile_id_w2' '$profile_id_other' '$profile_id_replacement')"
 	fi
 
+	# Concurrent ensure calls on one fresh worktree mint one shared ID.
+	profile_concurrent="$dir/wt-concurrent"
+	git -C "$profile_git" worktree add -q -b profile-concurrent \
+		"$profile_concurrent"
+	concurrent_data=$dir/data-profile-concurrent
+	concurrent_cache=$dir/cache-profile-concurrent
+	concurrent_pids=
+	i=1
+	while [ "$i" -le 16 ]; do
+		(
+			cd "$profile_concurrent" || exit 1
+			XDG_DATA_HOME="$concurrent_data" \
+				XDG_CACHE_HOME="$concurrent_cache" \
+				sh "$tools/worktree-profile.sh" ensure |
+				sed -n 's/^id=//p' > "$dir/concurrent-id-$i"
+		) &
+		concurrent_pids="$concurrent_pids $!"
+		i=$((i + 1))
+	done
+	concurrent_rc=0
+	for pid in $concurrent_pids; do
+		wait "$pid" || concurrent_rc=1
+	done
+	concurrent_id=$(cat "$dir/concurrent-id-1" 2>/dev/null || :)
+	concurrent_same=1
+	i=1
+	while [ "$i" -le 16 ]; do
+		if [ ! -s "$dir/concurrent-id-$i" ] ||
+			[ "$(cat "$dir/concurrent-id-$i")" != "$concurrent_id" ]; then
+			concurrent_same=0
+		fi
+		i=$((i + 1))
+	done
+	concurrent_count=0
+	for d in "$concurrent_data"/xmms-classic/worktree-profiles/*/; do
+		[ -d "$d" ] && concurrent_count=$((concurrent_count + 1))
+	done
+	if [ "$concurrent_rc" -eq 0 ] && [ "$concurrent_same" -eq 1 ] &&
+		[ -n "$concurrent_id" ] && [ "$concurrent_count" -eq 1 ]; then
+		ok "concurrent ensure calls share one atomically created worktree profile ID"
+	else
+		not_ok "concurrent ensure calls share one atomically created worktree profile ID (rc $concurrent_rc same $concurrent_same count $concurrent_count)"
+	fi
+
+	# Symlinked MCP directories or canonical overlap with the development
+	# profile are rejected instead of redirecting inspection onto it.
+	link_repo=$dir/repo-profile-links
+	make_repo "$link_repo"
+	link_data=$dir/data-profile-links
+	link_cache=$dir/cache-profile-links
+	export XMMS_GTK_MCP_PREFIX="$mcp_prefix"
+	link_id=$(cd "$link_repo" && XDG_DATA_HOME="$link_data" \
+		XDG_CACHE_HOME="$link_cache" \
+		sh "$tools/worktree-profile.sh" ensure | sed -n 's/^id=//p')
+	link_base=$link_data/xmms-classic/worktree-profiles/$link_id
+	(cd "$link_repo" && XDG_DATA_HOME="$link_data" \
+		XDG_CACHE_HOME="$link_cache" \
+		sh "$tools/worktree-profile.sh" mcp-ensure >/dev/null)
+	rm -rf "$link_base/mcp/user"
+	ln -s "$link_base/user" "$link_base/mcp/user"
+	rc_link_user=0
+	out_link_user=$(cd "$link_repo" && XDG_DATA_HOME="$link_data" \
+		XDG_CACHE_HOME="$link_cache" \
+		sh "$tools/worktree-profile.sh" mcp-ensure 2>&1) || rc_link_user=$?
+	rm -f "$link_base/mcp/user"
+	mkdir -p "$link_base/mcp/user"
+	rm -rf "$link_base/mcp/tmp"
+	ln -s "$link_base/tmp" "$link_base/mcp/tmp"
+	rc_link_tmp=0
+	out_link_tmp=$(cd "$link_repo" && XDG_DATA_HOME="$link_data" \
+		XDG_CACHE_HOME="$link_cache" \
+		sh "$tools/worktree-profile.sh" mcp-ensure 2>&1) || rc_link_tmp=$?
+	rc_link_launch=0
+	out_link_launch=$(run_just_in "$link_repo" "$fakebin" "$link_data" \
+		"$link_cache" "$sched_t" run-mcp --version 2>&1) || \
+		rc_link_launch=$?
+	if [ "$rc_link_user" -ne 0 ] && [ "$rc_link_tmp" -ne 0 ] &&
+		[ "$rc_link_launch" -ne 0 ] &&
+		printf '%s\n' "$out_link_user" | grep -q 'not usable\|overlap' &&
+		printf '%s\n' "$out_link_tmp" | grep -q 'not usable\|overlap' &&
+		printf '%s\n' "$out_link_launch" | grep -q 'refusing' &&
+		! printf '%s\n' "$out_link_launch" | grep -q '^args='; then
+		ok "symlinked MCP profile directories are rejected and launches fail closed"
+	else
+		not_ok "symlinked MCP profile directories are rejected and launches fail closed (rc $rc_link_user/$rc_link_tmp/$rc_link_launch)"
+	fi
+
+	# Launcher validation rejects canonical overlap even through a symlinked
+	# ancestor component that leaves the final directory entries unsymlinked.
+	fake_tools=$dir/fake-profile-tools
+	mkdir -p "$fake_tools"
+	for script in dev-just.sh dev-bounds.sh dev-scheduler.sh dev-meson.sh; do
+		ln -s "$tools/$script" "$fake_tools/$script"
+	done
+	fake_prof_parent=$link_data/xmms-classic/worktree-profiles
+	ln -s "$fake_prof_parent" "$dir/profile-alias"
+	fake_user_dir=$dir/profile-alias/$link_id/user
+	fake_tmp_dir=$dir/safe-mcp-tmp
+	mkdir -p "$fake_tmp_dir"
+	cat > "$fake_tools/worktree-profile.sh" <<EOF
+#!/bin/sh
+case \$1 in
+mcp-ensure)
+	echo "id=$link_id"
+	echo "user_dir=$fake_user_dir"
+	echo "tmp_dir=$fake_tmp_dir"
+	echo "logs_dir=$fake_tmp_dir"
+	echo "runs_dir=$fake_tmp_dir"
+	echo "cache_dir=$fake_tmp_dir"
+	echo "base_user_dir=$link_base/user"
+	echo "base_tmp_dir=$link_base/tmp"
+	echo "mcp_dir=$dir/profile-alias/$link_id"
+	echo "active_file=$fake_tmp_dir/active.pid"
+	;;
+*) exit 1 ;;
+esac
+EOF
+	chmod +x "$fake_tools/worktree-profile.sh"
+	fake_repo=$dir/repo-fake-profile
+	make_repo "$fake_repo"
+	rm -f "$fake_repo/tools"
+	ln -s "$fake_tools" "$fake_repo/tools"
+	rc_fake_overlap=0
+	out_fake_overlap=$(run_just_in "$fake_repo" "$fakebin" "$link_data" \
+		"$link_cache" "$sched_t" run-mcp --version 2>&1) || \
+		rc_fake_overlap=$?
+	unset XMMS_GTK_MCP_PREFIX
+	if [ "$rc_fake_overlap" -ne 0 ] &&
+		printf '%s\n' "$out_fake_overlap" | grep -q 'refusing' &&
+		! printf '%s\n' "$out_fake_overlap" | grep -q '^args=' &&
+		! printf '%s\n' "$out_fake_overlap" | grep -q '^slot='; then
+		ok "MCP launcher rejects canonical profile overlap through a symlinked component"
+	else
+		not_ok "MCP launcher rejects canonical profile overlap through a symlinked component (rc $rc_fake_overlap)"
+	fi
+
 	# An unusable profile root stops inspection launches before they can
 	# fall back to inherited, manual or installed settings.
 	printf 'iso-keep\n' > "$dev_user_t/iso-keep"
