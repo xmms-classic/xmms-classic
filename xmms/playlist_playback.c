@@ -30,7 +30,10 @@ void playlist_play(void)
 	char *filename = NULL;
 
 	if (get_playlist_length() == 0)
+	{
+		playlist_import_play_when_ready();
 		return;
+	}
 
 	if (cfg.random_skin_on_play)
 	{

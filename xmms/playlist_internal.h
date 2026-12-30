@@ -52,5 +52,7 @@ int playlist_sort_str_by_path_cmpfunc(gconstpointer a, gconstpointer b);
 guint playlist_load_ins(char *filename, long pos);
 void playlist_delete_node(GList *node, gboolean *set_info_text,
 			  gboolean *restart_playing);
+void playlist_import_cancel_all(void);
+void playlist_import_play_when_ready(void);
 
 #endif
