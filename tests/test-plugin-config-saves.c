@@ -102,7 +102,10 @@ static void test_disk_writer_save(void)
 	plugin->write_audio(silence, sizeof silence);
 	plugin->close_audio();
 	wav_path = g_build_filename(plugin_save_dir, "silent.mp3.wav", NULL);
-	g_assert_true(g_file_get_contents(wav_path, &contents, &length, NULL));
+	gboolean read_ok = g_file_get_contents(wav_path, &contents, &length,
+					       NULL);
+
+	g_assert_true(read_ok);
 	g_assert_cmpuint(length, >=, 44 + sizeof silence);
 	g_assert_cmpint(memcmp(contents, "RIFF", 4), ==, 0);
 	{

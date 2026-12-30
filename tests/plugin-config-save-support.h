@@ -43,19 +43,24 @@ static void plugin_config_reset(const gchar *text)
 {
 	gchar *sync = g_strconcat(plugin_save_config, ".sync", NULL);
 
+	gboolean written;
+
 	g_unlink(plugin_save_config);
 	g_unlink(sync);
 	g_free(sync);
-	g_assert_true(g_file_set_contents(plugin_save_config, text, -1, NULL));
+	written = g_file_set_contents(plugin_save_config, text, -1, NULL);
+	g_assert_true(written);
 	g_assert_cmpint(g_chmod(plugin_save_config, 0600), ==, 0);
 }
 
 static gchar *plugin_config_contents(void)
 {
 	gchar *contents = NULL;
+	gboolean read_ok;
 
-	g_assert_true(g_file_get_contents(plugin_save_config, &contents,
-					  NULL, NULL));
+	read_ok = g_file_get_contents(plugin_save_config, &contents, NULL,
+				      NULL);
+	g_assert_true(read_ok);
 	return contents;
 }
 

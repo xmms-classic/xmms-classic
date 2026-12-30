@@ -6016,17 +6016,23 @@ exe = executable(
   install: false,
 )
 test(
-  'test-plugin-config-saves', test_runner,
+  'test-plugin-config-saves',
+  test_runner,
   args: [
-    '--xvfb', '--', tests_build_dir / 'test-plugin-config-saves',
+    '--xvfb',
+    '--',
+    tests_build_dir / 'test-plugin-config-saves',
     dev_plugin_dirs['Output'] / 'libdisk_writer.so',
     dev_plugin_dirs['Effect'] / 'libecho.so',
     dev_plugin_dirs['Effect'] / 'libstereo.so',
     dev_plugin_dirs['Visualization'] / 'libbscope.so',
   ],
-  env: test_env, workdir: tests_build_dir, suite: ['plugins', 'ui'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['plugins', 'ui'],
   depends: [exe, disk_writer_stage, echo_stage, stereo_stage, blur_scope_stage],
-  timeout: test_timeout, is_parallel: false,
+  timeout: test_timeout,
+  is_parallel: false,
 )
 
 exe = executable(
@@ -6041,45 +6047,73 @@ exe = executable(
 )
 if have_alsa
   test(
-    'test-plugin-config-saves-alsa', test_runner,
+    'test-plugin-config-saves-alsa',
+    test_runner,
     args: [
       '--xvfb',
-      '--require', alsa_module,
-      '--skip-message', 'test-plugin-config-saves-alsa: SKIP (ALSA output plugin not built)',
-      '--', tests_build_dir / 'test-plugin-config-saves-optional',
-      'alsa', alsa_module,
+      '--require',
+      alsa_module,
+      '--skip-message',
+      'test-plugin-config-saves-alsa: SKIP (ALSA output plugin not built)',
+      '--',
+      tests_build_dir / 'test-plugin-config-saves-optional',
+      'alsa',
+      alsa_module,
     ],
-    env: test_env, workdir: tests_build_dir, suite: ['plugins', 'ui'],
-    depends: [exe] + test_depends_alsa, timeout: test_timeout,
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['plugins', 'ui'],
+    depends: [exe] + test_depends_alsa,
+    timeout: test_timeout,
     is_parallel: false,
   )
 else
   test(
-    'test-plugin-config-saves-alsa', test_runner,
-    args: ['--skip', 'test-plugin-config-saves-alsa: SKIP (ALSA output plugin not built)'],
-    env: test_env, workdir: tests_build_dir, suite: ['plugins', 'ui'],
+    'test-plugin-config-saves-alsa',
+    test_runner,
+    args: [
+      '--skip',
+      'test-plugin-config-saves-alsa: SKIP (ALSA output plugin not built)',
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['plugins', 'ui'],
     timeout: test_timeout,
   )
 endif
 if have_opengl
   test(
-    'test-plugin-config-saves-opengl', test_runner,
+    'test-plugin-config-saves-opengl',
+    test_runner,
     args: [
       '--xvfb',
-      '--require', opengl_module,
-      '--skip-message', 'test-plugin-config-saves-opengl: SKIP (in-process OpenGL plugin not built)',
-      '--', tests_build_dir / 'test-plugin-config-saves-optional',
-      'opengl', opengl_module,
+      '--require',
+      opengl_module,
+      '--skip-message',
+      'test-plugin-config-saves-opengl: SKIP (in-process OpenGL plugin not built)',
+      '--',
+      tests_build_dir / 'test-plugin-config-saves-optional',
+      'opengl',
+      opengl_module,
     ],
-    env: test_env, workdir: tests_build_dir, suite: ['plugins', 'ui'],
-    depends: [exe] + test_depends_opengl, timeout: test_timeout,
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['plugins', 'ui'],
+    depends: [exe] + test_depends_opengl,
+    timeout: test_timeout,
     is_parallel: false,
   )
 else
   test(
-    'test-plugin-config-saves-opengl', test_runner,
-    args: ['--skip', 'test-plugin-config-saves-opengl: SKIP (in-process OpenGL plugin not built)'],
-    env: test_env, workdir: tests_build_dir, suite: ['plugins', 'ui'],
+    'test-plugin-config-saves-opengl',
+    test_runner,
+    args: [
+      '--skip',
+      'test-plugin-config-saves-opengl: SKIP (in-process OpenGL plugin not built)',
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['plugins', 'ui'],
     timeout: test_timeout,
   )
 endif

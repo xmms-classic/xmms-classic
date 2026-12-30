@@ -67,7 +67,7 @@ static void about(void)
 
 static void conf_ok_cb(GtkButton * button, gpointer data)
 {
-	gchar intensity[G_ASCII_DTOSTR_BUF_SIZE];
+	gchar intensity[G_ASCII_DTOSTR_BUF_SIZE] = { 0 };
 	XmmsCfgChange change;
 
 	value = gtk_adjustment_get_value(GTK_ADJUSTMENT(data));
