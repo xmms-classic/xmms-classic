@@ -121,21 +121,22 @@ suite, not the extended stress suite planned in xmms-classic-tqz.34.
 
 The Clang PR job and `just test-suite pr` use
 [`tools/meson-test-selection.sh`](../tools/meson-test-selection.sh).
-The first pass runs non-audio tests with the temporary exclusions below.
-The second runs `audio-fast`, including real host playlist recovery.
-Inspect the selection without running it on a configured build:
+The first pass runs the explicit stable core: the smoke suite's ten checks,
+configuration and preferences persistence, window geometry and recovery,
+and golden pixel parity. The second runs `audio-fast`, including real host
+playlist recovery. It deliberately excludes `test-c-lint` because the
+dedicated C lint worker runs that scan once. Inspect the selection without
+running it:
 
 ```sh
 sh tools/meson-test-selection.sh build/debug pr --list
 ```
 
-Until **2027-01-13 00:00 UTC**, the PR selector excludes the `ui` suite
-(`xmms-classic-9fbp.17`). This includes intermittent window, search and drag
-tests. Unit, integration, smoke and fast-audio checks remain. Developers and
-agents must run affected checks locally before submitting UI or shared
-changes; `just test-suite ui` runs the complete UI suite. Nightly, manual
-release gates and local full runs retain it. Focused checks for known
-failures:
+Other suites run locally for relevant changes and in `just test-suite full`.
+Developers and agents must run affected checks before submitting UI, audio,
+window or shared changes. `just test-suite ui` runs the complete UI suite.
+`just test-suite pr-deferred` groups four known intermittent window checks
+for focused investigation and local coverage:
 
 | Changed behaviour | Local command | Investigation |
 |---|---|---|
@@ -144,24 +145,21 @@ failures:
 | Repeated enlarge toggles | `just test test-enlarge-wm-layout` | `xmms-classic-9fbp.19` |
 | Initial placement and drag handling | `just test test-first-drag-e2e` | `xmms-classic-9fbp.10` |
 
-For shared window code, test isolation or selection changes, run
-`just test-suite pr-deferred` with CoverViewerXP and Xvfb available. Record
-the profile, failures and skips. An isolated pass cannot explain an earlier
-failure under load. Nightly GCC, manual release gates and local `full` runs
-retain all three tests. The PR selector automatically includes them again
-at expiry. To restore them early, remove the dated exclusion in the selector
-and update its contract test. Keep the suite available for focused runs.
+The Clang worker uses ccache with a restored Actions cache. Cached objects
+do not replace compilation and tests still run on the clean checkout.
 
-The PR archive job checks extraction, offline compilation, installed files,
-the staged player's `--version`, cleanup and checksums. It leaves player
-tests to Clang. Run `XMMS_ARCHIVE_TEST_SELECTION=pr just dist` for packaging
+The PR archive job runs only when build, installation, packaging, archive or
+workflow inputs change. It checks extraction, offline compilation, installed
+files, the staged player's `--version`, cleanup and checksums, leaving player
+tests to Clang. Nightly and manual release gates run it even without a
+packaging diff. Run `XMMS_ARCHIVE_TEST_SELECTION=pr just dist` for packaging
 changes. Use `just dist` to exercise the full suite from the extracted
 archive when changing test resources or investigating archive-only failures.
-Manual release gates also run the full suite in the archive.
 
 `ci.yml` keeps smoke and fast audio checks. Required enabled builds reject
-unexpected audio test and case skips. The DEB rehearsal builds its packages
-with `DEB_BUILD_OPTIONS=nocheck`; player tests run in the Clang worker and
+unexpected audio test and case skips. DEB, AppImage and snap rehearsals run
+for packaging changes, release branches, nightly and manual dispatch. The
+DEB rehearsal uses `DEB_BUILD_OPTIONS=nocheck`; player tests run in Clang and
 release packaging retains its package test run. Audible
 `just test-audio-hardware` validation stays opt-in.
 

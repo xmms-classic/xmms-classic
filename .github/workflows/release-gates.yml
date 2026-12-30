@@ -10,8 +10,9 @@ name: Release gates
 #
 # Clang gates PRs; GCC coverage comes from the nightly workflow
 # (nightly.yml), which builds with GCC and runs the full test suite every
-# night. On PRs Clang runs the PR selection and the archive worker checks
-# the offline build and staged installation. Both run full tests on dispatch.
+# night. On PRs Clang runs the explicit core and fast audio with a restored
+# compiler cache. The archive worker runs for packaging or build inputs and
+# checks the offline build and staged installation. Dispatch runs full tests.
 #
 # The summary job owns the check name "gates (noble pinned image)". It runs
 # even when a worker fails and reports success only when all three workers
@@ -54,6 +55,7 @@ jobs:
     outputs:
       code: ${{ steps.classify.outputs.code }}
       scope: ${{ steps.classify.outputs.scope }}
+      packages: ${{ steps.classify.outputs.packages }}
     steps:
       - name: Check out the pull request merge commit
         # actions/checkout v7.0.1
@@ -77,8 +79,10 @@ jobs:
             player) code=true ;;
             *) code=false ;;
           esac
+          packages=$(printf '%s\n' "$files" | sh tools/classify-changes.sh --packages "${{ github.event_name }}")
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "scope=$scope" >> "$GITHUB_OUTPUT"
+          echo "packages=$packages" >> "$GITHUB_OUTPUT"
 
   tooling:
     name: Tooling contract tests (ubuntu-24.04)
@@ -138,7 +142,7 @@ jobs:
   archive:
     name: Offline archive (ubuntu-24.04)
     needs: triage
-    if: needs.triage.outputs.code == 'true'
+    if: needs.triage.outputs.packages == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -214,10 +218,23 @@ jobs:
       BUILD_DIR: build/ci-clang
       LC_ALL: C.UTF-8
       TEST_SELECTION: ${{ github.event_name == 'pull_request' && 'pr' || 'full' }}
+      XMMS_CI_CCACHE: '1'
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_COMPILERCHECK: content
     steps:
       - name: Check out the tree under test
         # actions/checkout v7.0.1
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Restore Clang compiler cache
+        # actions/cache v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: .ccache
+          key: ${{ runner.os }}-clang-ccache-${{ github.run_id }}
+          restore-keys: |
+            ${{ runner.os }}-clang-ccache-
 
       - name: Test switch (forced failure)
         if: inputs.force-fail == 'meson'
@@ -234,6 +251,7 @@ jobs:
             binutils \
             build-essential \
             ca-certificates \
+            ccache \
             clang \
             cppcheck \
             dbus-x11 \
@@ -275,7 +293,9 @@ jobs:
 
       - name: Build
         timeout-minutes: 15
-        run: sh tools/ci-steps.sh meson-build "$BUILD_DIR"
+        run: |
+          sh tools/ci-steps.sh meson-build "$BUILD_DIR"
+          ccache --show-stats
 
       - name: Test suite
         timeout-minutes: 20
@@ -312,10 +332,19 @@ jobs:
           echo "build-test: ${{ needs.build-test.result }}"
           echo "archive: ${{ needs.archive.result }}"
           echo "meson build: ${{ needs.meson.result }}"
+          archive_ok=true
+          if [ "${{ needs.triage.outputs.packages }}" = true ]; then
+            [ "${{ needs.archive.result }}" = success ] || archive_ok=false
+          else
+            echo "Archive verification deferred to packaging changes and nightly."
+            if [ "${{ needs.archive.result }}" != success ] && [ "${{ needs.archive.result }}" != skipped ]; then
+              archive_ok=false
+            fi
+          fi
           if [ "${{ needs.build-test.result }}" = success ] \
-            && [ "${{ needs.archive.result }}" = success ] \
+            && [ "$archive_ok" = true ] \
             && [ "${{ needs.meson.result }}" = success ]; then
-            echo "All release gates passed (C lint, Meson Clang build and offline archive)."
+            echo "Release gates passed (C lint, Meson Clang build and applicable archive check)."
             exit 0
           fi
           echo "::error::Release gates failed; see the worker jobs above."

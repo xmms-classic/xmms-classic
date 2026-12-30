@@ -146,3 +146,72 @@ jobs:
           path: nightly/stage-meson
           if-no-files-found: error
           retention-days: 7
+
+  archive:
+    name: Nightly offline archive (ubuntu-24.04)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out the tree to verify
+        # actions/checkout v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Install archive build dependencies
+        timeout-minutes: 15
+        run: |
+          set -eu
+          sh tools/ci-apt.sh install \
+            binutils build-essential ca-certificates ffmpeg gettext \
+            libasound2-dev libavcodec-dev libavformat-dev libavutil-dev \
+            libegl-dev libgl-dev libgtk-4-dev libmikmod-dev libsm-dev \
+            libswresample-dev libvorbis-dev libwayland-dev libx11-dev \
+            libxext-dev libxtst-dev libxxf86vm-dev meson ninja-build \
+            pkg-config x11-utils xauth xfonts-base xvfb zlib1g-dev
+
+      - name: Verify the offline source archive
+        timeout-minutes: 40
+        run: sh tools/source-archive.sh dist
+
+  clang-cache:
+    name: Warm Clang compiler cache (ubuntu-24.04)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      LC_ALL: C.UTF-8
+      XMMS_CI_CCACHE: '1'
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_COMPILERCHECK: content
+    steps:
+      - name: Check out the tree to build
+        # actions/checkout v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Restore Clang compiler cache
+        # actions/cache v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: .ccache
+          key: ${{ runner.os }}-clang-ccache-${{ github.run_id }}
+          restore-keys: |
+            ${{ runner.os }}-clang-ccache-
+
+      - name: Install Clang and build dependencies
+        timeout-minutes: 15
+        run: |
+          set -eu
+          sh tools/ci-apt.sh install \
+            binutils build-essential ca-certificates ccache clang \
+            dbus-x11 gettext glib-networking libasound2-dev \
+            libavcodec-dev libavformat-dev libavutil-dev libegl-dev \
+            libgl-dev libgtk-4-dev libmikmod-dev libsm-dev \
+            libswresample-dev libvorbis-dev libwayland-dev libx11-dev \
+            libxext-dev libxtst-dev libxxf86vm-dev meson ninja-build \
+            pkg-config x11-utils xauth xfonts-base xvfb zlib1g-dev
+
+      - name: Configure and build with Clang
+        timeout-minutes: 25
+        run: |
+          sh tools/ci-steps.sh meson-setup build/ci-clang clang
+          sh tools/ci-steps.sh meson-build build/ci-clang
+          ccache --show-stats

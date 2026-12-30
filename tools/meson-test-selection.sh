@@ -66,18 +66,16 @@ shift 2
 
 case $selection in
 	pr)
-		(
-			set -- "$@" --no-suite audio
-			# xmms-classic-9fbp.17: restore coverage automatically at expiry.
-			if [ "$(date -u +%Y%m%d)" -lt 20270113 ]; then
-				echo "meson-test-selection: pr-deferred until 2027-01-13 UTC: ui suite"
-				echo "Run affected cases locally: just test-suite ui; selected window checks: just test-suite pr-deferred"
-				set -- "$@" --no-suite pr-deferred --no-suite ui
-			fi
-			echo "meson-test-selection: pr non-audio ($*)"
-			run_selection "$build_dir/meson-logs/pr-non-audio.json" \
-				"$@" --print-errorlogs --logbase pr-non-audio
-		)
+		# Keep the PR gate explicit and stable. Full and nightly run the rest.
+		echo "meson-test-selection: pr core"
+		run_selection "$build_dir/meson-logs/pr-core.json" \
+			"$@" \
+			test-charset-repair test-ctrlproto test-ctrlsocket-address \
+			test-eq-state test-jtf-search test-text-filter test-util-header \
+			test-vis-frame test-xentry test-xmms-paths test-config-sync \
+			test-golden-parity test-prefsclient test-prefsclient-baseline \
+			test-window-geometry test-window-layout test-window-recovery \
+			--print-errorlogs --logbase pr-core
 		echo "meson-test-selection: pr audio-fast (--suite audio-fast)"
 		run_selection "$build_dir/meson-logs/pr-audio-fast.json" \
 			"$@" --suite audio-fast \

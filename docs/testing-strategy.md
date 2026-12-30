@@ -1,8 +1,10 @@
 # XMMS Classic testing strategy
 
-Aim for a trustworthy answer in minutes on a player PR. The first changes
-separate archive verification from player behaviour and temporarily defer
-three window checks. See [current commands and exceptions](TESTING.md#required-pr-and-manual-selections).
+Aim for a trustworthy answer in minutes on a player PR. The current PR
+gate runs an explicit stable core and fast audio, keeps the archive check to
+packaging inputs, removes duplicated lint and caches Clang compilation.
+Nightly runs the full suite, offline archive and package rehearsals. See
+[current commands and exclusions](TESTING.md#required-pr-and-manual-selections).
 The remaining work in `xmms-classic-9fbp` implements [ADR 0021](adr/0021-selective-pr-verification.md).
 
 ## Where to test

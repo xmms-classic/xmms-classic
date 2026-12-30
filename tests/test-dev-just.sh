@@ -1255,11 +1255,11 @@ EOF
 		out=$(STUB_TEST_SKIP_FFAUDIO=1 run_just_in "$repo_t" "$fakebin" \
 			"$data_t" "$cache_t" "$sched_t" test-suite pr 2>&1) || rc=$?
 		if [ "$rc" -eq 0 ] &&
-			[ -f "$repo_t/build/debug/meson-logs/pr-non-audio.json" ] &&
+			[ -f "$repo_t/build/debug/meson-logs/pr-core.json" ] &&
 			[ -f "$repo_t/build/debug/meson-logs/pr-audio-fast.json" ] &&
 			printf '%s\n' "$out" | grep -q 'passed: Ok: 2, Fail: 0, Skipped: 2' &&
 			printf '%s\n' "$out" | grep -q '^dev-just: skipped: test-ffaudio$' &&
-			printf '%s\n' "$out" | grep -q '^dev-just: log: build/debug/meson-logs/pr-non-audio.txt$' &&
+			printf '%s\n' "$out" | grep -q '^dev-just: log: build/debug/meson-logs/pr-core.txt$' &&
 			printf '%s\n' "$out" | grep -q '^dev-just: log: build/debug/meson-logs/pr-audio-fast.txt$' &&
 			printf '%s\n' "$out" | grep -q 'opt-in features disabled in build/debug' &&
 			! printf '%s\n' "$out" | grep -q 'Full log written to'; then
@@ -1269,7 +1269,7 @@ EOF
 		fi
 		rm -f "$repo_t/build/debug/meson-logs/testlog.json"
 		printf '{"name": "test-ffaudio", "result": "SKIP", "stderr": "test-ffaudio: SKIP (ffaudio plugin omitted)\\n"}\n' \
-			> "$repo_t/build/debug/meson-logs/pr-non-audio.json"
+			> "$repo_t/build/debug/meson-logs/pr-core.json"
 		printf '{"name": "test-ffaudio", "result": "SKIP", "stderr": "test-ffaudio: SKIP (ffaudio plugin omitted)\\n"}\n' \
 			> "$repo_t/build/debug/meson-logs/pr-audio-fast.json"
 		: > "$STUB_LOG"
@@ -1285,7 +1285,7 @@ EOF
 		fi
 		rm -rf "$repo_t/build/debug/meson-info" \
 			"$repo_t/build/debug/meson-logs/testlog.json" \
-			"$repo_t/build/debug/meson-logs/pr-non-audio.json" \
+			"$repo_t/build/debug/meson-logs/pr-core.json" \
 			"$repo_t/build/debug/meson-logs/pr-audio-fast.json"
 	else
 		ok "just test prints a re-enable hint for skipped opt-in tests (skipped: python3 not available)"
@@ -1337,7 +1337,7 @@ EOF
 			test-suite "$selection" 2>&1) || rc=$?
 		selected=0
 		if [ "$selection" = pr ]; then
-			grep -Eq -- '^meson test -C .*build/debug --no-rebuild --no-suite audio( --no-suite pr-deferred --no-suite ui)? --print-errorlogs --logbase pr-non-audio$' "$STUB_LOG" &&
+			grep -Eq -- '^meson test -C .*build/debug --no-rebuild test-charset-repair test-ctrlproto .* --print-errorlogs --logbase pr-core$' "$STUB_LOG" &&
 				grep -q -- '^meson test -C .*build/debug --no-rebuild --suite audio-fast --print-errorlogs --logbase pr-audio-fast$' "$STUB_LOG" || selected=$?
 		else
 			grep -q -- '^meson test -C .*build/debug --no-rebuild --print-errorlogs$' "$STUB_LOG" &&
