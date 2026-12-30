@@ -551,9 +551,15 @@ case ${1:-} in
 				-Dgtk-mcp=enabled) mcp=1 ;;
 			esac
 		done
-		mkdir -p "$bdir/xmms" "$bdir/prefs" "$bdir/vis" "$bdir/tests"
+		mkdir -p "$bdir/xmms" "$bdir/prefs" "$bdir/vis" "$bdir/tests" \
+			"$bdir/meson-info"
 		: > "$bdir/build.ninja"
 		printf '[]\n' > "$bdir/compile_commands.json"
+		if [ -n "${REAL_PYTHON:-}" ] && [ -f tests/expected-inventory.json ]; then
+			"$REAL_PYTHON" -c 'import json,sys; from pathlib import Path; inv=json.loads(Path(sys.argv[1]).read_text()); Path(sys.argv[2]).write_text(json.dumps([{"name":n,"suite":["xmms-classic:"+s for s in e["suites"]]} for n,e in inv["tests"].items()]))' tests/expected-inventory.json "$bdir/meson-info/intro-tests.json"
+		else
+			printf '[]\n' > "$bdir/meson-info/intro-tests.json"
+		fi
 		if [ "$mcp" -eq 1 ]; then
 			printf '#define HAVE_GTK_MCP 1\n' > "$bdir/config.h"
 		else
@@ -1288,8 +1294,7 @@ EOF
 		else
 			not_ok "just test-suite full ignores stale pr-* skip logs (rc $rc)"
 		fi
-		rm -rf "$repo_t/build/debug/meson-info" \
-			"$repo_t/build/debug/meson-logs/testlog.json" \
+		rm -f "$repo_t/build/debug/meson-logs/testlog.json" \
 			"$repo_t/build/debug/meson-logs/pr-core.json" \
 			"$repo_t/build/debug/meson-logs/pr-audio-fast.json" \
 			"$repo_t/build/debug/meson-logs/pr-quarantine.json"

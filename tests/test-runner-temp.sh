@@ -24,6 +24,8 @@ check_private_dir()
 
 TMPDIR=$base "$runner" -- sh -c 'printf "%s\n" "$TMPDIR"' > "$base/one"
 check_private_dir "$(cat "$base/one")"
+TMPDIR=$base "$runner" sh -c 'printf "%s\n" "$TMPDIR"' > "$base/direct"
+check_private_dir "$(cat "$base/direct")"
 
 TMPDIR=$base "$runner" -- sh -c 'sleep 0.1; printf "%s\n" "$TMPDIR"' > "$base/two" &
 pid_two=$!

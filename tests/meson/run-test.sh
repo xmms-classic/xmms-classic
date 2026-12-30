@@ -44,9 +44,13 @@ $2"
 		shift
 		break
 		;;
-	*)
+	-*)
 		echo "run-test.sh: unknown option: $1" >&2
 		exit 2
+		;;
+	*)
+		# The first non-option begins the test command; `--` stays accepted.
+		break
 		;;
 	esac
 done
@@ -351,37 +355,36 @@ runner_profile()
 	fi
 }
 
-log_stuck()
+log_diagnostic()
 {
 	_kind=$1
+	_status_field=$2
 	result_kind=$_kind
-	case $_kind in
-	TIMEOUT) result_status=124 ;;
-	SIGINT) result_status=130 ;;
-	SIGTERM) result_status=143 ;;
-	*) result_status=1 ;;
-	esac
+	result_status=$3
 	_now=$(date +%s)
 	_elapsed=$((_now - test_started_at))
-	printf 'run-test.sh: %s: command=%s phase=%s elapsed=%ss limit=%ss display=%s profile=%s load=%s processes=%s\n' \
-		"$_kind" "$command_label" "$(current_phase)" \
+	printf 'run-test.sh: %s: %scommand=%s phase=%s elapsed=%ss limit=%ss display=%s profile=%s load=%s processes=%s\n' \
+		"$_kind" "$_status_field" "$command_label" "$(current_phase)" \
 		"$_elapsed" "$runner_timeout" \
 		"${DISPLAY:-none}" "$(runner_profile)" "$(current_load)" \
 		"$(process_summary "$test_pid")" >&2
 }
 
+log_stuck()
+{
+	_kind=$1
+	case $_kind in
+	TIMEOUT) _status=124 ;;
+	SIGINT) _status=130 ;;
+	SIGTERM) _status=143 ;;
+	*) _status=1 ;;
+	esac
+	log_diagnostic "$_kind" "" "$_status"
+}
+
 log_failure()
 {
-	_fail_status=$1
-	result_kind=FAILURE
-	result_status=$_fail_status
-	_now=$(date +%s)
-	_elapsed=$((_now - test_started_at))
-	printf 'run-test.sh: FAILURE: status=%s command=%s phase=%s elapsed=%ss limit=%ss display=%s profile=%s load=%s processes=%s\n' \
-		"$_fail_status" "$command_label" "$(current_phase)" \
-		"$_elapsed" "$runner_timeout" \
-		"${DISPLAY:-none}" "$(runner_profile)" "$(current_load)" \
-		"$(process_summary "$test_pid")" >&2
+	log_diagnostic FAILURE "status=$1 " "$1"
 }
 
 preserve_runner_evidence()
@@ -473,6 +476,20 @@ watchdog_cleanup_paths()
 	fi
 }
 
+watchdog_recover()
+{
+	_pid=$(cat "$test_pid_file" 2>/dev/null || :)
+	_token=$(cat "$token_file" 2>/dev/null || :)
+	_now=$(date +%s)
+	printf 'run-test.sh: WATCHDOG: command=%s phase=%s elapsed=%ss limit=%ss display=%s profile=%s load=%s processes=%s\n' \
+		"$command_label" "$(current_phase)" \
+		"$((_now - test_started_at))" "$runner_timeout" \
+		"${DISPLAY:-none}" "$(runner_profile)" "$(current_load)" \
+		"$(process_summary "$_pid" "$_token")" >&2
+	terminate_test_tree "$_pid" "$_token"
+	watchdog_cleanup_paths
+}
+
 start_watchdog()
 {
 	(
@@ -486,18 +503,7 @@ start_watchdog()
 				''|*[!0-9]*) ;;
 				*)
 					if [ "$_now" -ge "$_deadline" ]; then
-						_pid=$(cat "$test_pid_file" 2>/dev/null || :)
-						_token=$(cat "$token_file" 2>/dev/null || :)
-						printf 'run-test.sh: WATCHDOG: command=%s phase=%s elapsed=%ss limit=%ss display=%s profile=%s load=%s processes=%s\n' \
-							"$command_label" \
-							"$(current_phase)" \
-							"$((_now - test_started_at))" \
-							"$runner_timeout" \
-							"${DISPLAY:-none}" "$(runner_profile)" \
-							"$(current_load)" \
-							"$(process_summary "$_pid" "$_token")" >&2
-						terminate_test_tree "$_pid" "$_token"
-						watchdog_cleanup_paths
+						watchdog_recover
 						kill -9 "$$" 2>/dev/null || :
 						exit 0
 					fi
@@ -506,16 +512,7 @@ start_watchdog()
 			fi
 			sleep 1
 		done
-		_pid=$(cat "$test_pid_file" 2>/dev/null || :)
-		_token=$(cat "$token_file" 2>/dev/null || :)
-		_now=$(date +%s)
-		printf 'run-test.sh: WATCHDOG: command=%s phase=%s elapsed=%ss limit=%ss display=%s profile=%s load=%s processes=%s\n' \
-			"$command_label" "$(current_phase)" \
-			"$((_now - test_started_at))" "$runner_timeout" \
-			"${DISPLAY:-none}" "$(runner_profile)" "$(current_load)" \
-			"$(process_summary "$_pid" "$_token")" >&2
-		terminate_test_tree "$_pid" "$_token"
-		watchdog_cleanup_paths
+		watchdog_recover
 	) >/dev/null &
 	watchdog_pid=$!
 }
