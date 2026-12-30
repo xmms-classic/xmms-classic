@@ -177,13 +177,22 @@ The runner now closes fd 9 without redirecting stderr, and
 count, child exit status and renderer logs through an exit trap, and logs
 the failing command when a probe aborts unexpectedly. The shared
 `tools/meson-test-selection.sh` helper also prints the failed test's full
-stdout and stderr from Meson's JSON test log on any failure, so Meson's
+stdout and stderr from Meson's JSON test log on any failure, falling back to
+the `result` field for Meson versions before `is_fail` was added, so Meson's
 failure snippet cannot truncate or omit them in CI, the archive check, or
 local runs. Local checks on 2026-12-30: `just test test-bare-launch
 test-runner-xvfb test-runner-env test-dual-ci test-source-archive` passed
 5/5, `sh tests/test-runner-xvfb.sh` passed, and a fake failing launch
 printed its `not ok` lines, child exit status, phase and trace through
 `run-test.sh --xvfb`.
+
+The other flaky CI tests in the epic were checked under repetition and
+load on 2026-12-30. The stale-snapshot test failed 697 times in 6,949 runs
+across 40 CPU-pinned workers before its expectation moved, then passed
+10,538 runs. `test-enlarge-wm-layout` passed 10 consecutive runs beside 8
+CPU spinners, with the slowest at 11.74 s. The CVR default-layout e2e
+failed on run 2 beside 8 CPU busy loops before polling was added, then
+passed 8 consecutive load runs covering all scale cases and group move.
 
 ### Warm-build measurements
 

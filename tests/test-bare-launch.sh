@@ -18,6 +18,7 @@ set -eu
 
 failures=0
 phase=setup
+failed_phase=
 home=
 child=
 
@@ -28,6 +29,9 @@ ok()
 
 not_ok()
 {
+	if test "$failures" -eq 0; then
+		failed_phase=$phase
+	fi
 	echo "not ok - $1" >&2
 	failures=$((failures + 1))
 }
@@ -46,6 +50,9 @@ on_exit()
 {
 	status=$?
 	if test "$status" -ne 0; then
+		if test -n "$failed_phase"; then
+			phase=$failed_phase
+		fi
 		echo "test-bare-launch: exit status=$status phase=$phase failures=$failures child=${child:-none}" >&2
 		if test -n "$home"; then
 			for log in "$home"/renderer-*/renderer.log; do

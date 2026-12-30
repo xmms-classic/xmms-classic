@@ -23,7 +23,12 @@ with open(sys.argv[1], encoding="utf-8", errors="replace") as stream:
             entries.append(json.loads(line))
         except ValueError:
             continue
-failed = [entry for entry in entries if entry.get("is_fail")]
+def entry_failed(entry):
+    if "is_fail" in entry:
+        return bool(entry["is_fail"])
+    return str(entry.get("result", "")).upper() in {
+        "FAIL", "TIMEOUT", "INTERRUPT", "UNEXPECTEDPASS", "ERROR"}
+failed = [entry for entry in entries if entry_failed(entry)]
 if not failed:
     print("meson-test-selection: no failed entry in %s" % sys.argv[1],
           file=sys.stderr)

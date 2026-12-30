@@ -462,6 +462,23 @@ else
 	not_ok "full selection keeps one unrestricted Meson invocation (rc $rc)"
 fi
 
+mkdir -p "$dir/build/test/meson-logs" "$dir/failbin"
+printf '%s\n' '#!/bin/sh' 'exit 1' > "$dir/failbin/meson"
+chmod +x "$dir/failbin/meson"
+printf '%s\n' '{"name":"old - schema","stdout":"old-schema-payload\n","stderr":"old-schema-error\n","result":"FAIL"}' \
+	> "$dir/build/test/meson-logs/testlog.json"
+rc=0
+PATH="$dir/failbin:$PATH" \
+	sh "$srcdir/tools/meson-test-selection.sh" "$dir/build/test" full \
+	--no-rebuild > "$dir/fail.out" 2>&1 || rc=$?
+if [ "$rc" -eq 1 ] &&
+	grep -Fq 'old-schema-payload' "$dir/fail.out" &&
+	grep -Fq 'old-schema-error' "$dir/fail.out"; then
+	ok 'failed-log dump supports Meson logs without is_fail'
+else
+	not_ok "failed-log dump supports Meson logs without is_fail (rc $rc)"
+fi
+
 if [ "$failures" -eq 0 ]; then
 	echo "test-dual-ci: all checks passed"
 	exit 0
