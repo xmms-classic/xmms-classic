@@ -114,8 +114,9 @@ static gboolean child_order_hook(const gchar *phase, const gchar *filename)
 static void write_msg(gint fd, gint tag, gint value)
 {
 	ChildMsg msg = { tag, value };
+	gssize written = write(fd, &msg, sizeof (msg));
 
-	g_assert_cmpint(write(fd, &msg, sizeof (msg)), ==, sizeof (msg));
+	g_assert_cmpint(written, ==, sizeof (msg));
 }
 
 static gboolean read_msg(gint fd, ChildMsg *msg)
@@ -201,11 +202,19 @@ SyncChild order_spawn_child(gint slot, gboolean fail_once,
 	gint release_pipe[2] = { -1, -1 };
 	ChildMsg msg;
 
+	gint made_to_child;
+	gint made_from_child;
+	gint made_release = 0;
+
 	config_save_shutdown_cleanup();
-	g_assert_cmpint(pipe(to_child), ==, 0);
-	g_assert_cmpint(pipe(from_child), ==, 0);
+	made_to_child = pipe(to_child);
+	made_from_child = pipe(from_child);
 	if (block_first_save)
-		g_assert_cmpint(pipe(release_pipe), ==, 0);
+		made_release = pipe(release_pipe);
+	g_assert_cmpint(made_to_child, ==, 0);
+	g_assert_cmpint(made_from_child, ==, 0);
+	if (block_first_save)
+		g_assert_cmpint(made_release, ==, 0);
 	child.pid = fork();
 	g_assert_cmpint(child.pid, >=, 0);
 	if (child.pid == 0)
@@ -304,9 +313,11 @@ void order_child_save_blocked_start(SyncChild *child)
 void order_child_release_blocked(SyncChild *child)
 {
 	gchar byte = 'r';
+	gssize written;
 
 	g_assert_cmpint(child->release_fd, >=, 0);
-	g_assert_cmpint(write(child->release_fd, &byte, 1), ==, 1);
+	written = write(child->release_fd, &byte, 1);
+	g_assert_cmpint(written, ==, 1);
 	close(child->release_fd);
 	child->release_fd = -1;
 }
@@ -328,12 +339,16 @@ gint order_child_retry_flush(SyncChild *child)
 
 void order_child_stop(SyncChild *child)
 {
-	g_assert_cmpint(kill(child->pid, SIGSTOP), ==, 0);
+	gint killed = kill(child->pid, SIGSTOP);
+
+	g_assert_cmpint(killed, ==, 0);
 }
 
 void order_child_continue(SyncChild *child)
 {
-	g_assert_cmpint(kill(child->pid, SIGCONT), ==, 0);
+	gint killed = kill(child->pid, SIGCONT);
+
+	g_assert_cmpint(killed, ==, 0);
 }
 
 void order_child_close(SyncChild *child)
@@ -346,15 +361,21 @@ void order_child_close(SyncChild *child)
 	child_send(child, CMD_EXIT, 0);
 	close(child->to_child);
 	close(child->from_child);
-	g_assert_cmpint(waitpid(child->pid, NULL, 0), ==, child->pid);
+	{
+		pid_t reaped = waitpid(child->pid, NULL, 0);
+
+		g_assert_cmpint(reaped, ==, child->pid);
+	}
 }
 
 gint order_lock_dir(const gchar *dir)
 {
 	gint fd = open(dir, O_RDONLY | O_CLOEXEC);
+	gint locked;
 
 	g_assert_cmpint(fd, >=, 0);
-	g_assert_cmpint(flock(fd, LOCK_EX), ==, 0);
+	locked = flock(fd, LOCK_EX);
+	g_assert_cmpint(locked, ==, 0);
 	return fd;
 }
 

@@ -61,6 +61,7 @@ void run_two_core_order_test(TwoCoreHarness *harness)
 	GPid primary;
 	GPid secondary;
 	gchar *value;
+	gint signaled;
 
 	two_core_write_config(settings, two_core_order_config);
 	primary = two_core_spawn(harness, settings);
@@ -70,10 +71,12 @@ void run_two_core_order_test(TwoCoreHarness *harness)
 	set_and_wait(0, 1, "snap_distance", "20");
 	set_and_wait(1, 0, "dim_titlebar", "TRUE");
 	two_core_config_set(0, "xmms", "snap_distance", "25");
-	g_assert_cmpint(kill(primary, SIGSTOP), ==, 0);
+	signaled = kill(primary, SIGSTOP);
+	g_assert_cmpint(signaled, ==, 0);
 	two_core_config_set(1, "xmms", "snap_distance", "30");
 	two_core_wait_file_contains(settings, "config", "snap_distance=30");
-	g_assert_cmpint(kill(primary, SIGCONT), ==, 0);
+	signaled = kill(primary, SIGCONT);
+	g_assert_cmpint(signaled, ==, 0);
 	g_usleep(300000);
 	two_core_wait_file_contains(settings, "config", "snap_distance=30");
 	two_core_quit_player(0, primary);
