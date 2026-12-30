@@ -6,13 +6,7 @@
 #include <unistd.h>
 
 #include "../libxmms/ctrlproto.h"
-
-static void open_pair(gint sv[2])
-{
-	gint rc = socketpair(AF_UNIX, SOCK_STREAM, 0, sv);
-
-	g_assert_cmpint(rc, ==, 0);
-}
+#include "ctrlproto-test-support.h"
 
 static void expect_atomic(volatile gint *field, gint expected)
 {
@@ -72,7 +66,7 @@ static void test_client_matches_replies_by_id(void)
 	gint version = 0x09a3;
 	gint pos = 42;
 
-	open_pair(sv);
+	ctrlproto_open_pair(sv);
 	client = xmms_ctrl_v2_client_new(sv[0]);
 	xmms_ctrl_v2_reader_init(&reader);
 	g_assert_true(xmms_ctrl_v2_client_send_request(
@@ -127,7 +121,7 @@ static void test_client_distinguishes_outcomes(void)
 	gint sv[2];
 	guint32 id = 0;
 
-	open_pair(sv);
+	ctrlproto_open_pair(sv);
 	client = xmms_ctrl_v2_client_new(sv[0]);
 	xmms_ctrl_v2_reader_init(&reader);
 	g_assert_true(xmms_ctrl_v2_client_send_request(
@@ -145,7 +139,7 @@ static void test_client_distinguishes_outcomes(void)
 	xmms_ctrl_v2_reader_clear(&reader);
 	close(sv[1]);
 
-	open_pair(sv);
+	ctrlproto_open_pair(sv);
 	client = xmms_ctrl_v2_client_new(sv[0]);
 	xmms_ctrl_v2_reader_init(&reader);
 	g_assert_true(xmms_ctrl_v2_client_send_request(
@@ -160,7 +154,7 @@ static void test_client_distinguishes_outcomes(void)
 	xmms_ctrl_v2_reader_clear(&reader);
 	close(sv[1]);
 
-	open_pair(sv);
+	ctrlproto_open_pair(sv);
 	client = xmms_ctrl_v2_client_new(sv[0]);
 	close(sv[1]);
 	g_assert_cmpint(xmms_ctrl_v2_client_request(
@@ -307,7 +301,7 @@ static gpointer scripted_main(gpointer data)
 static void start_scripted(ScriptedServer *server, gint sv[2])
 {
 	memset(server, 0, sizeof (*server));
-	open_pair(sv);
+	ctrlproto_open_pair(sv);
 	server->fd = sv[1];
 	server->thread = g_thread_new("scripted-v2", scripted_main, server);
 }

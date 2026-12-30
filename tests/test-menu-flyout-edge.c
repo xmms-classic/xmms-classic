@@ -5,6 +5,7 @@
 #include <X11/keysym.h>
 
 #include "test-frame-timings-filter.h"
+#include "menu-test-support.h"
 
 #include "../xmms/flyout_menu.h"
 #include "../xmms/util_menu.h"
@@ -16,105 +17,6 @@ static gint screen_scale = 1;
 static gint root_coord(gint logical)
 {
 	return logical * screen_scale;
-}
-
-static void pump(void)
-{
-	gint i;
-
-	for (i = 0; i < 50; i++)
-	{
-		g_usleep(2000);
-		while (g_main_context_iteration(NULL, FALSE))
-			;
-	}
-}
-
-static GtkWidget *find_button(GtkWidget * widget, const gchar * text)
-{
-	GtkWidget *child, *parent, *found;
-
-	if (GTK_IS_LABEL(widget) &&
-	    g_strcmp0(gtk_label_get_text(GTK_LABEL(widget)), text) == 0)
-	{
-		parent = gtk_widget_get_parent(widget);
-		while (parent && !GTK_IS_BUTTON(parent))
-			parent = gtk_widget_get_parent(parent);
-		return parent;
-	}
-	for (child = gtk_widget_get_first_child(widget); child;
-	     child = gtk_widget_get_next_sibling(child))
-	{
-		found = find_button(child, text);
-		if (found)
-			return found;
-	}
-	return NULL;
-}
-
-static gboolean widget_has_label(GtkWidget * widget, const gchar * text)
-{
-	GtkWidget *child;
-
-	if (GTK_IS_LABEL(widget) &&
-	    g_strcmp0(gtk_label_get_text(GTK_LABEL(widget)), text) == 0)
-		return TRUE;
-	for (child = gtk_widget_get_first_child(widget); child;
-	     child = gtk_widget_get_next_sibling(child))
-		if (widget_has_label(child, text))
-			return TRUE;
-	return FALSE;
-}
-
-static GtkWidget *find_popover_with_label(GtkWidget * widget,
-					  const gchar * label)
-{
-	GtkWidget *child, *found;
-
-	for (child = gtk_widget_get_first_child(widget); child;
-	     child = gtk_widget_get_next_sibling(child))
-	{
-		found = find_popover_with_label(child, label);
-		if (found)
-			return found;
-	}
-	if (GTK_IS_POPOVER(widget) && gtk_widget_get_mapped(widget) &&
-	    widget_has_label(widget, label))
-		return widget;
-	return NULL;
-}
-
-static GtkEventController *find_controller(GtkWidget * widget, GType type)
-{
-	GListModel *controllers = gtk_widget_observe_controllers(widget);
-	GtkEventController *match = NULL;
-	guint i, n = g_list_model_get_n_items(controllers);
-
-	for (i = 0; i < n; i++)
-	{
-		GObject *controller = g_list_model_get_item(controllers, i);
-
-		if (G_TYPE_CHECK_INSTANCE_TYPE(controller, type) &&
-		    gtk_event_controller_get_widget(
-			    GTK_EVENT_CONTROLLER(controller)) == widget)
-			match = GTK_EVENT_CONTROLLER(controller);
-		g_object_unref(controller);
-		if (match)
-			break;
-	}
-	g_object_unref(controllers);
-	return match;
-}
-
-static void hover_button(GtkWidget * button)
-{
-	GtkEventController *motion = find_controller(
-		button, GTK_TYPE_EVENT_CONTROLLER_MOTION);
-
-	g_assert_nonnull(motion);
-	g_signal_emit_by_name(motion, "enter", 0.0, 0.0);
-	g_usleep(350 * 1000);
-	pump();
 }
 
 static void surface_rect(GtkWidget * popover, GdkRectangle * rect)
@@ -209,10 +111,10 @@ static void test_edge_placement(void)
 	util_menu_popup_flyout(&root, G_MENU_MODEL(menu), test_window,
 			       NULL, root_coord(screen_width - 10),
 			       root_coord(100));
-	pump();
-	trigger = find_button(root, "Submenu");
-	hover_button(trigger);
-	child = find_popover_with_label(test_window, "Sub 1");
+	menu_test_pump();
+	trigger = menu_test_find_button(root, "Submenu");
+	menu_test_hover_button(trigger);
+	child = menu_test_find_popover_with_label(test_window, "Sub 1");
 	g_assert_nonnull(child);
 	popover_content_rect(root, &root_rect);
 	popover_content_rect(child, &child_rect);
@@ -232,10 +134,10 @@ static void test_edge_placement(void)
 	util_menu_popup_flyout(&root, G_MENU_MODEL(menu), test_window,
 			       NULL, root_coord(100),
 			       root_coord(screen_height - 10));
-	pump();
-	trigger = find_button(root, "Submenu");
-	hover_button(trigger);
-	child = find_popover_with_label(test_window, "Sub 1");
+	menu_test_pump();
+	trigger = menu_test_find_button(root, "Submenu");
+	menu_test_hover_button(trigger);
+	child = menu_test_find_popover_with_label(test_window, "Sub 1");
 	g_assert_nonnull(child);
 	popover_content_rect(root, &root_rect);
 	popover_content_rect(child, &child_rect);
@@ -253,10 +155,10 @@ static void test_edge_placement(void)
 
 	util_menu_popup_flyout(&root, G_MENU_MODEL(menu), test_window,
 			       NULL, root_coord(10), root_coord(10));
-	pump();
-	trigger = find_button(root, "Submenu");
-	hover_button(trigger);
-	child = find_popover_with_label(test_window, "Sub 1");
+	menu_test_pump();
+	trigger = menu_test_find_button(root, "Submenu");
+	menu_test_hover_button(trigger);
+	child = menu_test_find_popover_with_label(test_window, "Sub 1");
 	g_assert_nonnull(child);
 	popover_content_rect(root, &root_rect);
 	popover_content_rect(child, &child_rect);
@@ -272,7 +174,7 @@ static void test_edge_placement(void)
 	g_assert_cmpint(ABS(child_rect.x -
 			    (root_rect.x + root_rect.width)), <=, 2);
 	gtk_popover_popdown(GTK_POPOVER(root));
-	pump();
+	menu_test_pump();
 	gtk_widget_unparent(root);
 	g_object_unref(menu);
 }
@@ -285,15 +187,15 @@ static void test_child_anchor_placement(void)
 	GMenu *menu = make_edge_menu();
 
 	gtk_window_set_child(GTK_WINDOW(test_window), anchor);
-	pump();
+	menu_test_pump();
 	widget_rect(anchor, &anchor_rect);
 	util_menu_popup_flyout(&root, G_MENU_MODEL(menu), anchor, NULL,
 			       root_coord(anchor_rect.x + 80),
 			       root_coord(anchor_rect.y + 40));
-	pump();
-	trigger = find_button(root, "Submenu");
-	hover_button(trigger);
-	child = find_popover_with_label(test_window, "Sub 1");
+	menu_test_pump();
+	trigger = menu_test_find_button(root, "Submenu");
+	menu_test_hover_button(trigger);
+	child = menu_test_find_popover_with_label(test_window, "Sub 1");
 	g_assert_nonnull(child);
 	popover_content_rect(root, &root_rect);
 	popover_content_rect(child, &child_rect);
@@ -301,10 +203,10 @@ static void test_child_anchor_placement(void)
 	g_assert_cmpint(ABS(child_rect.x -
 			    (root_rect.x + root_rect.width)), <=, 2);
 	gtk_popover_popdown(GTK_POPOVER(root));
-	pump();
+	menu_test_pump();
 	gtk_widget_unparent(root);
 	gtk_window_set_child(GTK_WINDOW(test_window), NULL);
-	pump();
+	menu_test_pump();
 	g_object_unref(menu);
 }
 
@@ -325,7 +227,7 @@ static void move_pointer(Display *display, GtkWidget *widget)
 				     root_coord(5), 0);
 	XSync(display, False);
 	for (gint i = 0; i < 5; i++)
-		pump();
+		menu_test_pump();
 }
 
 static void count_activation(GSimpleAction *action, GVariant *parameter,
@@ -364,20 +266,20 @@ static void test_menu_dismissal(gconstpointer data)
 		else
 			util_menu_popup(menu, root_coord(100),
 					root_coord(100));
-		pump();
-		root = find_popover_with_label(test_window, "Options");
+		menu_test_pump();
+		root = menu_test_find_popover_with_label(test_window, "Options");
 		g_assert_nonnull(root);
 		move_pointer(display, root);
-		middle = find_popover_with_label(root, "WindowShade");
+		middle = menu_test_find_popover_with_label(root, "WindowShade");
 		g_assert_nonnull(middle);
 		g_assert_true(middle != root);
 		move_pointer(display, middle);
-		child = find_popover_with_label(middle, "Player");
+		child = menu_test_find_popover_with_label(middle, "Player");
 		g_assert_nonnull(child);
 		g_assert_true(child != middle);
 		move_pointer(display, child);
 		move_pointer(display, NULL);
-		g_assert_true(find_popover_with_label(root, "Player") == child);
+		g_assert_true(menu_test_find_popover_with_label(root, "Player") == child);
 		if (i == 0)
 		{
 			KeyCode esc = XKeysymToKeycode(display, XK_Escape);
@@ -398,8 +300,8 @@ static void test_menu_dismissal(gconstpointer data)
 			XTestFakeButtonEvent(display, button, False, 0);
 		}
 		XSync(display, False);
-		pump();
-		pump();
+		menu_test_pump();
+		menu_test_pump();
 		g_assert_false(gtk_widget_get_mapped(root));
 		g_assert_cmpint(activations, ==, i == 3 ? 1 : 0);
 	}
@@ -419,8 +321,8 @@ static void test_pointer_leave_keeps_menu_open(void)
 
 	g_menu_append(menu, "Test item", "mw.test");
 	util_menu_popup(menu, root_coord(100), root_coord(100));
-	pump();
-	root = find_popover_with_label(test_window, "Test item");
+	menu_test_pump();
+	root = menu_test_find_popover_with_label(test_window, "Test item");
 	g_assert_nonnull(root);
 	move_pointer(display, root);
 	move_pointer(display, NULL);
@@ -428,8 +330,8 @@ static void test_pointer_leave_keeps_menu_open(void)
 	XTestFakeButtonEvent(display, Button1, True, 0);
 	XTestFakeButtonEvent(display, Button1, False, 0);
 	XSync(display, False);
-	pump();
-	pump();
+	menu_test_pump();
+	menu_test_pump();
 	g_assert_false(gtk_widget_get_mapped(root));
 	g_object_unref(menu);
 }

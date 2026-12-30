@@ -4,19 +4,7 @@
 #include <sys/socket.h>
 #include <unistd.h>
 #include "../libxmms/ctrlproto.h"
-
-static void open_pair(int sv[2])
-{
-	int rc = socketpair(AF_UNIX, SOCK_STREAM, 0, sv);
-
-	g_assert_cmpint(rc, ==, 0);
-}
-
-static void close_pair(int sv[2])
-{
-	close(sv[0]);
-	close(sv[1]);
-}
+#include "ctrlproto-test-support.h"
 
 static gsize read_exact(int fd, void *buf, size_t length)
 {
@@ -62,13 +50,13 @@ static void test_request_bytes(void)
 	unsigned char bytes[8];
 	int sv[2];
 
-	open_pair(sv);
+	ctrlproto_open_pair(sv);
 	g_assert_true(xmms_ctrl_send_request(sv[0], CMD_PING, NULL, 0));
 	g_assert_cmpuint(read_exact(sv[1], bytes, sizeof (bytes)), ==, sizeof (bytes));
 #if G_BYTE_ORDER == G_LITTLE_ENDIAN
 	g_assert_cmpmem(bytes, sizeof (bytes), expected, sizeof (expected));
 #endif
-	close_pair(sv);
+	ctrlproto_close_pair(sv);
 }
 
 static void test_request_payload_round_trip(void)
@@ -82,7 +70,7 @@ static void test_request_payload_round_trip(void)
 	for (i = 0; i < sizeof (payload); i++)
 		payload[i] = i + 1;
 
-	open_pair(sv);
+	ctrlproto_open_pair(sv);
 	g_assert_true(xmms_ctrl_send_request(sv[0], CMD_PLAYLIST_ADD,
 					     payload, sizeof (payload)));
 	g_assert_true(xmms_ctrl_recv_request(sv[1], &hdr, &data));
@@ -92,7 +80,7 @@ static void test_request_payload_round_trip(void)
 	g_assert_nonnull(data);
 	g_assert_cmpmem(data, hdr.data_length, payload, sizeof (payload));
 	g_free(data);
-	close_pair(sv);
+	ctrlproto_close_pair(sv);
 }
 
 static void test_reply_padding_stays_zero(void)
@@ -106,13 +94,13 @@ static void test_reply_padding_stays_zero(void)
 	unsigned char payload[] = { 0xaa, 0xbb, 0xcc, 0xdd };
 	int sv[2];
 
-	open_pair(sv);
+	ctrlproto_open_pair(sv);
 	g_assert_true(xmms_ctrl_send_reply(sv[0], payload, sizeof (payload)));
 	g_assert_cmpuint(read_exact(sv[1], bytes, sizeof (bytes)), ==, sizeof (bytes));
 #if G_BYTE_ORDER == G_LITTLE_ENDIAN
 	g_assert_cmpmem(bytes, sizeof (bytes), expected, sizeof (expected));
 #endif
-	close_pair(sv);
+	ctrlproto_close_pair(sv);
 }
 
 static void test_ack_is_empty_reply(void)
@@ -123,7 +111,7 @@ static void test_ack_is_empty_reply(void)
 	ssize_t got;
 	int sv[2];
 
-	open_pair(sv);
+	ctrlproto_open_pair(sv);
 	g_assert_true(xmms_ctrl_send_ack(sv[0]));
 	g_assert_true(xmms_ctrl_recv_reply(sv[1], &hdr, &data));
 	g_assert_cmpuint(hdr.version, ==, XMMS_PROTOCOL_VERSION);
@@ -134,7 +122,7 @@ static void test_ack_is_empty_reply(void)
 	got = recv(sv[1], &byte, 1, MSG_DONTWAIT);
 	g_assert_cmpint(got, ==, -1);
 	g_assert_cmpint(errno, ==, EAGAIN);
-	close_pair(sv);
+	ctrlproto_close_pair(sv);
 }
 
 static void test_string_keeps_nul(void)
@@ -144,7 +132,7 @@ static void test_string_keeps_nul(void)
 	gpointer data = NULL;
 	int sv[2];
 
-	open_pair(sv);
+	ctrlproto_open_pair(sv);
 	g_assert_true(xmms_ctrl_send_request(sv[0], CMD_SET_SKIN,
 					     string, strlen(string) + 1));
 	g_assert_true(xmms_ctrl_recv_request(sv[1], &hdr, &data));
@@ -152,7 +140,7 @@ static void test_string_keeps_nul(void)
 	g_assert_cmpmem(data, hdr.data_length, string, strlen(string) + 1);
 	g_assert_cmpint(((char *) data)[hdr.data_length - 1], ==, '\0');
 	g_free(data);
-	close_pair(sv);
+	ctrlproto_close_pair(sv);
 }
 
 static void test_truncated_header_is_rejected(void)
@@ -162,13 +150,13 @@ static void test_truncated_header_is_rejected(void)
 	ssize_t written;
 	int sv[2];
 
-	open_pair(sv);
+	ctrlproto_open_pair(sv);
 	written = write(sv[0], "abc", 3);
 	g_assert_cmpint(written, ==, 3);
 	shutdown(sv[0], SHUT_WR);
 	g_assert_false(xmms_ctrl_recv_request(sv[1], &hdr, &data));
 	g_assert_null(data);
-	close_pair(sv);
+	ctrlproto_close_pair(sv);
 }
 
 static void test_truncated_payload_is_rejected(void)
@@ -178,7 +166,7 @@ static void test_truncated_payload_is_rejected(void)
 	ssize_t written;
 	int sv[2];
 
-	open_pair(sv);
+	ctrlproto_open_pair(sv);
 	written = write(sv[0], &hdr, sizeof (hdr));
 	g_assert_cmpint(written, ==, sizeof (hdr));
 	written = write(sv[0], "abc", 3);
@@ -186,7 +174,7 @@ static void test_truncated_payload_is_rejected(void)
 	shutdown(sv[0], SHUT_WR);
 	g_assert_false(xmms_ctrl_recv_request(sv[1], &hdr, &data));
 	g_assert_null(data);
-	close_pair(sv);
+	ctrlproto_close_pair(sv);
 }
 
 static void test_large_payload(void)
@@ -201,7 +189,7 @@ static void test_large_payload(void)
 	for (i = 0; i < 64 * 1024; i++)
 		payload[i] = (guchar) (i * 7);
 
-	open_pair(sv);
+	ctrlproto_open_pair(sv);
 	g_assert_true(xmms_ctrl_send_request(sv[0], CMD_PLAYLIST_ADD,
 					     payload, 64 * 1024));
 	g_assert_true(xmms_ctrl_recv_request(sv[1], &hdr, &data));
@@ -209,7 +197,7 @@ static void test_large_payload(void)
 	g_assert_cmpmem(data, hdr.data_length, payload, 64 * 1024);
 	g_free(data);
 	g_free(payload);
-	close_pair(sv);
+	ctrlproto_close_pair(sv);
 }
 
 
@@ -223,7 +211,7 @@ static void test_incremental_reader_waits_for_partial_header(void)
 	ssize_t written;
 	int sv[2];
 
-	open_pair(sv);
+	ctrlproto_open_pair(sv);
 	xmms_ctrl_request_reader_init(&reader);
 	written = write(sv[0], &sent, 3);
 	g_assert_cmpint(written, ==, 3);
@@ -244,7 +232,7 @@ static void test_incremental_reader_waits_for_partial_header(void)
 	g_assert_cmpmem(data, 3, "abc", 3);
 	g_free(data);
 	xmms_ctrl_request_reader_clear(&reader);
-	close_pair(sv);
+	ctrlproto_close_pair(sv);
 }
 
 static void test_incremental_reader_waits_for_partial_payload(void)
@@ -257,7 +245,7 @@ static void test_incremental_reader_waits_for_partial_payload(void)
 	ssize_t written;
 	int sv[2];
 
-	open_pair(sv);
+	ctrlproto_open_pair(sv);
 	xmms_ctrl_request_reader_init(&reader);
 	written = write(sv[0], &sent, sizeof (sent));
 	g_assert_cmpint(written, ==, sizeof (sent));
@@ -277,7 +265,7 @@ static void test_incremental_reader_waits_for_partial_payload(void)
 	g_assert_cmpmem(data, 4, "abcd", 4);
 	g_free(data);
 	xmms_ctrl_request_reader_clear(&reader);
-	close_pair(sv);
+	ctrlproto_close_pair(sv);
 }
 
 static void test_incremental_reader_rejects_oversized_payload(void)
@@ -291,7 +279,7 @@ static void test_incremental_reader_rejects_oversized_payload(void)
 	ssize_t written;
 	int sv[2];
 
-	open_pair(sv);
+	ctrlproto_open_pair(sv);
 	xmms_ctrl_request_reader_init(&reader);
 	written = write(sv[0], &sent, sizeof (sent));
 	g_assert_cmpint(written, ==, sizeof (sent));
@@ -299,7 +287,7 @@ static void test_incremental_reader_rejects_oversized_payload(void)
 	g_assert_cmpint(result, ==, XMMS_CTRL_READ_ERROR);
 	g_assert_null(data);
 	xmms_ctrl_request_reader_clear(&reader);
-	close_pair(sv);
+	ctrlproto_close_pair(sv);
 }
 
 static void test_request_deadline_rejects_partial_header(void)
@@ -310,12 +298,12 @@ static void test_request_deadline_rejects_partial_header(void)
 	ssize_t written;
 	int sv[2];
 
-	open_pair(sv);
+	ctrlproto_open_pair(sv);
 	written = write(sv[0], &sent, 3);
 	g_assert_cmpint(written, ==, 3);
 	g_assert_false(xmms_ctrl_recv_request_timeout(sv[1], &hdr, &data, 50));
 	g_assert_null(data);
-	close_pair(sv);
+	ctrlproto_close_pair(sv);
 }
 
 static void test_request_deadline_rejects_partial_payload(void)
@@ -326,14 +314,14 @@ static void test_request_deadline_rejects_partial_payload(void)
 	ssize_t written;
 	int sv[2];
 
-	open_pair(sv);
+	ctrlproto_open_pair(sv);
 	written = write(sv[0], &sent, sizeof (sent));
 	g_assert_cmpint(written, ==, sizeof (sent));
 	written = write(sv[0], "abc", 3);
 	g_assert_cmpint(written, ==, 3);
 	g_assert_false(xmms_ctrl_recv_request_timeout(sv[1], &hdr, &data, 50));
 	g_assert_null(data);
-	close_pair(sv);
+	ctrlproto_close_pair(sv);
 }
 
 static void test_append_reply_matches_wire_frames(void)
@@ -344,7 +332,7 @@ static void test_append_reply_matches_wire_frames(void)
 	GByteArray *buffer = g_byte_array_new();
 	int sv[2];
 
-	open_pair(sv);
+	ctrlproto_open_pair(sv);
 	g_assert_true(xmms_ctrl_send_reply(sv[0], payload, sizeof (payload)));
 	g_assert_true(xmms_ctrl_send_ack(sv[0]));
 	g_assert_cmpuint(read_exact(sv[1], expected, sizeof (expected)), ==,
@@ -355,7 +343,7 @@ static void test_append_reply_matches_wire_frames(void)
 	g_assert_cmpmem(buffer->data, buffer->len, expected,
 			sizeof (expected));
 	g_byte_array_free(buffer, TRUE);
-	close_pair(sv);
+	ctrlproto_close_pair(sv);
 }
 
 static void test_enqueue_then_completion_acks_stay_ordered(void)
@@ -364,7 +352,7 @@ static void test_enqueue_then_completion_acks_stay_ordered(void)
 	gpointer data = (gpointer) 0x1;
 	int sv[2];
 
-	open_pair(sv);
+	ctrlproto_open_pair(sv);
 	g_assert_true(xmms_ctrl_send_ack(sv[0]));
 	g_assert_true(xmms_ctrl_send_ack(sv[0]));
 
@@ -375,7 +363,7 @@ static void test_enqueue_then_completion_acks_stay_ordered(void)
 	g_assert_true(xmms_ctrl_recv_reply(sv[1], &hdr, &data));
 	g_assert_cmpuint(hdr.data_length, ==, 0);
 	g_assert_null(data);
-	close_pair(sv);
+	ctrlproto_close_pair(sv);
 }
 
 static void test_extended_reply_has_no_trailing_ack(void)
@@ -387,7 +375,7 @@ static void test_extended_reply_has_no_trailing_ack(void)
 	ssize_t got;
 	int sv[2];
 
-	open_pair(sv);
+	ctrlproto_open_pair(sv);
 	g_assert_true(xmms_ctrl_send_reply(sv[0], payload, sizeof (payload)));
 	g_assert_true(xmms_ctrl_recv_reply(sv[1], &hdr, &data));
 	g_assert_cmpuint(hdr.data_length, ==, sizeof (payload));
@@ -398,7 +386,7 @@ static void test_extended_reply_has_no_trailing_ack(void)
 	got = recv(sv[1], &byte, 1, MSG_DONTWAIT);
 	g_assert_cmpint(got, ==, -1);
 	g_assert_cmpint(errno, ==, EAGAIN);
-	close_pair(sv);
+	ctrlproto_close_pair(sv);
 }
 
 void register_ctrlproto_wire_tests(void);
