@@ -54,6 +54,8 @@ enum
 	CMD_EDIT_SNAP = 10,
 	CMD_EDIT_DIM,
 	CMD_EDIT_FONT_SCALE,
+	CMD_EDIT_ENLARGE,
+	CMD_SYNC_ENLARGE,
 	CMD_SAVE_FLUSH,
 	CMD_FLUSH,
 	CMD_RETRY_FLUSH,
@@ -170,6 +172,17 @@ static void child_loop(gint slot, gint in_fd, gint out_fd)
 			config_save_note_local("xmms", "playlist_font_scale");
 			write_msg(out_fd, CHILD_ACK, 0);
 			break;
+		case CMD_EDIT_ENLARGE:
+			cfg.skin_enlarge = msg.value != 0;
+			config_save_note_local("xmms", "skin_enlarge");
+			write_msg(out_fd, CHILD_ACK, 0);
+			break;
+		case CMD_SYNC_ENLARGE:
+			cfg.skin_enlarge = msg.value != 0;
+			config_save_note_external("xmms", "skin_enlarge",
+						  msg.value ? "TRUE" : "FALSE");
+			write_msg(out_fd, CHILD_ACK, 0);
+			break;
 		case CMD_SAVE_FLUSH:
 			save_config();
 			write_msg(out_fd, CHILD_SAVED, 0);
@@ -274,6 +287,18 @@ void order_child_edit_snap(SyncChild *child, gint value)
 void order_child_edit_dim(SyncChild *child, gboolean value)
 {
 	child_send(child, CMD_EDIT_DIM, value ? 1 : 0);
+	expect_tag(child, CHILD_ACK, NULL);
+}
+
+void order_child_edit_enlarge(SyncChild *child, gboolean value)
+{
+	child_send(child, CMD_EDIT_ENLARGE, value ? 1 : 0);
+	expect_tag(child, CHILD_ACK, NULL);
+}
+
+void order_child_sync_enlarge(SyncChild *child, gboolean value)
+{
+	child_send(child, CMD_SYNC_ENLARGE, value ? 1 : 0);
 	expect_tag(child, CHILD_ACK, NULL);
 }
 

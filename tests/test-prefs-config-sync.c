@@ -62,6 +62,24 @@ void hint_set_skip_winlist(GtkWidget *window)
 	(void) window;
 }
 
+MenuRow *mainwin_menurow;
+
+void mainwin_menu_set_checked(const gchar *name, gboolean checked)
+{
+	(void) name;
+	(void) checked;
+}
+
+void skinnedwin_set_scale_all(gint scale)
+{
+	(void) scale;
+}
+
+void draw_widget(void *w)
+{
+	(void) w;
+}
+
 void skinnedwin_set_scale(SkinnedWindow *window, gint scale)
 {
 	(void) window;

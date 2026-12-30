@@ -18,6 +18,7 @@
 #include "libxmms/configfile.h"
 #include "eq-store-migration-support.h"
 #include "test-config-sync-order-support.h"
+#include "test-config-sync-conflict.h"
 
 static void test_same_key_reversed_write_and_close(void)
 {
@@ -211,6 +212,194 @@ static void test_removal_return_and_coalesced(void)
 	teardown_profile(dir);
 }
 
+
+static const gchar scale_order_config[] =
+	"[xmms]\n"
+	"equalizer_gain_format=db-v1\n"
+	"equalizer_preamp=0\n"
+	"skin_autoscale=FALSE\n"
+	"skin_scale=1.0\n"
+	"skin_enlarge=FALSE\n"
+	"doublesize=FALSE\n"
+	"window_scale=1\n"
+	"save_window_positions=TRUE\n"
+	"player_x=40\nplayer_y=50\n"
+	"equalizer_x=40\nequalizer_y=166\n"
+	"playlist_x=40\nplaylist_y=282\n"
+	"[coverviewerxp]\n"
+	"coverviewerxp_default_applied=TRUE\n";
+
+static const gchar scale_order_config_missing_legacy[] =
+	"[xmms]\n"
+	"equalizer_gain_format=db-v1\n"
+	"equalizer_preamp=0\n"
+	"skin_autoscale=TRUE\n"
+	"skin_scale=0\n"
+	"skin_enlarge=FALSE\n"
+	"save_window_positions=TRUE\n"
+	"player_x=40\nplayer_y=50\n"
+	"equalizer_x=40\nequalizer_y=166\n"
+	"playlist_x=40\nplaylist_y=282\n"
+	"[coverviewerxp]\n"
+	"coverviewerxp_default_applied=TRUE\n";
+
+static void set_legacy_scale_values(const gchar *path, gboolean doublesize,
+				    gint window_scale)
+{
+	ConfigFile *file = xmms_cfg_open_file((gchar *) path);
+
+	g_assert_nonnull(file);
+	xmms_cfg_write_boolean(file, "xmms", "doublesize", doublesize);
+	xmms_cfg_write_int(file, "xmms", "window_scale", window_scale);
+	g_assert_true(xmms_cfg_write_file(file, (gchar *) path));
+	xmms_cfg_free(file);
+}
+
+static void test_deliberate_enlarge_order_both_exit_orders(void)
+{
+	gchar *dir = setup_profile("order-enlarge-a");
+	gchar *path = profile_path(dir, "config");
+	SyncChild a;
+	SyncChild b;
+
+	write_text(path, scale_order_config);
+	a = order_spawn_child(0, FALSE, FALSE);
+	b = order_spawn_child(1, FALSE, FALSE);
+	order_child_edit_enlarge(&a, TRUE);
+	order_child_sync_enlarge(&b, TRUE);
+	order_child_edit_enlarge(&b, FALSE);
+	g_assert_cmpint(order_child_save_flush(&b), ==, 1);
+	g_assert_cmpint(order_child_save_flush(&a), ==, 1);
+	g_assert_cmpint(order_child_save_flush(&a), ==, 1);
+	{
+		ConfigFile *file = xmms_cfg_open_file(path);
+		gboolean enlarged = TRUE;
+
+		g_assert_nonnull(file);
+		g_assert_true(xmms_cfg_read_boolean(file, "xmms",
+						    "skin_enlarge",
+						    &enlarged));
+		g_assert_false(enlarged);
+		xmms_cfg_free(file);
+	}
+	order_child_close(&a);
+	order_child_close(&b);
+	g_free(path);
+	teardown_profile(dir);
+
+	dir = setup_profile("order-enlarge-b");
+	path = profile_path(dir, "config");
+	write_text(path, scale_order_config);
+	a = order_spawn_child(0, FALSE, FALSE);
+	b = order_spawn_child(1, FALSE, FALSE);
+	order_child_edit_enlarge(&a, TRUE);
+	order_child_sync_enlarge(&b, TRUE);
+	order_child_edit_enlarge(&b, FALSE);
+	g_assert_cmpint(order_child_save_flush(&a), ==, 1);
+	g_assert_cmpint(order_child_save_flush(&b), ==, 1);
+	g_assert_cmpint(order_child_save_flush(&a), ==, 1);
+	{
+		ConfigFile *file = xmms_cfg_open_file(path);
+		gboolean enlarged = TRUE;
+
+		g_assert_nonnull(file);
+		g_assert_true(xmms_cfg_read_boolean(file, "xmms",
+						    "skin_enlarge",
+						    &enlarged));
+		g_assert_false(enlarged);
+		xmms_cfg_free(file);
+	}
+	order_child_close(&a);
+	order_child_close(&b);
+	g_free(path);
+	teardown_profile(dir);
+}
+
+static void test_automatic_scale_never_claims_priority(void)
+{
+	gchar *dir = setup_profile("order-auto-scale");
+	gchar *path = profile_path(dir, "config");
+	ConfigFile *file;
+
+	config_save_shutdown_cleanup();
+	write_text(path, scale_order_config);
+	read_config();
+	config_sync_clear_captured_debug();
+	cfg.skin_baseline_scale = 2;
+	cfg.doublesize = 1;
+	save_config();
+	g_assert_true(config_save_flush());
+	file = xmms_cfg_open_file(path);
+	g_assert_nonnull(file);
+	{
+		gboolean doublesize = FALSE;
+		gint window_scale = 0;
+
+		g_assert_true(xmms_cfg_read_boolean(file, "xmms",
+						    "doublesize", &doublesize));
+		g_assert_true(doublesize);
+		g_assert_true(xmms_cfg_read_int(file, "xmms", "window_scale",
+						&window_scale));
+		g_assert_cmpint(window_scale, ==, 2);
+	}
+	xmms_cfg_free(file);
+	g_assert_null(order_journal_order(path, "xmms", "doublesize"));
+	g_assert_null(order_journal_order(path, "xmms", "window_scale"));
+	g_assert_false(config_sync_saw_captured_debug(
+		"Shared setting conflict for xmms."));
+	g_free(path);
+	teardown_profile(dir);
+
+	dir = setup_profile("order-auto-scale-current");
+	path = profile_path(dir, "config");
+	write_text(path, scale_order_config);
+	read_config();
+	config_sync_clear_captured_debug();
+	set_legacy_scale_values(path, TRUE, 2);
+	cfg.skin_baseline_scale = 2;
+	cfg.doublesize = 1;
+	save_config();
+	g_assert_true(config_save_flush());
+	g_assert_null(order_journal_order(path, "xmms", "doublesize"));
+	g_assert_null(order_journal_order(path, "xmms", "window_scale"));
+	g_assert_false(config_sync_saw_captured_debug(
+		"Shared setting conflict for xmms."));
+	g_free(path);
+	teardown_profile(dir);
+
+	dir = setup_profile("order-auto-scale-missing");
+	path = profile_path(dir, "config");
+	write_text(path, scale_order_config_missing_legacy);
+	read_config();
+	config_sync_clear_captured_debug();
+	set_legacy_scale_values(path, FALSE, 1);
+	cfg.skin_baseline_scale = 2;
+	cfg.doublesize = 1;
+	save_config();
+	g_assert_true(config_save_flush());
+	file = xmms_cfg_open_file(path);
+	g_assert_nonnull(file);
+	{
+		gboolean doublesize = FALSE;
+		gint window_scale = 0;
+
+		g_assert_true(xmms_cfg_read_boolean(file, "xmms",
+						    "doublesize", &doublesize));
+		g_assert_true(doublesize);
+		g_assert_true(xmms_cfg_read_int(file, "xmms", "window_scale",
+						&window_scale));
+		g_assert_cmpint(window_scale, ==, 2);
+	}
+	xmms_cfg_free(file);
+	g_assert_null(order_journal_order(path, "xmms", "doublesize"));
+	g_assert_null(order_journal_order(path, "xmms", "window_scale"));
+	g_assert_false(config_sync_saw_captured_debug(
+		"Shared setting conflict for xmms."));
+	config_save_shutdown_cleanup();
+	g_free(path);
+	teardown_profile(dir);
+}
+
 void register_config_sync_order_tests(void);
 void register_config_sync_order_tests(void)
 {
@@ -222,4 +411,8 @@ void register_config_sync_order_tests(void)
 			test_independent_and_per_session_edits);
 	g_test_add_func("/config-sync/order-removal-return-coalesce",
 			test_removal_return_and_coalesced);
+	g_test_add_func("/config-sync/order-enlarge-both-exit-orders",
+			test_deliberate_enlarge_order_both_exit_orders);
+	g_test_add_func("/config-sync/order-auto-scale-no-priority",
+			test_automatic_scale_never_claims_priority);
 }

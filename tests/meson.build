@@ -2523,6 +2523,7 @@ if not get_option('coverviewerxp').disabled()
     files(
       'test-scale-layout-restart.c',
       'test-scale-layout-restart-fresh.c',
+      'test-scale-layout-policy.c',
       'test-scale-seams-support.c',
     ),
     include_directories: test_include_dirs,
@@ -3056,6 +3057,7 @@ exe = executable(
   files(
     'test-two-core-launch.c',
     'test-two-core-order.c',
+    'test-two-core-enlarge.c',
     'test-two-core-launch-support.c',
     'test-two-core-config-support.c',
   ),

@@ -32,6 +32,27 @@ static void apply_titlebar_dim(void)
 	playlistwin_close->pb_allow_draw = pl_on;
 }
 
+static void apply_enlarge_menu(void)
+{
+	if (mainwin_menurow)
+	{
+		mainwin_menurow->mr_doublesize_selected = cfg.skin_enlarge;
+		draw_widget(mainwin_menurow);
+	}
+	mainwin_menu_set_checked("opt-double-size", cfg.skin_enlarge);
+}
+
+static void apply_enlarge_choice(gboolean resize)
+{
+	gint baseline = CLAMP(cfg.skin_baseline_scale, 1, XMMS_SKIN_MAX_SCALE);
+	gint scale = MIN(baseline + (cfg.skin_enlarge ? 1 : 0),
+			 XMMS_SKIN_MAX_SCALE);
+
+	apply_enlarge_menu();
+	if (resize)
+		skinnedwin_set_scale_all(scale);
+}
+
 void prefs_effects_apply(guint mask)
 {
 	if (!mainwin_info || !main_sw || !equalizer_sw)
@@ -65,6 +86,8 @@ void prefs_effects_apply(guint mask)
 		skinnedwin_draw(equalizer_sw, TRUE);
 	if (mask & PREFS_EFFECT_DECORATIONS)
 		toggle_wm_decorations();
+	if (mask & (PREFS_EFFECT_ENLARGE | PREFS_EFFECT_ENLARGE_MENU))
+		apply_enlarge_choice((mask & PREFS_EFFECT_ENLARGE) != 0);
 }
 
 guint prefs_effects_key_mask(const gchar *key)
@@ -74,6 +97,10 @@ guint prefs_effects_key_mask(const gchar *key)
 		       PREFS_EFFECT_DRAW_PLAYLIST | PREFS_EFFECT_DRAW_EQUALIZER;
 	if (g_strcmp0(key, "eq_doublesize_linked") == 0)
 		return PREFS_EFFECT_SCALE | PREFS_EFFECT_DRAW_EQUALIZER;
+	if (g_strcmp0(key, "skin_enlarge") == 0)
+		return PREFS_EFFECT_ENLARGE | PREFS_EFFECT_DRAW_MAIN |
+		       PREFS_EFFECT_DRAW_PLAYLIST |
+		       PREFS_EFFECT_DRAW_EQUALIZER;
 	if (g_strcmp0(key, "get_info_on_load") == 0)
 		return PREFS_EFFECT_INFO_SCAN;
 	if (g_strcmp0(key, "smooth_title_scroll") == 0)
@@ -97,4 +124,11 @@ guint prefs_effects_key_mask(const gchar *key)
 	if (g_strcmp0(key, "show_wm_decorations") == 0)
 		return PREFS_EFFECT_DECORATIONS;
 	return 0;
+}
+
+guint prefs_effects_sync_key_mask(const gchar *key)
+{
+	if (g_strcmp0(key, "skin_enlarge") == 0)
+		return PREFS_EFFECT_ENLARGE_MENU;
+	return prefs_effects_key_mask(key);
 }

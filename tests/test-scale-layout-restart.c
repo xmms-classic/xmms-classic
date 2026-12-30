@@ -360,6 +360,7 @@ static void test_resize_while_enlarged_restores_baseline_size(void)
 }
 
 void register_scale_layout_fresh_tests(void);
+void register_scale_layout_policy_tests(void);
 
 int main(int argc, char **argv)
 {
@@ -382,5 +383,6 @@ int main(int argc, char **argv)
 	g_test_add_func("/scale-layout/resize-enlarged-restores-size",
 			test_resize_while_enlarged_restores_baseline_size);
 	register_scale_layout_fresh_tests();
+	register_scale_layout_policy_tests();
 	return g_test_run();
 }
