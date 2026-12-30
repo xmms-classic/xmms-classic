@@ -138,6 +138,99 @@ void config_merge_state_observe_order(ConfigMergeState *state,
 	g_free(identity);
 }
 
+ConfigEditOrder *config_merge_state_next_order(ConfigMergeState *state)
+{
+	ConfigEditOrder *order;
+
+	if (!state)
+		return NULL;
+	g_mutex_lock(&state->lock);
+	order = merge_state_next_order_locked(state);
+	g_mutex_unlock(&state->lock);
+	return order;
+}
+
+static void merge_state_set_curve_desired_locked(ConfigMergeState *state,
+						 gfloat preamp,
+						 const gfloat bands[10])
+{
+	state->curve_desired_valid = TRUE;
+	state->curve_preamp = preamp;
+	memcpy(state->curve_bands, bands, sizeof (state->curve_bands));
+}
+
+static gboolean merge_state_curve_desired_equal_locked(
+	ConfigMergeState *state, gfloat preamp, const gfloat bands[10])
+{
+	gint i;
+
+	if (!state->curve_desired_valid ||
+	    state->curve_preamp != preamp)
+		return FALSE;
+	for (i = 0; i < CONFIG_EQ_BANDS; i++)
+		if (state->curve_bands[i] != bands[i])
+			return FALSE;
+	return TRUE;
+}
+
+void config_merge_state_note_equalizer(ConfigMergeState *state, gfloat preamp,
+				       const gfloat bands[10])
+{
+	if (!state)
+		return;
+	g_mutex_lock(&state->lock);
+	config_edit_order_free(state->curve_order);
+	state->curve_order = merge_state_next_order_locked(state);
+	merge_state_set_curve_desired_locked(state, preamp, bands);
+	g_mutex_unlock(&state->lock);
+}
+
+ConfigEditOrder *config_merge_state_equalizer_order(ConfigMergeState *state,
+						    gfloat preamp,
+						    const gfloat bands[10],
+						    gboolean need_order)
+{
+	ConfigEditOrder *order;
+
+	if (!state)
+		return NULL;
+	g_mutex_lock(&state->lock);
+	if (!need_order)
+	{
+		config_edit_order_free(state->curve_order);
+		state->curve_order = NULL;
+		state->curve_desired_valid = FALSE;
+		g_mutex_unlock(&state->lock);
+		return NULL;
+	}
+	if (!state->curve_order ||
+	    !merge_state_curve_desired_equal_locked(state, preamp, bands))
+	{
+		config_edit_order_free(state->curve_order);
+		state->curve_order = merge_state_next_order_locked(state);
+		merge_state_set_curve_desired_locked(state, preamp, bands);
+	}
+	order = config_edit_order_copy(state->curve_order);
+	g_mutex_unlock(&state->lock);
+	return order;
+}
+
+void config_merge_state_equalizer_complete(ConfigMergeState *state,
+					   const ConfigEditOrder *order)
+{
+	if (!state || !order)
+		return;
+	g_mutex_lock(&state->lock);
+	if (state->curve_order &&
+	    config_edit_order_equal(state->curve_order, order))
+	{
+		config_edit_order_free(state->curve_order);
+		state->curve_order = NULL;
+		state->curve_desired_valid = FALSE;
+	}
+	g_mutex_unlock(&state->lock);
+}
+
 void config_merge_state_note_external(ConfigMergeState *state,
 				      const gchar *section, const gchar *key,
 				      const gchar *value)
@@ -198,7 +291,14 @@ void config_merge_state_note_local(ConfigMergeState *state,
 	identity = merge_identity(section, key);
 	g_mutex_lock(&state->lock);
 	g_hash_table_remove(state->sparse, identity);
-	merge_state_note_local_locked(state, identity);
+	if (config_eq_is_curve_key(section, key))
+	{
+		config_edit_order_free(state->curve_order);
+		state->curve_order = merge_state_next_order_locked(state);
+		state->curve_desired_valid = FALSE;
+	}
+	else
+		merge_state_note_local_locked(state, identity);
 	g_mutex_unlock(&state->lock);
 	g_free(identity);
 }

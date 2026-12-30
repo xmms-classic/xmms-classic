@@ -10,6 +10,7 @@
 #include "main_internal.h"
 #include "cvr_default.h"
 #include "config_eq.h"
+#include "eq_state.h"
 #include "window_layout.h"
 #include "config_persist.h"
 #include "config_merge.h"
@@ -80,11 +81,20 @@ static gboolean config_save_apply_changes(const XmmsCfgChange *changes,
 	return TRUE;
 }
 
+static void config_save_eq_edited(gpointer data)
+{
+	(void) data;
+	config_merge_state_note_equalizer(config_merge_get(),
+					  cfg.equalizer_preamp,
+					  cfg.equalizer_bands);
+}
+
 void config_save_note_loaded(ConfigFile *cfgfile)
 {
 	ConfigMergeState *state = config_merge_get();
 
 	xmms_cfg_set_change_handler(config_save_apply_changes, NULL);
+	eq_state_set_edited_func(config_save_eq_edited, NULL);
 	ConfigSnapshot defaults = { 0 };
 	GList *section_node;
 	guint i;
@@ -233,6 +243,8 @@ static void config_snapshot_complete(gpointer data, gpointer snapshot_data,
 		config_merge_state_commit(config_merge, snapshot->plan,
 					  snapshot->result);
 		config_eq_snapshot_complete(&snapshot->eq, TRUE);
+		config_merge_state_equalizer_complete(config_merge,
+						      snapshot->eq.order);
 		config_snapshot_record_reconciliation(&snapshot->eq);
 	}
 	else
@@ -267,8 +279,13 @@ void config_save_schedule_eq_migration(void)
 
 	snapshot->filename = xmms_user_path("config");
 	snapshot->cfgfile = xmms_cfg_new();
+	snapshot->plan = g_new0(ConfigMergePlan, 1);
+	snapshot->plan->changes =
+		g_ptr_array_new_with_free_func(config_merge_change_free);
 	config_eq_snapshot_migration(&snapshot->eq, cfg.equalizer_preamp,
 				     cfg.equalizer_bands);
+	snapshot->eq.order = config_merge_state_next_order(
+		config_merge_get());
 	config_persist_writer_submit(config_writer_get(), snapshot->filename,
 				      snapshot);
 }
@@ -366,6 +383,7 @@ void config_save_shutdown_cleanup(void)
 	config_startup_error = NULL;
 	config_save_failing = FALSE;
 	config_failure_serial = 0;
+	eq_state_set_edited_func(NULL, NULL);
 	config_reconciliation_clear();
 }
 
@@ -412,6 +430,17 @@ void save_config(void)
 	config_snapshot_fill(cfgfile, snapshot, TRUE);
 	config_eq_snapshot_prepare(&snapshot->eq, cfg.equalizer_preamp,
 				   cfg.equalizer_bands);
+	{
+		gboolean need_order = snapshot->eq.enabled &&
+			!snapshot->eq.blocked &&
+			(!snapshot->eq.unchanged ||
+			 (snapshot->eq.baseline_valid &&
+			  snapshot->eq.baseline_legacy));
+
+		snapshot->eq.order = config_merge_state_equalizer_order(
+			config_merge_get(), cfg.equalizer_preamp,
+			cfg.equalizer_bands, need_order);
+	}
 	snapshot->plan = config_merge_plan_capture(
 		config_merge_get(), snapshot->cfgfile, snapshot->removals);
 	config_persist_writer_submit(config_writer_get(), snapshot->filename,

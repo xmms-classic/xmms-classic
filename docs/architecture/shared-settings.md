@@ -68,7 +68,11 @@ idempotent.
 
 Save snapshots carry the order fixed at acceptance for each dirty key. Retries,
 coalesced snapshots, unchanged fields, peer updates and shutdown saves reuse an
-existing order or add none. Returning a key to an earlier value or removing it
+existing order or add none. The equalizer curve is one ordered change: the
+format marker, preamp and ten band gains receive the same order when a player
+accepts a curve edit or completes first-use migration. A collision accepts or
+keeps the whole curve, unrelated edits still merge, and an ordered loss is
+reconciled into live state without recording a new local edit. Returning a key to an earlier value or removing it
 creates a new edited value and receives a new order. A merge also compares the
 recorded order when the disk value equals the local baseline, so a newer peer
 edit that returns a key to that value keeps priority over an older delayed

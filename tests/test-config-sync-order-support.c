@@ -53,6 +53,7 @@ enum
 	CHILD_FLUSHED,
 	CMD_EDIT_SNAP = 10,
 	CMD_EDIT_DIM,
+	CMD_EDIT_CURVE,
 	CMD_EDIT_FONT_SCALE,
 	CMD_EDIT_ENLARGE,
 	CMD_SYNC_ENLARGE,
@@ -75,6 +76,7 @@ static gint child_block_out;
 static gint child_block_in;
 
 static void write_msg(gint fd, gint tag, gint value);
+void equalizerwin_set_values(gfloat preamp, const gfloat bands[10]);
 
 static gboolean child_order_hook(const gchar *phase, const gchar *filename)
 {
@@ -161,6 +163,28 @@ static void child_loop(gint slot, gint in_fd, gint out_fd)
 			config_save_note_local("xmms", "dim_titlebar");
 			write_msg(out_fd, CHILD_ACK, 0);
 			break;
+		case CMD_EDIT_CURVE:
+		{
+			gfloat preamp;
+			gfloat bands[10];
+			gint i;
+
+			if (msg.value == 1)
+			{
+				preamp = 1.5f;
+				for (i = 0; i < 10; i++)
+					bands[i] = 0.5f * (i + 1);
+			}
+			else
+			{
+				preamp = -2.25f;
+				for (i = 0; i < 10; i++)
+					bands[i] = -0.25f * (i + 1);
+			}
+			equalizerwin_set_values(preamp, bands);
+			write_msg(out_fd, CHILD_ACK, 0);
+			break;
+		}
 		case CMD_EDIT_FONT_SCALE:
 			if (msg.value < 0)
 				playlist_font_scale_from_config = FALSE;
@@ -287,6 +311,12 @@ void order_child_edit_snap(SyncChild *child, gint value)
 void order_child_edit_dim(SyncChild *child, gboolean value)
 {
 	child_send(child, CMD_EDIT_DIM, value ? 1 : 0);
+	expect_tag(child, CHILD_ACK, NULL);
+}
+
+void order_child_edit_curve(SyncChild *child, gint variant)
+{
+	child_send(child, CMD_EDIT_CURVE, variant);
 	expect_tag(child, CHILD_ACK, NULL);
 }
 

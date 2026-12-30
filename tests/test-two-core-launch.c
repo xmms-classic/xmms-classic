@@ -374,6 +374,7 @@ static void test_first_run_eq_migration_shared_profile(void)
 	GPid primary, secondary;
 	gchar *backup;
 	gfloat expected;
+	gfloat latest;
 	ConfigFile *file;
 
 	two_core_write_config(settings, initial);
@@ -400,8 +401,10 @@ static void test_first_run_eq_migration_shared_profile(void)
 	wait_config_float(settings, "equalizer_preamp", expected);
 	xmms_remote_set_eq_preamp(1, 8.0f);
 	wait_remote_eq_legacy(1, 8.0f);
+	latest = 8.0f * 0.6020599913279624f;
 	two_core_config_set(1, "xmms", "pause_between_songs_time", "3");
 	two_core_wait_file_contains(settings, "config", "pause_between_songs_time=3");
+	wait_config_float(settings, "equalizer_preamp", latest);
 	xmms_remote_quit(1);
 	two_core_wait_session(1, FALSE);
 	{
@@ -413,7 +416,7 @@ static void test_first_run_eq_migration_shared_profile(void)
 		g_assert_true(xmms_cfg_read_float(file, "xmms",
 						  "equalizer_preamp",
 						  &value));
-		g_assert_cmpfloat_with_epsilon(value, expected, 1e-4f);
+		g_assert_cmpfloat_with_epsilon(value, latest, 1e-4f);
 		xmms_cfg_free(file);
 		g_free(path);
 	}
@@ -422,6 +425,7 @@ static void test_first_run_eq_migration_shared_profile(void)
 	backup = read_profile_file(settings, "config.pre-db-v1.bak");
 	g_assert_cmpstr(backup, ==, initial);
 	g_free(backup);
+	wait_config_float(settings, "equalizer_preamp", latest);
 	two_core_wait_file_contains(settings, "config", "snap_distance=26");
 	two_core_wait_file_contains(settings, "config", "dim_titlebar=TRUE");
 	two_core_assert_config_int(settings, "xmms", "snap_distance", 26);

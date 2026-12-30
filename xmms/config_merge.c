@@ -118,6 +118,9 @@ static void merge_state_reset_locked(ConfigMergeState *state)
 	g_hash_table_remove_all(state->local_orders);
 	g_hash_table_remove_all(state->sparse);
 	g_hash_table_remove_all(state->orders);
+	config_edit_order_free(state->curve_order);
+	state->curve_order = NULL;
+	state->curve_desired_valid = FALSE;
 	state->clock = 0;
 	state->generation = 0;
 }
@@ -142,6 +145,7 @@ void config_merge_state_free(ConfigMergeState *state)
 	g_hash_table_destroy(state->local_orders);
 	g_hash_table_destroy(state->sparse);
 	g_hash_table_destroy(state->orders);
+	config_edit_order_free(state->curve_order);
 	g_mutex_clear(&state->lock);
 	g_free(state);
 }

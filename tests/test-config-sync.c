@@ -210,7 +210,7 @@ static void test_first_run_eq_migration_two_processes(void)
 		if (result == 'c')
 			conflicts++;
 	}
-	g_assert_cmpint(conflicts, >=, 1);
+	g_assert_cmpint(conflicts, <=, 1);
 	for (i = 0; i < 2; i++)
 	{
 		pid_t reaped = waitpid(children[i], &status, 0);
@@ -267,6 +267,7 @@ static void test_first_run_eq_migration_two_processes(void)
 	teardown_profile(dir);
 }
 
+void register_config_sync_eq_tests(void);
 void register_config_sync_order_tests(void);
 void register_config_sync_order_recovery_tests(void);
 void register_config_sync_startup_tests(void);
@@ -293,6 +294,7 @@ int main(int argc, char **argv)
 			test_eq_migration_stale_snapshot);
 	g_test_add_func("/config-sync/eq-migration-two-processes",
 			test_first_run_eq_migration_two_processes);
+	register_config_sync_eq_tests();
 	register_config_sync_order_tests();
 	register_config_sync_order_recovery_tests();
 	register_config_sync_startup_tests();

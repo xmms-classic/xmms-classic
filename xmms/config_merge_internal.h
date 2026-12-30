@@ -4,6 +4,7 @@
 #include <glib.h>
 
 #include "config_merge.h"
+#include "config_eq_curve.h"
 
 #define MERGE_LOCAL_PENDING G_MAXUINT64
 #define MERGE_REMOVED_SENTINEL "\x1f<removed>"
@@ -26,6 +27,10 @@ struct ConfigMergeState
 	GHashTable *local_orders;
 	GHashTable *sparse;
 	GHashTable *orders;
+	ConfigEditOrder *curve_order;
+	gboolean curve_desired_valid;
+	gfloat curve_preamp;
+	gfloat curve_bands[CONFIG_EQ_BANDS];
 	guint64 clock;
 	guint64 generation;
 };

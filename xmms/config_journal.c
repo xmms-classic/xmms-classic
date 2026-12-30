@@ -333,14 +333,30 @@ gchar *config_snapshot_serialize(gpointer data, gsize *length)
 	}
 	if (!merged)
 		merged = xmms_cfg_new();
-	if (snapshot->plan)
-		config_merge_plan_apply(snapshot->plan, merged,
-					snapshot->filename, &snapshot->result);
 	if (!config_eq_snapshot_apply(&snapshot->eq, snapshot->filename,
 				      existed, merged))
 	{
 		xmms_cfg_free(merged);
 		return NULL;
+	}
+	if (snapshot->plan)
+		config_merge_plan_apply(snapshot->plan, merged,
+					snapshot->filename, &snapshot->result);
+	if (snapshot->eq.accepted_order)
+	{
+		if (!snapshot->result)
+		{
+			snapshot->result = g_new0(ConfigMergeResult, 1);
+			snapshot->result->updates = g_ptr_array_new_with_free_func(
+				config_merge_update_free);
+			snapshot->result->conflicts =
+				g_ptr_array_new_with_free_func(
+					config_merge_conflict_free);
+		}
+		if (!snapshot->result->orders)
+			snapshot->result->orders = config_edit_order_table_new();
+		config_eq_curve_record_order(snapshot->result->orders,
+					     snapshot->eq.accepted_order);
 	}
 	g_free(snapshot->sync_payload);
 	snapshot->sync_payload = config_journal_build(
@@ -421,7 +437,7 @@ void config_reconciliation_apply(void)
 		ConfigReconcileCurve *curve = g_ptr_array_index(curves, i);
 
 
-		equalizerwin_set_values(curve->preamp, curve->bands);
+		equalizerwin_reconcile_values(curve->preamp, curve->bands);
 	}
 	if (curves)
 		g_ptr_array_free(curves, TRUE);

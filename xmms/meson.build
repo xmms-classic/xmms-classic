@@ -144,6 +144,7 @@ xmms_classic_sources = files(
   'config_order.c',
   'config_journal.c',
   'config_eq.c',
+  'config_eq_curve.c',
   'settings_sync.c',
   'config_save_ui.c',
   'eq_store_format.c',

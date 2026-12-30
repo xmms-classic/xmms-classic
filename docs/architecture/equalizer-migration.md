@@ -80,9 +80,12 @@ Writers locking the profile directory coordinate through `flock`, and the
 in-process config file lock serializes local readers and writers. A config
 migration re-reads the current file under the lock: independent edits merge,
 a newer curve is preserved, and conflicts keep the saved curve with a debug
-diagnostic. The accepted curve is reconciled into live equalizer state on the
-main loop, separately from conflict reporting, so a later save cannot replay
-the losing curve.
+diagnostic. The format marker and all eleven gains share one edit order from
+acceptance through retries, reversed saves and first-use migration; a stale
+migration snapshot keeps the already converted curve and the original backup
+without double conversion. The accepted curve is reconciled into live equalizer
+state on the main loop without creating a new edit, separately from conflict
+reporting, so a later save cannot replay the losing curve.
 A preset migration re-reads the current file and keeps it when it already
 carries `db-v1` or a newer curve, while leaving the original backup intact.
 
