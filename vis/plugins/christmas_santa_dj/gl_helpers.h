@@ -71,6 +71,7 @@ typedef struct
 	gchar *title;
 	gboolean dirty;
 	gboolean has_content;
+	gboolean deferred;
 	gint width;
 	gdouble start;
 } ChristmasTicker;

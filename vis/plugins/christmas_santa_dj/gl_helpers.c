@@ -70,6 +70,12 @@ void christmas_gl_ticker_bind(ChristmasTicker *ticker, gdouble time,
 		ticker->start = time;
 		ticker->dirty = FALSE;
 		ticker->has_content = TRUE;
+		ticker->deferred = FALSE;
+	}
+	else if (ticker->dirty && !ticker->deferred)
+	{
+		ticker->deferred = TRUE;
+		xmms_trace_stage("vis.santa.title-deferred", NULL);
 	}
 	glUniform2f(location, ticker->width,
 		    ticker->width > 0 ?

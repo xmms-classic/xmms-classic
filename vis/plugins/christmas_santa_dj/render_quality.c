@@ -19,11 +19,26 @@ void christmas_render_quality_init(ChristmasRenderQualityState *state,
 }
 
 ChristmasRenderQuality christmas_render_quality_update(
-	ChristmasRenderQualityState *state, gint64 frame_us)
+	ChristmasRenderQualityState *state, gint64 callback_us,
+	gint64 interval_us)
 {
+	gboolean slow;
+	gboolean fast;
+
 	if (!state)
 		return CHRISTMAS_QUALITY_FULL;
-	if (frame_us > state->budget_us)
+	if (interval_us <= 0 ||
+	    interval_us > CHRISTMAS_QUALITY_RESUME_GAP_US)
+	{
+		state->slow_frames = 0;
+		state->fast_frames = 0;
+		return state->quality;
+	}
+	slow = callback_us > state->budget_us ||
+	       interval_us * 2 > state->budget_us * 3;
+	fast = callback_us * 4 <= state->budget_us * 3 &&
+	       interval_us * 4 <= state->budget_us * 5;
+	if (slow)
 	{
 		state->fast_frames = 0;
 		if (state->slow_frames < G_MAXUINT)
@@ -32,7 +47,7 @@ ChristmasRenderQuality christmas_render_quality_update(
 		    state->slow_frames >= CHRISTMAS_QUALITY_ENTER_FRAMES)
 			state->quality = CHRISTMAS_QUALITY_REDUCED;
 	}
-	else if (frame_us * 4 <= state->budget_us * 3)
+	else if (fast)
 	{
 		state->slow_frames = 0;
 		if (state->fast_frames < G_MAXUINT)
