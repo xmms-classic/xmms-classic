@@ -380,6 +380,25 @@ check. `tools/source-archive.sh` and `tools/ci-steps.sh` distinguish phases,
 preserve failed results and write reports before cleanup; `run-test.sh` emits
 structured `FAILURE` diagnostics with the same context.
 
+`tools/verification-metrics.py` reads local result logs, reports and phase
+records, GitHub run/attempt/job metadata, nightly reports and quarantine
+manifests. It reports player-only median and p95 time to required results,
+queue time, time to green with retries, first failures, cancellations, slow
+tests and overnight regressions separately, without summing parallel worker
+durations. Missing data stays explicit:
+
+```sh
+python3 tools/verification-metrics.py --local-dir build/ci/verification-logs
+python3 tools/verification-metrics.py \
+    --baseline docs/measurements/2026-12-30-verification-metrics-baseline.json
+```
+
+Quarantine entries live in `tests/expected-inventory.json` under
+`quarantine.entries` with owner, issue, expiry, intermittency evidence,
+change assessment, equivalent protection and local reproduction command.
+Active entries still run separately on PRs and report failures; expired or
+unsupported entries fail validation and return tests to required PR coverage.
+
 ### Runner timeouts and stuck-test diagnostics
 
 `tests/meson/run-test.sh` runs each command in its own session/process group
