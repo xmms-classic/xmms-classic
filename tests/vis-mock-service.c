@@ -83,12 +83,14 @@ static gboolean emit_portal_response(gpointer data)
 	GVariantDict results;
 	GError *error = NULL;
 
+	if (g_atomic_int_get(&service->response_hold))
+		return G_SOURCE_CONTINUE;
 	g_variant_dict_init(&results, NULL);
 	if (service->kind != VIS_MOCK_PORTAL_NO_SESSION)
 		g_variant_dict_insert(&results, "session_handle", "s",
 				      PORTAL_SESSION_PATH);
 	if (!g_dbus_connection_emit_signal(
-		    service->connection, NULL, service->portal_request_path,
+		    service->connection, NULL, service->response_path,
 		    "org.freedesktop.portal.Request", "Response",
 		    g_variant_new("(u@a{sv})", 0u,
 				  g_variant_dict_end(&results)),
@@ -137,7 +139,14 @@ static void handle_portal_inhibit(VisMockService *service,
 	record_inhibit(service, 1);
 	if (service->kind != VIS_MOCK_PORTAL_SILENT)
 	{
-		source = g_timeout_source_new(10);
+		guint delay = (guint) g_atomic_int_get(
+			&service->response_delay_ms);
+
+		g_free(service->response_path);
+		service->response_path = g_strdup(request_path);
+		if (delay == 0)
+			delay = 10;
+		source = g_timeout_source_new(delay);
 		g_source_set_callback(source, emit_portal_response, service,
 				      NULL);
 		g_source_attach(source, service->context);
@@ -437,11 +446,18 @@ void vis_mock_service_stop(VisMockService *service)
 		return;
 	g_main_loop_quit(service->loop);
 	g_thread_join(service->thread);
+	if (service->response_source)
+	{
+		g_source_remove(service->response_source);
+		service->response_source = 0;
+	}
 	service->thread = NULL;
 	g_free(service->error_text);
 	service->error_text = NULL;
 	g_free(service->portal_request_path);
 	service->portal_request_path = NULL;
+	g_free(service->response_path);
+	service->response_path = NULL;
 	g_mutex_clear(&service->ready_lock);
 	g_cond_clear(&service->ready_cond);
 }
@@ -449,6 +465,17 @@ void vis_mock_service_stop(VisMockService *service)
 gboolean vis_mock_pump_int(const gint *value, gint target)
 {
 	return pump_int(value, target);
+}
+
+void vis_mock_service_set_response_delay(VisMockService *service,
+					 guint milliseconds)
+{
+	g_atomic_int_set(&service->response_delay_ms, (gint) milliseconds);
+}
+
+void vis_mock_service_hold_response(VisMockService *service, gboolean hold)
+{
+	g_atomic_int_set(&service->response_hold, hold ? 1 : 0);
 }
 
 void vis_mock_pump_main(guint milliseconds)

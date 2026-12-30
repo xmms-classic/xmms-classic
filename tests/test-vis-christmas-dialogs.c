@@ -128,6 +128,106 @@ static void test_dialogs(void)
 	g_module_close(module);
 }
 
+static void write_setting(const gchar *path, const gchar *contents)
+{
+	gboolean saved = g_file_set_contents(path, contents, -1, NULL);
+
+	g_assert_true(saved);
+}
+
+static GtkWidget *open_configure(const XmmsVisClient *info, GPtrArray *checks)
+{
+	GtkWidget *window;
+
+	g_assert_true(xmms_vis_client_show_configure(info));
+	window = toplevel_titled("Santa DJ Visualization Configuration");
+	g_assert_nonnull(window);
+	g_ptr_array_set_size(checks, 0);
+	collect_widgets(window, GTK_TYPE_CHECK_BUTTON, checks);
+	g_assert_cmpuint(checks->len, ==, 4);
+	return window;
+}
+
+static gboolean dialogs_match(GPtrArray *checks, gboolean pipe_enabled,
+			      gboolean strobe_enabled,
+			      gboolean keep_awake_enabled)
+{
+	return gtk_check_button_get_active(g_ptr_array_index(checks, 0)) ==
+		       pipe_enabled &&
+	       gtk_check_button_get_active(g_ptr_array_index(checks, 1)) ==
+		       strobe_enabled &&
+	       gtk_check_button_get_active(g_ptr_array_index(checks, 3)) ==
+		       keep_awake_enabled;
+}
+
+static gboolean wait_for_dialog_state(const XmmsVisClient *info,
+				      gboolean pipe_enabled,
+				      gboolean strobe_enabled,
+				      gboolean keep_awake_enabled)
+{
+	GPtrArray *checks = g_ptr_array_new();
+	gboolean matched = FALSE;
+
+	for (guint attempt = 0; attempt < 300 && !matched; attempt++)
+	{
+		GtkWidget *window;
+
+		while (g_main_context_iteration(NULL, FALSE))
+			;
+		window = open_configure(info, checks);
+		matched = dialogs_match(checks, pipe_enabled,
+					strobe_enabled, keep_awake_enabled);
+		gtk_window_destroy(GTK_WINDOW(window));
+		if (!matched)
+			g_usleep(5000);
+	}
+	g_ptr_array_unref(checks);
+	return matched;
+}
+
+static void test_cached_settings(void)
+{
+	GError *error = NULL;
+	GModule *module = NULL;
+	const XmmsVisClient *info;
+	gchar *config_dir = g_build_filename(g_get_user_config_dir(),
+					     "xmms-classic", NULL);
+	gchar *pipe_path = g_build_filename(config_dir, "santa-dj-pipe",
+					    NULL);
+	gchar *strobe_path = g_build_filename(config_dir, "santa-dj-strobe",
+					      NULL);
+	gchar *keep_awake_path = g_build_filename(
+		config_dir, "santa-dj-keep-awake", NULL);
+
+	g_unlink(pipe_path);
+	g_unlink(strobe_path);
+	g_unlink(keep_awake_path);
+	g_rmdir(config_dir);
+	info = xmms_vis_client_module_open(VIS_CHRISTMAS_TREE_MODULE,
+					   &module, &error);
+	g_assert_no_error(error);
+	g_assert_nonnull(info);
+	g_assert_true(wait_for_dialog_state(info, TRUE, TRUE, TRUE));
+	g_assert_cmpint(g_mkdir_with_parents(config_dir, 0700), ==, 0);
+	write_setting(pipe_path, "disabled\n");
+	write_setting(strobe_path, "disabled\n");
+	write_setting(keep_awake_path, "disabled\n");
+	g_assert_true(wait_for_dialog_state(info, FALSE, FALSE, FALSE));
+	g_unlink(keep_awake_path);
+	g_assert_true(wait_for_dialog_state(info, FALSE, FALSE, TRUE));
+	write_setting(pipe_path, "enabled\n");
+	g_assert_true(wait_for_dialog_state(info, TRUE, FALSE, TRUE));
+	g_unlink(pipe_path);
+	g_unlink(strobe_path);
+	g_unlink(keep_awake_path);
+	g_rmdir(config_dir);
+	g_free(keep_awake_path);
+	g_free(strobe_path);
+	g_free(pipe_path);
+	g_free(config_dir);
+	g_module_close(module);
+}
+
 int main(int argc, char **argv)
 {
 	gchar *config_root = g_dir_make_tmp("xmms-vis-dialogs-XXXXXX", NULL);
@@ -141,6 +241,8 @@ int main(int argc, char **argv)
 	g_setenv("XDG_CONFIG_HOME", config_root, TRUE);
 	g_test_init(&argc, &argv, NULL);
 	g_test_add_func("/vischristmastree/dialogs", test_dialogs);
+	g_test_add_func("/vischristmastree/cached-settings",
+			test_cached_settings);
 	result = g_test_run();
 	config_dir = g_build_filename(config_root, "xmms-classic", NULL);
 	pipe_path = g_build_filename(config_dir, "santa-dj-pipe", NULL);

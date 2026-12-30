@@ -49,7 +49,6 @@ static guint placeholder_height;
 static gint64 last_render;
 static gboolean keep_awake_known;
 static gboolean keep_awake_requested;
-static gint64 last_keep_awake_check;
 
 static gchar *model_path(void)
 {
@@ -117,18 +116,12 @@ static void send_keep_awake(gboolean enabled)
 	host->request_keep_awake(host->user_data, enabled);
 }
 
-static void sync_keep_awake(gboolean force)
+static void sync_keep_awake(void)
 {
 	gboolean enabled;
-	gint64 now;
 
 	if (!host_can_request_keep_awake())
 		return;
-	now = g_get_monotonic_time();
-	if (!force && last_keep_awake_check &&
-	    now - last_keep_awake_check < 250 * G_TIME_SPAN_MILLISECOND)
-		return;
-	last_keep_awake_check = now;
 	enabled = santa_dj_keep_awake_enabled();
 	if (!keep_awake_known || enabled != keep_awake_requested)
 		send_keep_awake(enabled);
@@ -220,9 +213,9 @@ static gboolean christmas_init(XmmsVisClientHost *client_host)
 	if (!client_host || !client_host->present_rgba)
 		return FALSE;
 	host = client_host;
+	santa_dj_preferences_init();
 	christmas_audio_analysis_init(&analysis);
 	last_render = host_frame_time();
-	last_keep_awake_check = 0;
 	keep_awake_known = FALSE;
 	keep_awake_requested = FALSE;
 	present_warned = FALSE;
@@ -261,7 +254,7 @@ static gboolean christmas_init(XmmsVisClientHost *client_host)
 	}
 	xmms_trace_stage("vis.santa", mode == RENDER_DIRECT_GL ? "direct" :
 			 mode == RENDER_OFFSCREEN_EGL ? "egl" : "placeholder");
-	sync_keep_awake(TRUE);
+	sync_keep_awake();
 	return TRUE;
 }
 
@@ -293,7 +286,7 @@ static void christmas_cleanup(void)
 	resize_warned = FALSE;
 	keep_awake_known = FALSE;
 	keep_awake_requested = FALSE;
-	last_keep_awake_check = 0;
+	santa_dj_preferences_shutdown();
 	christmas_audio_analysis_init(&analysis);
 }
 
@@ -304,7 +297,7 @@ static void christmas_render(const XmmsVisClientFrame *frame)
 
 	if (!host)
 		return;
-	sync_keep_awake(FALSE);
+	sync_keep_awake();
 	update_analysis(frame);
 	if (mode != RENDER_OFFSCREEN_EGL)
 	{
@@ -340,7 +333,7 @@ static void christmas_render_gl(const XmmsVisClientFrame *frame)
 {
 	if (!host)
 		return;
-	sync_keep_awake(FALSE);
+	sync_keep_awake();
 	update_analysis(frame);
 	if (model)
 		christmas_direct_gl_render(model, &analysis);

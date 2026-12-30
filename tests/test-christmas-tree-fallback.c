@@ -253,8 +253,7 @@ static void test_offscreen_buffer_path_smoke(void)
 	guint i;
 
 	g_unsetenv("XMMS_DATA_DIR");
-	info = xmms_vis_client_module_open(VIS_CHRISTMAS_TREE_MODULE,
-					   &module, &error);
+	info = xmms_vis_client_module_open(VIS_CHRISTMAS_TREE_MODULE, &module, &error);
 	g_assert_no_error(error);
 	g_assert_nonnull(info);
 	memset(freq, 0, sizeof (freq));
@@ -315,8 +314,7 @@ static void test_egl_failure_fallback(void)
 		return;
 	}
 	g_unsetenv("XMMS_DATA_DIR");
-	info = xmms_vis_client_module_open(VIS_CHRISTMAS_TREE_MODULE,
-					   &module, &error);
+	info = xmms_vis_client_module_open(VIS_CHRISTMAS_TREE_MODULE, &module, &error);
 	g_assert_no_error(error);
 	g_assert_nonnull(info);
 	memset(freq, 0, sizeof (freq));
@@ -357,8 +355,7 @@ static void run_missing_or_corrupt_fallback(gboolean corrupt)
 	if (corrupt)
 		write_corrupt_asset(root);
 	g_setenv("XMMS_DATA_DIR", root, TRUE);
-	info = xmms_vis_client_module_open(VIS_CHRISTMAS_TREE_MODULE,
-					   &module, &error);
+	info = xmms_vis_client_module_open(VIS_CHRISTMAS_TREE_MODULE, &module, &error);
 	g_assert_no_error(error);
 	g_assert_nonnull(info);
 	memset(freq, 0, sizeof (freq));
@@ -410,7 +407,17 @@ static void test_corrupt_asset_fallback(void)
 {
 	run_missing_or_corrupt_fallback(TRUE);
 }
-
+static gboolean render_until_keep_awake(const XmmsVisClient *info, const XmmsVisClientFrame *frame,
+				       FakeHost *fake, gboolean expected)
+{
+	for (guint i = 0; i < 600; i++) {
+		while (g_main_context_iteration(NULL, FALSE));
+		info->render(frame);
+		if (fake->keep_awake_requested == expected) return TRUE;
+		g_usleep(2000);
+	}
+	return FALSE;
+}
 static void test_keep_awake_preference(void)
 {
 	GError *error = NULL;
@@ -421,15 +428,12 @@ static void test_keep_awake_preference(void)
 	FakeHost fake;
 	XmmsVisClientFrame frame;
 	gint16 freq[XMMS_VIS_CLIENT_FREQ_BINS];
-	gchar *config_dir = g_build_filename(g_get_user_config_dir(),
-					     "xmms-classic", NULL);
-	gchar *path = g_build_filename(config_dir, "santa-dj-keep-awake",
-				       NULL);
+	gchar *config_dir = g_build_filename(g_get_user_config_dir(), "xmms-classic", NULL);
+	gchar *path = g_build_filename(config_dir, "santa-dj-keep-awake", NULL);
 	gchar *contents = NULL;
 	gboolean saved;
 	g_unsetenv("XMMS_DATA_DIR");
-	info = xmms_vis_client_module_open(VIS_CHRISTMAS_TREE_MODULE,
-					   &module, &error);
+	info = xmms_vis_client_module_open(VIS_CHRISTMAS_TREE_MODULE, &module, &error);
 	g_assert_no_error(error);
 	g_assert_nonnull(info);
 	memset(freq, 0, sizeof (freq));
@@ -452,14 +456,10 @@ static void test_keep_awake_preference(void)
 	g_assert_cmpint(g_mkdir_with_parents(config_dir, 0700), ==, 0);
 	saved = g_file_set_contents(path, "disabled\n", -1, NULL);
 	g_assert_true(saved);
-	g_usleep(300000);
-	info->render(&frame);
-	g_assert_false(fake.keep_awake_requested);
+	g_assert_true(render_until_keep_awake(info, &frame, &fake, FALSE));
 	saved = g_file_set_contents(path, "enabled\n", -1, NULL);
 	g_assert_true(saved);
-	g_usleep(300000);
-	info->render(&frame);
-	g_assert_true(fake.keep_awake_requested);
+	g_assert_true(render_until_keep_awake(info, &frame, &fake, TRUE));
 	info->cleanup();
 	g_assert_false(fake.keep_awake_requested);
 	saved = g_file_get_contents(path, &contents, NULL, NULL);

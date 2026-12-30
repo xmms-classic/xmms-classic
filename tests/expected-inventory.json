@@ -3202,6 +3202,7 @@
         }
       ],
       "required_cases": [
+        "/vischristmastree/cached-settings",
         "/vischristmastree/dialogs"
       ]
     },
@@ -3383,6 +3384,8 @@
       "required_cases": [
         "/vis-keep-awake/gnome-session",
         "/vis-keep-awake/portal",
+        "/vis-keep-awake/portal-delayed-toggle",
+        "/vis-keep-awake/portal-late-reply-after-destroy",
         "/vis-keep-awake/portal-timeout-falls-back",
         "/vis-keep-awake/portal-without-session",
         "/vis-keep-awake/screensaver"

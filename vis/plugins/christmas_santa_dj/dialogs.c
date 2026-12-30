@@ -7,11 +7,35 @@
  */
 #include "config.h"
 
+#include <gio/gio.h>
 #include <gtk/gtk.h>
 #include <glib/gstdio.h>
 
 #include "xmms/i18n.h"
 #include "dialogs.h"
+
+typedef enum
+{
+	PREF_PIPE,
+	PREF_STROBE,
+	PREF_KEEP_AWAKE,
+	PREF_COUNT
+} PreferenceIndex;
+
+typedef struct
+{
+	const gchar *name;
+	gint enabled;
+} SantaPreference;
+
+static SantaPreference preferences[PREF_COUNT] = {
+	{ "santa-dj-pipe", TRUE },
+	{ "santa-dj-strobe", TRUE },
+	{ "santa-dj-keep-awake", TRUE }
+};
+static gboolean preferences_initialized;
+static GFileMonitor *config_monitor;
+static GFileMonitor *root_monitor;
 
 static GtkWidget *new_dialog(const gchar *title, const gchar *heading,
 			     GtkWidget **box_out)
@@ -51,7 +75,7 @@ static gchar *config_path(const gchar *name)
 				name, NULL);
 }
 
-static gboolean setting_enabled(const gchar *name)
+static gboolean read_setting(const gchar *name)
 {
 	g_autofree gchar *path = config_path(name);
 	g_autofree gchar *contents = NULL;
@@ -62,27 +86,148 @@ static gboolean setting_enabled(const gchar *name)
 	return g_strcmp0(contents, "disabled") != 0;
 }
 
+static void refresh_preferences(void)
+{
+	guint i;
+
+	for (i = 0; i < PREF_COUNT; i++)
+		g_atomic_int_set(&preferences[i].enabled,
+				 read_setting(preferences[i].name));
+}
+
+static gchar *config_directory(void)
+{
+	return g_build_filename(g_get_user_config_dir(), "xmms-classic", NULL);
+}
+
+static void directory_changed(GFileMonitor *monitor, GFile *file,
+			      GFile *other, GFileMonitorEvent event,
+			      gpointer data)
+{
+	(void) monitor;
+	(void) file;
+	(void) other;
+	(void) event;
+	(void) data;
+	refresh_preferences();
+}
+
+static void root_changed(GFileMonitor *monitor, GFile *file, GFile *other,
+			 GFileMonitorEvent event, gpointer data);
+
+static void start_config_monitor(void)
+{
+	g_autofree gchar *directory = config_directory();
+	g_autofree gchar *root_path = NULL;
+	GFile *file;
+	GFileMonitor *monitor;
+	GError *error = NULL;
+
+	if (config_monitor)
+		return;
+	if (g_file_test(directory, G_FILE_TEST_IS_DIR))
+	{
+		file = g_file_new_for_path(directory);
+		monitor = g_file_monitor_directory(
+			file, G_FILE_MONITOR_WATCH_MOVES, NULL, &error);
+		g_object_unref(file);
+		if (monitor)
+		{
+			config_monitor = monitor;
+			g_signal_connect(config_monitor, "changed",
+					 G_CALLBACK(directory_changed), NULL);
+		}
+		else if (error)
+			g_error_free(error);
+		return;
+	}
+	if (root_monitor)
+		return;
+	root_path = g_strdup(g_get_user_config_dir());
+	if (!g_file_test(root_path, G_FILE_TEST_IS_DIR))
+		return;
+	file = g_file_new_for_path(root_path);
+	root_monitor = g_file_monitor_directory(
+		file, G_FILE_MONITOR_WATCH_MOVES, NULL, &error);
+	g_object_unref(file);
+	if (root_monitor)
+		g_signal_connect(root_monitor, "changed",
+				 G_CALLBACK(root_changed), NULL);
+	else if (error)
+		g_error_free(error);
+}
+
+static void root_changed(GFileMonitor *monitor, GFile *file, GFile *other,
+			 GFileMonitorEvent event, gpointer data)
+{
+	(void) monitor;
+	(void) file;
+	(void) other;
+	(void) event;
+	(void) data;
+	start_config_monitor();
+	refresh_preferences();
+}
+
+void santa_dj_preferences_init(void)
+{
+	if (preferences_initialized)
+		return;
+	preferences_initialized = TRUE;
+	refresh_preferences();
+	start_config_monitor();
+}
+
+void santa_dj_preferences_shutdown(void)
+{
+	if (config_monitor)
+	{
+		g_file_monitor_cancel(config_monitor);
+		g_clear_object(&config_monitor);
+	}
+	if (root_monitor)
+	{
+		g_file_monitor_cancel(root_monitor);
+		g_clear_object(&root_monitor);
+	}
+	preferences_initialized = FALSE;
+}
+
+__attribute__((destructor)) static void preferences_module_cleanup(void)
+{
+	santa_dj_preferences_shutdown();
+}
+
+static gboolean preference_enabled(SantaPreference *preference)
+{
+	santa_dj_preferences_init();
+	return g_atomic_int_get(&preference->enabled) != 0;
+}
+
 gboolean santa_dj_pipe_enabled(void)
 {
-	return setting_enabled("santa-dj-pipe");
+	return preference_enabled(&preferences[PREF_PIPE]);
 }
 
 gboolean santa_dj_keep_awake_enabled(void)
 {
-	return setting_enabled("santa-dj-keep-awake");
+	return preference_enabled(&preferences[PREF_KEEP_AWAKE]);
 }
 
 gboolean santa_dj_strobe_enabled(void)
 {
-	return setting_enabled("santa-dj-strobe");
+	return preference_enabled(&preferences[PREF_STROBE]);
 }
 
 static void toggle_setting(GtkCheckButton *button, gpointer data)
 {
-	g_autofree gchar *path = config_path(data);
+	gint index = GPOINTER_TO_INT(data);
+	SantaPreference *preference = &preferences[index];
+	g_autofree gchar *path = config_path(preference->name);
 	g_autofree gchar *dir = g_path_get_dirname(path);
 	gboolean enabled = gtk_check_button_get_active(button);
 
+	santa_dj_preferences_init();
 	if (g_mkdir_with_parents(dir, 0700) != 0 ||
 	    !g_file_set_contents(path, enabled ? "enabled\n" : "disabled\n", -1, NULL))
 	{
@@ -90,6 +235,11 @@ static void toggle_setting(GtkCheckButton *button, gpointer data)
 		g_signal_handlers_block_by_func(button, toggle_setting, data);
 		gtk_check_button_set_active(button, !enabled);
 		g_signal_handlers_unblock_by_func(button, toggle_setting, data);
+	}
+	else
+	{
+		g_atomic_int_set(&preference->enabled, enabled);
+		start_config_monitor();
 	}
 }
 
@@ -123,16 +273,19 @@ void santa_dj_show_configure(void)
 		_("Empty drinks accumulating over time"));
 
 	gtk_check_button_set_active(GTK_CHECK_BUTTON(pipe), santa_dj_pipe_enabled());
-	g_signal_connect(pipe, "toggled", G_CALLBACK(toggle_setting), "santa-dj-pipe");
+	g_signal_connect(pipe, "toggled", G_CALLBACK(toggle_setting),
+			 GINT_TO_POINTER(PREF_PIPE));
 	gtk_check_button_set_active(GTK_CHECK_BUTTON(strobe), santa_dj_strobe_enabled());
-	g_signal_connect(strobe, "toggled", G_CALLBACK(toggle_setting), "santa-dj-strobe");
+	g_signal_connect(strobe, "toggled", G_CALLBACK(toggle_setting),
+			 GINT_TO_POINTER(PREF_STROBE));
 	gtk_check_button_set_active(GTK_CHECK_BUTTON(keep_awake),
 				    santa_dj_keep_awake_enabled());
 	gtk_widget_set_tooltip_text(
 		keep_awake,
 		_("Prevents the screen saver while the visualization is "
 		   "fullscreen."));
-	g_signal_connect(keep_awake, "toggled", G_CALLBACK(toggle_setting), "santa-dj-keep-awake");
+	g_signal_connect(keep_awake, "toggled", G_CALLBACK(toggle_setting),
+			 GINT_TO_POINTER(PREF_KEEP_AWAKE));
 	gtk_widget_set_sensitive(drinks, FALSE);
 	gtk_box_append(GTK_BOX(scene), pipe);
 	gtk_box_append(GTK_BOX(scene), strobe);
