@@ -182,9 +182,12 @@ selection owner.
 ## Environment
 
 Host: Ubuntu 24.04, Python 3.14.8, `gh` authenticated read-only to
-`xmms-classic/xmms-classic`. Focused checks: `sh tests/test-verification-metrics.sh .`,
-`sh tests/test-result-report.sh .`, `sh tools/ci-steps.sh encoding-guard`,
+`xmms-classic/xmms-classic`. Focused checks after merging the integration tip
+`b3b391aa`: `sh tests/test-verification-metrics.sh .`,
+`sh tests/test-result-report.sh .`, `sh tools/ci-steps.sh tooling-tests`,
+`sh tools/ci-steps.sh encoding-guard`,
 `sh tools/ci-steps.sh file-length-guard`,
-`sh tools/ci-steps.sh comment-ratio-guard`. `tests/test-preflight.sh .`
-reports one pre-existing failure at the base revision under this host; it also
-fails unchanged in an extracted base tree and is unrelated to this change.
+`sh tools/ci-steps.sh comment-ratio-guard`. An earlier run of
+`tests/test-preflight.sh .` on base `54e7339a` failed identically in an
+extracted base tree; the merged selection changes from xmms-classic-9fbp.7
+passed tooling-tests.
