@@ -15,7 +15,7 @@ Baseline: PR 354 job `163236298864` (`Offline archive (ubuntu-24.04)`), head
   about 2m30s, then player tests consumed about 10m33s before the drag
   assertion failed.
 - After separation, host PR mode (`XMMS_ARCHIVE_TEST_SELECTION=pr sh
-  tools/source-archive.sh dist /tmp/xmms-pr-archive.tar.gz`) completed in
+  tools/source-archive.sh dist <TMPDIR>/xmms-pr-archive.tar.gz`) completed in
   97s with 6 build jobs: packaging-only checks, staged install verification,
   cleanup/source-integrity verification and archive/checksum verification.
 - `tests/test-source-archive.sh` and `tests/test-dual-ci.sh` prove a clean
