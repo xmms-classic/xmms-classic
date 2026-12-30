@@ -19,6 +19,7 @@
  */
 
 #include "main_internal.h"
+#include "playlist_internal.h"
 
 static PButton *mainwin_rew, *mainwin_play, *mainwin_pause, *mainwin_stop,
 	*mainwin_fwd, *mainwin_eject;
@@ -162,6 +163,7 @@ void mainwin_play_pushed(void)
 
 void mainwin_stop_pushed(void)
 {
+	playlist_import_cancel_deferred_play();
 	mainwin_clear_song_info();
 	input_stop();
 }

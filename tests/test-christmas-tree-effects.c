@@ -11,6 +11,8 @@
 
 #include "audio_analysis.h"
 #include "gltf_loader.h"
+#include "placeholder.h"
+#include "render_quality.h"
 #include "scene_effects.h"
 
 #ifndef MODEL_PATH
@@ -244,6 +246,161 @@ static void test_rig(void)
 	christmas_model_free(model);
 }
 
+static void test_render_quality_pressure(void)
+{
+	ChristmasRenderQualityState state;
+	guint i;
+
+	christmas_render_quality_init(&state, 16);
+	g_assert_cmpint(state.budget_us, ==, 16000);
+	for (i = 0; i < CHRISTMAS_QUALITY_ENTER_FRAMES - 1; i++)
+		g_assert_cmpint(christmas_render_quality_update(
+					&state, 20000, 16000),
+				==, CHRISTMAS_QUALITY_FULL);
+	g_assert_cmpint(christmas_render_quality_update(&state, 8000, 16000),
+			==, CHRISTMAS_QUALITY_FULL);
+	for (i = 0; i < CHRISTMAS_QUALITY_ENTER_FRAMES - 1; i++)
+		g_assert_cmpint(christmas_render_quality_update(
+					&state, 20000, 16000),
+				==, CHRISTMAS_QUALITY_FULL);
+	g_assert_cmpint(christmas_render_quality_update(&state, 20000, 16000),
+			==, CHRISTMAS_QUALITY_REDUCED);
+	for (i = 0; i < CHRISTMAS_QUALITY_RECOVER_FRAMES - 1; i++)
+		g_assert_cmpint(christmas_render_quality_update(
+					&state, 8000, 16000),
+				==, CHRISTMAS_QUALITY_REDUCED);
+	g_assert_cmpint(christmas_render_quality_update(&state, 12001, 16000),
+			==, CHRISTMAS_QUALITY_REDUCED);
+	for (i = 0; i < CHRISTMAS_QUALITY_RECOVER_FRAMES - 1; i++)
+		g_assert_cmpint(christmas_render_quality_update(
+					&state, 8000, 16000),
+				==, CHRISTMAS_QUALITY_REDUCED);
+	g_assert_cmpint(christmas_render_quality_update(&state, 8000, 16000),
+			==, CHRISTMAS_QUALITY_FULL);
+
+	christmas_render_quality_init(&state, 16);
+	g_assert_cmpint(christmas_render_quality_update(&state, 8000, -1), ==,
+			CHRISTMAS_QUALITY_FULL);
+	for (i = 0; i < CHRISTMAS_QUALITY_ENTER_FRAMES; i++)
+		g_assert_cmpint(christmas_render_quality_update(
+					&state, 8000, 16667),
+				==, CHRISTMAS_QUALITY_FULL);
+	g_assert_cmpint(christmas_render_quality_update(&state, 8000, 22000),
+			==, CHRISTMAS_QUALITY_FULL);
+	for (i = 0; i < CHRISTMAS_QUALITY_ENTER_FRAMES - 1; i++)
+		g_assert_cmpint(christmas_render_quality_update(
+					&state, 8000, 40000),
+				==, CHRISTMAS_QUALITY_FULL);
+	g_assert_cmpint(christmas_render_quality_update(&state, 8000, 40000),
+			==, CHRISTMAS_QUALITY_REDUCED);
+	for (i = 0; i < CHRISTMAS_QUALITY_RECOVER_FRAMES - 1; i++)
+		g_assert_cmpint(christmas_render_quality_update(
+					&state, 8000, 16667),
+				==, CHRISTMAS_QUALITY_REDUCED);
+	g_assert_cmpint(christmas_render_quality_update(&state, 8000, 16667),
+			==, CHRISTMAS_QUALITY_FULL);
+
+	christmas_render_quality_init(&state, 16);
+	for (i = 0; i < CHRISTMAS_QUALITY_ENTER_FRAMES - 1; i++)
+		christmas_render_quality_update(&state, 8000, 40000);
+	g_assert_cmpint(christmas_render_quality_update(&state, 8000, 300000),
+			==, CHRISTMAS_QUALITY_FULL);
+	g_assert_cmpint(state.slow_frames, ==, 0);
+	for (i = 0; i < CHRISTMAS_QUALITY_ENTER_FRAMES - 1; i++)
+		g_assert_cmpint(christmas_render_quality_update(
+					&state, 8000, 40000),
+				==, CHRISTMAS_QUALITY_FULL);
+
+	g_assert_cmpuint(christmas_render_quality_count(
+				 CHRISTMAS_QUALITY_FULL, 220), ==, 220);
+	g_assert_cmpuint(christmas_render_quality_count(
+				 CHRISTMAS_QUALITY_REDUCED, 220), ==, 110);
+	g_assert_cmpuint(christmas_render_quality_count(
+				 CHRISTMAS_QUALITY_REDUCED, 1), ==, 1);
+	g_assert_true(christmas_render_quality_allow_title_upload(
+			      CHRISTMAS_QUALITY_FULL, TRUE));
+	g_assert_false(christmas_render_quality_allow_title_upload(
+			       CHRISTMAS_QUALITY_REDUCED, TRUE));
+	g_assert_true(christmas_render_quality_allow_title_upload(
+			      CHRISTMAS_QUALITY_REDUCED, FALSE));
+	g_assert_cmpstr(christmas_render_quality_name(
+				CHRISTMAS_QUALITY_REDUCED), ==, "reduced");
+}
+
+static void test_adaptive_effects(void)
+{
+	ChristmasModel *model = christmas_model_load(MODEL_PATH, NULL);
+	ChristmasEffects effects;
+	ChristmasAudioAnalysis audio = { 0 };
+	gfloat stale_snow;
+	gfloat stale_light;
+	gfloat first_snow;
+
+	g_assert_nonnull(model);
+	christmas_effects_init(&effects, model);
+	audio.time = 5.0f;
+	audio.energy = 0.4f;
+	christmas_effects_update_quality(&effects, &audio,
+					 CHRISTMAS_QUALITY_FULL);
+	g_assert_cmpuint(effects.active_snowflakes, ==,
+			 CHRISTMAS_SNOWFLAKE_COUNT);
+	g_assert_cmpuint(effects.active_lights, ==, 24);
+	first_snow = effects.snow_vertices[1];
+	stale_snow = effects.snow_vertices[150 * CHRISTMAS_SNOW_VERTICES_PER_FLAKE *
+					   CHRISTMAS_SNOW_FLOATS_PER_VERTEX + 1];
+	stale_light = effects.lights[23].intensity;
+	audio.time = 6.0f;
+	christmas_effects_update_quality(&effects, &audio,
+					 CHRISTMAS_QUALITY_REDUCED);
+	g_assert_cmpuint(effects.active_snowflakes, ==,
+			 CHRISTMAS_SNOWFLAKE_COUNT / 2);
+	g_assert_cmpuint(effects.active_lights, ==, 12);
+	g_assert_cmpint(effects.quality, ==, CHRISTMAS_QUALITY_REDUCED);
+	g_assert_cmpfloat(effects.snow_vertices[1], !=, first_snow);
+	g_assert_cmpfloat(effects.snow_vertices[150 * CHRISTMAS_SNOW_VERTICES_PER_FLAKE *
+					    CHRISTMAS_SNOW_FLOATS_PER_VERTEX + 1],
+			  ==, stale_snow);
+	g_assert_cmpfloat(effects.lights[23].intensity, ==, stale_light);
+	audio.time = 7.0f;
+	christmas_effects_update_quality(&effects, &audio,
+					 CHRISTMAS_QUALITY_FULL);
+	g_assert_cmpuint(effects.active_snowflakes, ==,
+			 CHRISTMAS_SNOWFLAKE_COUNT);
+	g_assert_cmpuint(effects.active_lights, ==, 24);
+	g_assert_cmpfloat(effects.snow_vertices[150 * CHRISTMAS_SNOW_VERTICES_PER_FLAKE *
+					       CHRISTMAS_SNOW_FLOATS_PER_VERTEX + 1],
+			  !=, stale_snow);
+	g_assert_cmpfloat(effects.lights[23].intensity, !=, stale_light);
+	christmas_effects_free(&effects);
+	christmas_model_free(model);
+}
+
+static void test_placeholder_quality_restores_full(void)
+{
+	const guint width = 320;
+	const guint height = 240;
+	const guint stride = width * 4;
+	guint8 *full = g_malloc0((gsize) stride * height);
+	guint8 *reduced = g_malloc0((gsize) stride * height);
+	ChristmasAudioAnalysis audio = { .time = 2.0f,
+		.bass = 0.5f, .mid = 0.6f, .energy = 0.7f,
+		.beat_surge = 0.8f, .star_pulse = 0.5f,
+		.light_twinkle = 0.5f };
+
+	christmas_placeholder_fill_quality(full, width, height, stride, &audio,
+					   CHRISTMAS_QUALITY_FULL);
+	christmas_placeholder_fill_quality(reduced, width, height, stride,
+					   &audio, CHRISTMAS_QUALITY_REDUCED);
+	g_assert_cmpint(memcmp(full, reduced,
+			       (size_t) stride * height), !=, 0);
+	christmas_placeholder_fill_quality(reduced, width, height, stride,
+					   &audio, CHRISTMAS_QUALITY_FULL);
+	g_assert_cmpint(memcmp(full, reduced,
+			       (size_t) stride * height), ==, 0);
+	g_free(full);
+	g_free(reduced);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -255,5 +412,11 @@ int main(int argc, char **argv)
 			test_procedural_lights_and_snow);
 	g_test_add_func("/christmas-tree/effects/steady-snow",
 			test_music_changes_lights_without_moving_snow);
+	g_test_add_func("/christmas-tree/effects/render-quality",
+			test_render_quality_pressure);
+	g_test_add_func("/christmas-tree/effects/adaptive-effects",
+			test_adaptive_effects);
+	g_test_add_func("/christmas-tree/effects/placeholder-quality",
+			test_placeholder_quality_restores_full);
 	return g_test_run();
 }

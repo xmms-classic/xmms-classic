@@ -17,6 +17,7 @@ struct XmmsWorkTask
 {
 	XmmsWork *work;
 	gchar *name;
+	XmmsWorkPriority priority;
 	XmmsWorkFunc run;
 	gpointer run_data;
 	GDestroyNotify run_data_free;
@@ -45,6 +46,27 @@ static gboolean pool_shutdown;
 static XmmsWorkTraceBegin trace_begin;
 static XmmsWorkTraceEnd trace_end;
 static gpointer trace_data;
+
+static void enqueue_task_locked(XmmsWorkTask *task)
+{
+	if (task->priority == XMMS_WORK_PRIORITY_BULK ||
+	    pool_queue.length == 0)
+	{
+		g_queue_push_tail(&pool_queue, task);
+		return;
+	}
+	for (GList *node = pool_queue.head; node; node = node->next)
+	{
+		XmmsWorkTask *queued = node->data;
+
+		if (queued->priority == XMMS_WORK_PRIORITY_BULK)
+		{
+			g_queue_insert_before(&pool_queue, node, task);
+			return;
+		}
+	}
+	g_queue_push_tail(&pool_queue, task);
+}
 
 static void work_ref_locked(XmmsWork *work)
 {
@@ -171,7 +193,10 @@ static gpointer work_thread(gpointer data)
 			GSource *source = g_idle_source_new();
 
 			task->result = result;
-			g_source_set_priority(source, G_PRIORITY_DEFAULT_IDLE);
+			g_source_set_priority(source,
+				task->priority == XMMS_WORK_PRIORITY_BULK ?
+					G_PRIORITY_LOW :
+					G_PRIORITY_DEFAULT_IDLE);
 			g_source_set_callback(source, deliver_task, task, NULL);
 			g_queue_push_tail(&pool_deliveries, task);
 			task->source = source;
@@ -273,13 +298,12 @@ gboolean xmms_work_is_closed(XmmsWork *work)
 	return closed;
 }
 
-gboolean xmms_work_submit(XmmsWork *work, const gchar *name,
-			  XmmsWorkFunc run,
-			  gpointer run_data, GDestroyNotify run_data_free,
-			  XmmsWorkResultFree result_free,
-			  XmmsWorkDone done, gpointer done_data,
-			  GDestroyNotify done_free,
-			  GCancellable *cancel)
+static gboolean work_submit(XmmsWork *work, XmmsWorkPriority priority,
+			    const gchar *name, XmmsWorkFunc run,
+			    gpointer run_data, GDestroyNotify run_data_free,
+			    XmmsWorkResultFree result_free,
+			    XmmsWorkDone done, gpointer done_data,
+			    GDestroyNotify done_free, GCancellable *cancel)
 {
 	XmmsWorkTask *task;
 	gboolean ok = TRUE;
@@ -289,6 +313,7 @@ gboolean xmms_work_submit(XmmsWork *work, const gchar *name,
 	task = g_new0(XmmsWorkTask, 1);
 	task->work = work;
 	task->name = g_strdup(name ? name : "work");
+	task->priority = priority;
 	task->run = run;
 	task->run_data = run_data;
 	task->run_data_free = run_data_free;
@@ -311,7 +336,7 @@ gboolean xmms_work_submit(XmmsWork *work, const gchar *name,
 		work_ref_locked(work);
 		work->queued++;
 		ensure_workers_locked();
-		g_queue_push_tail(&pool_queue, task);
+		enqueue_task_locked(task);
 		g_cond_signal(&pool_cond);
 	}
 	g_mutex_unlock(&pool_lock);
@@ -329,6 +354,33 @@ gboolean xmms_work_submit(XmmsWork *work, const gchar *name,
 		g_free(task);
 	}
 	return ok;
+}
+
+gboolean xmms_work_submit(XmmsWork *work, const gchar *name,
+			  XmmsWorkFunc run,
+			  gpointer run_data, GDestroyNotify run_data_free,
+			  XmmsWorkResultFree result_free,
+			  XmmsWorkDone done, gpointer done_data,
+			  GDestroyNotify done_free,
+			  GCancellable *cancel)
+{
+	return work_submit(work, XMMS_WORK_PRIORITY_DEFAULT, name, run,
+			   run_data, run_data_free, result_free, done,
+			   done_data, done_free, cancel);
+}
+
+gboolean xmms_work_submit_bulk(XmmsWork *work, const gchar *name,
+			       XmmsWorkFunc run,
+			       gpointer run_data,
+			       GDestroyNotify run_data_free,
+			       XmmsWorkResultFree result_free,
+			       XmmsWorkDone done, gpointer done_data,
+			       GDestroyNotify done_free,
+			       GCancellable *cancel)
+{
+	return work_submit(work, XMMS_WORK_PRIORITY_BULK, name, run,
+			   run_data, run_data_free, result_free, done,
+			   done_data, done_free, cancel);
 }
 
 guint xmms_work_active(XmmsWork *work)

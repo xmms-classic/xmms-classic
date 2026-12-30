@@ -29,8 +29,11 @@ typedef struct
 	gint uninhibit_calls;
 	gint close_calls;
 	gint response_sent;
+	gint response_delay_ms;
+	gint response_hold;
 	gint last_cookie;
 	gchar *portal_request_path;
+	gchar *response_path;
 	guint response_source;
 	GDBusNodeInfo *request_info;
 	guint request_reg_id;
@@ -40,6 +43,10 @@ void vis_mock_service_start(VisMockService *service, VisMockKind kind);
 gboolean vis_mock_service_running(const VisMockService *service);
 void vis_mock_service_stop(VisMockService *service);
 gboolean vis_mock_pump_int(const gint *value, gint target);
+void vis_mock_service_set_response_delay(VisMockService *service,
+					guint milliseconds);
+void vis_mock_service_hold_response(VisMockService *service,
+				    gboolean hold);
 void vis_mock_pump_main(guint milliseconds);
 
 #endif

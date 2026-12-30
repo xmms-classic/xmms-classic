@@ -12,7 +12,7 @@ Primary sources:
 
 | Area | Files |
 | --- | --- |
-| Playlist model | [`xmms/playlist.c`](../../xmms/playlist.c), `playlist_playback.c`, `playlist_load.c`, `playlist_sort.c`, `playlist_info.c`, `playlist_api.c` |
+| Playlist model | [`xmms/playlist.c`](../../xmms/playlist.c), `playlist_playback.c`, `playlist_load.c`, `playlist_dir.c`, `playlist_import.c`, `playlist_sort.c`, `playlist_info.c`, `playlist_api.c` |
 | Model to view updates | [`xmms/playlist_notify.c`](../../xmms/playlist_notify.c), [`xmms/playback_notify.c`](../../xmms/playback_notify.c), [`xmms/playlist_transition.c`](../../xmms/playlist_transition.c) |
 | Song info probe API | [`xmms/input.c`](../../xmms/input.c) (`input_get_song_info`) |
 | Config knobs | `cfg.get_info_on_load`, `cfg.get_info_on_demand` in [`xmms/main.h`](../../xmms/main.h) |
@@ -69,10 +69,28 @@ model is split by responsibility:
 | Module | Contents |
 | --- | --- |
 | `playlist_playback.c` | Play, next/previous, position, EOF, queue commands |
-| `playlist_load.c` | M3U/PLS save and load, directory scan and insertion |
+| `playlist_load.c` | M3U/PLS load and save wrapper |
+| `playlist_dir.c` | Recursive directory traversal and input-plugin file filtering with cancellation |
+| `playlist_import.c` | Queued directory imports, bulk-priority traversal, ordered low-priority batches, stable insertion anchors, deferred play |
 | `playlist_sort.c` | Sort comparators, selected sorts, shuffle, selection mutators |
 | `playlist_info.c` | Metadata probes, get-info thread, dead-file removal, total time |
 | `playlist_api.c` | List, position, filename, title and info-text accessors plus the row/queue snapshots the view consumes; title/time getters may probe missing metadata, dropping and reacquiring `PL_LOCK` |
+
+Directory imports do not pump the main context or hold `PL_LOCK` across
+filesystem or plugin I/O. `playlist_dir.c` traverses and filters accepted files
+on the shared bulk-priority work pool, returning a sorted path list.
+`playlist_import.c` serializes imports in call order and delivers that list to
+the main context in batches of at most 64 entries on `G_PRIORITY_LOW` sources.
+Each batch takes `PL_LOCK` briefly to assign ids, insert entries, regenerate
+the shuffle list, and notify the model once. Fixed-position imports resolve a
+stable anchor entry id under `PL_LOCK` so edits above the insertion point do
+not split batches; if the anchor is removed, the next batch continues after the
+previous inserted entry, falling back to the numeric position. `playlist_clear`
+cancels active and pending imports. A natural EOF without repeat while an import
+is active and playlist advance is enabled arms deferred playback so the first
+arriving batch continues into its first newly imported entry. With
+`cfg.no_playlist_advance` set, EOF stops without arming deferred playback.
+Explicit Stop cancels deferred playback.
 
 The model does not call the playlist, main, or equalizer window APIs directly.
 Two non-event exceptions remain: `playlist_playback.c` calls the skin loader

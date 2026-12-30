@@ -359,10 +359,13 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/christmas-tree/effects/adaptive-effects",
         "/christmas-tree/effects/cue-arm",
         "/christmas-tree/effects/moonwalk",
         "/christmas-tree/effects/pipe",
+        "/christmas-tree/effects/placeholder-quality",
         "/christmas-tree/effects/procedural-elements",
+        "/christmas-tree/effects/render-quality",
         "/christmas-tree/effects/rig",
         "/christmas-tree/effects/steady-snow"
       ]
@@ -1618,7 +1621,10 @@
         "/ffaudio-playlist/eof-during-idle-flood",
         "/ffaudio-playlist/vis-feed-pause-decode-ahead",
         "/ffaudio-playlist/active-output-controls",
-        "/ffaudio-playlist/open-failure-recovery"
+        "/ffaudio-playlist/open-failure-recovery",
+        "/ffaudio-playlist/import-during-playback",
+        "/ffaudio-playlist/import-eof-before-batch",
+        "/ffaudio-playlist/import-eof-no-advance"
       ]
     },
     "test-ffaudio-variations": {
@@ -2486,7 +2492,19 @@
         "/playlist-model/identity-persistent-worker-reuse",
         "/playlist-model/identity-first-callback-after-seek",
         "/playlist-model/identity-http-helper-status",
-        "/playlist-model/legacy-callback-fallback"
+        "/playlist-model/legacy-callback-fallback",
+        "/playlist-model/import-batches-ordered",
+        "/playlist-model/import-cancel-on-clear",
+        "/playlist-model/import-edits-and-search",
+        "/playlist-model/import-fixed-position",
+        "/playlist-model/import-failures-and-sync",
+        "/playlist-model/import-fixed-anchor-edits",
+        "/playlist-model/import-fixed-anchor-removed",
+        "/playlist-model/import-eof-arms-deferred-play",
+        "/playlist-model/import-eof-no-advance-stops",
+        "/playlist-model/import-stop-cancels-deferred",
+        "/playlist-model/import-live-search",
+        "/playlist-model/work-bulk-queue-priority"
       ]
     },
     "test-playlist-snap": {
@@ -3202,6 +3220,7 @@
         }
       ],
       "required_cases": [
+        "/vischristmastree/cached-settings",
         "/vischristmastree/dialogs"
       ]
     },
@@ -3383,6 +3402,8 @@
       "required_cases": [
         "/vis-keep-awake/gnome-session",
         "/vis-keep-awake/portal",
+        "/vis-keep-awake/portal-delayed-toggle",
+        "/vis-keep-awake/portal-late-reply-after-destroy",
         "/vis-keep-awake/portal-timeout-falls-back",
         "/vis-keep-awake/portal-without-session",
         "/vis-keep-awake/screensaver"
@@ -3440,6 +3461,22 @@
         "/vis/main-analyzer-marks-redraw",
         "/vis/shaded-analyzer-marks-redraw",
         "/vis/widget-dirty-notifies-owner"
+      ]
+    },
+    "test-vis-window-keep-awake": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ],
+      "required_cases": [
+        "/vis-window-keep-awake/fullscreen-transitions"
       ]
     },
     "test-visclient": {

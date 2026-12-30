@@ -10,10 +10,12 @@
 
 #include "audio_analysis.h"
 #include "gltf_loader.h"
+#include "render_quality.h"
 
 void christmas_direct_gl_title(const gchar *title);
 void christmas_direct_gl_render(const ChristmasModel *model,
-				const ChristmasAudioAnalysis *animation);
+				const ChristmasAudioAnalysis *animation,
+				ChristmasRenderQuality quality);
 void christmas_direct_gl_cleanup(void);
 
 #endif

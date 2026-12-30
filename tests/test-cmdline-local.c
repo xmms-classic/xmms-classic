@@ -78,6 +78,10 @@ guint playlist_ins_url_string(gchar *string, glong pos)
 void playlist_queue_position(gint pos) { event_int("local:queue", pos); }
 void playlist_set_position(gint pos) { event_int("local:set-pos", pos); }
 void playlist_play(void) { event("local:play"); }
+void playlist_import_cancel_deferred_play(void)
+{
+	event("local:cancel-deferred");
+}
 void playlist_prev(void) { event("local:prev"); }
 void playlist_next(void) { event("local:next"); }
 gboolean get_input_paused(void) { return input_paused; }
@@ -286,9 +290,9 @@ static void test_local_playback_controls_and_windows(void)
 	handle_cmd_line_options(&opt, FALSE);
 
 	g_assert_cmpstr(events->str, ==,
-		"local:prev local:play local:pause local:stop local:clear-info "
-		"local:next local:play local:show local:show-all "
-		"local:show-skinned");
+		"local:prev local:play local:pause local:cancel-deferred "
+		"local:stop local:clear-info local:next local:play "
+		"local:show local:show-all local:show-skinned");
 	assert_no_remote_events();
 	clear_events();
 }

@@ -47,7 +47,9 @@ static void upload_ticker(ChristmasTicker *ticker)
 	cairo_surface_destroy(surface);
 }
 
-void christmas_gl_ticker_bind(ChristmasTicker *ticker, gdouble time, GLint location)
+void christmas_gl_ticker_bind(ChristmasTicker *ticker, gdouble time,
+			      GLint location,
+			      ChristmasRenderQuality quality)
 {
 	glActiveTexture(GL_TEXTURE0);
 	if (!ticker->texture)
@@ -60,13 +62,24 @@ void christmas_gl_ticker_bind(ChristmasTicker *ticker, gdouble time, GLint locat
 	}
 	else
 		glBindTexture(GL_TEXTURE_2D, ticker->texture);
-	if (ticker->dirty)
+	if (ticker->dirty &&
+	    christmas_render_quality_allow_title_upload(quality,
+							ticker->has_content))
 	{
 		upload_ticker(ticker);
 		ticker->start = time;
 		ticker->dirty = FALSE;
+		ticker->has_content = TRUE;
+		ticker->deferred = FALSE;
 	}
-	glUniform2f(location, ticker->width, fmod((time - ticker->start) * 32, ticker->width));
+	else if (ticker->dirty && !ticker->deferred)
+	{
+		ticker->deferred = TRUE;
+		xmms_trace_stage("vis.santa.title-deferred", NULL);
+	}
+	glUniform2f(location, ticker->width,
+		    ticker->width > 0 ?
+			    fmod((time - ticker->start) * 32, ticker->width) : 0);
 }
 
 static void configure_vertex_layout(GLint position_location,

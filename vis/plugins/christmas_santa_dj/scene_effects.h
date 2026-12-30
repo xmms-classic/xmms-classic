@@ -10,6 +10,7 @@
 
 #include "audio_analysis.h"
 #include "gltf_loader.h"
+#include "render_quality.h"
 #include <cglm/cglm.h>
 
 #define CHRISTMAS_HEADS 4
@@ -80,13 +81,16 @@ typedef struct
 {
 	ChristmasSnowflake *snowflakes;
 	guint snowflake_count;
+	guint active_snowflakes;
 	gfloat *snow_vertices;
 	ChristmasLight *lights;
 	guint light_count;
+	guint active_lights;
 	ChristmasSpot spots[CHRISTMAS_HEADS];
 	gboolean strobe;
 	gdouble sweep;
 	gdouble last_time;
+	ChristmasRenderQuality quality;
 } ChristmasEffects;
 
 void christmas_effects_init(ChristmasEffects *effects,
@@ -94,5 +98,8 @@ void christmas_effects_init(ChristmasEffects *effects,
 void christmas_effects_free(ChristmasEffects *effects);
 void christmas_effects_update(ChristmasEffects *effects,
 			      const ChristmasAudioAnalysis *animation);
+void christmas_effects_update_quality(ChristmasEffects *effects,
+				      const ChristmasAudioAnalysis *animation,
+				      ChristmasRenderQuality quality);
 
 #endif

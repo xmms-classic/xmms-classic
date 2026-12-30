@@ -3,6 +3,8 @@
 
 #include <glib.h>
 
+void santa_dj_preferences_init(void);
+void santa_dj_preferences_shutdown(void);
 gboolean santa_dj_pipe_enabled(void);
 gboolean santa_dj_strobe_enabled(void);
 gboolean santa_dj_keep_awake_enabled(void);

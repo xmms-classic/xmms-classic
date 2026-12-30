@@ -9,8 +9,10 @@
 #define CHRISTMAS_TREE_PLACEHOLDER_GL_H
 
 #include "audio_analysis.h"
+#include "render_quality.h"
 
-void christmas_placeholder_gl_render(const ChristmasAudioAnalysis *animation);
+void christmas_placeholder_gl_render(const ChristmasAudioAnalysis *animation,
+				     ChristmasRenderQuality quality);
 void christmas_placeholder_gl_cleanup(void);
 
 #endif

@@ -10,6 +10,13 @@
 typedef struct XmmsWork XmmsWork;
 typedef struct XmmsWorkTask XmmsWorkTask;
 
+typedef enum
+{
+	XMMS_WORK_PRIORITY_DEFAULT,
+	XMMS_WORK_PRIORITY_BULK
+}
+XmmsWorkPriority;
+
 typedef gpointer (*XmmsWorkFunc)(gpointer data, GCancellable *cancel);
 typedef void (*XmmsWorkDone)(gpointer result, gpointer data);
 typedef void (*XmmsWorkResultFree)(gpointer result);
@@ -28,6 +35,14 @@ gboolean xmms_work_submit(XmmsWork *work, const gchar *name,
 			  XmmsWorkDone done, gpointer done_data,
 			  GDestroyNotify done_free,
 			  GCancellable *cancel);
+gboolean xmms_work_submit_bulk(XmmsWork *work, const gchar *name,
+			       XmmsWorkFunc run,
+			       gpointer run_data,
+			       GDestroyNotify run_data_free,
+			       XmmsWorkResultFree result_free,
+			       XmmsWorkDone done, gpointer done_data,
+			       GDestroyNotify done_free,
+			       GCancellable *cancel);
 guint xmms_work_active(XmmsWork *work);
 guint xmms_work_queued(XmmsWork *work);
 void xmms_work_shutdown_all(void);
