@@ -12,6 +12,114 @@
     "test-xentry",
     "test-xmms-paths"
   ],
+  "pr": {
+    "core": [
+      "test-charset-repair",
+      "test-ctrlproto",
+      "test-ctrlsocket-address",
+      "test-eq-state",
+      "test-jtf-search",
+      "test-text-filter",
+      "test-util-header",
+      "test-vis-frame",
+      "test-xentry",
+      "test-xmms-paths",
+      "test-config-sync",
+      "test-golden-parity",
+      "test-prefsclient",
+      "test-prefsclient-baseline",
+      "test-window-geometry",
+      "test-window-layout",
+      "test-window-recovery",
+      "test-pixel-baselines",
+      "test-config-persist",
+      "test-config-persist-recovery",
+      "test-ctrlsocket",
+      "test-cmdline-launch",
+      "test-bare-launch"
+    ],
+    "suites": [
+      "audio-fast"
+    ],
+    "behaviours": {
+      "smoke": {
+        "description": "Core utilities, control protocol, equalizer, search, filters, paths and frame math",
+        "tests": [
+          "test-charset-repair",
+          "test-ctrlproto",
+          "test-ctrlsocket-address",
+          "test-eq-state",
+          "test-jtf-search",
+          "test-text-filter",
+          "test-util-header",
+          "test-vis-frame",
+          "test-xentry",
+          "test-xmms-paths"
+        ]
+      },
+      "launch-and-control": {
+        "description": "Start/stop the player, clean up children and exercise the control socket through a client",
+        "tests": [
+          "test-bare-launch",
+          "test-cmdline-launch",
+          "test-ctrlproto",
+          "test-ctrlsocket-address",
+          "test-ctrlsocket"
+        ]
+      },
+      "preferences": {
+        "description": "Concurrent config sync, persistence across failures and restarts, and preferences client lifecycle",
+        "tests": [
+          "test-config-sync",
+          "test-config-persist",
+          "test-config-persist-recovery",
+          "test-prefsclient",
+          "test-prefsclient-baseline"
+        ]
+      },
+      "playback-and-media-policy": {
+        "description": "Playback, probing/decoding and enabled audio policy with required TAP cases",
+        "tests": [
+          "test-input-plugin",
+          "test-ffmpeg-probe",
+          "test-ffmpeg-decoder",
+          "test-ffaudio",
+          "test-ffaudio-variations",
+          "test-ffaudio-network",
+          "test-aac",
+          "test-audio-output",
+          "test-plugin-linkage",
+          "test-abi-compat"
+        ]
+      },
+      "golden-comparisons": {
+        "description": "Skinned-window golden parity, baseline manifest and reference media comparisons",
+        "tests": [
+          "test-golden-parity",
+          "test-pixel-baselines",
+          "test-ffaudio-variations",
+          "test-ffaudio",
+          "test-audio-fixtures"
+        ]
+      },
+      "playlist-recovery": {
+        "description": "Playlist load/order/save/queue baselines and real-player playlist recovery",
+        "tests": [
+          "test-playlist-model",
+          "test-ffaudio-playlist"
+        ]
+      },
+      "representative-ui": {
+        "description": "Window geometry, layout and recovery rules plus skinned-window pixel parity",
+        "tests": [
+          "test-window-geometry",
+          "test-window-layout",
+          "test-window-recovery",
+          "test-golden-parity"
+        ]
+      }
+    }
+  },
   "tests": {
     "test-aac": {
       "suites": [

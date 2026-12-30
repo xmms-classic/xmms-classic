@@ -739,6 +739,9 @@ for a in "$@"; do
 			;;
 	esac
 done
+if [ "${1:-}" = "-" ]; then
+	exec "$REAL_PYTHON" "$@"
+fi
 {
 	printf 'python3'
 	for a in "$@"; do printf ' %s' "$a"; done
