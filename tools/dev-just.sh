@@ -61,6 +61,38 @@ prepare_worktree_profile()
 	eval "$_profile_out"
 }
 
+prepare_mcp_profile()
+{
+	if ! _mcp_out=$("$here/worktree-profile.sh" mcp-ensure); then
+		echo "dev-just: cannot establish the isolated MCP profile; refusing to fall back to development or installed settings" >&2
+		exit 1
+	fi
+	eval "$_mcp_out"
+	if [ -z "${id:-}" ] || [ -z "${user_dir:-}" ] ||
+		[ -z "${tmp_dir:-}" ] || [ -z "${logs_dir:-}" ] ||
+		[ -z "${runs_dir:-}" ] || [ -z "${cache_dir:-}" ] ||
+		[ -z "${active_file:-}" ] || [ -z "${base_user_dir:-}" ] ||
+		[ -z "${base_tmp_dir:-}" ]; then
+		echo "dev-just: incomplete MCP profile from worktree-profile.sh; refusing to launch" >&2
+		exit 1
+	fi
+	case $user_dir:$tmp_dir:$logs_dir:$cache_dir:$active_file in
+		/*:/*:/*:/*:/*) ;;
+		*)
+			echo "dev-just: MCP profile paths must be absolute; refusing to launch" >&2
+			exit 1
+			;;
+	esac
+	if [ "$user_dir" = "$base_user_dir" ] ||
+		[ "$tmp_dir" = "$base_tmp_dir" ] ||
+		[ "$user_dir" = "${HOME:-}/.xmms" ] ||
+		[ ! -d "$user_dir" ] || [ ! -d "$tmp_dir" ] ||
+		[ ! -w "$user_dir" ] || [ ! -w "$tmp_dir" ]; then
+		echo "dev-just: inspection profile isolation could not be established; refusing to fall back to development or installed settings" >&2
+		exit 1
+	fi
+}
+
 acquire_worktree_state()
 {
 	_owner=$1
@@ -1266,7 +1298,7 @@ cmd_setup_mcp()
 		report_missing_gtk_mcp
 		exit 1
 	fi
-	prepare_worktree_profile
+	prepare_mcp_profile
 	trap release_build_state EXIT
 	trap 'exit 130' INT
 	trap 'exit 143' TERM
@@ -1308,7 +1340,7 @@ cmd_run_mcp()
 				;;
 		esac
 	fi
-	prepare_worktree_profile
+	prepare_mcp_profile
 	trap release_build_state EXIT
 	trap 'exit 130' INT
 	trap 'exit 143' TERM
@@ -1341,10 +1373,26 @@ cmd_run_mcp()
 	else
 		echo "dev-just: launching build/mcp/xmms/xmms-classic (gtk-mcp on the default runtime path)"
 	fi
-	exec env -u XMMS_SOCKET_ABSTRACT \
+	printf '%s\n' "$$" > "$active_file" || {
+		echo "dev-just: cannot record the active MCP session in $active_file; refusing to launch" >&2
+		exit 1
+	}
+	exec env -u XMMS_SOCKET_ABSTRACT -u XMMS_CONFIG \
 		XMMS_USER_DIR="$user_dir" \
 		TMPDIR="$tmp_dir" \
 		"$_player" "$@"
+}
+
+cmd_reset_mcp()
+{
+	if [ "$#" -ne 0 ]; then
+		echo "dev-just: reset-mcp takes no arguments" >&2
+		exit 2
+	fi
+	if ! "$here/worktree-profile.sh" mcp-reset; then
+		echo "dev-just: reset-mcp failed; the MCP profile was left unchanged" >&2
+		exit 1
+	fi
 }
 
 command=${1:-}
@@ -1398,8 +1446,9 @@ case $command in
 	clangd) shift; cmd_clangd "$@" ;;
 	setup-mcp) shift; cmd_setup_mcp "$@" ;;
 	run-mcp) shift; cmd_run_mcp "$@" ;;
+	reset-mcp) shift; cmd_reset_mcp "$@" ;;
 	*)
-		echo "usage: dev-just.sh doctor|setup|build|run|clean|distclean|test|test-suite|test-audio-library|smoke|check|deep-check|asan|ubsan|tsan|valgrind|coverage|warning-policy|bench-build|debug|debug-prefs|debug-vis|debug-test|clangd|setup-mcp|run-mcp ..." >&2
+		echo "usage: dev-just.sh doctor|setup|build|run|clean|distclean|test|test-suite|test-audio-library|smoke|check|deep-check|asan|ubsan|tsan|valgrind|coverage|warning-policy|bench-build|debug|debug-prefs|debug-vis|debug-test|clangd|setup-mcp|run-mcp|reset-mcp ..." >&2
 		exit 2
 		;;
 esac

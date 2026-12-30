@@ -49,6 +49,7 @@ multiple sources apply. See `docs/RESEARCH.md`.
   Plugin build failures: `just doctor`. All recipes: `just --list`.
 - Live GTK4 inspection, testing or debugging: use the `gtk-mcp` skill.
   Run `just setup-mcp` then `just run-mcp` in the isolated MCP profile.
+  Close that player before `just reset-mcp`; the development profile stays.
   Normal builds disable MCP.
 - Stalls or slow interactions: use `diagnosing-bugs`. Tracer: `libxmms/trace.h`,
   harnesses: `tools/`, baselines: `docs/measurements/`.

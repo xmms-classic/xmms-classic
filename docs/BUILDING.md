@@ -49,7 +49,8 @@ just deep-check            # sanitizers, coverage, warning policy, Valgrind
 just lint                  # mandatory Cppcheck + available changed-code checks
 just pinned [lint|build]   # run lint (default) or build in the pinned CI image with podman
 just clangd                # write a gitignored .clangd for the selected profile
-just setup-mcp / run-mcp   # isolated gtk-mcp build
+just setup-mcp / run-mcp   # isolated gtk-mcp build and MCP profile
+just reset-mcp             # reset only this worktree's MCP profile after closing it
 just dist                  # deterministic source archive + offline verification
 just package deb|appimage|snap|all
 ```
