@@ -276,6 +276,7 @@ fi
 # Active quarantine still runs separately, reports failures and stays non-blocking.
 active=$dir/active
 make_fixture "$active"
+write_intro "$active"
 write_stub_meson "$dir/stubbin"
 : > "$dir/stub.log"
 rc=0
@@ -512,13 +513,30 @@ else
 fi
 
 # Quarantine remains distinct from optional-feature skips in nightly/full coverage.
+deferred_count=$("$python_bin" - "$current/tests/expected-inventory.json" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+inventory = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+tests = inventory["tests"]
+pr = inventory["pr"]
+selected = set(pr["core"])
+for suite in pr["suites"]:
+    selected.update(
+        name for name, entry in tests.items()
+        if suite in entry.get("suites", [])
+    )
+print(len(tests) - len(selected))
+PY
+)
 write_full_log "$current" "$current/build" ok
 rc=0
 out=$(XMMS_QUARANTINE_NOW=2026-12-31 sh \
 	"$current/tools/meson-test-selection.sh" "$current/build" full \
 	--check-deferred 2>&1) || rc=$?
 if [ "$rc" -eq 0 ] &&
-	printf '%s\n' "$out" | grep -q 'deferred coverage OK: 172 deferred tests' &&
+	printf '%s\n' "$out" | grep -q "deferred coverage OK: $deferred_count deferred tests" &&
 	printf '%s\n' "$out" | grep -q 'pr-deferred windows 3/3 OK' &&
 	printf '%s\n' "$out" | grep -q 'quarantine (3 active' &&
 	printf '%s\n' "$out" | grep -q 'protection:'; then

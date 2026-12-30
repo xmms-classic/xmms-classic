@@ -158,8 +158,11 @@ sh tools/meson-test-selection.sh build/ci pr --list
 ```
 
 The report prints the PR core, PR suite, full and deferred test lists plus the
-behaviour mapping and UI representative/full case sets. It fails if a mapped
-test or UI case is missing from the selection, if a test is missing from the
+behaviour mapping and UI representative/full case sets. Suite membership and
+the full/deferred lists come from Meson's registered tests, while the inventory
+keeps independent suite, required-case, behaviour, quarantine and documented
+skip expectations; a mismatch fails the report. It also fails if a mapped test
+or UI case is missing from the selection, if a test is missing from the
 inventory or Meson registration, or if the PR selection is not a subset of
 the full selection. CI runs the same report in the release-gates Meson worker
 and nightly job.
@@ -406,11 +409,14 @@ unsupported entries fail validation and return tests to required PR coverage.
 `tests/meson/run-test.sh` runs each command in its own session/process group
 and polls it until exit or its 170-second default runner deadline, ten seconds
 below the usual 180-second Meson timeout. This covers non-Xvfb tests too,
-including tests that start their own Xvfb display. Registrations with a longer
-Meson budget pass a matching `--timeout`, such as `290` for 300-second tests
-and `230` for `test-profile-coexistence`; `--timeout SECONDS` overrides the
-deadline (`0` disables it), and the deadline includes Xvfb lock and startup
-setup. On timeout the runner prints `run-test.sh: TIMEOUT:
+including tests that start their own Xvfb display. `tests/meson.build` defines
+the long and extended Meson budgets with their matching runner deadlines once
+(`test_timeout_long`/`test_timeout_long_args`, `290` for 300-second tests, and
+`test_timeout_extended`/`test_timeout_extended_args`, `230` for
+`test-profile-coexistence`). Registrations pass the command directly; the
+runner still accepts `--` as an optional separator. `--timeout SECONDS`
+overrides the deadline (`0` disables it), and the deadline includes Xvfb lock
+and startup setup. On timeout the runner prints `run-test.sh: TIMEOUT:
 command=... phase=... elapsed=... limit=... processes=...`, sends TERM then
 KILL to the test's root, session and token-tracked descendants, reaps it,
 releases the Xvfb lock and removes private temporary paths. A watchdog enforces

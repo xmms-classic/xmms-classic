@@ -25,6 +25,12 @@ test_common_c_args = [
 test_env = ['GTK_A11Y=none', 'MALLOC_PERTURB_=0', 'XMMS_TEST_ISOLATION=1']
 test_ui_representative_env = test_env + ['XMMS_UI_CASE_SET=representative']
 test_timeout = 180
+# Long tests keep their Meson budgets and matching runner deadlines, ten
+# seconds earlier so the runner can clean up and emit diagnostics first.
+test_timeout_long = 300
+test_timeout_long_args = ['--timeout', '290']
+test_timeout_extended = 240
+test_timeout_extended_args = ['--timeout', '230']
 
 # Audio selections nest: PR fast tests also run in the standard and full local
 # suites. Real-device pacing and the bounded-read workload stay out of PR fast.
@@ -599,8 +605,14 @@ audio_flags_fixture = executable(
 test(
   'test-bare-launch',
   test_runner,
-  args: ['--xvfb', '--keep-wayland', '--', tests_source_dir / 'test-bare-launch.sh', build_root],
-  env: test_env, workdir: tests_build_dir,
+  args: [
+    '--xvfb',
+    '--keep-wayland',
+    tests_source_dir / 'test-bare-launch.sh',
+    build_root,
+  ],
+  env: test_env,
+  workdir: tests_build_dir,
   suite: ['integration', 'ui'],
   depends: [xmms_classic],
   timeout: test_timeout,
@@ -608,10 +620,7 @@ test(
 test(
   'test-c-lint',
   test_runner,
-  args: [
-    '--timeout',
-    '290',
-    '--',
+  args: test_timeout_long_args + [
     tests_source_dir / 'test-c-lint.sh',
     source_root,
     build_root,
@@ -619,12 +628,12 @@ test(
   env: test_env,
   workdir: tests_build_dir,
   suite: ['unit', 'portability'],
-  timeout: 300,
+  timeout: test_timeout_long,
 )
 test(
   'test-comment-guard',
   test_runner,
-  args: ['--', tests_source_dir / 'test-comment-guard.sh', source_root],
+  args: [tests_source_dir / 'test-comment-guard.sh', source_root],
   env: test_env, workdir: tests_build_dir,
   suite: ['unit', 'portability'],
   timeout: test_timeout,
@@ -633,7 +642,6 @@ test(
   'test-architecture-guard',
   test_runner,
   args: [
-    '--',
     python3.full_path(),
     tests_source_dir / 'test-architecture-guard.py',
     source_root,
@@ -647,7 +655,6 @@ test(
   'test-plugin-config-writer-guard',
   test_runner,
   args: [
-    '--',
     python3.full_path(),
     tests_source_dir / 'test-plugin-config-writer-guard.py',
     source_root,
@@ -660,7 +667,7 @@ test(
 test(
   'test-hook-no-build',
   test_runner,
-  args: ['--', tests_source_dir / 'test-hook-no-build.sh', source_root],
+  args: [tests_source_dir / 'test-hook-no-build.sh', source_root],
   env: test_env, workdir: tests_build_dir,
   suite: ['integration', 'portability'],
   timeout: test_timeout,
@@ -668,157 +675,127 @@ test(
 test(
   'test-cleanup-legacy-autotools',
   test_runner,
-  args: [
-    '--timeout',
-    '290',
-    '--',
+  args: test_timeout_long_args + [
     tests_source_dir / 'test-cleanup-legacy-autotools.sh',
     source_root,
   ],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['integration'],
-  timeout: 300,
+  timeout: test_timeout_long,
 )
 test(
   'test-cleanup-merged',
   test_runner,
-  args: [
-    '--timeout',
-    '290',
-    '--',
+  args: test_timeout_long_args + [
     tests_source_dir / 'test-cleanup-merged.sh',
     source_root,
   ],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['integration'],
-  timeout: 300,
+  timeout: test_timeout_long,
 )
 test(
   'test-dev-just',
   test_runner,
-  args: [
-    '--timeout',
-    '290',
-    '--',
+  args: test_timeout_long_args + [
     tests_source_dir / 'test-dev-just.sh',
     source_root,
   ],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['integration'],
-  timeout: 300,
+  timeout: test_timeout_long,
 )
 test(
   'test-dev-scheduler',
   test_runner,
-  args: [
-    '--timeout',
-    '290',
-    '--',
+  args: test_timeout_long_args + [
     tests_source_dir / 'test-dev-scheduler.sh',
     source_root,
   ],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['integration'],
-  timeout: 300,
+  timeout: test_timeout_long,
 )
 test(
   'test-diagnostics',
   test_runner,
-  args: [
-    '--timeout',
-    '290',
-    '--',
+  args: test_timeout_long_args + [
     tests_source_dir / 'test-diagnostics.sh',
     source_root,
   ],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['unit', 'portability'],
-  timeout: 300,
+  timeout: test_timeout_long,
 )
 test(
   'test-verification-gates',
   test_runner,
-  args: [
-    '--timeout',
-    '290',
-    '--',
+  args: test_timeout_long_args + [
     tests_source_dir / 'test-verification-gates.sh',
     source_root,
   ],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['unit', 'portability'],
-  timeout: 300,
+  timeout: test_timeout_long,
 )
 test(
   'test-ui-schedule',
   test_runner,
-  args: [
-    '--timeout',
-    '290',
-    '--',
+  args: test_timeout_long_args + [
     tests_source_dir / 'test-ui-schedule.sh',
     source_root,
   ],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['unit', 'portability'],
-  timeout: 300,
+  timeout: test_timeout_long,
 )
 test(
   'test-quarantine-gates',
   test_runner,
-  args: [
-    '--timeout',
-    '290',
-    '--',
+  args: test_timeout_long_args + [
     tests_source_dir / 'test-quarantine.sh',
     source_root,
   ],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['unit', 'portability'],
-  timeout: 300,
+  timeout: test_timeout_long,
 )
 test(
   'test-ci-wait',
   test_runner,
-  args: [
-    '--timeout',
-    '290',
-    '--',
+  args: test_timeout_long_args + [
     tests_source_dir / 'test-ci-wait.sh',
     source_root,
   ],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['unit', 'portability'],
-  timeout: 300,
+  timeout: test_timeout_long,
 )
 test(
   'test-dual-ci',
   test_runner,
-  args: [
-    '--timeout',
-    '290',
-    '--',
+  args: test_timeout_long_args + [
     tests_source_dir / 'test-dual-ci.sh',
     source_root,
   ],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['integration', 'portability'],
-  timeout: 300,
+  timeout: test_timeout_long,
 )
 test(
   'test-ffmpeg-builds',
   test_runner,
-  args: ['--', tests_source_dir / 'test-ffmpeg-builds.sh', source_root],
+  args: [tests_source_dir / 'test-ffmpeg-builds.sh', source_root],
   env: test_env, workdir: tests_build_dir,
   suite: audio_full_suites + ['portability', 'unit'],
   timeout: test_timeout,
@@ -826,22 +803,19 @@ test(
 test(
   'test-build-parity',
   test_runner,
-  args: [
-    '--timeout',
-    '290',
-    '--',
+  args: test_timeout_long_args + [
     tests_source_dir / 'test-build-parity.sh',
     source_root,
   ],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['integration', 'packaging', 'portability'],
-  timeout: 300,
+  timeout: test_timeout_long,
 )
 test(
   'test-file-length-guard',
   test_runner,
-  args: ['--', tests_source_dir / 'test-file-length-guard.sh', source_root],
+  args: [tests_source_dir / 'test-file-length-guard.sh', source_root],
   env: test_env, workdir: tests_build_dir,
   suite: ['unit', 'portability'],
   timeout: test_timeout,
@@ -849,7 +823,7 @@ test(
 test(
   'test-intl-generated-sources',
   test_runner,
-  args: ['--', tests_source_dir / 'test-intl-generated-sources.sh', source_root],
+  args: [tests_source_dir / 'test-intl-generated-sources.sh', source_root],
   env: test_env, workdir: tests_build_dir,
   suite: ['packaging', 'portability'],
   timeout: test_timeout,
@@ -857,37 +831,31 @@ test(
 test(
   'test-audio-hardware',
   test_runner,
-  args: [
-    '--timeout',
-    '290',
-    '--',
+  args: test_timeout_long_args + [
     tests_source_dir / 'test-audio-hardware.sh',
     source_root,
   ],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['packaging', 'unit'],
-  timeout: 300,
+  timeout: test_timeout_long,
 )
 test(
   'test-package-commands',
   test_runner,
-  args: [
-    '--timeout',
-    '290',
-    '--',
+  args: test_timeout_long_args + [
     tests_source_dir / 'test-package-commands.sh',
     source_root,
   ],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['packaging'],
-  timeout: 300,
+  timeout: test_timeout_long,
 )
 test(
   'test-package-gate',
   test_runner,
-  args: ['--', tests_source_dir / 'test-package-gate.sh', source_root],
+  args: [tests_source_dir / 'test-package-gate.sh', source_root],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['packaging'],
@@ -896,7 +864,7 @@ test(
 test(
   'test-package-prereqs',
   test_runner,
-  args: ['--', tests_source_dir / 'test-package-prereqs.sh', source_root],
+  args: [tests_source_dir / 'test-package-prereqs.sh', source_root],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['packaging'],
@@ -905,7 +873,7 @@ test(
 test(
   'test-package-recipes',
   test_runner,
-  args: ['--', tests_source_dir / 'test-package-recipes.sh', source_root],
+  args: [tests_source_dir / 'test-package-recipes.sh', source_root],
   env: test_env, workdir: tests_build_dir,
   suite: ['packaging'],
   timeout: test_timeout,
@@ -913,7 +881,7 @@ test(
 test(
   'test-plugin-linkage',
   test_runner,
-  args: ['--', tests_source_dir / 'test-plugin-linkage.sh', build_root],
+  args: [tests_source_dir / 'test-plugin-linkage.sh', build_root],
   env: test_env, workdir: tests_build_dir,
   suite: audio_fast_suites + ['plugins'],
   depends: [mpg123_plugin],
@@ -922,22 +890,19 @@ test(
 test(
   'test-quality-tools',
   test_runner,
-  args: [
-    '--timeout',
-    '290',
-    '--',
+  args: test_timeout_long_args + [
     tests_source_dir / 'test-quality-tools.sh',
     source_root,
   ],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['unit', 'portability'],
-  timeout: 300,
+  timeout: test_timeout_long,
 )
 test(
   'test-release-tools',
   test_runner,
-  args: ['--', tests_source_dir / 'test-release-tools.sh', source_root],
+  args: [tests_source_dir / 'test-release-tools.sh', source_root],
   env: test_env, workdir: tests_build_dir,
   suite: ['packaging'],
   timeout: test_timeout,
@@ -945,7 +910,7 @@ test(
 test(
   'test-source-archive',
   test_runner,
-  args: ['--', tests_source_dir / 'test-source-archive.sh', source_root],
+  args: [tests_source_dir / 'test-source-archive.sh', source_root],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['packaging'],
@@ -954,7 +919,7 @@ test(
 test(
   'test-inventory',
   test_runner,
-  args: ['--', tests_source_dir / 'test-inventory.sh', source_root, build_root],
+  args: [tests_source_dir / 'test-inventory.sh', source_root, build_root],
   env: test_env, workdir: tests_build_dir,
   suite: ['unit', 'portability'],
   timeout: test_timeout,
@@ -962,8 +927,14 @@ test(
 test(
   'test-abi-compat',
   test_runner,
-  args: ['--', tests_source_dir / 'test-abi-compat.sh', build_root, have_aac ? 'yes' : 'no', have_ffaudio ? 'yes' : 'no'],
-  env: test_env, workdir: tests_build_dir,
+  args: [
+    tests_source_dir / 'test-abi-compat.sh',
+    build_root,
+    have_aac ? 'yes' : 'no',
+    have_ffaudio ? 'yes' : 'no',
+  ],
+  env: test_env,
+  workdir: tests_build_dir,
   suite: audio_fast_suites + ['plugins', 'portability'],
   depends: [libxmms, xmms_classic] + (have_aac ? [aac_stage] : []) + (have_ffaudio ? [ffaudio_stage] : []),
   timeout: test_timeout,
@@ -971,7 +942,7 @@ test(
 test(
   'test-installed-headers',
   test_runner,
-  args: ['--', tests_source_dir / 'test-installed-headers.sh', build_root],
+  args: [tests_source_dir / 'test-installed-headers.sh', build_root],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['integration', 'portability'],
@@ -981,7 +952,7 @@ test(
 test(
   'test-pixel-baselines',
   test_runner,
-  args: ['--', tests_source_dir / 'test-pixel-baselines.sh', baseline_dir],
+  args: [tests_source_dir / 'test-pixel-baselines.sh', baseline_dir],
   env: test_env, workdir: tests_build_dir,
   suite: ['pixel', 'portability'],
   timeout: test_timeout,
@@ -998,7 +969,7 @@ exe = executable(
 )
 test(
   'test-xentry', test_runner,
-  args: ['--', tests_build_dir / 'test-xentry'],
+  args: [tests_build_dir / 'test-xentry'],
   env: test_env, workdir: tests_build_dir, suite: ['unit', 'smoke'], depends: [exe], timeout: test_timeout,
 )
 
@@ -1023,7 +994,7 @@ exe = executable(
 test(
   'test-general-config',
   test_runner,
-  args: ['--', tests_build_dir / 'test-general-config'],
+  args: [tests_build_dir / 'test-general-config'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['unit'],
@@ -1127,7 +1098,7 @@ exe = executable(
 test(
   'test-coverviewerxp',
   test_runner,
-  args: ['--', tests_build_dir / 'test-coverviewerxp'],
+  args: [tests_build_dir / 'test-coverviewerxp'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['unit'],
@@ -1177,7 +1148,7 @@ exe = executable(
 test(
   'test-cvr-close-lifecycle',
   test_runner,
-  args: ['--xvfb', '--', tests_build_dir / 'test-cvr-close-lifecycle'],
+  args: ['--xvfb', tests_build_dir / 'test-cvr-close-lifecycle'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['unit'],
@@ -1228,7 +1199,7 @@ exe = executable(
 test(
   'test-cvr-settings-dialog',
   test_runner,
-  args: ['--xvfb', '--', tests_build_dir / 'test-cvr-settings-dialog'],
+  args: ['--xvfb', tests_build_dir / 'test-cvr-settings-dialog'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['unit'],
@@ -1251,7 +1222,7 @@ cvr_manager_exe = executable(
 test(
   'test-cvr-manager',
   test_runner,
-  args: ['--xvfb', '--', tests_build_dir / 'test-cvr-manager'],
+  args: ['--xvfb', tests_build_dir / 'test-cvr-manager'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['unit'],
@@ -1276,7 +1247,7 @@ menu_popover_exe = executable(
 test(
   'test-cvr-menu-popover',
   test_runner,
-  args: ['--xvfb', '--', tests_build_dir / 'test-cvr-menu-popover'],
+  args: ['--xvfb', tests_build_dir / 'test-cvr-menu-popover'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['unit'],
@@ -1315,7 +1286,7 @@ exe = executable(
 )
 test(
   'test-util-header', test_runner,
-  args: ['--', tests_build_dir / 'test-util-header'],
+  args: [tests_build_dir / 'test-util-header'],
   env: test_env, workdir: tests_build_dir, suite: ['unit', 'smoke'], depends: [exe], timeout: test_timeout,
 )
 
@@ -1329,7 +1300,7 @@ exe = executable(
 )
 test(
   'test-xmms-paths', test_runner,
-  args: ['--', tests_build_dir / 'test-xmms-paths'],
+  args: [tests_build_dir / 'test-xmms-paths'],
   env: test_env, workdir: tests_build_dir, suite: ['unit', 'smoke'], depends: [exe], timeout: test_timeout,
 )
 
@@ -1344,7 +1315,7 @@ exe = executable(
 test(
   'test-trace',
   test_runner,
-  args: ['--', tests_build_dir / 'test-trace'],
+  args: [tests_build_dir / 'test-trace'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['unit'],
@@ -1362,7 +1333,7 @@ exe = executable(
 )
 test(
   'test-xmms-paths-portable', test_runner,
-  args: ['--', tests_build_dir / 'test-xmms-paths-portable'],
+  args: [tests_build_dir / 'test-xmms-paths-portable'],
   env: test_env, workdir: tests_build_dir, suite: ['unit'], depends: [exe], timeout: test_timeout,
 )
 
@@ -1382,7 +1353,7 @@ exe = executable(
 )
 test(
   'test-output-core', test_runner,
-  args: ['--', tests_build_dir / 'test-output-core'],
+  args: [tests_build_dir / 'test-output-core'],
   env: test_env,
   workdir: tests_build_dir,
   suite: audio_standard_suites + ['audio-output', 'unit'],
@@ -1406,7 +1377,7 @@ exe = executable(
 )
 test(
   'test-output-drain', test_runner,
-  args: ['--', tests_build_dir / 'test-output-drain'],
+  args: [tests_build_dir / 'test-output-drain'],
   env: test_env,
   workdir: tests_build_dir,
   suite: audio_standard_suites + ['audio-output', 'unit'],
@@ -1430,7 +1401,7 @@ exe = executable(
 )
 test(
   'test-output-convert', test_runner,
-  args: ['--', tests_build_dir / 'test-output-convert'],
+  args: [tests_build_dir / 'test-output-convert'],
   env: test_env,
   workdir: tests_build_dir,
   suite: audio_standard_suites + ['unit'],
@@ -1452,7 +1423,7 @@ exe = executable(
 )
 test(
   'test-filebrowser', test_runner,
-  args: ['--xvfb', '--', tests_build_dir / 'test-filebrowser'],
+  args: ['--xvfb', tests_build_dir / 'test-filebrowser'],
   env: test_env, workdir: tests_build_dir, suite: ['ui'], depends: [exe], timeout: test_timeout,
 )
 
@@ -1466,7 +1437,7 @@ exe = executable(
 )
 test(
   'test-font-load', test_runner,
-  args: ['--', tests_build_dir / 'test-font-load'],
+  args: [tests_build_dir / 'test-font-load'],
   env: test_env, workdir: tests_build_dir, suite: ['unit'], depends: [exe], timeout: test_timeout,
 )
 
@@ -1491,7 +1462,7 @@ foreach name : eq_tests
   )
   test(
     name, test_runner,
-    args: ['--', tests_build_dir / name],
+    args: [tests_build_dir / name],
     env: test_env, workdir: tests_build_dir, suite: ['unit'], depends: [exe], timeout: test_timeout,
   )
 endforeach
@@ -1531,7 +1502,7 @@ exe = executable(
 test(
   'test-eq-store-migration',
   test_runner,
-  args: ['--', tests_build_dir / 'test-eq-store-migration'],
+  args: [tests_build_dir / 'test-eq-store-migration'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['unit'],
@@ -1596,7 +1567,7 @@ exe = executable(
 test(
   'test-config-sync',
   test_runner,
-  args: ['--', tests_build_dir / 'test-config-sync'],
+  args: [tests_build_dir / 'test-config-sync'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['unit'],
@@ -1622,7 +1593,7 @@ exe = executable(
 )
 test(
   'test-equalizer-window', test_runner,
-  args: ['--', tests_build_dir / 'test-equalizer-window'],
+  args: [tests_build_dir / 'test-equalizer-window'],
   env: test_env, workdir: tests_build_dir, suite: ['unit', 'ui'], depends: [exe], timeout: test_timeout,
 )
 
@@ -1644,7 +1615,7 @@ exe = executable(
 )
 test(
   'test-eq-state', test_runner,
-  args: ['--', tests_build_dir / 'test-eq-state'],
+  args: [tests_build_dir / 'test-eq-state'],
   env: test_env, workdir: tests_build_dir, suite: ['unit', 'smoke'], depends: [exe], timeout: test_timeout,
 )
 
@@ -1667,7 +1638,7 @@ exe = executable(
 test(
   'test-eq-display',
   test_runner,
-  args: ['--', tests_build_dir / 'test-eq-display'],
+  args: [tests_build_dir / 'test-eq-display'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['unit'],
@@ -1685,7 +1656,7 @@ exe = executable(
 )
 test(
   'test-skinnedwin-chrome', test_runner,
-  args: ['--', tests_build_dir / 'test-skinnedwin-chrome'],
+  args: [tests_build_dir / 'test-skinnedwin-chrome'],
   env: test_env, workdir: tests_build_dir, suite: ['unit', 'ui'], depends: [exe], timeout: test_timeout,
 )
 
@@ -1704,7 +1675,7 @@ exe = executable(
 )
 test(
   'test-prefplugin', test_runner,
-  args: ['--xvfb', '--', tests_build_dir / 'test-prefplugin'],
+  args: ['--xvfb', tests_build_dir / 'test-prefplugin'],
   env: test_env, workdir: tests_build_dir, suite: ['ui'], depends: [exe], timeout: test_timeout,
 )
 
@@ -1719,7 +1690,7 @@ exe = executable(
 )
 test(
   'test-prefplugin-vis-client', test_runner,
-  args: ['--xvfb', '--', tests_build_dir / 'test-prefplugin-vis-client'],
+  args: ['--xvfb', tests_build_dir / 'test-prefplugin-vis-client'],
   env: test_env, workdir: tests_build_dir, suite: ['ui', 'plugins'], depends: [exe], timeout: test_timeout,
 )
 
@@ -1741,7 +1712,6 @@ test(
   test_runner,
   args: [
     '--xvfb',
-    '--',
     tests_build_dir / 'test-prefs-general-reload',
   ],
   env: test_env,
@@ -1779,7 +1749,7 @@ exe = executable(
 test(
   'test-prefs-plugin-watch',
   test_runner,
-  args: ['--', tests_build_dir / 'test-prefs-plugin-watch'],
+  args: [tests_build_dir / 'test-prefs-plugin-watch'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['integration', 'unit'],
@@ -1798,7 +1768,7 @@ exe = executable(
 )
 test(
   'test-prefplugin-poll', test_runner,
-  args: ['--xvfb', '--', tests_build_dir / 'test-prefplugin-poll'],
+  args: ['--xvfb', tests_build_dir / 'test-prefplugin-poll'],
   env: test_env, workdir: tests_build_dir, suite: ['ui'], depends: [exe], timeout: test_timeout,
 )
 
@@ -1813,7 +1783,7 @@ exe = executable(
 )
 test(
   'test-prefplugin-buttons', test_runner,
-  args: ['--xvfb', '--', tests_build_dir / 'test-prefplugin-buttons'],
+  args: ['--xvfb', tests_build_dir / 'test-prefplugin-buttons'],
   env: test_env, workdir: tests_build_dir, suite: ['ui'], depends: [exe], timeout: test_timeout,
 )
 
@@ -1829,7 +1799,7 @@ exe = executable(
 test(
   'test-file-info-async',
   test_runner,
-  args: ['--xvfb', '--', tests_build_dir / 'test-file-info-async'],
+  args: ['--xvfb', tests_build_dir / 'test-file-info-async'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['ui', 'integration'],
@@ -1849,7 +1819,7 @@ exe = executable(
 test(
   'test-plugin-dialog',
   test_runner,
-  args: ['--xvfb', '--', tests_build_dir / 'test-plugin-dialog'],
+  args: ['--xvfb', tests_build_dir / 'test-plugin-dialog'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['ui', 'integration'],
@@ -1896,7 +1866,7 @@ exe = executable(
 )
 test(
   'test-prefsclient', test_runner,
-  args: ['--', tests_build_dir / 'test-prefsclient'],
+  args: [tests_build_dir / 'test-prefsclient'],
   env: test_env, workdir: tests_build_dir, suite: ['unit', 'integration'], depends: [exe], timeout: test_timeout,
 )
 
@@ -1916,7 +1886,7 @@ exe = executable(
 )
 test(
   'test-prefs-config', test_runner,
-  args: ['--', tests_build_dir / 'test-prefs-config'],
+  args: [tests_build_dir / 'test-prefs-config'],
   env: test_env, workdir: tests_build_dir, suite: ['unit'], depends: [exe], timeout: test_timeout,
 )
 
@@ -1936,7 +1906,7 @@ exe = executable(
 test(
   'test-prefs-config-sync',
   test_runner,
-  args: ['--', tests_build_dir / 'test-prefs-config-sync'],
+  args: [tests_build_dir / 'test-prefs-config-sync'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['unit'],
@@ -1966,7 +1936,7 @@ exe = executable(
 test(
   'test-config-persist',
   test_runner,
-  args: ['--', tests_build_dir / 'test-config-persist'],
+  args: [tests_build_dir / 'test-config-persist'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['unit'],
@@ -1994,7 +1964,7 @@ exe = executable(
 test(
   'test-config-eq',
   test_runner,
-  args: ['--', tests_build_dir / 'test-config-eq'],
+  args: [tests_build_dir / 'test-config-eq'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['unit'],
@@ -2018,7 +1988,7 @@ exe = executable(
 test(
   'test-config-persist-recovery',
   test_runner,
-  args: ['--', tests_build_dir / 'test-config-persist-recovery'],
+  args: [tests_build_dir / 'test-config-persist-recovery'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['unit'],
@@ -2060,7 +2030,7 @@ exe = executable(
 test(
   'test-prefsclient-baseline',
   test_runner,
-  args: ['--', tests_build_dir / 'test-prefsclient-baseline'],
+  args: [tests_build_dir / 'test-prefsclient-baseline'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['unit', 'integration'],
@@ -2120,7 +2090,7 @@ exe = executable(
 test(
   'test-prefs-save-trace',
   test_runner,
-  args: ['--xvfb', '--', tests_build_dir / 'test-prefs-save-trace'],
+  args: ['--xvfb', tests_build_dir / 'test-prefs-save-trace'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['integration', 'ui'],
@@ -2182,7 +2152,7 @@ exe = executable(
 test(
   'test-prefs-save-local',
   test_runner,
-  args: ['--xvfb', '--', tests_build_dir / 'test-prefs-save-local'],
+  args: ['--xvfb', tests_build_dir / 'test-prefs-save-local'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['integration', 'ui'],
@@ -2228,7 +2198,6 @@ test(
   'test-cvr-default',
   test_runner,
   args: [
-    '--',
     tests_build_dir / 'test-cvr-default',
   ],
   env: test_env,
@@ -2254,7 +2223,6 @@ test(
   'test-cvr-default-layout',
   test_runner,
   args: [
-    '--',
     tests_build_dir / 'test-cvr-default-layout',
   ],
   env: test_env,
@@ -2295,7 +2263,6 @@ test(
   'test-cvr-upgrade',
   test_runner,
   args: [
-    '--',
     tests_build_dir / 'test-cvr-upgrade',
   ],
   env: test_env,
@@ -2322,7 +2289,6 @@ test(
   'test-window-geometry',
   test_runner,
   args: [
-    '--',
     tests_build_dir / 'test-window-geometry',
   ],
   env: test_env,
@@ -2347,7 +2313,6 @@ test(
   'test-window-layout',
   test_runner,
   args: [
-    '--',
     tests_build_dir / 'test-window-layout',
   ],
   env: test_env,
@@ -2372,7 +2337,6 @@ test(
   'test-window-recovery',
   test_runner,
   args: [
-    '--',
     tests_build_dir / 'test-window-recovery',
   ],
   env: test_env,
@@ -2412,7 +2376,6 @@ if not get_option('coverviewerxp').disabled()
       cvr_plugin_path,
       '--skip-message',
       'test-cvr-default-e2e: SKIP (coverviewerxp plugin not built)',
-      '--',
       tests_build_dir / 'test-cvr-default-e2e',
     ],
     env: test_env,
@@ -2460,7 +2423,6 @@ if not get_option('coverviewerxp').disabled()
       cvr_plugin_path,
       '--skip-message',
       'test-cvr-upgrade-e2e: SKIP (coverviewerxp plugin not built)',
-      '--',
       tests_build_dir / 'test-cvr-upgrade-e2e',
     ],
     env: test_env,
@@ -2507,7 +2469,6 @@ if not get_option('coverviewerxp').disabled()
       cvr_plugin_path,
       '--skip-message',
       'test-cvr-default-layout-e2e: SKIP (coverviewerxp plugin not built)',
-      '--',
       tests_build_dir / 'test-cvr-default-layout-e2e',
     ],
     env: test_env,
@@ -2533,7 +2494,6 @@ if not get_option('coverviewerxp').disabled()
       cvr_plugin_path,
       '--skip-message',
       'test-cvr-default-layout-e2e-representative: SKIP (coverviewerxp plugin not built)',
-      '--',
       tests_build_dir / 'test-cvr-default-layout-e2e',
     ],
     env: test_ui_representative_env,
@@ -2578,7 +2538,6 @@ if not get_option('coverviewerxp').disabled()
       cvr_plugin_path,
       '--skip-message',
       'test-placement-cancel-e2e: SKIP (coverviewerxp plugin not built)',
-      '--',
       tests_build_dir / 'test-placement-cancel-e2e',
     ],
     env: test_env,
@@ -2604,7 +2563,6 @@ if not get_option('coverviewerxp').disabled()
       cvr_plugin_path,
       '--skip-message',
       'test-placement-cancel-e2e-representative: SKIP (coverviewerxp plugin not built)',
-      '--',
       tests_build_dir / 'test-placement-cancel-e2e',
     ],
     env: test_ui_representative_env,
@@ -2655,7 +2613,6 @@ if not get_option('coverviewerxp').disabled()
       cvr_plugin_path,
       '--skip-message',
       'test-first-drag-e2e: SKIP (coverviewerxp plugin not built)',
-      '--',
       tests_build_dir / 'test-first-drag-e2e',
     ],
     env: test_env,
@@ -2684,7 +2641,6 @@ if not get_option('coverviewerxp').disabled()
       cvr_plugin_path,
       '--skip-message',
       'test-first-drag-e2e-representative: SKIP (coverviewerxp plugin not built)',
-      '--',
       tests_build_dir / 'test-first-drag-e2e',
     ],
     env: test_ui_representative_env,
@@ -2731,7 +2687,6 @@ if not get_option('coverviewerxp').disabled()
       cvr_plugin_path,
       '--skip-message',
       'test-window-recovery-e2e: SKIP (coverviewerxp plugin not built)',
-      '--',
       tests_build_dir / 'test-window-recovery-e2e',
     ],
     env: test_env,
@@ -2777,7 +2732,6 @@ if not get_option('coverviewerxp').disabled()
       cvr_plugin_path,
       '--skip-message',
       'test-window-recovery-behavior-e2e: SKIP (coverviewerxp plugin not built)',
-      '--',
       tests_build_dir / 'test-window-recovery-behavior-e2e',
     ],
     env: test_env,
@@ -2820,7 +2774,6 @@ if not get_option('coverviewerxp').disabled()
       cvr_plugin_path,
       '--skip-message',
       'test-scale-seams: SKIP (coverviewerxp plugin not built)',
-      '--',
       tests_build_dir / 'test-scale-seams',
     ],
     env: test_env,
@@ -2866,7 +2819,6 @@ if not get_option('coverviewerxp').disabled()
       cvr_plugin_path,
       '--skip-message',
       'test-scale-layout-restart: SKIP (coverviewerxp plugin not built)',
-      '--',
       tests_build_dir / 'test-scale-layout-restart',
     ],
     env: test_env,
@@ -2895,7 +2847,6 @@ if not get_option('coverviewerxp').disabled()
       cvr_plugin_path,
       '--skip-message',
       'test-scale-layout-restart-representative: SKIP (coverviewerxp plugin not built)',
-      '--',
       tests_build_dir / 'test-scale-layout-restart',
     ],
     env: test_ui_representative_env,
@@ -2937,7 +2888,6 @@ if not get_option('coverviewerxp').disabled()
       cvr_plugin_path,
       '--skip-message',
       'test-enlarge-wm-layout: SKIP (coverviewerxp plugin not built)',
-      '--',
       tests_build_dir / 'test-enlarge-wm-layout',
     ],
     env: test_env,
@@ -2986,7 +2936,6 @@ if not get_option('coverviewerxp').disabled()
       cvr_plugin_path,
       '--skip-message',
       'test-window-positions: SKIP (coverviewerxp plugin not built)',
-      '--',
       tests_build_dir / 'test-window-positions',
     ],
     env: test_env,
@@ -3033,7 +2982,6 @@ if not get_option('coverviewerxp').disabled()
       cvr_plugin_path,
       '--skip-message',
       'test-window-startup-e2e: SKIP (coverviewerxp plugin not built)',
-      '--',
       tests_build_dir / 'test-window-startup-e2e',
     ],
     env: test_env,
@@ -3061,7 +3009,6 @@ if not get_option('coverviewerxp').disabled()
       cvr_plugin_path,
       '--skip-message',
       'test-window-startup-e2e-representative: SKIP (coverviewerxp plugin not built)',
-      '--',
       tests_build_dir / 'test-window-startup-e2e',
     ],
     env: test_ui_representative_env,
@@ -3108,7 +3055,6 @@ if not get_option('coverviewerxp').disabled()
       cvr_plugin_path,
       '--skip-message',
       'test-window-monitor-recovery-e2e: SKIP (coverviewerxp plugin not built)',
-      '--',
       tests_build_dir / 'test-window-monitor-recovery-e2e',
     ],
     env: test_env,
@@ -3155,7 +3101,6 @@ if not get_option('coverviewerxp').disabled()
       cvr_plugin_path,
       '--skip-message',
       'test-window-startup-scale-e2e: SKIP (coverviewerxp plugin not built)',
-      '--',
       tests_build_dir / 'test-window-startup-scale-e2e',
     ],
     env: test_env,
@@ -3193,7 +3138,6 @@ if not get_option('coverviewerxp').disabled()
       cvr_plugin_path,
       '--skip-message',
       'test-window-cover-drag: SKIP (coverviewerxp plugin not built)',
-      '--',
       tests_build_dir / 'test-window-cover-drag',
     ],
     env: test_env,
@@ -3229,7 +3173,6 @@ if not get_option('coverviewerxp').disabled()
       cvr_plugin_path,
       '--skip-message',
       'test-scale-manual-match: SKIP (coverviewerxp plugin not built)',
-      '--',
       tests_build_dir / 'test-scale-manual-match',
     ],
     env: test_env,
@@ -3322,7 +3265,7 @@ exe = executable(
 )
 test(
   'test-prefs-launch', test_runner,
-  args: ['--', tests_build_dir / 'test-prefs-launch'],
+  args: [tests_build_dir / 'test-prefs-launch'],
   env: test_env, workdir: tests_build_dir, suite: ['integration', 'ui'],
   depends: [exe, xmms_classic, xmms_prefs], timeout: test_timeout,
   is_parallel: false,
@@ -3365,7 +3308,7 @@ exe = executable(
 test(
   'test-prefs-preset-live',
   test_runner,
-  args: ['--xvfb', '--', tests_build_dir / 'test-prefs-preset-live'],
+  args: ['--xvfb', tests_build_dir / 'test-prefs-preset-live'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['integration', 'ui'],
@@ -3390,7 +3333,7 @@ exe = executable(
 test(
   'test-cmdline-launch',
   test_runner,
-  args: ['--', tests_build_dir / 'test-cmdline-launch'],
+  args: [tests_build_dir / 'test-cmdline-launch'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['integration', 'ui'],
@@ -3441,7 +3384,7 @@ exe = executable(
 test(
   'test-two-core-launch',
   test_runner,
-  args: ['--', tests_build_dir / 'test-two-core-launch'],
+  args: [tests_build_dir / 'test-two-core-launch'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['integration', 'ui'],
@@ -3461,11 +3404,8 @@ profile_client = executable(
 test(
   'test-profile-coexistence',
   test_runner,
-  args: [
+  args: test_timeout_extended_args + [
     '--xvfb',
-    '--timeout',
-    '230',
-    '--',
     tests_source_dir / 'test-profile-coexistence.sh',
     source_root,
     build_root,
@@ -3475,14 +3415,14 @@ test(
   workdir: tests_build_dir,
   suite: ['integration', 'ui'],
   depends: [profile_client, xmms_classic],
-  timeout: 240,
+  timeout: test_timeout_extended,
   is_parallel: false,
 )
 
 test(
   'test-prefs-trace',
   test_runner,
-  args: ['--', tests_build_dir / 'test-prefs-trace'],
+  args: [tests_build_dir / 'test-prefs-trace'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['integration', 'ui'],
@@ -3494,7 +3434,8 @@ test(
 test(
   'test-prefs-isolation', test_runner,
   args: [
-    '--', 'sh', '-c',
+    'sh',
+    '-c',
     '''srcdir=$1
 ! grep -R -E 'xmms_cfg_|configfile\\.h|fopen\\(|g_file_set_contents' "$srcdir/prefs" --include='*.c' --include='*.h' || exit 1
 ! grep -R -E '#include.*"(xmms\\.h|main\\.h|prefs_config\\.h)"' "$srcdir/prefs" --include='*.c' --include='*.h' || exit 1''',
@@ -3506,7 +3447,8 @@ test(
 test(
   'test-eq-presets-isolation', test_runner,
   args: [
-    '--', 'sh', '-c',
+    'sh',
+    '-c',
     '''srcdir=$1
 ! grep -Eq '#include.*(<gtk|<gdk|<cairo|X11/|"xmms\\.h"|"widget\\.h"|"eq_slider\\.h")' "$srcdir/xmms/eq_presets.c" "$srcdir/xmms/eq_presets.h" || exit 1
 "${CC:-cc}" -I"$srcdir" -I"$srcdir/libxmms" $(pkg-config --cflags glib-2.0) -fsyntax-only "$srcdir/xmms/eq_presets.c"''',
@@ -3536,7 +3478,7 @@ exe = executable(
 )
 test(
   'test-ctrlserver', test_runner,
-  args: ['--', tests_build_dir / 'test-ctrlserver'],
+  args: [tests_build_dir / 'test-ctrlserver'],
   env: test_env, workdir: tests_build_dir, suite: ['integration'], depends: [exe], timeout: test_timeout,
 )
 
@@ -3558,7 +3500,7 @@ exe = executable(
 )
 test(
   'test-ctrlserver-vis', test_runner,
-  args: ['--', tests_build_dir / 'test-ctrlserver-vis'],
+  args: [tests_build_dir / 'test-ctrlserver-vis'],
   env: test_env, workdir: tests_build_dir, suite: ['integration'], depends: [exe], timeout: test_timeout,
 )
 
@@ -3581,7 +3523,7 @@ exe = executable(
 )
 test(
   'test-ctrlserver-registry', test_runner,
-  args: ['--', tests_build_dir / 'test-ctrlserver-registry'],
+  args: [tests_build_dir / 'test-ctrlserver-registry'],
   env: test_env, workdir: tests_build_dir, suite: ['integration'], depends: [exe], timeout: test_timeout,
 )
 
@@ -3601,7 +3543,7 @@ exe = executable(
 )
 test(
   'test-vis-frame', test_runner,
-  args: ['--', tests_build_dir / 'test-vis-frame'],
+  args: [tests_build_dir / 'test-vis-frame'],
   env: test_env, workdir: tests_build_dir, suite: ['unit', 'smoke'], depends: [exe], timeout: test_timeout,
 )
 
@@ -3620,7 +3562,7 @@ exe = executable(
 )
 test(
   'test-ctrlsocket-address', test_runner,
-  args: ['--', tests_build_dir / 'test-ctrlsocket-address'],
+  args: [tests_build_dir / 'test-ctrlsocket-address'],
   env: test_env, workdir: tests_build_dir, suite: ['integration', 'smoke'], depends: [exe], timeout: test_timeout,
 )
 
@@ -3641,7 +3583,7 @@ exe = executable(
 test(
   'test-ctrlsocket',
   test_runner,
-  args: ['--', tests_build_dir / 'test-ctrlsocket'],
+  args: [tests_build_dir / 'test-ctrlsocket'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['integration'],
@@ -3667,7 +3609,7 @@ exe = executable(
 test(
   'test-controlsocket-eq',
   test_runner,
-  args: ['--', tests_build_dir / 'test-controlsocket-eq'],
+  args: [tests_build_dir / 'test-controlsocket-eq'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['integration'],
@@ -3691,7 +3633,7 @@ exe = executable(
 test(
   'test-cmdline-local',
   test_runner,
-  args: ['--', tests_build_dir / 'test-cmdline-local'],
+  args: [tests_build_dir / 'test-cmdline-local'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['unit'],
@@ -3724,7 +3666,7 @@ exe = executable(
 )
 test(
   'test-visclient', test_runner,
-  args: ['--', tests_build_dir / 'test-visclient'],
+  args: [tests_build_dir / 'test-visclient'],
   env: test_env, workdir: tests_build_dir, suite: ['integration'], depends: [exe], timeout: test_timeout,
 )
 
@@ -3752,7 +3694,7 @@ exe = executable(
 test(
   'test-wmxmms-playback',
   test_runner,
-  args: ['--', tests_build_dir / 'test-wmxmms-playback'],
+  args: [tests_build_dir / 'test-wmxmms-playback'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['integration', 'unit'],
@@ -3788,7 +3730,7 @@ exe = executable(
 test(
   'test-wmxmms-async',
   test_runner,
-  args: ['--', tests_build_dir / 'test-wmxmms-async'],
+  args: [tests_build_dir / 'test-wmxmms-async'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['integration', 'unit'],
@@ -3816,7 +3758,7 @@ exe = executable(
 test(
   'test-wmxmms-dock',
   test_runner,
-  args: ['--', tests_build_dir / 'test-wmxmms-dock'],
+  args: [tests_build_dir / 'test-wmxmms-dock'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['integration', 'ui'],
@@ -3843,7 +3785,7 @@ exe = executable(
 )
 test(
   'test-vis-host-plugin', test_runner,
-  args: ['--', tests_build_dir / 'test-vis-host-plugin'],
+  args: [tests_build_dir / 'test-vis-host-plugin'],
   env: test_env, workdir: tests_build_dir, suite: ['plugins', 'unit'],
   depends: [exe, fixture_vis_client, fixture_vis_client_invalid, fixture_vis_client_nosym],
   timeout: test_timeout,
@@ -3869,7 +3811,7 @@ exe = executable(
 )
 test(
   'test-vis-host-plugins', test_runner,
-  args: ['--', tests_build_dir / 'test-vis-host-plugins'],
+  args: [tests_build_dir / 'test-vis-host-plugins'],
   env: test_env, workdir: tests_build_dir, suite: ['plugins', 'unit'],
   depends: [exe, vis_scan_layout], timeout: test_timeout,
 )
@@ -3892,7 +3834,7 @@ exe = executable(
 )
 test(
   'test-vis-host-plugins-empty', test_runner,
-  args: ['--', tests_build_dir / 'test-vis-host-plugins-empty'],
+  args: [tests_build_dir / 'test-vis-host-plugins-empty'],
   env: test_env, workdir: tests_build_dir, suite: ['plugins', 'unit'],
   depends: [exe, vis_scan_empty], timeout: test_timeout,
 )
@@ -3916,7 +3858,7 @@ exe = executable(
 )
 test(
   'test-vis-host-lifecycle', test_runner,
-  args: ['--', tests_build_dir / 'test-vis-host-lifecycle'],
+  args: [tests_build_dir / 'test-vis-host-lifecycle'],
   env: test_env, workdir: tests_build_dir, suite: ['plugins', 'integration'], depends: [exe], timeout: test_timeout,
 )
 
@@ -3939,7 +3881,7 @@ exe = executable(
 )
 test(
   'test-vis-host-restore', test_runner,
-  args: ['--', tests_build_dir / 'test-vis-host-restore'],
+  args: [tests_build_dir / 'test-vis-host-restore'],
   env: test_env, workdir: tests_build_dir, suite: ['plugins', 'integration'], depends: [exe], timeout: test_timeout,
 )
 
@@ -3966,7 +3908,7 @@ exe = executable(
 )
 test(
   'test-vis-launch', test_runner,
-  args: ['--', tests_build_dir / 'test-vis-launch'],
+  args: [tests_build_dir / 'test-vis-launch'],
   env: test_env, workdir: tests_build_dir, suite: ['plugins', 'ui', 'integration', 'pixel'],
   depends: [exe, xmms_vis, fixture_vis_client], timeout: test_timeout,
   is_parallel: false,
@@ -3999,7 +3941,7 @@ exe = executable(
 )
 test(
   'test-vis-host-toggle', test_runner,
-  args: ['--', tests_build_dir / 'test-vis-host-toggle'],
+  args: [tests_build_dir / 'test-vis-host-toggle'],
   env: test_env, workdir: tests_build_dir, suite: ['plugins', 'ui', 'integration'],
   depends: [exe, xmms_vis, vis_scan_layout], timeout: test_timeout,
   is_parallel: false,
@@ -4024,7 +3966,7 @@ exe = executable(
 )
 test(
   'test-vis-host-early-exit', test_runner,
-  args: ['--', tests_build_dir / 'test-vis-host-early-exit'],
+  args: [tests_build_dir / 'test-vis-host-early-exit'],
   env: test_env, workdir: tests_build_dir, suite: ['plugins', 'integration'], depends: [exe], timeout: test_timeout,
 )
 
@@ -4043,7 +3985,7 @@ exe = executable(
 )
 test(
   'test-vis-keep-awake', test_runner,
-  args: ['--', tests_build_dir / 'test-vis-keep-awake'],
+  args: [tests_build_dir / 'test-vis-keep-awake'],
   env: test_env, workdir: tests_build_dir, suite: ['integration'], depends: [exe], timeout: test_timeout,
 )
 
@@ -4068,7 +4010,7 @@ exe = executable(
 test(
   'test-vis-window-keep-awake',
   test_runner,
-  args: ['--xvfb', '--', tests_build_dir / 'test-vis-window-keep-awake'],
+  args: ['--xvfb', tests_build_dir / 'test-vis-window-keep-awake'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['integration', 'ui'],
@@ -4102,7 +4044,7 @@ test(
   args: [
     '--require', opengl_vis_module,
     '--skip-message', 'test-vis-opengl: SKIP (EGL visualizer not built)',
-    '--', tests_build_dir / 'test-vis-opengl',
+    tests_build_dir / 'test-vis-opengl',
   ],
   env: test_env, workdir: tests_build_dir, suite: ['plugins', 'ui', 'pixel'],
   depends: [exe, xmms_vis] + test_depends_opengl_vis, timeout: test_timeout,
@@ -4112,7 +4054,8 @@ test(
 test(
   'test-vis-opengl-isolation', test_runner,
   args: [
-    '--', 'sh', '-c',
+    'sh',
+    '-c',
     '''srcdir=$1
 plugin=$2
 ! grep -R -E 'glX|GL/glx\\.h|X11/|Xlib\\.h|XF86VidMode|MESA_GLX_FX' "$srcdir/vis/plugins/opengl_spectrum" --include='*.c' --include='*.h' || exit 1
@@ -4154,7 +4097,7 @@ if gl_dep.found()
     args: [
       '--require', opengl_module,
       '--skip-message', 'test-opengl-resize: SKIP (in-process OpenGL plugin not built)',
-      '--', tests_build_dir / 'test-opengl-resize',
+      tests_build_dir / 'test-opengl-resize',
     ],
     env: test_env, workdir: tests_build_dir, suite: ['plugins', 'ui', 'pixel'],
     depends: [exe] + test_depends_opengl, timeout: test_timeout,
@@ -4172,9 +4115,12 @@ test(
   'test-opengl-quit', test_runner,
   args: [
     '--xvfb',
-    '--require', opengl_module,
-    '--skip-message', 'test-opengl-quit: SKIP (in-process OpenGL plugin not built)',
-    '--', tests_source_dir / 'test-opengl-quit.sh', build_root,
+    '--require',
+    opengl_module,
+    '--skip-message',
+    'test-opengl-quit: SKIP (in-process OpenGL plugin not built)',
+    tests_source_dir / 'test-opengl-quit.sh',
+    build_root,
   ],
   env: test_env, workdir: tests_build_dir, suite: ['plugins', 'ui', 'integration'],
   depends: [xmms_classic] + test_depends_opengl, timeout: test_timeout,
@@ -4199,7 +4145,7 @@ exe = executable(
 )
 test(
   'test-christmas-tree-gltf', test_runner,
-  args: ['--', tests_build_dir / 'test-christmas-tree-gltf'],
+  args: [tests_build_dir / 'test-christmas-tree-gltf'],
   env: test_env, workdir: tests_build_dir, suite: ['unit'], depends: [exe], timeout: test_timeout,
 )
 
@@ -4226,7 +4172,7 @@ exe = executable(
 )
 test(
   'test-christmas-tree-effects', test_runner,
-  args: ['--', tests_build_dir / 'test-christmas-tree-effects'],
+  args: [tests_build_dir / 'test-christmas-tree-effects'],
   env: test_env, workdir: tests_build_dir, suite: ['unit'], depends: [exe], timeout: test_timeout,
 )
 
@@ -4245,7 +4191,7 @@ exe = executable(
 )
 test(
   'test-christmas-tree-audio', test_runner,
-  args: ['--', tests_build_dir / 'test-christmas-tree-audio'],
+  args: [tests_build_dir / 'test-christmas-tree-audio'],
   env: test_env, workdir: tests_build_dir, suite: ['unit'], depends: [exe], timeout: test_timeout,
 )
 
@@ -4277,7 +4223,7 @@ test(
   args: [
     '--require', santa_module,
     '--skip-message', 'test-christmas-tree-fallback: SKIP (Santa DJ visualizer not built)',
-    '--', tests_build_dir / 'test-christmas-tree-fallback',
+    tests_build_dir / 'test-christmas-tree-fallback',
   ],
   env: test_env, workdir: tests_build_dir, suite: ['plugins', 'pixel'],
   depends: [exe] + test_depends_santa, timeout: test_timeout,
@@ -4311,21 +4257,18 @@ exe = executable(
 test(
   'test-vis-christmas-tree',
   test_runner,
-  args: [
-    '--timeout',
-    '290',
+  args: test_timeout_long_args + [
     '--require',
     santa_module,
     '--skip-message',
     'test-vis-christmas-tree: SKIP (Santa DJ visualizer not built)',
-    '--',
     tests_build_dir / 'test-vis-christmas-tree',
   ],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['plugins', 'ui', 'pixel', 'integration'],
   depends: [exe, xmms_vis] + test_depends_santa,
-  timeout: 300,
+  timeout: test_timeout_long,
   is_parallel: false,
 )
 
@@ -4355,7 +4298,7 @@ test(
   args: [
     '--require', santa_module,
     '--skip-message', 'test-vis-christmas-tree-fallback: SKIP (Santa DJ visualizer not built)',
-    '--', tests_build_dir / 'test-vis-christmas-tree-fallback',
+    tests_build_dir / 'test-vis-christmas-tree-fallback',
   ],
   env: test_env, workdir: tests_build_dir, suite: ['plugins', 'ui', 'pixel'],
   depends: [exe, xmms_vis] + test_depends_santa, timeout: test_timeout,
@@ -4365,7 +4308,8 @@ test(
 test(
   'test-vis-christmas-tree-isolation', test_runner,
   args: [
-    '--', 'sh', '-c',
+    'sh',
+    '-c',
     '''srcdir=$1
 plugin=$2
 ! grep -R -E 'glX|GL/glx\\.h|X11/|Xlib\\.h|XF86VidMode|MESA_GLX_FX' --exclude-dir=third_party "$srcdir/vis/plugins/christmas_santa_dj" --include='*.c' --include='*.h' || exit 1
@@ -4397,7 +4341,7 @@ test(
     '--xvfb',
     '--require', santa_module,
     '--skip-message', 'test-vis-christmas-dialogs: SKIP (Santa DJ visualizer not built)',
-    '--', tests_build_dir / 'test-vis-christmas-dialogs',
+    tests_build_dir / 'test-vis-christmas-dialogs',
   ],
   env: test_env, workdir: tests_build_dir, suite: ['plugins', 'ui'],
   depends: [exe] + test_depends_santa, timeout: test_timeout,
@@ -4428,7 +4372,7 @@ test(
   args: [
     '--require', santa_module,
     '--skip-message', 'test-vis-app-icon: SKIP (Santa DJ visualizer not built)',
-    '--', tests_build_dir / 'test-vis-app-icon',
+    tests_build_dir / 'test-vis-app-icon',
   ],
   env: test_env, workdir: tests_build_dir, suite: ['plugins', 'ui', 'pixel'],
   depends: [exe, xmms_vis] + test_depends_santa, timeout: test_timeout,
@@ -4446,7 +4390,7 @@ exe = executable(
 )
 test(
   'test-app-icon', test_runner,
-  args: ['--', tests_build_dir / 'test-app-icon'],
+  args: [tests_build_dir / 'test-app-icon'],
   env: test_env, workdir: tests_build_dir, suite: ['ui', 'pixel', 'integration'],
   depends: [exe, xmms_classic], timeout: test_timeout,
   is_parallel: false,
@@ -4471,12 +4415,12 @@ exe = executable(
 test(
   'test-golden-parity',
   test_runner,
-  args: ['--timeout', '290', '--', tests_build_dir / 'test-golden-parity'],
+  args: test_timeout_long_args + [tests_build_dir / 'test-golden-parity'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['pixel', 'ui', 'integration'],
   depends: [exe, xmms_classic],
-  timeout: 300,
+  timeout: test_timeout_long,
   is_parallel: false,
 )
 
@@ -4494,7 +4438,7 @@ exe = executable(
 )
 test(
   'test-hidpi-startup', test_runner,
-  args: ['--', tests_build_dir / 'test-hidpi-startup'],
+  args: [tests_build_dir / 'test-hidpi-startup'],
   env: test_env, workdir: tests_build_dir, suite: ['ui', 'integration'],
   depends: [exe, xmms_classic], timeout: test_timeout,
   is_parallel: false,
@@ -4511,7 +4455,7 @@ exe = executable(
 )
 test(
   'test-skinnedwin-layout', test_runner,
-  args: ['--', tests_build_dir / 'test-skinnedwin-layout'],
+  args: [tests_build_dir / 'test-skinnedwin-layout'],
   env: test_env, workdir: tests_build_dir, suite: ['ui', 'integration'],
   depends: [exe, xmms_classic], timeout: test_timeout,
   is_parallel: false,
@@ -4528,7 +4472,7 @@ exe = executable(
 test(
   'test-dock-move',
   test_runner,
-  args: ['--xvfb', '--', tests_build_dir / 'test-dock-move'],
+  args: ['--xvfb', tests_build_dir / 'test-dock-move'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['ui', 'unit'],
@@ -4547,7 +4491,7 @@ exe = executable(
 test(
   'test-resize-snap',
   test_runner,
-  args: ['--', tests_build_dir / 'test-resize-snap'],
+  args: [tests_build_dir / 'test-resize-snap'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['unit'],
@@ -4569,7 +4513,7 @@ exe = executable(
 )
 test(
   'test-dock-resnap', test_runner,
-  args: ['--', tests_build_dir / 'test-dock-resnap'],
+  args: [tests_build_dir / 'test-dock-resnap'],
   env: test_env, workdir: tests_build_dir, suite: ['ui', 'integration'],
   depends: [exe, xmms_classic], timeout: test_timeout,
   is_parallel: false,
@@ -4587,7 +4531,7 @@ exe = executable(
 test(
   'test-window-drag',
   test_runner,
-  args: ['--', tests_build_dir / 'test-window-drag'],
+  args: [tests_build_dir / 'test-window-drag'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['ui', 'integration'],
@@ -4616,7 +4560,6 @@ test(
     '--xvfb',
     '--geometry',
     '1920x1600x24',
-    '--',
     tests_build_dir / 'test-playlist-snap',
   ],
   env: test_env,
@@ -4653,7 +4596,6 @@ if not get_option('coverviewerxp').disabled()
       cvr_snap_plugin_path,
       '--skip-message',
       'test-coverviewerxp-snap: SKIP (coverviewerxp plugin not built)',
-      '--',
       tests_build_dir / 'test-coverviewerxp-snap',
     ],
     env: test_env,
@@ -4674,7 +4616,6 @@ if not get_option('coverviewerxp').disabled()
       cvr_snap_plugin_path,
       '--skip-message',
       'test-coverviewerxp-snap-representative: SKIP (coverviewerxp plugin not built)',
-      '--',
       tests_build_dir / 'test-coverviewerxp-snap',
     ],
     env: test_ui_representative_env,
@@ -4725,7 +4666,7 @@ exe = executable(
 )
 test(
   'test-playlist-wheel', test_runner,
-  args: ['--', tests_build_dir / 'test-playlist-wheel'],
+  args: [tests_build_dir / 'test-playlist-wheel'],
   env: test_env, workdir: tests_build_dir, suite: ['ui', 'pixel', 'integration'],
   depends: [exe, xmms_classic], timeout: test_timeout, is_parallel: false,
 )
@@ -4747,7 +4688,7 @@ exe = executable(
 test(
   'test-skin-paint',
   test_runner,
-  args: ['--', tests_build_dir / 'test-skin-paint'],
+  args: [tests_build_dir / 'test-skin-paint'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['ui', 'pixel', 'integration'],
@@ -4768,7 +4709,7 @@ exe = executable(
 test(
   'test-jtf-search-ui',
   test_runner,
-  args: ['--', tests_build_dir / 'test-jtf-search-ui'],
+  args: [tests_build_dir / 'test-jtf-search-ui'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['ui', 'integration'],
@@ -4779,7 +4720,7 @@ test(
 test(
   'test-jtf-search-ui-representative',
   test_runner,
-  args: ['--', tests_build_dir / 'test-jtf-search-ui'],
+  args: [tests_build_dir / 'test-jtf-search-ui'],
   env: test_ui_representative_env,
   workdir: tests_build_dir,
   suite: ['ui', 'integration'],
@@ -4812,7 +4753,6 @@ if not get_option('coverviewerxp').disabled()
       cvr_resize_plugin_path,
       '--skip-message',
       'test-coverviewerxp-resize: SKIP (coverviewerxp plugin not built)',
-      '--',
       tests_build_dir / 'test-coverviewerxp-resize',
     ],
     env: test_env,
@@ -4833,7 +4773,6 @@ if not get_option('coverviewerxp').disabled()
       cvr_resize_plugin_path,
       '--skip-message',
       'test-coverviewerxp-resize-representative: SKIP (coverviewerxp plugin not built)',
-      '--',
       tests_build_dir / 'test-coverviewerxp-resize',
     ],
     env: test_ui_representative_env,
@@ -4880,7 +4819,7 @@ exe = executable(
 )
 test(
   'test-bitmap-font', test_runner,
-  args: ['--xvfb', '--', tests_build_dir / 'test-bitmap-font'],
+  args: ['--xvfb', tests_build_dir / 'test-bitmap-font'],
   env: test_env, workdir: tests_build_dir, suite: ['unit', 'ui'], depends: [exe], timeout: test_timeout,
 )
 
@@ -4914,7 +4853,7 @@ exe = executable(
 )
 test(
   'test-playlist-font-scale', test_runner,
-  args: ['--', tests_build_dir / 'test-playlist-font-scale'],
+  args: [tests_build_dir / 'test-playlist-font-scale'],
   env: test_env, workdir: tests_build_dir, suite: ['unit', 'ui'], depends: [exe], timeout: test_timeout,
 )
 
@@ -4930,7 +4869,7 @@ exe = executable(
 )
 test(
   'test-popup-position', test_runner,
-  args: ['--xvfb', '--', tests_build_dir / 'test-popup-position'],
+  args: ['--xvfb', tests_build_dir / 'test-popup-position'],
   env: test_env, workdir: tests_build_dir, suite: ['ui'], depends: [exe], timeout: test_timeout,
 )
 
@@ -4945,7 +4884,7 @@ exe = executable(
 )
 test(
   'test-menu-popup', test_runner,
-  args: ['--xvfb', '--', tests_build_dir / 'test-menu-popup'],
+  args: ['--xvfb', tests_build_dir / 'test-menu-popup'],
   env: test_env, workdir: tests_build_dir, suite: ['ui'], depends: [exe], timeout: test_timeout,
 )
 
@@ -4960,7 +4899,7 @@ exe = executable(
 )
 test(
   'test-menu-flyout', test_runner,
-  args: ['--xvfb', '--', tests_build_dir / 'test-menu-flyout'],
+  args: ['--xvfb', tests_build_dir / 'test-menu-flyout'],
   env: test_env, workdir: tests_build_dir, suite: ['ui'], depends: [exe], timeout: test_timeout,
 )
 
@@ -4975,7 +4914,7 @@ exe = executable(
 )
 test(
   'test-menu-flyout-edge', test_runner,
-  args: ['--xvfb', '--', tests_build_dir / 'test-menu-flyout-edge'],
+  args: ['--xvfb', tests_build_dir / 'test-menu-flyout-edge'],
   env: test_env, workdir: tests_build_dir, suite: ['ui'], depends: [exe], timeout: test_timeout,
 )
 
@@ -4992,7 +4931,7 @@ exe = executable(
 test(
   'test-eq-presets-popup',
   test_runner,
-  args: ['--', tests_build_dir / 'test-eq-presets-popup'],
+  args: [tests_build_dir / 'test-eq-presets-popup'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['ui', 'integration'],
@@ -5016,7 +4955,7 @@ exe = executable(
 )
 test(
   'test-popup-interaction', test_runner,
-  args: ['--', tests_build_dir / 'test-popup-interaction'],
+  args: [tests_build_dir / 'test-popup-interaction'],
   env: test_env, workdir: tests_build_dir, suite: ['ui', 'pixel', 'integration'],
   depends: [exe, mini_wm, xmms_classic], timeout: test_timeout,
   is_parallel: false,
@@ -5034,7 +4973,7 @@ exe = executable(
 )
 test(
   'test-save-dialog', test_runner,
-  args: ['--', tests_build_dir / 'test-save-dialog'],
+  args: [tests_build_dir / 'test-save-dialog'],
   env: test_env, workdir: tests_build_dir, suite: ['ui', 'integration'],
   depends: [exe, mini_wm, xmms_classic], timeout: test_timeout,
   is_parallel: false,
@@ -5050,7 +4989,7 @@ exe = executable(
 )
 test(
   'test-menu-declaration', test_runner,
-  args: ['--', tests_build_dir / 'test-menu-declaration'],
+  args: [tests_build_dir / 'test-menu-declaration'],
   env: test_env, workdir: tests_build_dir, suite: ['unit', 'ui'], depends: [exe], timeout: test_timeout,
 )
 
@@ -5065,7 +5004,7 @@ exe = executable(
 )
 test(
   'test-keyboard-shortcuts', test_runner,
-  args: ['--xvfb', '--', tests_build_dir / 'test-keyboard-shortcuts'],
+  args: ['--xvfb', tests_build_dir / 'test-keyboard-shortcuts'],
   env: test_env, workdir: tests_build_dir, suite: ['ui', 'integration'],
   depends: [exe, xmms_classic], timeout: test_timeout,
 )
@@ -5089,7 +5028,7 @@ exe = executable(
 test(
   'test-runner-env',
   test_runner,
-  args: ['--', tests_source_dir / 'test-runner-env.sh'],
+  args: [tests_source_dir / 'test-runner-env.sh'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['unit', 'portability'],
@@ -5099,7 +5038,7 @@ test(
 test(
   'test-runner-temp',
   test_runner,
-  args: ['--', tests_source_dir / 'test-runner-temp.sh'],
+  args: [tests_source_dir / 'test-runner-temp.sh'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['unit', 'portability'],
@@ -5109,7 +5048,7 @@ test(
 test(
   'test-runner-xvfb',
   test_runner,
-  args: ['--', tests_source_dir / 'test-runner-xvfb.sh'],
+  args: [tests_source_dir / 'test-runner-xvfb.sh'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['integration', 'ui'],
@@ -5120,7 +5059,7 @@ test(
 test(
   'test-runner-timeout',
   test_runner,
-  args: ['--', tests_source_dir / 'test-runner-timeout.sh'],
+  args: [tests_source_dir / 'test-runner-timeout.sh'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['integration', 'ui'],
@@ -5140,7 +5079,7 @@ exe = executable(
 test(
   'test-xvfb-lifecycle',
   test_runner,
-  args: ['--', tests_build_dir / 'test-xvfb-lifecycle'],
+  args: [tests_build_dir / 'test-xvfb-lifecycle'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['integration', 'ui'],
@@ -5151,7 +5090,7 @@ test(
 
 test(
   'test-pluginenum', test_runner,
-  args: ['--', tests_build_dir / 'test-pluginenum'],
+  args: [tests_build_dir / 'test-pluginenum'],
   env: test_env, workdir: tests_build_dir, suite: ['plugins', 'unit', 'integration'],
   depends: [exe, test_plugins_layout], timeout: test_timeout,
 )
@@ -5170,7 +5109,7 @@ exe = executable(
 )
 test(
   'test-outputplugin', test_runner,
-  args: ['--', tests_build_dir / 'test-outputplugin'],
+  args: [tests_build_dir / 'test-outputplugin'],
   env: test_env, workdir: tests_build_dir, suite: ['plugins', 'unit'],
   depends: [exe, outputplugin_plugins_layout], timeout: test_timeout,
 )
@@ -5193,9 +5132,12 @@ exe = executable(
 test(
   'test-output-pacing', test_runner,
   args: [
-    '--require', alsa_module,
-    '--skip-message', 'test-output-pacing: SKIP (ALSA output plugin not built)',
-    '--', tests_build_dir / 'test-output-pacing', alsa_module,
+    '--require',
+    alsa_module,
+    '--skip-message',
+    'test-output-pacing: SKIP (ALSA output plugin not built)',
+    tests_build_dir / 'test-output-pacing',
+    alsa_module,
   ],
   env: test_env, workdir: tests_build_dir, suite: ['audio', 'plugins'],
   depends: [exe] + test_depends_alsa, timeout: test_timeout,
@@ -5214,7 +5156,7 @@ if alsa_dep.found()
   )
   test(
     'test-alsa-volume', test_runner,
-    args: ['--', tests_build_dir / 'test-alsa-volume'],
+    args: [tests_build_dir / 'test-alsa-volume'],
     env: test_env,
     workdir: tests_build_dir,
     suite: audio_standard_suites + ['unit'],
@@ -5233,7 +5175,8 @@ if alsa_dep.found()
   test(
     'test-alsa-mixer-probe', test_runner,
     args: [
-      '--', 'sh', '-c',
+      'sh',
+      '-c',
       '''set -e
 for path in /alsa-mixer-probe/missing-element /alsa-mixer-probe/reprobes-after-config-change /alsa-mixer-probe/keeps-hardware-volume /alsa-mixer-probe/falls-back-to-master
 do
@@ -5291,7 +5234,7 @@ exe = executable(
 test(
   'test-audio-library',
   test_runner,
-  args: ['--', tests_build_dir / 'test-audio-library'],
+  args: [tests_build_dir / 'test-audio-library'],
   env: test_env,
   workdir: tests_build_dir,
   suite: audio_standard_suites + ['unit'],
@@ -5320,7 +5263,7 @@ if have_aac
   test(
     'test-aac',
     test_runner,
-    args: ['--', tests_build_dir / 'test-aac'],
+    args: [tests_build_dir / 'test-aac'],
     env: test_env,
     workdir: tests_build_dir,
     suite: audio_fast_suites + ['audio-corrupt', 'audio-output', 'integration'],
@@ -5384,7 +5327,7 @@ if have_ffaudio
   test(
     'test-ffaudio',
     test_runner,
-    args: ['--', tests_build_dir / 'test-ffaudio'],
+    args: [tests_build_dir / 'test-ffaudio'],
     env: test_env,
     workdir: tests_build_dir,
     suite: audio_fast_suites + ['audio-corrupt', 'audio-output', 'integration'],
@@ -5452,7 +5395,7 @@ if have_ffaudio
   test(
     'test-ffaudio-playlist',
     test_runner,
-    args: ['--', tests_build_dir / 'test-ffaudio-playlist'],
+    args: [tests_build_dir / 'test-ffaudio-playlist'],
     env: test_env,
     workdir: tests_build_dir,
     suite: audio_fast_suites + ['audio-corrupt', 'audio-output', 'integration'],
@@ -5491,7 +5434,7 @@ if have_ffaudio
   test(
     'test-ffaudio-bounded',
     test_runner,
-    args: ['--', tests_build_dir / 'test-ffaudio-bounded'],
+    args: [tests_build_dir / 'test-ffaudio-bounded'],
     env: test_env,
     workdir: tests_build_dir,
     suite: audio_full_suites + ['integration'],
@@ -5537,7 +5480,7 @@ if have_ffaudio
   test(
     'test-ffaudio-network',
     test_runner,
-    args: ['--', tests_build_dir / 'test-ffaudio-network'],
+    args: [tests_build_dir / 'test-ffaudio-network'],
     env: test_env,
     workdir: tests_build_dir,
     suite: audio_fast_suites + ['integration'],
@@ -5576,7 +5519,7 @@ if have_ffaudio
   test(
     'test-ffaudio-variations',
     test_runner,
-    args: ['--xvfb', '--', tests_build_dir / 'test-ffaudio-variations'],
+    args: ['--xvfb', tests_build_dir / 'test-ffaudio-variations'],
     env: test_env,
     workdir: tests_build_dir,
     suite: audio_fast_suites + ['audio-corrupt', 'integration', 'ui'],
@@ -5624,7 +5567,7 @@ exe = executable(
 test(
   'test-audio-output',
   test_runner,
-  args: ['--', tests_build_dir / 'test-audio-output'],
+  args: [tests_build_dir / 'test-audio-output'],
   env: test_env,
   workdir: tests_build_dir,
   suite: audio_fast_suites + ['audio-output', 'integration'],
@@ -5645,7 +5588,7 @@ if have_ffmpeg
   test(
     'test-audio-fixtures',
     test_runner,
-    args: ['--', tests_build_dir / 'test-audio-fixtures'],
+    args: [tests_build_dir / 'test-audio-fixtures'],
     env: test_env,
     workdir: tests_build_dir,
     suite: audio_fast_suites + ['audio-corrupt', 'unit'],
@@ -5686,7 +5629,7 @@ if have_oggvorbis and have_ffmpeg
   test(
     'test-vorbis-fileinfo-async',
     test_runner,
-    args: ['--xvfb', '--', tests_build_dir / 'test-vorbis-fileinfo-async'],
+    args: ['--xvfb', tests_build_dir / 'test-vorbis-fileinfo-async'],
     env: test_env,
     workdir: tests_build_dir,
     suite: vorbis_fileinfo_suites,
@@ -5726,7 +5669,7 @@ if have_oggvorbis_comments and have_ffmpeg
   test(
     'test-vorbis-comments',
     test_runner,
-    args: ['--', tests_build_dir / 'test-vorbis-comments'],
+    args: [tests_build_dir / 'test-vorbis-comments'],
     env: test_env,
     workdir: tests_build_dir,
     suite: vorbis_comments_suites,
@@ -5751,12 +5694,22 @@ else
 endif
 
 if have_aac
-  exe = executable('test-codec-file-info', files('test-codec-file-info.c', 'input-harness.c'),
-    include_directories: test_include_dirs, dependencies: common_deps + dl_deps,
-    link_with: libxmms, export_dynamic: true,
-    c_args: test_common_c_args + ['-DAAC_MODULE="' + aac_plugin.full_path() + '"'],
-    install: false)
-  test('test-codec-file-info', test_runner, args: ['--xvfb', '--', tests_build_dir / 'test-codec-file-info'],
+  exe = executable(
+    'test-codec-file-info',
+    files('test-codec-file-info.c', 'input-harness.c'),
+    include_directories: test_include_dirs,
+    dependencies: common_deps + dl_deps,
+    link_with: libxmms,
+    export_dynamic: true,
+    c_args: test_common_c_args + [
+      '-DAAC_MODULE="' + aac_plugin.full_path() + '"',
+    ],
+    install: false,
+  )
+  test(
+    'test-codec-file-info',
+    test_runner,
+    args: ['--xvfb', tests_build_dir / 'test-codec-file-info'],
     env: test_env,
     workdir: tests_build_dir,
     suite: audio_fast_suites + ['integration', 'ui'],
@@ -5790,7 +5743,7 @@ if have_ffaudio
   test(
     'test-ffaudio-file-info',
     test_runner,
-    args: ['--xvfb', '--', tests_build_dir / 'test-ffaudio-file-info'],
+    args: ['--xvfb', tests_build_dir / 'test-ffaudio-file-info'],
     env: test_env,
     workdir: tests_build_dir,
     suite: audio_fast_suites + ['integration', 'ui'],
@@ -5825,7 +5778,7 @@ if have_ffaudio
   test(
     'test-ffaudio-configure',
     test_runner,
-    args: ['--xvfb', '--', tests_build_dir / 'test-ffaudio-configure'],
+    args: ['--xvfb', tests_build_dir / 'test-ffaudio-configure'],
     env: test_env,
     workdir: tests_build_dir,
     suite: audio_fast_suites + ['integration', 'ui'],
@@ -5880,7 +5833,7 @@ if have_ffaudio
   test(
     'test-ffaudio-ownership',
     test_runner,
-    args: ['--xvfb', '--', tests_build_dir / 'test-ffaudio-ownership'],
+    args: ['--xvfb', tests_build_dir / 'test-ffaudio-ownership'],
     env: test_env,
     workdir: tests_build_dir,
     suite: audio_fast_suites + ['integration', 'ui'],
@@ -5917,7 +5870,7 @@ if have_ffmpeg
   )
   test(
     'test-audio-tags', test_runner,
-    args: ['--', tests_build_dir / 'test-audio-tags'],
+    args: [tests_build_dir / 'test-audio-tags'],
     env: test_env,
     workdir: tests_build_dir,
     suite: audio_fast_suites + ['audio-corrupt', 'unit'],
@@ -5953,7 +5906,7 @@ if have_ffmpeg
   )
   test(
     'test-audio-artwork', test_runner,
-    args: ['--', tests_build_dir / 'test-audio-artwork'],
+    args: [tests_build_dir / 'test-audio-artwork'],
     env: test_env,
     workdir: tests_build_dir,
     suite: audio_fast_suites + ['unit'],
@@ -5977,8 +5930,13 @@ foreach name : ['test-ffmpeg-probe', 'test-ffmpeg-decoder']
       include_directories: test_include_dirs,
       dependencies: common_deps + [ffmpeg_input_dep] + m_deps,
       link_with: probe_test ? [aac_policy, libxmms] : [],
-      c_args: test_common_c_args, install: false)
-    test(name, test_runner, args: ['--', tests_build_dir / name],
+      c_args: test_common_c_args,
+      install: false,
+    )
+    test(
+      name,
+      test_runner,
+      args: [tests_build_dir / name],
       env: test_env,
       workdir: tests_build_dir,
       suite: audio_fast_suites + ['unit'],
@@ -6005,7 +5963,7 @@ exe = executable(
 )
 test(
   'test-input-plugin', test_runner,
-  args: ['--', tests_build_dir / 'test-input-plugin'],
+  args: [tests_build_dir / 'test-input-plugin'],
   env: test_env,
   workdir: tests_build_dir,
   suite: audio_fast_suites + ['integration'],
@@ -6035,7 +5993,7 @@ exe = executable(
 test(
   'test-input-eq-db',
   test_runner,
-  args: ['--', tests_build_dir / 'test-input-eq-db'],
+  args: [tests_build_dir / 'test-input-eq-db'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['unit', 'integration'],
@@ -6059,7 +6017,7 @@ exe = executable(
 )
 test(
   'test-mpg123-file-duration', test_runner,
-  args: ['--', tests_build_dir / 'test-mpg123-file-duration'],
+  args: [tests_build_dir / 'test-mpg123-file-duration'],
   env: test_env,
   workdir: tests_build_dir,
   suite: audio_standard_suites + ['unit'],
@@ -6083,7 +6041,7 @@ exe = executable(
 test(
   'test-id3-edit',
   test_runner,
-  args: ['--', tests_build_dir / 'test-id3-edit'],
+  args: [tests_build_dir / 'test-id3-edit'],
   env: test_env,
   workdir: tests_build_dir,
   suite: audio_standard_suites + ['unit'],
@@ -6118,7 +6076,7 @@ exe = executable(
 )
 test(
   'test-mpg123-fileinfo', test_runner,
-  args: ['--xvfb', '--', tests_build_dir / 'test-mpg123-fileinfo'],
+  args: ['--xvfb', tests_build_dir / 'test-mpg123-fileinfo'],
   env: test_env,
   workdir: tests_build_dir,
   suite: audio_standard_suites + ['unit', 'ui'],
@@ -6145,7 +6103,7 @@ exe = executable(
 test(
   'test-mpg123-fileinfo-async',
   test_runner,
-  args: ['--xvfb', '--', tests_build_dir / 'test-mpg123-fileinfo-async'],
+  args: ['--xvfb', tests_build_dir / 'test-mpg123-fileinfo-async'],
   env: test_env,
   workdir: tests_build_dir,
   suite: audio_standard_suites + ['unit', 'ui'],
@@ -6163,7 +6121,7 @@ exe = executable(
 )
 test(
   'test-mpg123-stream-position', test_runner,
-  args: ['--', tests_build_dir / 'test-mpg123-stream-position'],
+  args: [tests_build_dir / 'test-mpg123-stream-position'],
   env: test_env,
   workdir: tests_build_dir,
   suite: audio_standard_suites + ['unit'],
@@ -6181,7 +6139,7 @@ exe = executable(
 )
 test(
   'test-hidpi-scale', test_runner,
-  args: ['--', tests_build_dir / 'test-hidpi-scale'],
+  args: [tests_build_dir / 'test-hidpi-scale'],
   env: test_env, workdir: tests_build_dir, suite: ['unit', 'ui'], depends: [exe], timeout: test_timeout,
 )
 
@@ -6195,7 +6153,7 @@ exe = executable(
 )
 test(
   'test-charset-repair', test_runner,
-  args: ['--', tests_build_dir / 'test-charset-repair'],
+  args: [tests_build_dir / 'test-charset-repair'],
   env: test_env, workdir: tests_build_dir, suite: ['unit', 'smoke'], depends: [exe], timeout: test_timeout,
 )
 
@@ -6241,7 +6199,7 @@ exe = executable(
 )
 test(
   'test-playlist-model', test_runner,
-  args: ['--', tests_build_dir / 'test-playlist-model'],
+  args: [tests_build_dir / 'test-playlist-model'],
   env: test_env,
   workdir: tests_build_dir,
   suite: audio_fast_suites + ['unit'],
@@ -6276,7 +6234,7 @@ exe = executable(
 test(
   'test-playlist-identity',
   test_runner,
-  args: ['--', tests_build_dir / 'test-playlist-identity'],
+  args: [tests_build_dir / 'test-playlist-identity'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['unit'],
@@ -6294,7 +6252,7 @@ exe = executable(
 )
 test(
   'test-text-filter', test_runner,
-  args: ['--', tests_build_dir / 'test-text-filter'],
+  args: [tests_build_dir / 'test-text-filter'],
   env: test_env, workdir: tests_build_dir, suite: ['unit', 'smoke'], depends: [exe], timeout: test_timeout,
 )
 
@@ -6313,7 +6271,7 @@ exe = executable(
 )
 test(
   'test-jtf-search', test_runner,
-  args: ['--', tests_build_dir / 'test-jtf-search'],
+  args: [tests_build_dir / 'test-jtf-search'],
   env: test_env, workdir: tests_build_dir, suite: ['unit', 'smoke'], depends: [exe], timeout: test_timeout,
 )
 
@@ -6335,7 +6293,7 @@ exe = executable(
 )
 test(
   'test-ctrlproto', test_runner,
-  args: ['--', tests_build_dir / 'test-ctrlproto'],
+  args: [tests_build_dir / 'test-ctrlproto'],
   env: test_env, workdir: tests_build_dir, suite: ['unit', 'smoke'], depends: [exe], timeout: test_timeout,
 )
 
@@ -6349,7 +6307,7 @@ exe = executable(
 )
 test(
   'test-disk-writer-naming', test_runner,
-  args: ['--', tests_build_dir / 'test-disk-writer-naming'],
+  args: [tests_build_dir / 'test-disk-writer-naming'],
   env: test_env,
   workdir: tests_build_dir,
   suite: audio_standard_suites + ['unit'],
@@ -6378,7 +6336,7 @@ exe = executable(
 )
 test(
   'test-vis-redraw', test_runner,
-  args: ['--', tests_build_dir / 'test-vis-redraw'],
+  args: [tests_build_dir / 'test-vis-redraw'],
   env: test_env, workdir: tests_build_dir, suite: ['unit', 'ui'], depends: [exe], timeout: test_timeout,
 )
 
@@ -6397,7 +6355,6 @@ test(
   test_runner,
   args: [
     '--xvfb',
-    '--',
     tests_build_dir / 'test-plugin-config-saves',
     dev_plugin_dirs['Output'] / 'libdisk_writer.so',
     dev_plugin_dirs['Effect'] / 'libecho.so',
@@ -6432,7 +6389,6 @@ if have_alsa
       alsa_module,
       '--skip-message',
       'test-plugin-config-saves-alsa: SKIP (ALSA output plugin not built)',
-      '--',
       tests_build_dir / 'test-plugin-config-saves-optional',
       'alsa',
       alsa_module,
@@ -6468,7 +6424,6 @@ if have_opengl
       opengl_module,
       '--skip-message',
       'test-plugin-config-saves-opengl: SKIP (in-process OpenGL plugin not built)',
-      '--',
       tests_build_dir / 'test-plugin-config-saves-optional',
       'opengl',
       opengl_module,
@@ -6520,7 +6475,7 @@ test(
   args: [
     '--require', blur_scope_module,
     '--skip-message', 'test-blur-scope-render: SKIP (blur scope plugin not built)',
-    '--', tests_build_dir / 'test-blur-scope-render',
+    tests_build_dir / 'test-blur-scope-render',
   ],
   env: test_env, workdir: tests_build_dir, suite: ['plugins', 'ui', 'pixel'],
   depends: [exe, blur_scope_stage], timeout: test_timeout,

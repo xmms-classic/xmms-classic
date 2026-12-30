@@ -333,7 +333,18 @@ def add_restored_to_core(final_core, suite_tests, report):
     return final_core
 
 
-def compute_pr_selection(tests, pr):
+def suite_member_names(tests, suite, registered=None):
+    if registered is not None:
+        return sorted(
+            name for name, suites in registered.items() if suite in suites
+        )
+    return sorted(
+        name for name, entry in tests.items()
+        if suite in entry.get("suites", [])
+    )
+
+
+def compute_pr_selection(tests, pr, registered=None):
     errors = []
     if not isinstance(tests, dict) or not tests:
         fail(errors, "expected inventory has no tests mapping")
@@ -363,11 +374,7 @@ def compute_pr_selection(tests, pr):
     suite_tests = []
     seen_suite = set()
     for suite in suites:
-        matches = sorted(
-            name
-            for name, entry in tests.items()
-            if suite in entry.get("suites", [])
-        )
+        matches = suite_member_names(tests, suite, registered)
         if not matches:
             fail(errors, f"PR suite selects no inventory tests: {suite}")
         for name in matches:
@@ -540,7 +547,8 @@ def print_area_details(selected, added, deferred_area_tests, mapping, plan=False
             print(f"    {line}")
 
 
-def validate_ui_case_sets(tests, pr, ui_sets, errors, restored=None):
+def validate_ui_case_sets(tests, pr, ui_sets, errors, restored=None,
+                          registered=None):
     restored = restored or set()
     if not isinstance(ui_sets, dict):
         fail(errors, "expected inventory has no ui_case_sets mapping")
@@ -555,11 +563,7 @@ def validate_ui_case_sets(tests, pr, ui_sets, errors, restored=None):
     core = set(pr.get("core", []))
     selected = set(core)
     for suite in pr.get("suites", []):
-        selected.update(
-            name
-            for name, entry in tests.items()
-            if suite in entry.get("suites", [])
-        )
+        selected.update(suite_member_names(tests, suite, registered))
     for rep_name, spec in sets.items():
         if not isinstance(spec, dict):
             fail(errors, f"ui case set {rep_name} is not an object")
@@ -620,6 +624,29 @@ def load_registered(build_dir):
             strip_suite_prefix(s) for s in entry.get("suite", [])
         )
     return registered
+
+
+def load_registered_optional(build_dir):
+    path = build_dir / "meson-info" / "intro-tests.json"
+    if not path.is_file():
+        return None
+    return load_registered(build_dir)
+
+
+def validate_registered(tests, registered, errors):
+    for name in sorted(set(tests) - set(registered)):
+        fail(errors, f"inventory test is not registered in Meson: {name}")
+    for name in sorted(set(registered) - set(tests)):
+        fail(errors, f"registered Meson test is not in the inventory: {name}")
+    for name in sorted(set(tests) & set(registered)):
+        expected = sorted(tests[name].get("suites", []))
+        actual = sorted(registered[name])
+        if expected != actual:
+            fail(
+                errors,
+                f"inventory suites for {name} do not match Meson registration: "
+                f"expected {' '.join(expected)}, registered {' '.join(actual)}",
+            )
 
 
 def load_results(path):
@@ -730,7 +757,14 @@ def format_names(names, width=100):
 
 def command_core():
     tests, pr, _ui_sets, data = load_inventory()
-    core, suite_tests, _behaviours, errors = compute_pr_selection(tests, pr)
+    registered = load_registered_optional(BUILD_DIR)
+    errors = []
+    if registered is not None:
+        validate_registered(tests, registered, errors)
+    core, suite_tests, _behaviours, selection_errors = compute_pr_selection(
+        tests, pr, registered
+    )
+    errors.extend(selection_errors)
     qreport = analyze_quarantine(data, tests, pr, errors)
     final_core, _selected, _added, _deferred, _mapping = apply_area_selection(
         tests,
@@ -822,7 +856,13 @@ def command_plan(raw_areas):
 
 def command_report():
     tests, pr, ui_case_sets, data = load_inventory()
-    core, suite_tests, behaviours, errors = compute_pr_selection(tests, pr)
+    registered = load_registered(BUILD_DIR)
+    errors = []
+    validate_registered(tests, registered, errors)
+    core, suite_tests, behaviours, selection_errors = compute_pr_selection(
+        tests, pr, registered
+    )
+    errors.extend(selection_errors)
     qreport = analyze_quarantine(data, tests, pr, errors)
     final_core, selected, added, deferred_area, mapping = apply_area_selection(
         tests,
@@ -834,15 +874,11 @@ def command_report():
     )
     final_core = add_restored_to_core(final_core, suite_tests, qreport)
     ui_sets = validate_ui_case_sets(
-        tests, pr, ui_case_sets, errors, set(qreport["restored"])
+        tests, pr, ui_case_sets, errors, set(qreport["restored"]),
+        registered,
     )
-    registered = load_registered(BUILD_DIR)
     full = sorted(registered)
     full_set = set(full)
-    for name in sorted(set(tests) - full_set):
-        fail(errors, f"inventory test is not registered in Meson: {name}")
-    for name in sorted(full_set - set(tests)):
-        fail(errors, f"registered Meson test is not in the inventory: {name}")
     for name in final_core + suite_tests:
         if name not in full_set:
             fail(errors, f"PR test is not in the full selection: {name}")
@@ -909,7 +945,14 @@ def command_report():
 
 def command_check_pr():
     tests, pr, _ui_case_sets, data = load_inventory()
-    core, suite_tests, _behaviours, errors = compute_pr_selection(tests, pr)
+    registered = load_registered_optional(BUILD_DIR)
+    errors = []
+    if registered is not None:
+        validate_registered(tests, registered, errors)
+    core, suite_tests, _behaviours, selection_errors = compute_pr_selection(
+        tests, pr, registered
+    )
+    errors.extend(selection_errors)
     qreport = analyze_quarantine(data, tests, pr, errors)
     final_core, selected, added, _deferred, _mapping = apply_area_selection(
         tests,
@@ -1053,7 +1096,13 @@ def artifact_exists(build_dir, artifacts):
 
 def command_check_deferred():
     tests, pr, ui_case_sets, data = load_inventory()
-    _core, _suite, _behaviours, errors = compute_pr_selection(tests, pr)
+    registered = load_registered(BUILD_DIR)
+    errors = []
+    validate_registered(tests, registered, errors)
+    _core, _suite, _behaviours, selection_errors = compute_pr_selection(
+        tests, pr, registered
+    )
+    errors.extend(selection_errors)
     qreport = analyze_quarantine(data, tests, pr, errors)
     final_core, _selected, _added, _deferred_area, _mapping = apply_area_selection(
         tests,
@@ -1065,10 +1114,11 @@ def command_check_deferred():
     )
     final_core = add_restored_to_core(final_core, _suite, qreport)
     ui_sets = validate_ui_case_sets(
-        tests, pr, ui_case_sets, errors, set(qreport["restored"])
+        tests, pr, ui_case_sets, errors, set(qreport["restored"]),
+        registered,
     )
     pr_set = set(final_core) | set(_suite)
-    deferred = sorted(set(tests) - pr_set)
+    deferred = sorted(set(registered) - pr_set)
     deferred_set = set(deferred)
     active_quarantine = {
         entry["test"]: entry for entry in qreport["active"]
@@ -1086,7 +1136,7 @@ def command_check_deferred():
             if not result_errors:
                 fail(errors, f"deferred test did not execute: {name}")
             continue
-        baseline = tests[name]
+        baseline = tests.get(name, {})
         entry = results[name]
         status = str(entry.get("result", ""))
         is_window = name in active_quarantine
