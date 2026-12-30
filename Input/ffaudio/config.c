@@ -2,6 +2,7 @@
 
 #include <string.h>
 #include <libxmms/configfile.h>
+#include "../input-config.h"
 
 typedef struct
 {
@@ -74,26 +75,31 @@ static gboolean has_key(ConfigFile *cfg, const gchar *key)
 	return TRUE;
 }
 
-static gboolean migrate_sources(ConfigFile *cfg)
+static void migrate_sources(ConfigFile *cfg)
 {
-	gboolean changed = FALSE;
+	InputConfigUpdate update;
+	GHashTable *pending = g_hash_table_new(g_str_hash, g_str_equal);
 
+	input_config_update_init(&update);
 	for (gsize i = 0; i < G_N_ELEMENTS(migration_sources); i++)
 	{
 		const MigrationSource *source = &migration_sources[i];
 		gchar *value = NULL;
 
-		if (has_key(cfg, source->key))
+		if (has_key(cfg, source->key) ||
+		    g_hash_table_contains(pending, source->key))
 			continue;
 		if (!xmms_cfg_read_string(cfg, (gchar *) source->section,
 					  (gchar *) source->legacy_key, &value))
 			continue;
-		xmms_cfg_write_string(cfg, FFAUDIO_CONFIG_SECTION,
-				      (gchar *) source->key, value);
+		input_config_update_set_string(&update,
+					       FFAUDIO_CONFIG_SECTION,
+					       source->key, value);
+		g_hash_table_add(pending, (gpointer) source->key);
 		g_free(value);
-		changed = TRUE;
 	}
-	return changed;
+	input_config_update_apply(&update);
+	g_hash_table_destroy(pending);
 }
 
 static void read_string(ConfigFile *cfg, const gchar *key, gchar **target,
@@ -156,8 +162,7 @@ void ff_audio_config_migrate(void)
 {
 	ConfigFile *cfg = xmms_cfg_open_default_file();
 
-	if (migrate_sources(cfg))
-		xmms_cfg_write_default_file(cfg);
+	migrate_sources(cfg);
 	xmms_cfg_free(cfg);
 }
 
@@ -176,50 +181,56 @@ gint ff_audio_config_parse_port(const gchar *text)
 
 void ff_audio_config_save(const FfAudioConfig *config)
 {
-	ConfigFile *cfg = xmms_cfg_open_default_file();
+	InputConfigUpdate update;
 
-	xmms_cfg_write_boolean(cfg, FFAUDIO_CONFIG_SECTION, "use_replaygain",
-			       config->use_replaygain);
-	xmms_cfg_write_int(cfg, FFAUDIO_CONFIG_SECTION, "replaygain_mode",
-			   config->replaygain_mode);
-	xmms_cfg_write_boolean(cfg, FFAUDIO_CONFIG_SECTION, "use_anticlip",
-			       config->use_anticlip);
-	xmms_cfg_write_boolean(cfg, FFAUDIO_CONFIG_SECTION, "use_booster",
-			       config->use_booster);
-	xmms_cfg_write_int(cfg, FFAUDIO_CONFIG_SECTION, "http_buffer_size",
-			   config->http_buffer_size);
-	xmms_cfg_write_int(cfg, FFAUDIO_CONFIG_SECTION, "http_prebuffer",
-			   config->http_prebuffer);
-	xmms_cfg_write_boolean(cfg, FFAUDIO_CONFIG_SECTION, "use_proxy",
-			       config->use_proxy);
-	xmms_cfg_write_string(cfg, FFAUDIO_CONFIG_SECTION, "proxy_host",
-			      (gchar *) (config->proxy_host ? config->proxy_host :
-					 "localhost"));
-	xmms_cfg_write_int(cfg, FFAUDIO_CONFIG_SECTION, "proxy_port",
-			   config->proxy_port);
-	xmms_cfg_write_boolean(cfg, FFAUDIO_CONFIG_SECTION, "proxy_use_auth",
-			       config->proxy_use_auth);
+	input_config_update_init(&update);
+	input_config_update_set_bool(&update, FFAUDIO_CONFIG_SECTION,
+				     "use_replaygain", config->use_replaygain);
+	input_config_update_set_int(&update, FFAUDIO_CONFIG_SECTION,
+				    "replaygain_mode", config->replaygain_mode);
+	input_config_update_set_bool(&update, FFAUDIO_CONFIG_SECTION,
+				     "use_anticlip", config->use_anticlip);
+	input_config_update_set_bool(&update, FFAUDIO_CONFIG_SECTION,
+				     "use_booster", config->use_booster);
+	input_config_update_set_int(&update, FFAUDIO_CONFIG_SECTION,
+				    "http_buffer_size", config->http_buffer_size);
+	input_config_update_set_int(&update, FFAUDIO_CONFIG_SECTION,
+				    "http_prebuffer", config->http_prebuffer);
+	input_config_update_set_bool(&update, FFAUDIO_CONFIG_SECTION,
+				     "use_proxy", config->use_proxy);
+	input_config_update_set_string(&update, FFAUDIO_CONFIG_SECTION,
+				       "proxy_host",
+				       config->proxy_host ? config->proxy_host :
+				       "localhost");
+	input_config_update_set_int(&update, FFAUDIO_CONFIG_SECTION,
+				    "proxy_port", config->proxy_port);
+	input_config_update_set_bool(&update, FFAUDIO_CONFIG_SECTION,
+				     "proxy_use_auth", config->proxy_use_auth);
 	if (config->proxy_user && *config->proxy_user)
-		xmms_cfg_write_string(cfg, FFAUDIO_CONFIG_SECTION, "proxy_user",
-				      config->proxy_user);
+		input_config_update_set_string(&update, FFAUDIO_CONFIG_SECTION,
+					       "proxy_user",
+					       config->proxy_user);
 	else
-		xmms_cfg_remove_key(cfg, FFAUDIO_CONFIG_SECTION, "proxy_user");
+		input_config_update_remove(&update, FFAUDIO_CONFIG_SECTION,
+					   "proxy_user");
 	if (config->proxy_pass && *config->proxy_pass)
-		xmms_cfg_write_string(cfg, FFAUDIO_CONFIG_SECTION, "proxy_pass",
-				      config->proxy_pass);
+		input_config_update_set_string(&update, FFAUDIO_CONFIG_SECTION,
+					       "proxy_pass",
+					       config->proxy_pass);
 	else
-		xmms_cfg_remove_key(cfg, FFAUDIO_CONFIG_SECTION, "proxy_pass");
-	xmms_cfg_write_boolean(cfg, FFAUDIO_CONFIG_SECTION, "save_http_stream",
-			       config->save_http_stream);
-	xmms_cfg_write_string(cfg, FFAUDIO_CONFIG_SECTION, "save_http_path",
-			      (gchar *) (config->save_http_path ?
-					 config->save_http_path :
-					 g_get_home_dir()));
-	xmms_cfg_write_boolean(cfg, FFAUDIO_CONFIG_SECTION, "tag_override",
-			       config->tag_override);
-	xmms_cfg_write_string(cfg, FFAUDIO_CONFIG_SECTION, "tag_format",
-			      (gchar *) (config->tag_format ?
-					 config->tag_format : "%p - %t"));
-	xmms_cfg_write_default_file(cfg);
-	xmms_cfg_free(cfg);
+		input_config_update_remove(&update, FFAUDIO_CONFIG_SECTION,
+					   "proxy_pass");
+	input_config_update_set_bool(&update, FFAUDIO_CONFIG_SECTION,
+				     "save_http_stream", config->save_http_stream);
+	input_config_update_set_string(&update, FFAUDIO_CONFIG_SECTION,
+				       "save_http_path",
+				       config->save_http_path ?
+				       config->save_http_path : g_get_home_dir());
+	input_config_update_set_bool(&update, FFAUDIO_CONFIG_SECTION,
+				     "tag_override", config->tag_override);
+	input_config_update_set_string(&update, FFAUDIO_CONFIG_SECTION,
+				       "tag_format",
+				       config->tag_format ? config->tag_format :
+				       "%p - %t");
+	input_config_update_apply(&update);
 }

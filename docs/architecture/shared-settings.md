@@ -129,10 +129,10 @@ When no player core handler is registered, as in isolated plugin tests,
 libxmms applies the same sparse change list to a freshly read default file
 under the config lock and replaces it atomically.
 
-Remaining bundled plugin migrations replace whole-profile
-`xmms_cfg_open_default_file()` and `xmms_cfg_write_default_file()` saves with
-the sparse update call, listing only keys the plugin intends to write or
-remove; shared Preferences keys continue to use `CMD_CONFIG_APPLY`.
+Bundled Input writers (ffaudio save and legacy migration, CD audio, MikMod,
+mpg123 and Vorbis) submit only the keys they write or remove; shared
+Preferences keys continue to use `CMD_CONFIG_APPLY`. Other bundled plugin
+families keep their whole-profile saves until migrated.
 
 ## Successful merges, diagnostics and failures
 

@@ -671,6 +671,13 @@
         "/config-sync/first-run-failed-write-not-baseline",
         "/config-sync/first-run-normal-scale-manual-enlarge",
         "/config-sync/independent-edits-merge",
+        "/config-sync/input-cdaudio-save",
+        "/config-sync/input-ffaudio-migration",
+        "/config-sync/input-ffaudio-retry",
+        "/config-sync/input-ffaudio-save",
+        "/config-sync/input-mikmod-save",
+        "/config-sync/input-mpg123-save",
+        "/config-sync/input-vorbis-save",
         "/config-sync/journal-write-failure",
         "/config-sync/legacy-scale-restart-save",
         "/config-sync/order-auto-scale-no-priority",
@@ -1748,6 +1755,7 @@
       "required_cases": [
         "/ffaudio/configure/defaults",
         "/ffaudio/configure/edit-save-preserve-legacy",
+        "/ffaudio/configure/save-preserves-concurrent",
         "/ffaudio/configure/cancel-no-save",
         "/ffaudio/configure/proxy-port-validation"
       ]

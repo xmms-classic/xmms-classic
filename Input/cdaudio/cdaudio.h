@@ -37,6 +37,7 @@
 #include "libxmms/configfile.h"
 
 #include "cdinfo.h"
+#include "settings.h"
 
 #ifndef CD_FRAMES
 #define CD_FRAMES 75
@@ -60,29 +61,6 @@ int read_audio_data(int fd, int pos, int num, void *buf);
 
 #define CDDB_DEFAULT_SERVER "freedb.freedb.org"
 
-struct driveinfo {
-	char *device, *directory;
-	int mixer;
-	gboolean valid;
-	int dae;
-};
-
-typedef struct
-{
-	GList *drives;
-
-	char *cddb_server;
-	int cddb_protocol_level;
-	gboolean use_cddb;
-
-	char *cdin_server;
-	gboolean use_cdin;
-
-	gboolean title_override;
-	char *name_format;
-}
-CDDAConfig;
-
 struct cdda_msf
 {
 	guint8 minute;
@@ -105,16 +83,6 @@ typedef struct
 } cdda_disc_toc_t;
 
 extern CDDAConfig cdda_cfg;
-
-enum {
-	CDDA_MIXER_NONE,
-	CDDA_MIXER_DRIVE,
-};
-
-enum {
-	CDDA_READ_ANALOG,
-	CDDA_READ_DAE,
-};
 
 void cdda_configure(void);
 gboolean cdda_get_toc(cdda_disc_toc_t *info, const char *device);

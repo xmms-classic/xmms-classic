@@ -274,6 +274,7 @@ mpg123_plugin = shared_module(
   'mpg123',
   files(
     'mpg123/mpg123.c',
+    'mpg123/config.c',
     'mpg123/common.c',
     'mpg123/stream-position.c',
     'mpg123/tabinit.c',
@@ -330,6 +331,7 @@ if have_headers.get('linux/cdrom.h', false)
       'cdaudio/cdaudio.c',
       'cdaudio/cddb.c',
       'cdaudio/cdinfo.c',
+      'cdaudio/config.c',
       'cdaudio/configure.c',
       'cdaudio/drive_probe.c',
       'cdaudio/http.c',
@@ -361,6 +363,7 @@ if have_oggvorbis
     'vorbis',
     files(
       'vorbis/vorbis.c',
+      'vorbis/config.c',
       'vorbis/configure.c',
       'vorbis/http.c',
       'vorbis/fileinfo.c',
@@ -402,7 +405,7 @@ if have_mikmod
   endif
   mikmod_plugin = shared_module(
     'mikmod',
-    files('mikmod/drv_xmms.c', 'mikmod/plugin.c'),
+    files('mikmod/config.c', 'mikmod/drv_xmms.c', 'mikmod/plugin.c'),
     include_directories: input_include_dirs,
     dependencies: [gtk_dep, threads_dep, mikmod_dep],
     c_args: mikmod_c_args,
