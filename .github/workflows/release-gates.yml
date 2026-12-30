@@ -218,6 +218,7 @@ jobs:
       BUILD_DIR: build/ci-clang
       LC_ALL: C.UTF-8
       TEST_SELECTION: ${{ github.event_name == 'pull_request' && 'pr' || 'full' }}
+      XMMS_PR_REQUIRE_RESULTS: '1'
       XMMS_CI_CCACHE: '1'
       CCACHE_DIR: ${{ github.workspace }}/.ccache
       CCACHE_BASEDIR: ${{ github.workspace }}
@@ -290,6 +291,10 @@ jobs:
       - name: Offline setup
         timeout-minutes: 5
         run: sh tools/ci-steps.sh meson-setup "$BUILD_DIR" "$COMPILER"
+
+      - name: Compare PR and full test selections
+        timeout-minutes: 5
+        run: sh tools/meson-test-selection.sh "$BUILD_DIR" "$TEST_SELECTION" --list
 
       - name: Build
         timeout-minutes: 15

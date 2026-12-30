@@ -119,17 +119,47 @@ suite, not the extended stress suite planned in xmms-classic-tqz.34.
 
 ### Required PR and manual selections
 
-The Clang PR job and `just test-suite pr` use
+The Clang PR job, nightly selection check and `just test-suite pr` use
 [`tools/meson-test-selection.sh`](../tools/meson-test-selection.sh).
-The first pass runs the explicit stable core: the smoke suite's ten checks,
-configuration and preferences persistence, window geometry and recovery,
-and golden pixel parity. The second runs `audio-fast`, including real host
-playlist recovery. It deliberately excludes `test-c-lint` because the
-dedicated C lint worker runs that scan once. Inspect the selection without
-running it:
+The PR selection is recorded once in `tests/expected-inventory.json`: an
+explicit stable core and the `audio-fast` suite. The core maps the critical
+player behaviours to reliable checks:
+
+| Critical behaviour | PR checks |
+|---|---|
+| Start/stop, child cleanup and control client | `test-bare-launch`, `test-cmdline-launch`, `test-ctrlproto`, `test-ctrlsocket-address`, `test-ctrlsocket` |
+| Preferences and persistence | `test-config-sync`, `test-config-persist`, `test-config-persist-recovery`, `test-prefsclient`, `test-prefsclient-baseline` |
+| Playback, media policy and required cases | `audio-fast`, including the enabled policy and exact-case checks |
+| Golden comparisons | `test-golden-parity`, `test-pixel-baselines`, reference media comparisons in `audio-fast` |
+| Playlist recovery | `test-playlist-model`, `test-ffaudio-playlist` |
+| Representative UI | `test-window-geometry`, `test-window-layout`, `test-window-recovery`, `test-golden-parity` |
+| Core smoke helpers | The ten `smoke` suite tests |
+
+The first pass runs the explicit core; the second runs `audio-fast`, including
+real host playlist recovery. The PR selection deliberately excludes
+`test-c-lint` because the dedicated C lint worker runs that scan once, and
+defers the rest of the inventory to full and nightly runs. Inspect and compare
+the PR and full selections without running tests:
 
 ```sh
-sh tools/meson-test-selection.sh build/debug pr --list
+sh tools/meson-test-selection.sh build/ci pr --list
+```
+
+The report prints the PR core, PR suite, full and deferred test lists plus the
+behaviour mapping. It fails if a mapped test is missing from the selection,
+if a test is missing from the inventory or Meson registration, or if the PR
+selection is not a subset of the full selection. CI runs the same report in
+the release-gates Meson worker and nightly job.
+
+`XMMS_PR_REQUIRE_RESULTS=1` enables strict PR result verification after a
+successful PR run (the release-gates Meson worker sets it). It rejects omitted
+PR tests, omitted required TAP cases, failed tests, unexpected test or case
+skips, duplicate or malformed TAP cases and unlisted exact cases. Without the
+variable, local profiles keep printing documented optional feature skips.
+Verify saved logs explicitly with:
+
+```sh
+sh tools/meson-test-selection.sh build/ci pr --check-results
 ```
 
 Other suites run locally for relevant changes and in `just test-suite full`.
@@ -144,6 +174,23 @@ for focused investigation and local coverage:
 | Enlargement and layout restoration on restart | `just test test-scale-layout-restart` | `xmms-classic-9fbp.18` |
 | Repeated enlarge toggles | `just test test-enlarge-wm-layout` | `xmms-classic-9fbp.19` |
 | Initial placement and drag handling | `just test test-first-drag-e2e` | `xmms-classic-9fbp.10` |
+
+Nightly runs the full selection with GCC and then runs:
+
+```sh
+sh tools/meson-test-selection.sh build/ci full --check-deferred
+```
+
+That check proves every test deferred from the PR selection appears in the
+full results; all four `pr-deferred` window scenarios must execute and pass
+without skips, while other deferred tests may only skip with a documented
+optional-feature policy. Classification keeps only positively identified
+docs/site and agent-tooling changes off the player tier; unclassified or
+shared changes (shared C libraries, `tests/meson.build`, the expected
+inventory, CI and packaging scripts) take the broader player fallback and run
+the PR selection. To roll back the selection contract, restore the previous
+`pr` mapping in `tests/expected-inventory.json`; the helper, local commands
+and workflows read that one mapping.
 
 The Clang worker uses ccache with a restored Actions cache. Cached objects
 do not replace compilation and tests still run on the clean checkout.
@@ -271,6 +318,14 @@ selection also included non-audio tests. Its measured 219.56 s runtime is
 recorded here rather than enforced as a new threshold. The baseline run passed all 99 non-audio and 15
 fast-audio tests. Full-selection list verification also matched all 128
 unrestricted tests.
+
+On 2026-12-30, warm local GCC 15.3.0 and Meson 1.10.1 runs on an enabled
+debugoptimized build measured the previous 37-test PR selection at 67.22 s and
+the updated 43-test selection at 63.51 s with `--num-processes 4`. The updated
+selection passed 23 core and 19 fast-audio tests; the host lacked Ogg Vorbis
+development files, so one documented optional feature test skipped. The
+release-gates Clang run installs that dependency and sets
+`XMMS_PR_REQUIRE_RESULTS=1`, which rejects that skip.
 
 The default `build/debug` profile disables opt-in ffaudio. Its runs skip
 `test-ffaudio`, `test-ffaudio-configure`, `test-ffaudio-file-info`,

@@ -124,11 +124,23 @@ jobs:
           set -eu
           sh tools/ci-steps.sh meson-build build/ci
 
+      - name: Compare PR and full test selections
+        timeout-minutes: 5
+        run: |
+          set -eu
+          sh tools/meson-test-selection.sh build/ci pr --list
+
       - name: Test suite
         timeout-minutes: 30
         run: |
           set -eu
-          sh tools/ci-steps.sh meson-test build/ci
+          sh tools/ci-steps.sh meson-test build/ci full
+
+      - name: Verify deferred PR tests executed
+        timeout-minutes: 5
+        run: |
+          set -eu
+          sh tools/meson-test-selection.sh build/ci full --check-deferred
 
       - name: Stage the installed tree
         timeout-minutes: 10
