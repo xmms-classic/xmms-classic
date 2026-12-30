@@ -665,6 +665,7 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/config-sync/default-filename-process-lifetime",
         "/config-sync/eq-curve-group",
         "/config-sync/eq-migration-stale-snapshot",
         "/config-sync/eq-migration-two-processes",

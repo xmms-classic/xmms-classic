@@ -420,9 +420,9 @@ void config_snapshot_record_reconciliation(const ConfigEqSnapshot *eq)
 	curve->preamp = eq->committed_preamp;
 	memcpy(curve->bands, eq->committed_bands, sizeof (curve->bands));
 	G_LOCK(config_reconcile);
-	if (!config_reconcile_curves)
-		config_reconcile_curves = g_ptr_array_new_with_free_func(
-			g_free);
+	if (config_reconcile_curves)
+		g_ptr_array_free(config_reconcile_curves, TRUE);
+	config_reconcile_curves = g_ptr_array_new_with_free_func(g_free);
 	g_ptr_array_add(config_reconcile_curves, curve);
 	G_UNLOCK(config_reconcile);
 }

@@ -75,29 +75,42 @@ static gboolean has_key(ConfigFile *cfg, const gchar *key)
 	return TRUE;
 }
 
+static const gchar migration_marker_key[] = "legacy_migrated";
+
 static void migrate_sources(ConfigFile *cfg)
 {
 	InputConfigUpdate update;
-	GHashTable *pending = g_hash_table_new(g_str_hash, g_str_equal);
+	GHashTable *pending;
+	gboolean saw_legacy = FALSE;
 
+	if (has_key(cfg, migration_marker_key))
+		return;
+	pending = g_hash_table_new(g_str_hash, g_str_equal);
 	input_config_update_init(&update);
 	for (gsize i = 0; i < G_N_ELEMENTS(migration_sources); i++)
 	{
 		const MigrationSource *source = &migration_sources[i];
 		gchar *value = NULL;
 
-		if (has_key(cfg, source->key) ||
-		    g_hash_table_contains(pending, source->key))
-			continue;
 		if (!xmms_cfg_read_string(cfg, (gchar *) source->section,
 					  (gchar *) source->legacy_key, &value))
 			continue;
+		saw_legacy = TRUE;
+		if (has_key(cfg, source->key) ||
+		    g_hash_table_contains(pending, source->key))
+		{
+			g_free(value);
+			continue;
+		}
 		input_config_update_set_string(&update,
 					       FFAUDIO_CONFIG_SECTION,
 					       source->key, value);
 		g_hash_table_add(pending, (gpointer) source->key);
 		g_free(value);
 	}
+	if (saw_legacy)
+		input_config_update_set_bool(&update, FFAUDIO_CONFIG_SECTION,
+					     migration_marker_key, TRUE);
 	input_config_update_apply(&update);
 	g_hash_table_destroy(pending);
 }

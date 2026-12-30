@@ -301,12 +301,14 @@ def find_calls(code):
 
 def alias_map(code, scan, start, end):
     aliases = {}
-    for match in ASSIGNMENT.finditer(code, start, end):
+    for match in ASSIGNMENT.finditer(scan, start, end):
         var = match.group(1)
+        if code[match.start(1):match.end(1)] != var:
+            continue
         values = aliases.setdefault(var, [])
         if len(values) >= MAX_ALIAS_VALUES:
             continue
-        rhs = scan[match.start(2):match.end(2)].strip()
+        rhs = match.group(2).strip()
         if len(rhs) <= MAX_EXPR_LENGTH:
             values.append(rhs)
     return aliases
@@ -317,21 +319,46 @@ def expand_expr(expr, aliases):
     if len(current) > MAX_EXPR_LENGTH:
         current = current[:MAX_EXPR_LENGTH]
     seen = set()
-
-    def replace(match):
-        name = match.group(0)
-        if name in aliases and name not in seen:
-            seen.add(name)
-            return "(" + " ".join(aliases[name]) + ")"
-        return name
+    identifier = re.compile(r"\b[A-Za-z_][A-Za-z0-9_]*\b")
 
     for _ in range(MAX_EXPANSIONS):
-        next_value = re.sub(
-            r"\b[A-Za-z_][A-Za-z0-9_]*\b", replace, current
-        )
-        if len(next_value) > MAX_EXPR_LENGTH:
-            return next_value[:MAX_EXPR_LENGTH]
-        if next_value == current:
+        out = []
+        used = 0
+        last = 0
+        changed = False
+        overflow = False
+        for match in identifier.finditer(current):
+            name = match.group(0)
+            replacement = name
+            if name in aliases and name not in seen:
+                seen.add(name)
+                replacement = "(" + " ".join(aliases[name]) + ")"
+                changed = True
+            segment = current[last:match.start()]
+            needed = len(segment) + len(replacement)
+            if used + needed > MAX_EXPR_LENGTH:
+                remaining = MAX_EXPR_LENGTH - used
+                if len(segment) >= remaining:
+                    out.append(segment[:remaining])
+                else:
+                    out.append(segment)
+                    remaining -= len(segment)
+                    out.append(replacement[:remaining])
+                overflow = True
+                break
+            out.append(segment)
+            out.append(replacement)
+            used += needed
+            last = match.end()
+        if overflow:
+            return "".join(out)
+        tail = current[last:]
+        if used + len(tail) > MAX_EXPR_LENGTH:
+            out.append(tail[:MAX_EXPR_LENGTH - used])
+            return "".join(out)
+        out.append(tail)
+        next_value = "".join(out)
+        if not changed:
             break
         current = next_value
     return current

@@ -176,6 +176,8 @@ static void test_upgrade_and_repeated_migration(void)
 	xmms_cfg_write_int(saved, "ffaudio", "http_buffer_size", 512);
 	xmms_cfg_write_boolean(saved, "ffaudio", "use_replaygain", FALSE);
 	xmms_cfg_write_string(saved, "ffaudio", "proxy_host", "new-proxy");
+	xmms_cfg_remove_key(saved, "ffaudio", "proxy_user");
+	xmms_cfg_remove_key(saved, "ffaudio", "proxy_pass");
 	g_assert_true(xmms_cfg_write_file(saved, path));
 	xmms_cfg_free(saved);
 	gboolean read_ok = g_file_get_contents(path, &before, NULL, NULL);
@@ -210,10 +212,21 @@ static void test_upgrade_and_repeated_migration(void)
 	ff_audio_config_load(&config);
 	g_assert_cmpint(config.http_buffer_size, ==, 512);
 	g_assert_false(config.use_replaygain);
+	g_assert_null(config.proxy_user);
+	g_assert_null(config.proxy_pass);
 	ff_audio_config_clear(&config);
 	read_ok = g_file_get_contents(path, &after, NULL, NULL);
 	g_assert_true(read_ok);
 	g_assert_cmpstr(after, ==, before);
+	saved = open_config();
+	value = NULL;
+	g_assert_false(xmms_cfg_read_string(saved, "ffaudio", "proxy_user",
+					    &value));
+	g_assert_false(xmms_cfg_read_string(saved, "ffaudio", "proxy_pass",
+					    &value));
+	read_legacy(saved, "MPG123", "proxy_user", "mpg-user");
+	read_legacy(saved, "vorbis", "proxy_host", "vorbis-proxy");
+	xmms_cfg_free(saved);
 	g_unlink(path);
 }
 
