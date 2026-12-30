@@ -22,6 +22,10 @@ typedef struct
 ConfigSnapshot;
 
 void config_save_note_local(const gchar *section, const gchar *key);
+gboolean config_save_note_update(const gchar *section, const gchar *key,
+				 const gchar *value);
+gboolean config_save_get_update(const gchar *section, const gchar *key,
+				gchar **value);
 void config_save_observe_order(const gchar *section, const gchar *key,
 			       const ConfigEditOrder *order);
 void config_save_note_startup_error(const gchar *error);

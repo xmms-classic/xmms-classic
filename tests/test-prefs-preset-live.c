@@ -324,6 +324,7 @@ static void play_and_check_preset(const gchar *home, const gchar *track)
 	assert_config_string(client, "xmms", "eqpreset_extension", "eqx");
 	assert_config_string(client, "song_change", "cmd_line",
 			     "notify-send kept");
+	assert_config_string(client, "unrelated", "keep", "1");
 	xmms_remote_playlist_clear(0);
 	wait_playlist_length(0);
 	xmms_remote_playlist_add_url_string(0, (gchar *) track);
@@ -357,7 +358,7 @@ static void test_preset_settings_live_and_persist(void)
 		"playlist_visible=FALSE\nequalizer_visible=FALSE\n"
 		"skin_autoscale=FALSE\nget_info_on_demand=FALSE\n"
 		"equalizer_autoload=TRUE\nequalizer_active=TRUE\n"
-		"output_plugin=%s\n", plugin);
+		"output_plugin=%s\n[unrelated]\nkeep=1\n", plugin);
 	test_write_config(home, config);
 	g_free(config);
 	g_free(plugin);
@@ -411,6 +412,7 @@ static void test_preset_settings_live_and_persist(void)
 	wait_config_value(home, "xmms", "eqpreset_extension", "eqx");
 	wait_config_value(home, "song_change", "cmd_line",
 			  "notify-send kept");
+	wait_config_value(home, "unrelated", "keep", "1");
 	prefs_client_free(client);
 	xmms_remote_quit(0);
 	wait_clean_exit(child);

@@ -673,9 +673,15 @@
         "/config-sync/independent-edits-merge",
         "/config-sync/journal-write-failure",
         "/config-sync/legacy-scale-restart-save",
+        "/config-sync/plugin-pause-interleave",
+        "/config-sync/plugin-removal-order",
+        "/config-sync/plugin-same-key-order",
+        "/config-sync/plugin-stale-copy",
+        "/config-sync/plugin-write-retry",
         "/config-sync/same-key-conflict",
         "/config-sync/stale-snapshot",
-        "/config-sync/unreadable-config-preserved"
+        "/config-sync/unreadable-config-preserved",
+        "/config-sync/vis-enable-core"
       ]
     },
     "test-comment-guard": {
