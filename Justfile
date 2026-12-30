@@ -68,6 +68,10 @@ test-audio-output:
 check:
     @sh tools/dev-just.sh check
 
+# Run the deterministic offline final-revision preflight on an incremental build.
+preflight *args:
+    @sh tools/preflight.sh "$@"
+
 # Run the full required verification with the same commands as GitHub Actions.
 ci:
     @sh tools/dev-ci.sh

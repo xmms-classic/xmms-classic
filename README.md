@@ -250,10 +250,19 @@ The manual describes what each plugin does.
 ### Tests and static analysis
 
 ```sh
-just smoke                              # canonical smoke suite
+just test test-xentry                   # focused affected test while iterating
+just smoke                              # routine canonical smoke suite
+just preflight                          # deterministic offline final-revision preflight
 meson test -C build/debug               # full suite (GUI tests start Xvfb)
 just lint                               # Cppcheck when C changed and optional checks
 ```
+
+`just preflight` builds `build/preflight/` incrementally with AAC and ffaudio
+enabled, runs the static guards, lint, the shared PR selection and the offline
+packaging contract suite, and verifies selected results and enabled features
+instead of accepting silent optional skips. It needs the documented tools and
+never installs anything. Repeat only affected checks while iterating, then run
+preflight once after the final code change; it leaves user profiles untouched.
 
 [docs/TESTING.md](docs/TESTING.md) documents the suites, inventory checks,
 and skip policy. Most tests are small GLib test programs built from a few
