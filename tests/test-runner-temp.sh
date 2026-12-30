@@ -38,7 +38,8 @@ if [ "$(cat "$base/two")" = "$(cat "$base/three")" ]; then
 	exit 1
 fi
 
-if TMPDIR=$base "$runner" -- sh -c 'printf "%s\n" "$TMPDIR" > "$1"; exit 7' \
+if TMPDIR=$base "$runner" -- sh -c 'printf "%s\n%s\n%s\n" \
+	"$TMPDIR" "$HOME" "$XDG_RUNTIME_DIR" > "$1"; exit 7' \
 	sh "$base/failed" >/dev/null 2>&1; then
 	echo "failing command was reported as success" >&2
 	exit 1
@@ -49,6 +50,8 @@ if [ "$status" -ne 7 ]; then
 	echo "runner changed failing status to $status" >&2
 	exit 1
 fi
-check_private_dir "$(cat "$base/failed")"
+while IFS= read -r path; do
+	check_private_dir "$path"
+done < "$base/failed"
 
 echo "test-runner-temp: private temp dirs and cleanup verified"

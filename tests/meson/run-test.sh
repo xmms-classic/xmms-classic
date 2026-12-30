@@ -247,15 +247,32 @@ if [ "$xvfb" -eq 1 ]; then
 	fi
 fi
 
-# Environment isolation: tests manage these user-path overrides
-# themselves, setting their own values beneath the private HOME they
-# create. Clear inherited overrides so caller values cannot shadow
-# them; HOME passes through untouched.
-unset XMMS_USER_DIR XMMS_CONFIG XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME
+# Environment isolation: every test gets a fresh private profile with
+# its own home, default settings, temporary directory, runtime directory
+# and filesystem control sockets. Clear inherited profile, XDG and
+# socket overrides first; nested fixtures can still replace these paths
+# for their own players.
+fail_environment()
+{
+	echo "run-test.sh: cannot establish isolated test environment: $1" >&2
+	exit 1
+}
 
-runner_tmp=$(mktemp -d "${TMPDIR:-/tmp}/xmms-test.XXXXXX") || exit 1
+runner_tmp=$(mktemp -d "${TMPDIR:-/tmp}/xmms-test.XXXXXX") ||
+	fail_environment "could not create a temporary directory"
+profile_home=$runner_tmp/home
+profile_runtime=$runner_tmp/runtime
+mkdir -p "$profile_home/.xmms" "$profile_runtime" ||
+	fail_environment "could not create private home and runtime directories"
+chmod 700 "$profile_home" "$profile_home/.xmms" "$profile_runtime" ||
+	fail_environment "could not secure private home and runtime directories"
+unset XMMS_USER_DIR XMMS_CONFIG XMMS_DATA_DIR XMMS_PLUGIN_DIR \
+	XMMS_LOCALE_DIR XMMS_SOCKET_ABSTRACT SNAP_INSTANCE_NAME \
+	XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_STATE_HOME
+HOME=$profile_home
 TMPDIR=$runner_tmp
-export TMPDIR
+XDG_RUNTIME_DIR=$profile_runtime
+export HOME TMPDIR XDG_RUNTIME_DIR
 start_watchdog
 "$@"
 status=$?
