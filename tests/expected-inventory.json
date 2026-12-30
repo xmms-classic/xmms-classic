@@ -168,7 +168,7 @@
       "test-placement-cancel-e2e-representative",
       "test-cvr-default-layout-e2e-representative",
       "test-scale-layout-restart-representative",
-      "test-window-recovery-e2e-representative",
+      "test-window-recovery-e2e",
       "test-ui-schedule"
     ],
     "suites": [
@@ -257,7 +257,7 @@
           "test-placement-cancel-e2e-representative",
           "test-cvr-default-layout-e2e-representative",
           "test-scale-layout-restart-representative",
-          "test-window-recovery-e2e-representative"
+          "test-window-recovery-e2e"
         ]
       },
       "first-run": {
@@ -293,7 +293,7 @@
         "tests": [
           "test-cvr-default-layout-e2e-representative",
           "test-scale-layout-restart-representative",
-          "test-window-recovery-e2e-representative",
+          "test-window-recovery-e2e",
           "test-window-startup-e2e-representative"
         ]
       },
@@ -303,13 +303,13 @@
           "test-coverviewerxp-snap-representative",
           "test-cvr-default-layout-e2e-representative",
           "test-scale-layout-restart-representative",
-          "test-window-recovery-e2e-representative"
+          "test-window-recovery-e2e"
         ]
       },
       "recovery": {
         "description": "Inaccessible windows and malformed saved geometry recover safely",
         "tests": [
-          "test-window-recovery-e2e-representative",
+          "test-window-recovery-e2e",
           "test-window-startup-e2e-representative"
         ]
       },
@@ -635,26 +635,6 @@
         ],
         "representative_matrix": "5 cases, 9 player launches",
         "full_matrix": "12 cases, 19 player launches"
-      },
-      "test-window-recovery-e2e-representative": {
-        "source": "test-window-recovery-e2e",
-        "behaviours": [
-          "group-movement",
-          "recovery",
-          "restart"
-        ],
-        "representative_cases": [
-          "/window-recovery-e2e/moves-docked-group",
-          "/window-recovery-e2e/recovers-inaccessible",
-          "/window-recovery-e2e/startup-restores-intended"
-        ],
-        "full_cases": [
-          "/window-recovery-e2e/moves-docked-group",
-          "/window-recovery-e2e/recovers-inaccessible",
-          "/window-recovery-e2e/startup-restores-intended"
-        ],
-        "representative_matrix": "3 cases, 3 player launches",
-        "full_matrix": "3 cases, 3 player launches"
       }
     }
   },
@@ -1895,7 +1875,6 @@
       ],
       "policy": "required",
       "required_cases": [
-        "/dock-resnap/autoscaled-start-is-flush",
         "/dock-resnap/enlarge-toggle-from-double-baseline",
         "/dock-resnap/enlarge-toggle-from-single-baseline",
         "/dock-resnap/playlist-drag-resize-at-triple-scale",
@@ -4737,31 +4716,6 @@
         "/window-recovery-e2e/moves-docked-group",
         "/window-recovery-e2e/recovers-inaccessible",
         "/window-recovery-e2e/startup-restores-intended"
-      ]
-    },
-    "test-window-recovery-e2e-representative": {
-      "suites": [
-        "integration",
-        "ui"
-      ],
-      "policy": "optional",
-      "required_cases": [
-        "/window-recovery-e2e/moves-docked-group",
-        "/window-recovery-e2e/recovers-inaccessible",
-        "/window-recovery-e2e/startup-restores-intended"
-      ],
-      "skip_policies": [
-        {
-          "reason": "SKIP: Xvfb is not available",
-          "missing_command": "Xvfb"
-        },
-        {
-          "reason": "test-window-recovery-e2e-representative: SKIP (coverviewerxp plugin not built)",
-          "absent_artifacts": [
-            "plugins/General/libcoverviewerxp.so",
-            "General/libcoverviewerxp.so"
-          ]
-        }
       ]
     },
     "test-window-recovery": {

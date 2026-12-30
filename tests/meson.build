@@ -2748,32 +2748,6 @@ if not get_option('coverviewerxp').disabled()
     timeout: test_timeout,
     is_parallel: false,
   )
-  test(
-    'test-window-recovery-e2e-representative',
-    test_runner,
-    args: [
-      '--xvfb',
-      '--require',
-      cvr_plugin_path,
-      '--skip-message',
-      'test-window-recovery-e2e-representative: SKIP (coverviewerxp plugin not built)',
-      '--',
-      tests_build_dir / 'test-window-recovery-e2e',
-    ],
-    env: test_ui_representative_env,
-    workdir: tests_build_dir,
-    suite: [
-      'ui',
-      'integration',
-    ],
-    depends: [
-      exe,
-      xmms_classic,
-      coverviewerxp_stage,
-    ],
-    timeout: test_timeout,
-    is_parallel: false,
-  )
   exe = executable(
     'test-window-recovery-behavior-e2e',
     files(
@@ -3289,7 +3263,6 @@ else
     'test-enlarge-wm-layout',
     'test-window-monitor-recovery-e2e',
     'test-window-recovery-e2e',
-    'test-window-recovery-e2e-representative',
     'test-window-recovery-behavior-e2e',
     'test-window-positions',
     'test-window-startup-e2e',
