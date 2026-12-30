@@ -310,7 +310,11 @@ static void run_host_case(Display *display, const gchar *display_name,
 	g_assert_true(test_wait_child_exits(host));
 	g_spawn_close_pid(host);
 	if (resize)
+	{
 		vis_trace_check(path, "placeholder", "vis.client.first-frame");
+		vis_trace_check(path, "vis.santa.quality",
+				"vis.client.first-frame");
+	}
 	else
 		g_assert_cmpint(g_access(path, F_OK), ==, -1);
 	g_assert_cmpuint(test_find_mapped_window(display,
@@ -418,6 +422,9 @@ static void test_christmas_santa_dj_offscreen_fallback(void)
 	g_assert_true(wait_for_model_scene(display, window));
 	check_delayed_audio_and_hidden_suspension(display, window, &server,
 						  TRUE, path);
+	XResizeWindow(display, window, 1024, 768);
+	XSync(display, False);
+	g_assert_true(wait_for_model_scene(display, window));
 	g_assert_true(test_child_alive(host));
 	test_vis_server_stop(&server);
 	g_assert_true(test_wait_child_exits(host));
@@ -426,6 +433,10 @@ static void test_christmas_santa_dj_offscreen_fallback(void)
 	read_ok = g_file_get_contents(path, &trace, NULL, NULL);
 	g_assert_true(read_ok);
 	g_assert_nonnull(strstr(trace, "\"detail\":\"egl\""));
+	g_assert_nonnull(strstr(trace, "\"stage\":\"vis.santa.quality\""));
+	g_assert_nonnull(strstr(trace, "\"detail\":\"full\""));
+	g_assert_nonnull(strstr(trace, "\"stage\":\"vis.gl.ticker-upload\""));
+	g_assert_null(strstr(trace, "\"detail\":\"reduced\""));
 	g_free(trace);
 	g_assert_cmpuint(test_find_mapped_window(display,
 						 DefaultRootWindow(display),

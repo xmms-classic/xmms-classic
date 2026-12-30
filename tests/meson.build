@@ -3853,6 +3853,8 @@ exe = executable(
     '../vis/plugins/christmas_santa_dj/gltf_loader.c',
     '../vis/plugins/christmas_santa_dj/audio_analysis.c',
     '../vis/plugins/christmas_santa_dj/scene_effects.c',
+    '../vis/plugins/christmas_santa_dj/placeholder.c',
+    '../vis/plugins/christmas_santa_dj/render_quality.c',
   ),
   include_directories: test_include_dirs + [
     include_directories('../vis/plugins/christmas_santa_dj'),
@@ -3895,6 +3897,7 @@ exe = executable(
   files(
     'test-christmas-tree-fallback.c',
     '../vis/plugins/christmas_santa_dj/placeholder.c',
+    '../vis/plugins/christmas_santa_dj/render_quality.c',
     '../vis/plugins/christmas_santa_dj/audio_analysis.c',
     '../libxmms/visclient.c',
   ),

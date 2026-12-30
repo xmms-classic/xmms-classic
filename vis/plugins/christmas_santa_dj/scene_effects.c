@@ -273,6 +273,7 @@ void christmas_effects_init(ChristmasEffects *effects,
 				count++;
 	}
 	effects->snowflake_count = CHRISTMAS_SNOWFLAKE_COUNT;
+	effects->active_snowflakes = effects->snowflake_count;
 	effects->snowflakes =
 		g_new0(ChristmasSnowflake, effects->snowflake_count);
 	effects->snow_vertices = g_new0(
@@ -297,6 +298,7 @@ void christmas_effects_init(ChristmasEffects *effects,
 	}
 	g_rand_free(random);
 	effects->light_count = count;
+	effects->active_lights = count;
 	if (count == 0)
 		return;
 	effects->lights = g_new0(ChristmasLight, count);
@@ -345,18 +347,31 @@ static void append_vertex(gfloat *vertex, gfloat x, gfloat y, gfloat z,
 void christmas_effects_update(ChristmasEffects *effects,
 			      const ChristmasAudioAnalysis *animation)
 {
+	christmas_effects_update_quality(effects, animation,
+					 CHRISTMAS_QUALITY_FULL);
+}
+
+void christmas_effects_update_quality(ChristmasEffects *effects,
+				      const ChristmasAudioAnalysis *animation,
+				      ChristmasRenderQuality quality)
+{
 	guint i;
 	gfloat time, dt;
 
 	if (!effects || !animation)
 		return;
+	effects->quality = quality;
+	effects->active_snowflakes = christmas_render_quality_count(
+		quality, effects->snowflake_count);
+	effects->active_lights = christmas_render_quality_count(
+		quality, effects->light_count);
 	time = animation->time;
 	dt = CLAMP(animation->time - effects->last_time, 0, 0.25);
 	effects->sweep += dt * (0.58f + animation->energy + 1.25f * animation->beat_surge);
 	for (i = 0; i < CHRISTMAS_HEADS; i++)
 		aim_spot(effects, i, dt, animation);
 	effects->last_time = animation->time;
-	for (i = 0; i < effects->snowflake_count; i++)
+	for (i = 0; i < effects->active_snowflakes; i++)
 	{
 		const ChristmasSnowflake *flake = &effects->snowflakes[i];
 		gfloat fall = time * flake->speed;
@@ -379,7 +394,7 @@ void christmas_effects_update(ChristmasEffects *effects,
 		append_vertex(&vertex[24], x + size, y + size, z, 1, 1);
 		append_vertex(&vertex[30], x - size, y + size, z, -1, 1);
 	}
-	for (i = 0; i < effects->light_count; i++)
+	for (i = 0; i < effects->active_lights; i++)
 	{
 		ChristmasLight *light = &effects->lights[i];
 		gfloat twinkle = 0.5f + 0.5f * sinf(time * 2.2f + light->phase);

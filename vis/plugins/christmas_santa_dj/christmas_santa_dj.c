@@ -20,6 +20,7 @@
 #include "gltf_loader.h"
 #include "placeholder.h"
 #include "placeholder_gl.h"
+#include "render_quality.h"
 #include "vis_plugin_egl.h"
 
 #define DEFAULT_WIDTH 960
@@ -49,6 +50,9 @@ static guint placeholder_height;
 static gint64 last_render;
 static gboolean keep_awake_known;
 static gboolean keep_awake_requested;
+static ChristmasRenderQualityState render_quality;
+static ChristmasRenderQuality traced_quality;
+static gint64 last_frame_us;
 
 static gchar *model_path(void)
 {
@@ -127,6 +131,20 @@ static void sync_keep_awake(void)
 		send_keep_awake(enabled);
 }
 
+static ChristmasRenderQuality update_render_quality(void)
+{
+	ChristmasRenderQuality quality = christmas_render_quality_update(
+		&render_quality, last_frame_us);
+
+	if (quality != traced_quality)
+	{
+		traced_quality = quality;
+		xmms_trace_stage("vis.santa.quality",
+				 christmas_render_quality_name(quality));
+	}
+	return quality;
+}
+
 static void current_size(guint *width, guint *height)
 {
 	guint target_width = *width;
@@ -181,7 +199,7 @@ static void present_pixels(const guint8 *pixels, guint width, guint height)
 	}
 }
 
-static void render_placeholder_buffer(void)
+static void render_placeholder_buffer(ChristmasRenderQuality quality)
 {
 	guint width = placeholder_width ? placeholder_width : DEFAULT_WIDTH;
 	guint height = placeholder_height ? placeholder_height :
@@ -200,8 +218,8 @@ static void render_placeholder_buffer(void)
 		placeholder_width = width;
 		placeholder_height = height;
 	}
-	christmas_placeholder_fill(placeholder_pixels, width, height,
-				   width * 4, &analysis);
+	christmas_placeholder_fill_quality(placeholder_pixels, width, height,
+					   width * 4, &analysis, quality);
 	present_pixels(placeholder_pixels, width, height);
 }
 
@@ -254,6 +272,10 @@ static gboolean christmas_init(XmmsVisClientHost *client_host)
 	}
 	xmms_trace_stage("vis.santa", mode == RENDER_DIRECT_GL ? "direct" :
 			 mode == RENDER_OFFSCREEN_EGL ? "egl" : "placeholder");
+	christmas_render_quality_init(&render_quality, DEFAULT_REFRESH_MS);
+	traced_quality = CHRISTMAS_QUALITY_FULL;
+	last_frame_us = 0;
+	xmms_trace_stage("vis.santa.quality", "full");
 	sync_keep_awake();
 	return TRUE;
 }
@@ -286,6 +308,9 @@ static void christmas_cleanup(void)
 	resize_warned = FALSE;
 	keep_awake_known = FALSE;
 	keep_awake_requested = FALSE;
+	christmas_render_quality_init(&render_quality, DEFAULT_REFRESH_MS);
+	traced_quality = CHRISTMAS_QUALITY_FULL;
+	last_frame_us = 0;
 	santa_dj_preferences_shutdown();
 	christmas_audio_analysis_init(&analysis);
 }
@@ -294,14 +319,19 @@ static void christmas_render(const XmmsVisClientFrame *frame)
 {
 	guint width;
 	guint height;
+	gint64 frame_started;
+	ChristmasRenderQuality quality;
 
 	if (!host)
 		return;
+	quality = update_render_quality();
 	sync_keep_awake();
 	update_analysis(frame);
+	frame_started = g_get_monotonic_time();
 	if (mode != RENDER_OFFSCREEN_EGL)
 	{
-		render_placeholder_buffer();
+		render_placeholder_buffer(quality);
+		last_frame_us = g_get_monotonic_time() - frame_started;
 		return;
 	}
 	width = offscreen.width;
@@ -315,30 +345,38 @@ static void christmas_render(const XmmsVisClientFrame *frame)
 		resize_warned = TRUE;
 	}
 	gint64 start = xmms_trace_enabled() ? g_get_monotonic_time() : 0;
-	christmas_direct_gl_render(model, &analysis);
+	christmas_direct_gl_render(model, &analysis, quality);
 	xmms_trace_stage_waited("vis.egl.draw", start);
 	start = xmms_trace_enabled() ? g_get_monotonic_time() : 0;
 	if (!vis_plugin_egl_read(&offscreen, TRUE))
 	{
 		g_warning("Santa DJ: offscreen readback failed; "
 			  "using CPU placeholder");
-		render_placeholder_buffer();
+		render_placeholder_buffer(quality);
+		last_frame_us = g_get_monotonic_time() - frame_started;
 		return;
 	}
 	xmms_trace_stage_waited("vis.egl.read", start);
 	present_pixels(offscreen.pixels, offscreen.width, offscreen.height);
+	last_frame_us = g_get_monotonic_time() - frame_started;
 }
 
 static void christmas_render_gl(const XmmsVisClientFrame *frame)
 {
+	gint64 frame_started;
+	ChristmasRenderQuality quality;
+
 	if (!host)
 		return;
+	quality = update_render_quality();
 	sync_keep_awake();
 	update_analysis(frame);
+	frame_started = g_get_monotonic_time();
 	if (model)
-		christmas_direct_gl_render(model, &analysis);
+		christmas_direct_gl_render(model, &analysis, quality);
 	else
-		christmas_placeholder_gl_render(&analysis);
+		christmas_placeholder_gl_render(&analysis, quality);
+	last_frame_us = g_get_monotonic_time() - frame_started;
 }
 
 static void title_changed(const gchar *title)
