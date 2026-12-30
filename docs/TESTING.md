@@ -19,7 +19,8 @@ are in [BUILDING.md](BUILDING.md); package builds and smoke checks are in
 just test                           # build debug and run the canonical smoke suite
 just test test-xentry test-eq-state # focused tests
 just test-suite unit                # one canonical suite
-just test-suite pr                  # required PR selection: non-audio + audio-fast
+just test-suite pr                  # current PR player selection
+just test-suite pr-deferred         # window checks temporarily outside PRs
 just test-suite full                # unrestricted manual selection
 just test-suite audio-fast          # only the fast audio portion of PR CI
 XMMS_TEST_SELECTION=pr just ci      # local required PR gate
@@ -118,42 +119,51 @@ suite, not the extended stress suite planned in xmms-classic-tqz.34.
 
 ### Required PR and manual selections
 
-`tools/meson-test-selection.sh` is the shared selection path for local runs,
-GCC, Clang, and offline-archive verification. PR mode makes two separate Meson
-invocations rather than combining inclusion and exclusion flags:
+The Clang PR job and `just test-suite pr` use
+[`tools/meson-test-selection.sh`](../tools/meson-test-selection.sh).
+The first pass runs non-audio tests with the temporary exclusions below.
+The second runs `audio-fast`, including real host playlist recovery.
+Inspect the selection without running it on a configured build:
 
 ```sh
-meson test -C build/audio-enabled --no-suite audio
-meson test -C build/audio-enabled --suite audio-fast
+sh tools/meson-test-selection.sh build/debug pr --list
 ```
 
-The first invocation preserves every test that does not carry the `audio`
-label. The second adds the fast audio coverage, including real host playlist
-recovery. Audio labels, not test-name prefixes, define the boundary. In the
-enabled profile this selects 103 non-audio tests and 20 fast-audio tests, with
-no overlap. The 14 reviewed exclusions are `test-alsa-mixer-probe`,
-`test-alsa-volume`, `test-audio-library`, `test-disk-writer-naming`,
-`test-ffaudio-bounded`, `test-ffmpeg-builds`, `test-id3-edit`,
-`test-mpg123-file-duration`, `test-mpg123-fileinfo`,
-`test-mpg123-stream-position`, `test-output-convert`, `test-output-core`,
-`test-output-drain`, and `test-output-pacing`. The `test-audio-hardware` Meson
-entry remains in the non-audio invocation because it checks the validation
-scripts without opening a device. Audible `just test-audio-hardware` validation
-stays opt-in and outside PR.
+Until **2027-01-13 00:00 UTC**, the PR selector excludes the `ui` suite
+(`xmms-classic-9fbp.17`). This includes intermittent window, search and drag
+tests. Unit, integration, smoke and fast-audio checks remain. Developers and
+agents must run affected checks locally before submitting UI or shared
+changes; `just test-suite ui` runs the complete UI suite. Nightly, manual
+release gates and local full runs retain it. Focused checks for known
+failures:
 
-For `release-gates.yml`, `pull_request` sets `TEST_SELECTION=pr` for GCC,
-Clang, and the offline archive. `workflow_dispatch` sets `full`, which makes
-one unrestricted invocation and retains all 137 tests, including the bounded,
-generated-variation, and real-device workloads. The required job dependencies
-and summary are unchanged. `ci.yml` keeps its smoke and fast-audio steps, and
-the enabled FFmpeg job keeps its strict `audio-fast` check.
+| Changed behaviour | Local command | Investigation |
+|---|---|---|
+| Scaling, docking and seam alignment | `just test test-scale-seams` | `xmms-classic-9fbp.9` |
+| Enlargement and layout restoration on restart | `just test test-scale-layout-restart` | `xmms-classic-9fbp.18` |
+| Repeated enlarge toggles | `just test test-enlarge-wm-layout` | `xmms-classic-9fbp.19` |
+| Initial placement and drag handling | `just test test-first-drag-e2e` | `xmms-classic-9fbp.10` |
 
-Required CI setup enables AAC and ffaudio. The shared CI step validates the
-fast-audio JSON with `check-ffmpeg-results.py enabled --require-suite audio-fast`
-on both direct and combined PR paths, so the required GCC and Clang jobs reject
-unexpected ffaudio skips. Offline-archive verification keeps its existing
-default feature profile; the strict GCC and Clang jobs provide the enabled
-coverage.
+For shared window code, test isolation or selection changes, run
+`just test-suite pr-deferred` with CoverViewerXP and Xvfb available. Record
+the profile, failures and skips. An isolated pass cannot explain an earlier
+failure under load. Nightly GCC, manual release gates and local `full` runs
+retain all three tests. The PR selector automatically includes them again
+at expiry. To restore them early, remove the dated exclusion in the selector
+and update its contract test. Keep the suite available for focused runs.
+
+The PR archive job checks extraction, offline compilation, installed files,
+the staged player's `--version`, cleanup and checksums. It leaves player
+tests to Clang. Run `XMMS_ARCHIVE_TEST_SELECTION=pr just dist` for packaging
+changes. Use `just dist` to exercise the full suite from the extracted
+archive when changing test resources or investigating archive-only failures.
+Manual release gates also run the full suite in the archive.
+
+`ci.yml` keeps smoke and fast audio checks. Required enabled builds reject
+unexpected audio test and case skips. The DEB rehearsal builds its packages
+with `DEB_BUILD_OPTIONS=nocheck`; player tests run in the Clang worker and
+release packaging retains its package test run. Audible
+`just test-audio-hardware` validation stays opt-in.
 
 Locally, `just test-suite pr` and `just test-suite full` use the same helper and
 the current profile, so documented optional skips remain visible.
@@ -216,14 +226,12 @@ last row measures the current 16-test fast selection with shared variations.
 | Simulated output | 6 | 8.82 s | none |
 | PR fast with shared variations | 16 | 17.14 s | 30 s |
 
-The current warm run passed all 16 fast tests in 17.14 s, 12.86 s below the
-30-second target. The combined required PR selection now has 123 tests; its
-runtime was not re-measured.
+The December 24 warm run passed all 16 fast tests in 17.14 s, 12.86 s below
+the 30-second target. The combined selection changed after this measurement.
 
 The 30-second target applies to `audio-fast` alone. The baseline combined PR
-selection is not held to that audio-only target because it also preserves 103
-non-audio tests. Its measured 219.56 s runtime is recorded here rather than
-enforced as a new threshold. The baseline run passed all 99 non-audio and 15
+selection also included non-audio tests. Its measured 219.56 s runtime is
+recorded here rather than enforced as a new threshold. The baseline run passed all 99 non-audio and 15
 fast-audio tests. Full-selection list verification also matched all 128
 unrestricted tests.
 
