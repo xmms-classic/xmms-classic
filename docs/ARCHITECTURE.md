@@ -227,6 +227,10 @@ bounds in CI, ignoring comments and `#if 0` disabled regions. Its reviewed
 exceptions live in
 [`tools/architecture-exceptions.tsv`](../tools/architecture-exceptions.tsv);
 see [build-and-test.md](architecture/build-and-test.md#architecture-guard).
+[`tools/check-plugin-config-writes.py`](../tools/check-plugin-config-writes.py)
+separately keeps bundled plugin code on protected sparse config updates and
+off whole-profile rewrites; see
+[shared-settings.md](architecture/shared-settings.md#approved-plugin-writer-path).
 
 ---
 

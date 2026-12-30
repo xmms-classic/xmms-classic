@@ -109,6 +109,28 @@ plugin vtable ABI are unchanged. Explicit `xmms_cfg_write_file()` calls for
 exports, preset files and other paths outside the shared profile keep their
 existing direct behavior.
 
+### Approved plugin writer path
+
+A bundled plugin that changes shared profile settings reads the profile with
+`xmms_cfg_open_default_file()` (or the shared General/Input helpers), compares
+its desired values with the profile it loaded, and submits only the changed
+keys and explicit removals through `xmms_cfg_apply_default_changes()`. New
+plugin save code must not call `xmms_cfg_write_default_file()`, pass
+`xmms_cfg_get_default_filename()` or an explicit `xmms_user_path("config")`
+target to `xmms_cfg_write_file()`, or rewrite that path with file APIs such as
+`fopen()` or `g_file_set_contents()`.
+
+Private plugin files, including the CD `cdinfo` database, cover exports and
+other plugin-owned data, keep using explicit private targets with
+`xmms_cfg_write_file()` or direct file APIs. Standalone and third-party
+plugins outside the bundled families keep the public libxmms API and are not
+restricted by the source guard. `tools/check-plugin-config-writes.py` scans
+all bundled plugin families, including optional ALSA, OpenGL, ffaudio and
+MikMod sources even when those plugins are disabled locally. An unclassified
+`xmms_cfg_write_file()` target needs a narrow reviewed entry in
+`tools/plugin-config-write-exceptions.tsv`; whole-profile default writes and
+explicit shared-profile paths are never accepted.
+
 Inside the player core, an accepted change records its local edit order
 immediately and joins the player's pending sparse updates. Every later save
 snapshot includes those pending changes until the snapshot commits or loses an
@@ -179,8 +201,10 @@ baseline. `settings_sync_stop()` removes the watch during shutdown.
 
 Preferences never writes `config` directly: the core validates edits, applies
 accepted changes in memory, and persists through the merge writer and
-journal. Plugin-private sections submitted through `libxmms` use the sparse
-update path described above; direct default-file rewrites remain only in
-plugin families awaiting migration. The journal and watcher cover the shared
-Preferences settings; per-instance placement, active output and secondary
-playlists remain owned by their own storage.
+journal. Bundled plugin settings submitted through `libxmms` use the sparse
+update path described above, and the plugin config writer guard rejects new
+whole-profile rewrites in bundled plugin sources. Private plugin files and
+the public legacy libxmms API for code outside the migration remain
+supported. The journal and watcher cover the shared Preferences settings;
+per-instance placement, active output and secondary playlists remain owned by
+their own storage.

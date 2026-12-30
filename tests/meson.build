@@ -535,6 +535,20 @@ test(
   timeout: test_timeout,
 )
 test(
+  'test-plugin-config-writer-guard',
+  test_runner,
+  args: [
+    '--',
+    python3.full_path(),
+    tests_source_dir / 'test-plugin-config-writer-guard.py',
+    source_root,
+  ],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit', 'portability'],
+  timeout: test_timeout,
+)
+test(
   'test-hook-no-build',
   test_runner,
   args: ['--', tests_source_dir / 'test-hook-no-build.sh', source_root],

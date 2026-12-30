@@ -2603,6 +2603,13 @@
         "/plugin-dialog/unload-shutdown-rejects-callbacks"
       ]
     },
+    "test-plugin-config-writer-guard": {
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required"
+    },
     "test-plugin-config-saves": {
       "suites": [
         "plugins",

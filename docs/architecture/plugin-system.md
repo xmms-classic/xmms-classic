@@ -265,15 +265,18 @@ sequenceDiagram
     PE->>SO: InputPlugin.init() for each
 ```
 
-Bundled plugin settings that live in the shared profile should submit only
-their intended keys and removals with `xmms_cfg_apply_default_changes()` from
+Bundled plugin settings that live in the shared profile submit only their
+intended keys and removals with `xmms_cfg_apply_default_changes()` from
 `libxmms/configfile.h`. The player core records the edit order, merges the
 sparse change into the current file under its profile lock, and replaces the
 file atomically while preserving unrelated settings and unknown sections;
 isolated tests without the core receive the same sparse read-apply-atomic
-behavior from libxmms. Remaining plugin families migrate from opening and
-rewriting the whole default file to this call without changing their public
-plugin ABI.
+behavior from libxmms. Do not call `xmms_cfg_write_default_file()` or rewrite
+the shared config path with `xmms_cfg_write_file()` or direct file APIs from
+bundled plugin code. Private plugin files and standalone third-party plugins
+stay supported, and `tools/check-plugin-config-writes.py` enforces the rules
+for the bundled plugin families without changing their public plugin ABI. See
+[shared-settings.md](shared-settings.md#approved-plugin-writer-path).
 
 Shutdown (`cleanup_plugins`) reverses this carefully: stop playback, cancel
 plugin dialog work, call input/effect cleanups (pumping the GTK main loop
