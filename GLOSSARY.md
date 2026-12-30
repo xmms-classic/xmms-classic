@@ -52,9 +52,13 @@ Removal of an input plugin once XMMS can provide all its user-facing
 capabilities without it, including any tag editing and radio playback.
 
 **Development profile**:
-The persistent XMMS settings and playlists for manual playback in one
-worktree. Each profile has its own player controls.
+The persistent XMMS settings, playlists and player controls for manual
+playback in one worktree. Rebuilding the player keeps the same profile.
 _Avoid_: player session
+
+**Test profile**:
+Temporary XMMS settings, playlists and player controls for one automated
+test. A test can run several players in the same test profile.
 
 **Build profile**:
 A named set of choices for compiling and checking XMMS. Several build
