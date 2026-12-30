@@ -13,6 +13,7 @@
 #include <cglm/cglm.h>
 
 #include "gltf_loader.h"
+#include "render_quality.h"
 #include "vis_plugin_gl.h"
 
 typedef enum
@@ -69,11 +70,15 @@ typedef struct
 	GLuint texture;
 	gchar *title;
 	gboolean dirty;
+	gboolean has_content;
+	gboolean deferred;
 	gint width;
 	gdouble start;
 } ChristmasTicker;
 
-void christmas_gl_ticker_bind(ChristmasTicker *ticker, gdouble time, GLint location);
+void christmas_gl_ticker_bind(ChristmasTicker *ticker, gdouble time,
+			      GLint location,
+			      ChristmasRenderQuality quality);
 
 void christmas_gl_upload_primitive(ChristmasGpuMesh *gpu,
 				   const ChristmasPrimitive *prim,

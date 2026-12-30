@@ -81,6 +81,7 @@ void playlist_clear(void)
 	PlaylistEntry *entry;
 	gboolean had_entries;
 
+	playlist_import_cancel_all();
 	if (get_input_playing())
 		input_stop();
 

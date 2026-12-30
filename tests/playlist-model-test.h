@@ -20,5 +20,10 @@ void playlist_model_notify_register_tests(GThread *main_thread);
 void playlist_model_notify_state_register_tests(void);
 void playlist_model_identity_register_tests(void);
 void playlist_model_persist_register_tests(void);
+void playlist_model_import_register_tests(void);
+void playlist_model_import_anchor_register_tests(void);
+void playlist_model_import_deferred_register_tests(void);
+void playlist_model_import_search_register_tests(void);
+void playlist_model_work_register_tests(void);
 
 #endif

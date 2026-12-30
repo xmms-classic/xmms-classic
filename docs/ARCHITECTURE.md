@@ -144,7 +144,7 @@ local notifications and actions instead.
 | Group | Modules |
 | --- | --- |
 | Main window | `mainwin_window.c`, `mainwin_view.c`, `mainwin_controls.c`, `mainwin_events.c`, `mainwin_menu*.c`, `mainwin_idle.c` |
-| Playlist model | `playlist.c`, `playlist_playback.c`, `playlist_load.c`, `playlist_sort.c`, `playlist_info.c`, `playlist_api.c`, `playlist_persist.c`, `playlist_notify.c`, `playback_notify.c`, `playlist_transition.c` |
+| Playlist model | `playlist.c`, `playlist_playback.c`, `playlist_load.c`, `playlist_dir.c`, `playlist_import.c`, `playlist_sort.c`, `playlist_info.c`, `playlist_api.c`, `playlist_persist.c`, `playlist_notify.c`, `playback_notify.c`, `playlist_transition.c` |
 | Playlist window | `playlistwin.c`, `playlistwin_content.c`, `playlistwin_input.c`, `playlistwin_dialogs.c`, `playlistwin_menu.c`, `playlistwin_delete.c` |
 | Equalizer | `equalizer.c`, `equalizer_window.c`, `equalizer_keys.c`, `eq_state.c`, `eq_gain.c`, `eq_display.c`, `eq_graph.c`, `eq_slider.c`, `eq_store_format.c`, `eq_presets*.c`, `eq_presets_store*.c` |
 | Skinned windows | `skinnedwin.c`, `skinnedwin_chrome.c`, `skinnedwin_layout.c`, `dock.c` |
@@ -300,6 +300,8 @@ flowchart TB
 | Widget kit | Hit-testing and draw callbacks for buttons, sliders, text, and vis | Skin loader; callbacks into windows |
 | Skin loader | `Skin` state, bitmap caching, default skin, archive extraction | `bmp.c`, `defskin/` |
 | `playlist.c` | The playlist, shuffle list, queue, current entry, `PL_LOCK` | `playlist_*` modules |
+| `playlist_dir.c` | Cancellable recursive directory traversal and input-plugin file filtering on bulk work | Playlist import, input plugin list |
+| `playlist_import.c` | Ordered directory imports, bounded low-priority batches, insertion anchors and deferred play | Playlist model, `libxmms` work pool |
 | `playlist_notify.c` | View-update events, playback identity and the main-thread handoff | Playlist model, windows, local consumers |
 | `playback_notify.c` | Listener registries for metadata, position, playback state and ordered transitions | Playlist model, local consumers |
 | `playlist_transition.c` | Maps playback start, stop and end to ordered transition records | Playlist model, local consumers |

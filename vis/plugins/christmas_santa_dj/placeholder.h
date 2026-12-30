@@ -11,9 +11,14 @@
 #include <glib.h>
 
 #include "audio_analysis.h"
+#include "render_quality.h"
 
 void christmas_placeholder_fill(guint8 *pixels, guint width, guint height,
 				guint stride,
 				const ChristmasAudioAnalysis *animation);
+void christmas_placeholder_fill_quality(guint8 *pixels, guint width,
+					guint height, guint stride,
+					const ChristmasAudioAnalysis *animation,
+					ChristmasRenderQuality quality);
 
 #endif

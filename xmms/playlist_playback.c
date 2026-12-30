@@ -30,7 +30,10 @@ void playlist_play(void)
 	char *filename = NULL;
 
 	if (get_playlist_length() == 0)
+	{
+		playlist_import_play_when_ready();
 		return;
+	}
 
 	if (cfg.random_skin_on_play)
 	{
@@ -465,6 +468,7 @@ void playlist_eof_reached(void)
 			playlist_notify_playback_ended();
 			playlist_notify_clear();
 			playlist_notify_info_text();
+			playlist_import_continue_after_eof();
 			return;
 		}
 	}

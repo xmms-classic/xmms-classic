@@ -104,11 +104,12 @@ static void draw_background(guint8 *pixels, guint width, guint height,
 }
 
 static void draw_stars(guint8 *pixels, guint width, guint height,
-		       guint stride, const ChristmasAudioAnalysis *animation)
+		       guint stride, const ChristmasAudioAnalysis *animation,
+		       guint count)
 {
 	guint i;
 
-	for (i = 0; i < 72; i++)
+	for (i = 0; i < count; i++)
 	{
 		guint h1 = hash_u32(i * 2654435761u + 17u);
 		guint h2 = hash_u32(i * 2246822519u + 53u);
@@ -262,7 +263,8 @@ static void draw_star(guint8 *pixels, guint width, guint height,
 }
 
 static void draw_ornaments(guint8 *pixels, guint width, guint height,
-			   guint stride, const ChristmasAudioAnalysis *animation)
+			   guint stride, const ChristmasAudioAnalysis *animation,
+			   guint count)
 {
 	gfloat scale_x = (gfloat) width / 960.0f;
 	gfloat scale_y = (gfloat) height / 720.0f;
@@ -270,7 +272,7 @@ static void draw_ornaments(guint8 *pixels, guint width, guint height,
 		0.30f * animation->beat_surge;
 	guint i;
 
-	for (i = 0; i < G_N_ELEMENTS(ornaments); i++)
+	for (i = 0; i < count; i++)
 	{
 		const Ornament *ornament = &ornaments[i];
 		gint cx = (gint) (width * 0.5f + ornament->x * scale_x);
@@ -330,11 +332,14 @@ static void draw_snowfall(guint8 *pixels, guint width, guint height,
 	}
 }
 
-void christmas_placeholder_fill(guint8 *pixels, guint width, guint height,
-				guint stride,
-				const ChristmasAudioAnalysis *animation)
+void christmas_placeholder_fill_quality(guint8 *pixels, guint width,
+					guint height, guint stride,
+					const ChristmasAudioAnalysis *animation,
+					ChristmasRenderQuality quality)
 {
 	ChristmasAudioAnalysis idle;
+	guint stars;
+	guint ornaments_drawn;
 
 	if (!pixels || width == 0 || height == 0 || stride < width * 4)
 		return;
@@ -343,12 +348,25 @@ void christmas_placeholder_fill(guint8 *pixels, guint width, guint height,
 		christmas_audio_analysis_init(&idle);
 		animation = &idle;
 	}
+	stars = christmas_render_quality_count(quality, 72);
+	ornaments_drawn = christmas_render_quality_count(
+		quality, G_N_ELEMENTS(ornaments));
 	memset(pixels, 0, (gsize) stride * height);
 	draw_background(pixels, width, height, stride);
-	draw_stars(pixels, width, height, stride, animation);
+	draw_stars(pixels, width, height, stride, animation, stars);
 	draw_snow_mound(pixels, width, height, stride);
 	draw_tree(pixels, width, height, stride, animation);
 	draw_star(pixels, width, height, stride, animation);
-	draw_ornaments(pixels, width, height, stride, animation);
-	draw_snowfall(pixels, width, height, stride, animation);
+	draw_ornaments(pixels, width, height, stride, animation,
+			ornaments_drawn);
+	if (quality == CHRISTMAS_QUALITY_FULL)
+		draw_snowfall(pixels, width, height, stride, animation);
+}
+
+void christmas_placeholder_fill(guint8 *pixels, guint width, guint height,
+				guint stride,
+				const ChristmasAudioAnalysis *animation)
+{
+	christmas_placeholder_fill_quality(pixels, width, height, stride,
+					   animation, CHRISTMAS_QUALITY_FULL);
 }

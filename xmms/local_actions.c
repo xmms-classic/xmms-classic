@@ -18,6 +18,7 @@
 
 #include "main_internal.h"
 #include "local_actions.h"
+#include "playlist_internal.h"
 
 void local_action_playlist_clear(void)
 {
@@ -73,6 +74,7 @@ void local_action_pause(void)
 
 void local_action_stop(void)
 {
+	playlist_import_cancel_deferred_play();
 	input_stop();
 	mainwin_clear_song_info();
 }

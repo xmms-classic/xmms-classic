@@ -88,7 +88,8 @@ static gboolean initialize_placeholder(void)
 	return TRUE;
 }
 
-void christmas_placeholder_gl_render(const ChristmasAudioAnalysis *animation)
+void christmas_placeholder_gl_render(const ChristmasAudioAnalysis *animation,
+				     ChristmasRenderQuality quality)
 {
 	GLint viewport[4];
 	guint width;
@@ -113,8 +114,8 @@ void christmas_placeholder_gl_render(const ChristmasAudioAnalysis *animation)
 	if (!pixels)
 		return;
 	placeholder_pixels = pixels;
-	christmas_placeholder_fill(placeholder_pixels, width, height,
-				   width * 4, animation);
+	christmas_placeholder_fill_quality(placeholder_pixels, width, height,
+					   width * 4, animation, quality);
 	glActiveTexture(GL_TEXTURE0);
 	glBindTexture(GL_TEXTURE_2D, placeholder_texture);
 	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);

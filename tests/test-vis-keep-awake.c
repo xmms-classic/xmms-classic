@@ -35,13 +35,16 @@ static void test_screensaver_backend(void)
 	}
 	keep_awake = vis_keep_awake_new();
 	vis_keep_awake_set_active(keep_awake, TRUE);
-	assert_service_int(&service.inhibit_calls, 1);
+	assert_service_int(&service.inhibit_calls, 0);
+	g_assert_true(vis_mock_pump_int(&service.inhibit_calls, 1));
 	vis_keep_awake_set_active(keep_awake, TRUE);
+	vis_mock_pump_main(50);
 	assert_service_int(&service.inhibit_calls, 1);
 	vis_keep_awake_set_active(keep_awake, FALSE);
-	assert_service_int(&service.uninhibit_calls, 1);
+	g_assert_true(vis_mock_pump_int(&service.uninhibit_calls, 1));
 	assert_service_int(&service.last_cookie, 42);
 	vis_keep_awake_free(keep_awake);
+	vis_mock_pump_main(20);
 	vis_mock_service_stop(&service);
 }
 
@@ -59,11 +62,12 @@ static void test_gnome_backend(void)
 	}
 	keep_awake = vis_keep_awake_new();
 	vis_keep_awake_set_active(keep_awake, TRUE);
-	assert_service_int(&service.inhibit_calls, 1);
+	g_assert_true(vis_mock_pump_int(&service.inhibit_calls, 1));
 	vis_keep_awake_set_active(keep_awake, FALSE);
-	assert_service_int(&service.uninhibit_calls, 1);
+	g_assert_true(vis_mock_pump_int(&service.uninhibit_calls, 1));
 	assert_service_int(&service.last_cookie, 77);
 	vis_keep_awake_free(keep_awake);
+	vis_mock_pump_main(20);
 	vis_mock_service_stop(&service);
 }
 
@@ -81,6 +85,7 @@ static void test_portal_backend(void)
 	}
 	keep_awake = vis_keep_awake_new();
 	vis_keep_awake_set_active(keep_awake, TRUE);
+	assert_service_int(&service.inhibit_calls, 0);
 	g_assert_true(vis_mock_pump_int(&service.response_sent, 1));
 	assert_service_int(&service.inhibit_calls, 1);
 	vis_mock_pump_main(100);
@@ -135,17 +140,108 @@ static void test_portal_timeout_falls_back(void)
 	g_test_expect_message(NULL, G_LOG_LEVEL_WARNING,
 			      "*idle-inhibit portal did not answer*");
 	vis_keep_awake_set_active(keep_awake, TRUE);
-	assert_service_int(&portal.inhibit_calls, 1);
+	g_assert_true(vis_mock_pump_int(&portal.inhibit_calls, 1));
 	/* The keep-awake portal response timeout is 3 s; pump past it. */
 	vis_mock_pump_main(4200);
-	assert_service_int(&screensaver.inhibit_calls, 1);
+	g_assert_true(vis_mock_pump_int(&screensaver.inhibit_calls, 1));
 	g_test_assert_expected_messages();
 	vis_keep_awake_set_active(keep_awake, FALSE);
-	assert_service_int(&screensaver.uninhibit_calls, 1);
+	g_assert_true(vis_mock_pump_int(&screensaver.uninhibit_calls, 1));
 	assert_service_int(&screensaver.last_cookie, 42);
 	vis_keep_awake_free(keep_awake);
+	vis_mock_pump_main(20);
 	vis_mock_service_stop(&portal);
 	vis_mock_service_stop(&screensaver);
+}
+
+static void start_delayed_portal(VisMockService *service, guint delay_ms,
+				 VisKeepAwake **keep_awake)
+{
+	vis_mock_service_start(service, VIS_MOCK_PORTAL);
+	if (!vis_mock_service_running(service))
+	{
+		g_test_skip("could not start mock portal service");
+		*keep_awake = NULL;
+		return;
+	}
+	vis_mock_service_set_response_delay(service, delay_ms);
+	vis_mock_service_hold_response(service, TRUE);
+	*keep_awake = vis_keep_awake_new();
+}
+
+static void test_portal_delayed_rapid_toggle(void)
+{
+	VisMockService service;
+	VisKeepAwake *keep_awake;
+
+	start_delayed_portal(&service, 10, &keep_awake);
+	if (!keep_awake)
+	{
+		vis_mock_service_stop(&service);
+		return;
+	}
+	vis_keep_awake_set_active(keep_awake, TRUE);
+	assert_service_int(&service.inhibit_calls, 0);
+	g_assert_true(vis_mock_pump_int(&service.inhibit_calls, 1));
+	vis_keep_awake_set_active(keep_awake, FALSE);
+	vis_keep_awake_set_active(keep_awake, TRUE);
+	vis_keep_awake_set_active(keep_awake, FALSE);
+	vis_mock_pump_main(30);
+	assert_service_int(&service.response_sent, 0);
+	vis_mock_service_hold_response(&service, FALSE);
+	g_assert_true(vis_mock_pump_int(&service.response_sent, 1));
+	g_assert_true(vis_mock_pump_int(&service.close_calls, 1));
+	vis_mock_pump_main(50);
+	assert_service_int(&service.inhibit_calls, 1);
+	assert_service_int(&service.close_calls, 1);
+	vis_keep_awake_free(keep_awake);
+	vis_mock_service_stop(&service);
+
+	start_delayed_portal(&service, 10, &keep_awake);
+	if (!keep_awake)
+	{
+		vis_mock_service_stop(&service);
+		return;
+	}
+	vis_keep_awake_set_active(keep_awake, TRUE);
+	g_assert_true(vis_mock_pump_int(&service.inhibit_calls, 1));
+	vis_keep_awake_set_active(keep_awake, FALSE);
+	vis_keep_awake_set_active(keep_awake, TRUE);
+	vis_mock_pump_main(30);
+	assert_service_int(&service.response_sent, 0);
+	vis_mock_service_hold_response(&service, FALSE);
+	g_assert_true(vis_mock_pump_int(&service.response_sent, 1));
+	vis_mock_pump_main(100);
+	assert_service_int(&service.close_calls, 0);
+	vis_keep_awake_set_active(keep_awake, FALSE);
+	g_assert_true(vis_mock_pump_int(&service.close_calls, 1));
+	vis_keep_awake_free(keep_awake);
+	vis_mock_service_stop(&service);
+}
+
+static void test_portal_late_reply_after_destroy(void)
+{
+	VisMockService service;
+	VisKeepAwake *keep_awake;
+
+	start_delayed_portal(&service, 10, &keep_awake);
+	if (!keep_awake)
+	{
+		vis_mock_service_stop(&service);
+		return;
+	}
+	vis_keep_awake_set_active(keep_awake, TRUE);
+	g_assert_true(vis_mock_pump_int(&service.inhibit_calls, 1));
+	vis_keep_awake_free(keep_awake);
+	g_assert_true(vis_mock_pump_int(&service.close_calls, 1));
+	vis_mock_pump_main(30);
+	assert_service_int(&service.response_sent, 0);
+	vis_mock_service_hold_response(&service, FALSE);
+	g_assert_true(vis_mock_pump_int(&service.response_sent, 1));
+	g_assert_true(vis_mock_pump_int(&service.close_calls, 2));
+	vis_mock_pump_main(50);
+	assert_service_int(&service.close_calls, 2);
+	vis_mock_service_stop(&service);
 }
 
 int main(int argc, char **argv)
@@ -172,6 +268,10 @@ int main(int argc, char **argv)
 			test_portal_backend_without_session);
 	g_test_add_func("/vis-keep-awake/portal-timeout-falls-back",
 			test_portal_timeout_falls_back);
+	g_test_add_func("/vis-keep-awake/portal-delayed-toggle",
+			test_portal_delayed_rapid_toggle);
+	g_test_add_func("/vis-keep-awake/portal-late-reply-after-destroy",
+			test_portal_late_reply_after_destroy);
 	result = g_test_run();
 	g_test_dbus_down(bus);
 	g_clear_object(&bus);
