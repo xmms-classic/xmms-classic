@@ -34,7 +34,7 @@ signConversion:Input/mpg123/mpg123.c:498 # legacy warning
 shiftNegativeLHS:Input/mpg123/tabinit.c:99 # legacy portability
 memleak:Input/tonegen/tonegen.c:137 # legacy error
 doubleFree:Input/vorbis/fileinfo.c:360 # legacy error (Cppcheck 2.13)
-shiftNegativeLHS:Input/vorbis/vorbis.c:598 # legacy portability
+shiftNegativeLHS:Input/vorbis/vorbis.c:599 # legacy portability
 leakReturnValNotUsed:Output/alsa/init.c:66 # legacy error
 ctunullpointer:libxmms/charset.c:112 # legacy error
 nullPointer:libxmms/charset.c:112 # legacy warning
