@@ -11,11 +11,36 @@
 #include <fcntl.h>
 #include <signal.h>
 #include <string.h>
+#include <sys/prctl.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
 gint test_unexpected_x_error = 0;
 static gint child_log_fd = -1;
+
+typedef struct
+{
+	GSpawnChildSetupFunc func;
+	gpointer data;
+} SpawnChildSetup;
+
+void test_set_phase(const gchar *phase)
+{
+	const gchar *path = g_getenv("XMMS_TEST_PHASE_FILE");
+
+	if (path && *path &&
+	    !g_file_set_contents(path, phase ? phase : "unknown", -1, NULL))
+		return;
+}
+
+static void spawn_child_setup(gpointer data)
+{
+	SpawnChildSetup *setup = data;
+
+	prctl(PR_SET_PDEATHSIG, SIGKILL);
+	if (setup->func)
+		setup->func(setup->data);
+}
 
 int test_record_x_error(Display *display, XErrorEvent *event)
 {
@@ -46,10 +71,11 @@ void test_spawn_with_env(const gchar *const *arguments,
 			 gpointer user_data, GPid *child_out)
 {
 	GError *error = NULL;
+	SpawnChildSetup setup = { child_setup, user_data };
 
 	g_assert_true(g_spawn_async(NULL, (gchar **) arguments, environment,
 				    G_SPAWN_DO_NOT_REAP_CHILD,
-				    child_setup, user_data,
+				    spawn_child_setup, &setup,
 				    child_out, &error));
 	g_assert_no_error(error);
 }

@@ -99,6 +99,7 @@ static void quit_cleanly(GPid child)
 	gint status = 0, i;
 	gboolean exited = FALSE;
 
+	test_set_phase("quit-player");
 	g_assert_true(xmms_remote_is_running(0));
 	xmms_remote_quit(0);
 	for (i = 0; i < 500; i++)
@@ -161,19 +162,23 @@ static void launch_windows(Display *display, const gchar *home,
 {
 	gint i;
 
+	test_set_phase("launch/player");
 	*child = spawn_player(home);
+	test_set_phase("launch/wait-windows");
 	for (i = 0; i < 4; i++)
 	{
 		wins[i] = test_wait_for_window_attempts(display, titles[i],
 							250);
 		g_assert_cmpuint(wins[i], !=, None);
 	}
+	test_set_phase("launch/settle-boxes");
 	wait_settled_boxes(display, wins, boxes);
 }
 
 static void trigger_bring_into_view(Display *display, Window main_window)
 {
 	KeyCode control = XKeysymToKeycode(display, XK_Control_L);
+	test_set_phase("bring-into-view");
 	KeyCode shift = XKeysymToKeycode(display, XK_Shift_L);
 	KeyCode b = XKeysymToKeycode(display, XK_B);
 
@@ -231,6 +236,7 @@ static void drag_from_to(Display *display, Window window, Box start,
 			 gint grab_x, gint grab_y, gint to_x, gint to_y,
 			 Box *result)
 {
+	test_set_phase("drag");
 	fake_motion(display, start.x + grab_x, start.y + grab_y);
 	fake_button(display, TRUE);
 	g_usleep(100000);
@@ -292,6 +298,7 @@ static void test_offscreen_drag_recovers_only_on_command_and_survives(void)
 
 	g_assert_nonnull(home);
 	g_assert_nonnull(display);
+	test_set_phase("offscreen-drag/config");
 	XSetErrorHandler(test_record_x_error);
 	test_reset_x_error();
 	screen_w = DisplayWidth(display, DefaultScreen(display));
@@ -362,6 +369,7 @@ static void test_move_recovered_window_records_new_intended(void)
 
 	g_assert_nonnull(home);
 	g_assert_nonnull(display);
+	test_set_phase("move-records/config");
 	XSetErrorHandler(test_record_x_error);
 	test_reset_x_error();
 	write_config(home, content);
@@ -415,6 +423,7 @@ static void test_resize_recovered_playlist_preserves_intended(void)
 
 	g_assert_nonnull(home);
 	g_assert_nonnull(display);
+	test_set_phase("resize-preserves/config");
 	XSetErrorHandler(test_record_x_error);
 	test_reset_x_error();
 	write_config(home, content);

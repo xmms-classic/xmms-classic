@@ -3166,6 +3166,8 @@ test(
   test_runner,
   args: [
     '--xvfb',
+    '--timeout',
+    '230',
     '--',
     tests_source_dir / 'test-profile-coexistence.sh',
     source_root,
@@ -4819,6 +4821,17 @@ test(
   'test-runner-xvfb',
   test_runner,
   args: ['--', tests_source_dir / 'test-runner-xvfb.sh'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['integration', 'ui'],
+  timeout: test_timeout,
+  is_parallel: false,
+)
+
+test(
+  'test-runner-timeout',
+  test_runner,
+  args: ['--', tests_source_dir / 'test-runner-timeout.sh'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['integration', 'ui'],

@@ -3088,6 +3088,19 @@
       ],
       "policy": "required"
     },
+    "test-runner-timeout": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ]
+    },
     "test-runner-xvfb": {
       "suites": [
         "integration",
