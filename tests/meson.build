@@ -1468,6 +1468,39 @@ test(
 )
 
 exe = executable(
+  'test-prefs-plugin-watch',
+  files(
+    'test-prefs-plugin-watch.c',
+    '../prefs/prefs_plugin_watch.c',
+    '../libxmms/ctrlproto.c',
+    '../libxmms/ctrlproto_v2.c',
+    '../libxmms/ctrlproto_v2_client.c',
+    '../libxmms/ctrlproto_v2_session.c',
+    '../libxmms/ctrlproto_v2_reader.c',
+    '../libxmms/ctrlproto_v2_subscription.c',
+    '../libxmms/ctrlproto_v2_subscribe.c',
+    '../libxmms/xmmsctrl.c',
+    '../libxmms/xmmsctrl_commands.c',
+    '../libxmms/xmmsctrl_internal.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + m_deps,
+  c_args: test_common_c_args + have_config,
+  link_with: [xmms_trace],
+  install: false,
+)
+test(
+  'test-prefs-plugin-watch',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-prefs-plugin-watch'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['integration', 'unit'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
   'test-prefplugin-poll',
   files('test-prefplugin-poll.c', 'test-prefplugin-poll-async.c'),
   include_directories: test_include_dirs,
@@ -1757,6 +1790,7 @@ exe = executable(
     '../prefs/prefs_equalizer.c',
     '../prefs/prefs_plugin.c',
     '../prefs/prefs_plugin_ops.c',
+    '../prefs/prefs_plugin_watch.c',
     '../prefs/prefs_vis.c',
     '../prefs/prefplugin.c',
     '../prefs/prefplugin_async.c',
@@ -1778,6 +1812,8 @@ exe = executable(
     '../libxmms/ctrlproto_v2_client.c',
     '../libxmms/ctrlproto_v2_session.c',
     '../libxmms/ctrlproto_v2_reader.c',
+    '../libxmms/ctrlproto_v2_subscription.c',
+    '../libxmms/ctrlproto_v2_subscribe.c',
     '../libxmms/xmmsctrl.c',
     '../libxmms/xmmsctrl_commands.c',
     '../libxmms/xmmsctrl_internal.c',
@@ -1816,6 +1852,7 @@ exe = executable(
     '../prefs/prefs_equalizer.c',
     '../prefs/prefs_plugin.c',
     '../prefs/prefs_plugin_ops.c',
+    '../prefs/prefs_plugin_watch.c',
     '../prefs/prefs_vis.c',
     '../prefs/prefplugin.c',
     '../prefs/prefplugin_async.c',
@@ -1837,6 +1874,8 @@ exe = executable(
     '../libxmms/ctrlproto_v2_client.c',
     '../libxmms/ctrlproto_v2_session.c',
     '../libxmms/ctrlproto_v2_reader.c',
+    '../libxmms/ctrlproto_v2_subscription.c',
+    '../libxmms/ctrlproto_v2_subscribe.c',
     '../libxmms/xmmsctrl.c',
     '../libxmms/xmmsctrl_commands.c',
     '../libxmms/xmmsctrl_internal.c',
@@ -3132,6 +3171,7 @@ exe = executable(
     'test-ctrlserver-dispatch.c',
     'test-ctrlserver-v2.c',
     'test-ctrlserver-subscriptions.c',
+    'test-ctrlserver-plugin-state.c',
     'test-ctrlsubscription-client.c',
     '../libxmms/ctrlproto.c',
     '../libxmms/ctrlproto_v2.c',
@@ -3470,6 +3510,7 @@ exe = executable(
   files(
     'test-vis-host-lifecycle.c',
     '../xmms/vis_host_lifecycle.c',
+    '../xmms/vis_host_spawn.c',
     '../libxmms/trace.c',
     '../libxmms/configfile.c',
   ),
@@ -3491,6 +3532,7 @@ exe = executable(
   files(
     'test-vis-host-restore.c',
     '../xmms/vis_host_lifecycle.c',
+    '../xmms/vis_host_spawn.c',
     '../libxmms/trace.c',
     '../libxmms/configfile.c',
   ),
@@ -3543,6 +3585,7 @@ exe = executable(
     'test-vis-server.c',
     'test-x11-capture.c',
     '../xmms/vis_host_lifecycle.c',
+    '../xmms/vis_host_spawn.c',
     '../libxmms/trace.c',
     '../libxmms/configfile.c',
     '../libxmms/ctrlproto.c',
@@ -3572,6 +3615,7 @@ exe = executable(
   files(
     'test-vis-host-early-exit.c',
     '../xmms/vis_host_lifecycle.c',
+    '../xmms/vis_host_spawn.c',
     '../libxmms/trace.c',
     '../libxmms/configfile.c',
   ),

@@ -24,6 +24,20 @@ gint reload_calls;
 gint set_enabled_calls;
 gint last_index;
 gboolean last_enabled;
+gint commit_calls;
+gint current_index;
+
+static gint fake_current(void)
+{
+	return current_index;
+}
+
+static gboolean fake_commit(gint index)
+{
+	commit_calls++;
+	last_index = index;
+	return TRUE;
+}
 
 void reset_fakes(void)
 {
@@ -38,8 +52,10 @@ void reset_fakes(void)
 	}
 	reload_calls = 0;
 	set_enabled_calls = 0;
+	commit_calls = 0;
 	last_index = -1;
 	last_enabled = FALSE;
+	current_index = 0;
 }
 
 GList *fake_list(void)
@@ -267,10 +283,88 @@ static void test_toggle_works_while_polling(void)
 	prefplugin_page_set_visible(page, FALSE);
 }
 
+static void test_notification_refresh_preserves_state(void)
+{
+	PrefPluginOps ops = make_ops();
+	PrefPluginPage *page;
+	GtkWidget *list;
+	GtkWidget *scroller;
+	GtkAdjustment *adjustment;
+
+	reset_fakes();
+	page = prefplugin_page_new(&ops);
+	list = find_widget(prefplugin_page_widget(page), GTK_TYPE_LIST_BOX);
+	scroller = find_widget(prefplugin_page_widget(page),
+			       GTK_TYPE_SCROLLED_WINDOW);
+	adjustment = gtk_scrolled_window_get_vadjustment(
+		GTK_SCROLLED_WINDOW(scroller));
+	prefplugin_page_set_poll_interval(page, 0);
+	prefplugin_page_set_poll_enabled(page, FALSE);
+	prefplugin_page_set_visible(page, TRUE);
+	pump_iterations(20);
+	g_assert_cmpint(reload_calls, ==, 0);
+
+	gtk_list_box_select_row(GTK_LIST_BOX(list),
+				gtk_list_box_get_row_at_index(
+					GTK_LIST_BOX(list), 1));
+	gtk_adjustment_configure(adjustment, 42, 0, 100, 0, 10, 10);
+	gtk_adjustment_set_value(adjustment, 42);
+	fixtures[0].enabled = TRUE;
+	fixtures[1].enabled = FALSE;
+	prefplugin_page_refresh(page);
+	g_assert_true(gtk_check_button_get_active(
+		GTK_CHECK_BUTTON(row_check(list, 0))));
+	g_assert_false(gtk_check_button_get_active(
+		GTK_CHECK_BUTTON(row_check(list, 1))));
+	g_assert_cmpint(prefplugin_page_selected(page), ==, 1);
+	g_assert_cmpfloat(gtk_adjustment_get_value(adjustment), ==, 42);
+	pump_iterations(20);
+	g_assert_cmpint(reload_calls, ==, 0);
+
+	prefplugin_page_set_poll_enabled(page, TRUE);
+	pump_until_reload(1, 20);
+	g_assert_cmpint(reload_calls, >=, 1);
+	prefplugin_page_set_visible(page, FALSE);
+}
+
+static void test_notification_preserves_pending_dropdown(void)
+{
+	PrefPluginOps ops = make_ops();
+	PrefPluginPage *page;
+	GtkWidget *drop;
+
+	reset_fakes();
+	ops.container = PREF_CONTAINER_DROPDOWN;
+	ops.deferred_commit = TRUE;
+	ops.current = fake_current;
+	ops.commit = fake_commit;
+	page = prefplugin_page_new(&ops);
+	drop = find_widget(prefplugin_page_widget(page),
+			   GTK_TYPE_DROP_DOWN);
+	g_assert_cmpint(prefplugin_page_selected(page), ==, 0);
+	gtk_drop_down_set_selected(GTK_DROP_DOWN(drop), 2);
+	g_assert_cmpint(prefplugin_page_selected(page), ==, 2);
+	prefplugin_page_set_poll_interval(page, 0);
+	prefplugin_page_set_poll_enabled(page, FALSE);
+	prefplugin_page_set_visible(page, TRUE);
+
+	fixtures[0].enabled = TRUE;
+	prefplugin_page_refresh(page);
+	g_assert_cmpint(prefplugin_page_selected(page), ==, 2);
+	g_assert_true(prefplugin_page_commit(page));
+	g_assert_cmpint(commit_calls, ==, 1);
+	g_assert_cmpint(last_index, ==, 2);
+	prefplugin_page_set_visible(page, FALSE);
+}
+
 int main(int argc, char **argv)
 {
 	gtk_init();
 	g_test_init(&argc, &argv, NULL);
+	g_test_add_func("/prefplugin-poll/notification-refresh",
+			test_notification_refresh_preserves_state);
+	g_test_add_func("/prefplugin-poll/notification-dropdown",
+			test_notification_preserves_pending_dropdown);
 	g_test_add_func("/prefplugin-poll/hidden-page",
 			test_hidden_page_does_not_poll);
 	g_test_add_func("/prefplugin-poll/external-changes",

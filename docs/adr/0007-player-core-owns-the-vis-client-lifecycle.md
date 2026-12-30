@@ -56,3 +56,24 @@ core keeps ownership of vis client spawning, teardown and configuration
 writes. Main-thread in-process consumers use local notifications instead
 of control-socket polling; any later lifecycle subscription must keep
 the core as the state owner.
+
+## Amendment: refresh plugin changes from notifications
+
+For v2 cores, Preferences replaces normal plugin-page polling with a
+revisioned plugin-state subscription (`XMMS_CTRL_SUBSCRIBE_PLUGINS`).
+The core publishes a snapshot and later `CMD_PLUGIN_STATE` notifications
+with the enabled and selected flags of every plugin category, including
+vis host lifecycle changes when a host starts, stops or exits on its
+own. The core remains the sole owner of vis client processes,
+configuration writes and the enabled set; the subscription only reports
+changes after the core applies them.
+
+The subscription snapshot and first notification are ordered on the
+core owner so a subscriber cannot miss a change between them. A client
+that detects a revision gap, reconnects or reaches a replacement core
+requests a fresh snapshot and resynchronizes instead of applying stale
+flags. A notification refreshes entry flags in place and repaints the
+pages while preserving the list selection, scroll position and pending
+output-plugin selection. Legacy v1 cores and v2 cores without the
+subscription capability report fallback, so Preferences keeps its v1
+polling path for those cores.

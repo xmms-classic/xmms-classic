@@ -14,7 +14,7 @@ struct PrefPluginPage
 	GtkWidget *about;
 	GtkWidget *hint;
 	gint selected, baseline;
-	gboolean updating, visible, poll_in_flight;
+	gboolean updating, visible, poll_enabled, poll_in_flight;
 	guint poll_interval_ms, poll_source;
 	GCancellable *life_cancel;
 	GCancellable *poll_cancel;

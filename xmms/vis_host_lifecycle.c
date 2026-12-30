@@ -23,6 +23,7 @@
 #include "libxmms/trace.h"
 #include "libxmms/xmms_paths.h"
 #include "vis_host_plugins.h"
+#include "vis_host_spawn.h"
 
 #ifndef XMMS_VIS_BUILD_PATH
 #define XMMS_VIS_BUILD_PATH NULL
@@ -55,6 +56,13 @@ static gboolean restoring;
 static GList *children;
 static VisHostSpawnFunc spawn_func;
 static VisHostExitReportFunc exit_report_func;
+static VisHostChangeFunc change_func;
+
+static void notify_change(const gchar *module_path, gboolean enabled)
+{
+	if (change_func)
+		change_func(module_path, enabled);
+}
 
 static GQuark vis_host_lifecycle_error_quark(void)
 {
@@ -166,7 +174,10 @@ static void child_exited_cb(GPid pid, gint status, gpointer data)
 		 g_get_monotonic_time() - child->spawned_at <
 			 STARTUP_GRACE_US;
 	if (!shutting_down && !child->stopping)
+	{
 		persist_enabled_set();
+		notify_change(child->module_path, FALSE);
+	}
 	if (report)
 		exit_report_func(child->module_path, status);
 	child_free(child);
@@ -180,46 +191,6 @@ static gboolean escalate_cb(gpointer data)
 	child->escalate_id = 0;
 	kill(child->pid, SIGKILL);
 	return G_SOURCE_REMOVE;
-}
-
-/* A traced spawn joins the client to this trace file and correlation. */
-static gchar **spawn_environment(void)
-{
-	gchar *correlation;
-	gchar **environment;
-
-	if (!xmms_trace_enabled())
-		return NULL;
-	correlation = xmms_trace_new_correlation();
-	environment = g_get_environ();
-	environment = g_environ_setenv(environment, "XMMS_TRACE", "1", TRUE);
-	environment = g_environ_setenv(environment, "XMMS_TRACE_FILE",
-				       xmms_trace_file(), TRUE);
-	environment = g_environ_setenv(environment,
-				       "XMMS_TRACE_CORRELATION",
-				       correlation, TRUE);
-	xmms_trace_stage("core.vis-spawn", correlation);
-	g_free(correlation);
-	return environment;
-}
-
-static gboolean spawn_host(const gchar *host_path, gint host_session,
-			   const gchar *module_path, GPid *pid_out,
-			   GError **error)
-{
-	gchar *session_text = g_strdup_printf("%d", host_session);
-	const gchar *argv[] = { host_path, "--session", session_text,
-				"--plugin", module_path, NULL };
-	gchar **environment = spawn_environment();
-	gboolean spawned;
-
-	spawned = g_spawn_async(NULL, (gchar **) argv, environment,
-				G_SPAWN_DO_NOT_REAP_CHILD |
-				G_SPAWN_SEARCH_PATH,
-				NULL, NULL, pid_out, error);
-	g_strfreev(environment);
-	g_free(session_text);
-	return spawned;
 }
 
 static void detach_watch(VisHostChild *child)
@@ -322,7 +293,8 @@ void vis_host_lifecycle_shutdown(void)
 
 gboolean vis_host_lifecycle_enable(const gchar *module_path, GError **error)
 {
-	VisHostSpawnFunc spawn = spawn_func ? spawn_func : spawn_host;
+	VisHostSpawnFunc spawn = spawn_func ? spawn_func :
+		vis_host_spawn_default;
 	VisHostChild *child;
 	gchar *host_path;
 	GPid pid = 0;
@@ -359,6 +331,8 @@ gboolean vis_host_lifecycle_enable(const gchar *module_path, GError **error)
 	child->watch_id = g_child_watch_add(pid, child_exited_cb, child);
 	children = g_list_append(children, child);
 	persist_enabled_set();
+	if (!restoring)
+		notify_change(module_path, TRUE);
 	return TRUE;
 }
 
@@ -440,6 +414,7 @@ gboolean vis_host_lifecycle_disable(const gchar *module_path)
 	child->escalate_id = g_timeout_add(TERMINATE_GRACE_US / 1000,
 					   escalate_cb, child);
 	persist_enabled_set();
+	notify_change(module_path, FALSE);
 	return TRUE;
 }
 
@@ -497,4 +472,9 @@ void vis_host_lifecycle_set_spawn_func(VisHostSpawnFunc func)
 void vis_host_lifecycle_set_exit_report_func(VisHostExitReportFunc func)
 {
 	exit_report_func = func;
+}
+
+void vis_host_lifecycle_set_change_func(VisHostChangeFunc func)
+{
+	change_func = func;
 }

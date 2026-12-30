@@ -15,10 +15,11 @@
 #include <unistd.h>
 
 #include "ctrlproto.h"
+#include "ctrlproto_v2_internal.h"
 #include "xmmsctrl.h"
-
 #define SUBSCRIBE_CAPS (XMMS_CTRL_V2_CAP_PING | \
-			XMMS_CTRL_V2_CAP_SUBSCRIPTIONS)
+			XMMS_CTRL_V2_CAP_SUBSCRIPTIONS | \
+			XMMS_CTRL_V2_CAP_PLUGIN_STATE)
 
 struct XmmsCtrlSubscription
 {
@@ -36,6 +37,10 @@ struct XmmsCtrlSubscription
 	guint64 playback_id;
 	gboolean have_snapshot;
 	XmmsCtrlPlaybackSnapshot snapshot;
+	gboolean have_plugin_snapshot;
+	guint64 plugin_revision;
+	XmmsCtrlPluginStateSnapshot pending_plugin;
+	gboolean has_pending_plugin;
 };
 
 static void subscription_close(XmmsCtrlSubscription *subscription)
@@ -108,6 +113,8 @@ static gboolean subscription_request_snapshot(
 static gint subscription_connect(XmmsCtrlSubscription *subscription,
 				 gint timeout_ms,
 				 XmmsCtrlPlaybackSnapshot *snapshot,
+				 XmmsCtrlPluginStateSnapshot *plugin,
+				 gboolean *has_plugin,
 				 gboolean *reconnected, gboolean *replaced)
 {
 	XmmsCtrlV2HelloReply hello = { 0 };
@@ -118,6 +125,8 @@ static gint subscription_connect(XmmsCtrlSubscription *subscription,
 
 	*reconnected = FALSE;
 	*replaced = FALSE;
+	*has_plugin = FALSE;
+	memset(plugin, 0, sizeof (*plugin));
 	fd = xmms_connect_to_session_timeout(subscription->session,
 					     timeout_ms);
 	if (fd < 0)
@@ -135,7 +144,9 @@ static gint subscription_connect(XmmsCtrlSubscription *subscription,
 		return 3;
 	}
 	if (result != XMMS_CTRL_V2_HANDSHAKE_OK ||
-	    !(hello.capabilities & XMMS_CTRL_V2_CAP_SUBSCRIPTIONS))
+	    !(hello.capabilities & XMMS_CTRL_V2_CAP_SUBSCRIPTIONS) ||
+	    ((subscription->interests & XMMS_CTRL_SUBSCRIBE_PLUGINS) &&
+	     !(hello.capabilities & XMMS_CTRL_V2_CAP_PLUGIN_STATE)))
 	{
 		close(fd);
 		return result == XMMS_CTRL_V2_HANDSHAKE_OK ? 3 : 0;
@@ -145,6 +156,18 @@ static gint subscription_connect(XmmsCtrlSubscription *subscription,
 	{
 		subscription_close(subscription);
 		return 0;
+	}
+	if (subscription->interests & XMMS_CTRL_SUBSCRIBE_PLUGINS)
+	{
+		if (!xmms_ctrl_v2_request_plugin_snapshot(
+			    subscription->client, timeout_ms, plugin))
+		{
+			subscription_close(subscription);
+			return 0;
+		}
+		subscription->have_plugin_snapshot = TRUE;
+		subscription->plugin_revision = plugin->revision;
+		*has_plugin = TRUE;
 	}
 	subscription->connected = TRUE;
 	if (!had_hello)
@@ -200,6 +223,7 @@ void xmms_ctrl_subscription_free(XmmsCtrlSubscription *subscription)
 	if (!subscription)
 		return;
 	subscription_close(subscription);
+	xmms_ctrl_plugin_state_clear(&subscription->pending_plugin);
 	g_free(subscription);
 }
 
@@ -327,6 +351,32 @@ static gboolean handle_event(XmmsCtrlSubscription *subscription,
 		event->snapshot = subscription->snapshot;
 		return TRUE;
 	}
+	case CMD_PLUGIN_STATE:
+	{
+		XmmsCtrlPluginStateSnapshot state;
+		gboolean resync = FALSE;
+
+		if (!xmms_ctrl_v2_plugin_event(
+			    subscription->client, reply,
+			    remaining_ms(deadline),
+			    &subscription->plugin_revision,
+			    &subscription->have_plugin_snapshot, &state,
+			    &resync))
+		{
+			if (!xmms_ctrl_v2_client_is_open(
+				    subscription->client))
+				subscription_close(subscription);
+			return FALSE;
+		}
+		memset(event, 0, sizeof (*event));
+		event->kind = resync ?
+			XMMS_CTRL_SUBSCRIPTION_EVENT_PLUGIN_SNAPSHOT :
+			XMMS_CTRL_SUBSCRIPTION_EVENT_PLUGIN_STATE;
+		event->hello = subscription->hello;
+		event->plugin = state;
+		event->resync = resync;
+		return TRUE;
+	}
 	default:
 		return FALSE;
 	}
@@ -338,6 +388,8 @@ gboolean xmms_ctrl_subscription_next(XmmsCtrlSubscription *subscription,
 {
 	gint64 deadline;
 	XmmsCtrlPlaybackSnapshot snapshot;
+	XmmsCtrlPluginStateSnapshot plugin;
+	gboolean has_plugin = FALSE;
 	gboolean reconnected = FALSE;
 	gboolean replaced = FALSE;
 	gint result;
@@ -352,11 +404,24 @@ gboolean xmms_ctrl_subscription_next(XmmsCtrlSubscription *subscription,
 		g_get_monotonic_time() + (gint64) timeout_ms * 1000;
 	for (;;)
 	{
+		if (subscription->has_pending_plugin)
+		{
+			memset(event, 0, sizeof (*event));
+			event->kind =
+				XMMS_CTRL_SUBSCRIPTION_EVENT_PLUGIN_SNAPSHOT;
+			event->hello = subscription->hello;
+			event->plugin = subscription->pending_plugin;
+			memset(&subscription->pending_plugin, 0,
+			       sizeof (subscription->pending_plugin));
+			subscription->has_pending_plugin = FALSE;
+			return TRUE;
+		}
 		if (!subscription->connected)
 		{
 			result = subscription_connect(subscription,
 						      remaining_ms(deadline),
-						      &snapshot,
+						      &snapshot, &plugin,
+						      &has_plugin,
 						      &reconnected, &replaced);
 			if (result == 2 || result == 3)
 			{
@@ -368,6 +433,28 @@ gboolean xmms_ctrl_subscription_next(XmmsCtrlSubscription *subscription,
 			}
 			if (result == 1)
 			{
+				if (has_plugin &&
+				    (subscription->interests &
+				     (XMMS_CTRL_SUBSCRIBE_PLAYBACK |
+				      XMMS_CTRL_SUBSCRIBE_POSITION)) == 0)
+				{
+					memset(event, 0, sizeof (*event));
+					event->kind =
+						XMMS_CTRL_SUBSCRIPTION_EVENT_PLUGIN_SNAPSHOT;
+					event->hello = subscription->hello;
+					event->plugin = plugin;
+					event->resync =
+						reconnected || replaced;
+					event->reconnected = reconnected;
+					event->replaced = replaced;
+					return TRUE;
+				}
+				if (has_plugin)
+				{
+					subscription->pending_plugin = plugin;
+					subscription->has_pending_plugin =
+						TRUE;
+				}
 				fill_snapshot_event(subscription, event,
 						    &snapshot,
 						    XMMS_CTRL_SUBSCRIPTION_EVENT_SNAPSHOT);

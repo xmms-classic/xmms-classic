@@ -10,6 +10,7 @@
  */
 #include "xmms.h"
 #include "control_plugins.h"
+#include "control_backend.h"
 #include "vis_host_control.h"
 #include "vis_host_lifecycle.h"
 #include "vis_host_plugins.h"
@@ -280,6 +281,7 @@ gboolean core_plugin_set_enabled(gpointer data, guint16 category,
 		return FALSE;
 	}
 	save_config();
+	ctrlsocket_backend_plugins_changed();
 	return TRUE;
 }
 
@@ -389,6 +391,7 @@ gboolean core_select_output(gpointer data, const gchar *identity)
 	{
 		set_current_output_plugin(index);
 		save_config();
+		ctrlsocket_backend_plugins_changed();
 	}
 	return TRUE;
 }

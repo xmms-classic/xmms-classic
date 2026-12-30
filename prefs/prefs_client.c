@@ -139,6 +139,11 @@ void prefs_client_free(PrefsClient *client)
 	prefs_client_unref(client);
 }
 
+gint prefs_client_get_session(const PrefsClient *client)
+{
+	return client ? client->session : -1;
+}
+
 void prefs_client_set_timeout_ms(PrefsClient *client, guint timeout_ms)
 {
 	if (!client)

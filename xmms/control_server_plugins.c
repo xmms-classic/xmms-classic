@@ -431,6 +431,18 @@ GByteArray *xmms_ctrl_handle_output_select_identity(
 	return xmms_ctrl_status_payload(ok);
 }
 
+XmmsCtrlServeResult xmms_ctrl_handle_plugin_snapshot(
+	const XmmsCtrlBackend *backend, gconstpointer data, guint32 length,
+	GByteArray **reply)
+{
+	(void) data;
+	if (length != 0 || !backend || !backend->plugin_state_snapshot ||
+	    !reply ||
+	    !backend->plugin_state_snapshot(backend->user_data, reply))
+		return XMMS_CTRL_SERVE_ERROR;
+	return XMMS_CTRL_SERVE_KEEP_OPEN;
+}
+
 GByteArray *xmms_ctrl_handle_vis_frame(const XmmsCtrlBackend *backend,
 				    gconstpointer data, guint32 length)
 {
