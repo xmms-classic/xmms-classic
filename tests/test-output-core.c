@@ -467,9 +467,12 @@ static void test_realtime_write(void)
 	fixture_free(f);
 }
 
+void output_core_recovery_register_tests(void);
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
+	output_core_recovery_register_tests();
 	g_test_add_func("/output-core/written-time", test_written_time);
 	g_test_add_func("/output-core/output-time", test_output_time);
 	g_test_add_func("/output-core/format-change-accounting",

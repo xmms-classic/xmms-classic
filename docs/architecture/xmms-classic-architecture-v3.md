@@ -176,7 +176,7 @@ Normal player shutdown still needs one explicit sequence. The core should quiesc
 
 Preferences still needs to refresh when plugin lists or plugin-provided settings change outside the dialog. That lifecycle update amends the polling assumptions of ADR 0007 while keeping lifecycle ownership in the player core.
 
-Shared settings are still common across running instances, so planned changes merge concurrent edits to that shared store without losing unrelated fields or overwriting newer values. Separate saved playlists and placement per session are already in place. Output selection needs an explicit pending state: choosing a new output should mark it pending until the next playback start while volume, pause, seek and timing continue on the active output. Initialization failure should be reported separately with a recovery path, and the player must never silently redirect audio to another sink such as Disk Writer.
+Shared settings are common across running instances: concurrent edits merge without losing unrelated fields or overwriting newer values. Separate saved playlists and placement per session are already in place. Output selection keeps an explicit pending state: choosing a new output marks it pending until the next playback start while volume, pause, seek and timing continue on the active output. Initialization failure is reported separately with an explicit recovery path, and the player never silently redirects audio to another sink such as Disk Writer.
 
 ### Directory import and remaining interaction costs
 

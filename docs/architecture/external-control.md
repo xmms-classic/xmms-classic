@@ -262,8 +262,10 @@ and revisioned snapshots are available. `XMMS_CTRL_V2_CAP_VIS_STREAM` (bit 3)
 means the dedicated visualization frame stream is available. Clients must not
 use capabilities that were not negotiated.
 
-Plugin entries carry transient numeric indices for legacy clients. The
-identity-bearing commands `CMD_PLUGIN_LIST_IDENTITIES` (74),
+Plugin entry flags include the pending `SELECTED` output choice and, for
+output plugins, the `ACTIVE` playback plugin and `FAILED` device
+initialization status. Plugin entries carry transient numeric indices for
+legacy clients. The identity-bearing commands `CMD_PLUGIN_LIST_IDENTITIES` (74),
 `CMD_PLUGIN_SET_ENABLED_IDENTITY` (75), `CMD_PLUGIN_CONFIGURE_IDENTITY` (76),
 `CMD_PLUGIN_ABOUT_IDENTITY` (77) and `CMD_OUTPUT_SELECT_IDENTITY` (78) address a
 plugin by its stable module basename instead. Its list reply returns the

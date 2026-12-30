@@ -134,6 +134,19 @@ static void output_pause(short paused)
 	g_atomic_int_set((gint *)&audio->paused, paused);
 }
 
+static void output_get_volume(int *l, int *r)
+{
+	*l = audio->volume_l;
+	*r = audio->volume_r;
+}
+
+static void output_set_volume(int l, int r)
+{
+	audio->volume_l = l;
+	audio->volume_r = r;
+	g_atomic_int_inc(&audio->volume_sets);
+}
+
 static int buffer_free(void)
 {
 	g_atomic_int_inc(&audio->polls);
@@ -162,6 +175,8 @@ static int buffer_playing(void)
 }
 
 static OutputPlugin output = {
+	.get_volume = output_get_volume,
+	.set_volume = output_set_volume,
 	.open_audio = open_audio,
 	.write_audio = write_audio,
 	.close_audio = close_audio,

@@ -26,6 +26,7 @@ struct output_core
 	guint64 output_bytes;
 
 	gboolean going;
+	gboolean failed;
 	gboolean prebuffer;
 	gboolean paused;
 	gboolean do_pause;

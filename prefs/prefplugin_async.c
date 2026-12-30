@@ -51,6 +51,7 @@ static void commit_ready(gboolean ok, const gchar *message, gpointer data)
 		page = request->page;
 		if (ok)
 			page->baseline = request->index;
+		prefplugin_page_update_status(page);
 	}
 	(void) message;
 	page_request_free(request);
@@ -93,6 +94,8 @@ static void action_ready(gboolean ok, const gchar *message, gpointer data)
 			page_show_error(page, message);
 		if (request->kind == REQUEST_ACTION)
 			prefplugin_page_refresh(page);
+		else
+			prefplugin_page_update_status(page);
 	}
 	page_request_free(request);
 }

@@ -114,6 +114,7 @@ gboolean output_core_start(output_core *core, int buffer_size,
 	core->written = 0;
 	core->output_bytes = 0;
 	core->going = TRUE;
+	core->failed = FALSE;
 	core->prebuffer = TRUE;
 	core->paused = FALSE;
 	core->do_pause = FALSE;
@@ -180,6 +181,25 @@ int output_core_is_going(output_core *core)
 	return core->going;
 }
 
+gboolean output_core_failed(output_core *core)
+{
+	return core && core->failed;
+}
+
+gboolean output_core_recover(output_core *core)
+{
+	if (!core)
+		return FALSE;
+	if (!core->failed)
+		return core->going;
+	if (!core->ops || !core->ops->reopen ||
+	    !core->ops->reopen(core->ctx))
+		return FALSE;
+	core->failed = FALSE;
+	core->going = TRUE;
+	return TRUE;
+}
+
 int output_core_bytes_per_second(OutputSampleKind kind, int rate, int channels)
 {
 	int bytes = 1;
@@ -229,6 +249,7 @@ gboolean output_core_write(output_core *core, const void *data, int len)
 				    !core->ops->reopen(core->ctx))
 				{
 					core->going = FALSE;
+					core->failed = TRUE;
 					return FALSE;
 				}
 			}

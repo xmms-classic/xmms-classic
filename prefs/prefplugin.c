@@ -259,6 +259,18 @@ static void refresh_dropdown(PrefPluginPage *page)
 				 selected : page->selected;
 	page->updating = FALSE;
 }
+void prefplugin_page_update_status(PrefPluginPage *page)
+{
+	gchar *text;
+
+	if (!page || !page->status)
+		return;
+	text = page->ops->status ? page->ops->status() : NULL;
+	gtk_label_set_text(GTK_LABEL(page->status), text ? text : "");
+	gtk_widget_set_visible(page->status, text && text[0]);
+	g_free(text);
+}
+
 void prefplugin_page_refresh(PrefPluginPage *page)
 {
 	if (page->list)
@@ -266,6 +278,7 @@ void prefplugin_page_refresh(PrefPluginPage *page)
 	else
 		refresh_dropdown(page);
 	update_sensitivity(page);
+	prefplugin_page_update_status(page);
 }
 static void page_destroyed(GtkWidget *widget, gpointer data)
 {
@@ -355,6 +368,15 @@ PrefPluginPage *prefplugin_page_new(const PrefPluginOps *ops)
 				 G_CALLBACK(dropdown_changed), page);
 		gtk_widget_set_hexpand(page->dropdown, TRUE);
 		gtk_box_append(GTK_BOX(vbox), page->dropdown);
+	}
+	if (ops->status)
+	{
+		page->status = gtk_label_new("");
+		gtk_widget_set_name(page->status, "prefplugin-status");
+		gtk_label_set_xalign(GTK_LABEL(page->status), 0.0);
+		gtk_label_set_wrap(GTK_LABEL(page->status), TRUE);
+		gtk_widget_add_css_class(page->status, "dim-label");
+		gtk_box_append(GTK_BOX(vbox), page->status);
 	}
 	if (!ops->external_actions && (ops->configure || ops->about))
 	{

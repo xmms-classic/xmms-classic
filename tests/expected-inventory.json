@@ -1614,7 +1614,9 @@
         "/ffaudio-playlist/song-change-repeated-stop-fixture",
         "/ffaudio-playlist/song-change-no-advance-end",
         "/ffaudio-playlist/eof-during-idle-flood",
-        "/ffaudio-playlist/vis-feed-pause-decode-ahead"
+        "/ffaudio-playlist/vis-feed-pause-decode-ahead",
+        "/ffaudio-playlist/active-output-controls",
+        "/ffaudio-playlist/open-failure-recovery"
       ]
     },
     "test-ffaudio-variations": {
@@ -2295,6 +2297,7 @@
         "/output-core/remove-pre-buffer",
         "/output-core/reopen-before-process",
         "/output-core/reopen-failure-stops-writing",
+        "/output-core/reopen-failure-recovers-explicitly",
         "/output-core/ring-reserve",
         "/output-core/ring-used-free-and-wrap",
         "/output-core/start-stop-contract",
