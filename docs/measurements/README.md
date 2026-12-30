@@ -31,6 +31,10 @@ records the pre-batch-one PR timing, retry and cancellation baseline, the
 round-trip format and the before/after comparison procedure for
 `tools/verification-metrics.py`. The aggregate baseline is
 `2026-12-30-verification-metrics-baseline.json`.
+[Verification batch evidence](2026-12-31-verification-batch-evidence.md)
+collects the archive, duplicate-check, classification, shared-compilation,
+tooling-size and retention before/after measurements for `xmms-classic-9fbp`,
+including residual gaps and rollback.
 
 [Visualizer baseline](2026-12-26-visualizers.md) compares classic callbacks,
 direct GL and offscreen EGL. [Raw traces](vis-2026-12-26/) cover all three runs.

@@ -221,9 +221,8 @@ PY
 rc=0
 out=$(XMMS_QUARANTINE_NOW=2026-12-31 sh "$script" --check-quarantine 2>&1) || rc=$?
 if [ "$rc" -eq 0 ] &&
-	printf '%s\n' "$out" | grep -q 'quarantine (3 active, 0 restored' &&
+	printf '%s\n' "$out" | grep -q 'quarantine (2 active, 0 restored' &&
 	printf '%s\n' "$out" | grep -q 'owner=Tuomo Tuunanen; issue=xmms-classic-9fbp.9; expires=2027-01-13' &&
-	printf '%s\n' "$out" | grep -q 'owner=Tuomo Tuunanen; issue=xmms-classic-9fbp.18; expires=2027-01-13' &&
 	printf '%s\n' "$out" | grep -q 'owner=Tuomo Tuunanen; issue=xmms-classic-9fbp.10; expires=2027-01-13' &&
 	printf '%s\n' "$out" | grep -q 'failure evidence:' &&
 	printf '%s\n' "$out" | grep -q 'assessment:' &&
@@ -263,7 +262,7 @@ rc=0
 out=$(XMMS_QUARANTINE_NOW=2026-12-31 sh \
 	"$current/tools/meson-test-selection.sh" "$current/build" pr --list 2>&1) || rc=$?
 if [ "$rc" -eq 0 ] &&
-	printf '%s\n' "$out" | grep -q 'quarantine (3 active, 0 restored' &&
+	printf '%s\n' "$out" | grep -q 'quarantine (2 active, 0 restored' &&
 	printf '%s\n' "$out" | grep -q 'pr core (34 tests)' &&
 	printf '%s\n' "$out" | grep -q 'owner=Tuomo Tuunanen; issue=xmms-classic-9fbp.9; expires=2027-01-13' &&
 	printf '%s\n' "$out" | grep -q 'protection:'; then
@@ -282,7 +281,7 @@ write_stub_meson "$dir/stubbin"
 rc=0
 out=$(PATH="$dir/stubbin:$PATH" STUB_LOG="$dir/stub.log" \
 	STUB_INVENTORY="$active/tests/expected-inventory.json" \
-	STUB_QUARANTINE_TESTS='test-first-drag-e2e test-scale-layout-restart test-scale-seams' \
+	STUB_QUARANTINE_TESTS='test-first-drag-e2e test-scale-seams' \
 	STUB_QUARANTINE_FAIL=test-scale-seams STUB_CORE_FAIL='' \
 	XMMS_QUARANTINE_NOW=2026-12-31 XMMS_PR_REQUIRE_RESULTS=1 \
 	sh "$active/tools/meson-test-selection.sh" "$active/build" pr \
@@ -294,7 +293,7 @@ if [ "$rc" -eq 0 ] &&
 	printf '%s\n' "$out" | grep -q 'quarantine (separate, non-blocking)' &&
 	printf '%s\n' "$out" | grep -q 'stub failure diagnostic: test-scale-seams' &&
 	printf '%s\n' "$out" | grep -q 'test-scale-seams: FAIL' &&
-	printf '%s\n' "$out" | grep -q 'quarantine results: 3 active, 2 passed, 1 failed' &&
+	printf '%s\n' "$out" | grep -q 'quarantine results: 2 active, 1 passed, 1 failed' &&
 	printf '%s\n' "$out" | grep -q 'PR results OK: 34 core tests' &&
 	test -f "$active/build/meson-logs/pr-quarantine.json"; then
 	ok 'active quarantine runs separately, reports failures and does not block the required PR result'
@@ -307,7 +306,7 @@ fi
 rc=0
 out=$(PATH="$dir/stubbin:$PATH" STUB_LOG="$dir/stub.log" \
 	STUB_INVENTORY="$active/tests/expected-inventory.json" \
-	STUB_QUARANTINE_TESTS='test-first-drag-e2e test-scale-layout-restart test-scale-seams' \
+	STUB_QUARANTINE_TESTS='test-first-drag-e2e test-scale-seams' \
 	STUB_QUARANTINE_FAIL='' STUB_CORE_FAIL=test-charset-repair \
 	XMMS_QUARANTINE_NOW=2026-12-31 XMMS_PR_REQUIRE_RESULTS=1 \
 	sh "$active/tools/meson-test-selection.sh" "$active/build" pr \
@@ -446,7 +445,7 @@ rc=0
 out=$(XMMS_QUARANTINE_NOW=2026-12-31 sh \
 	"$fixed/tools/meson-test-selection.sh" --check-quarantine 2>&1) || rc=$?
 if [ "$rc" -eq 0 ] &&
-	printf '%s\n' "$out" | grep -q 'quarantine OK: 2 active, 1 restored to required PR' &&
+	printf '%s\n' "$out" | grep -q 'quarantine OK: 1 active, 1 restored to required PR' &&
 	printf '%s\n' "$out" | grep -q 'restored to required PR: test-scale-seams'; then
 	ok 'removing a quarantine entry after a verified fix restores the test to required PR'
 else
@@ -468,7 +467,7 @@ fi
 rc=0
 out=$(PATH="$dir/stubbin:$PATH" STUB_LOG="$dir/stub.log" \
 	STUB_INVENTORY="$fixed/tests/expected-inventory.json" \
-	STUB_QUARANTINE_TESTS='test-first-drag-e2e test-scale-layout-restart' \
+	STUB_QUARANTINE_TESTS='test-first-drag-e2e' \
 	STUB_QUARANTINE_FAIL='' STUB_CORE_FAIL=test-scale-seams \
 	XMMS_QUARANTINE_NOW=2026-12-31 XMMS_PR_REQUIRE_RESULTS=1 \
 	sh "$fixed/tools/meson-test-selection.sh" "$fixed/build" pr \
@@ -494,7 +493,7 @@ path = Path(sys.argv[1])
 data = json.loads(path.read_text(encoding="utf-8"))
 data["quarantine"]["entries"] = [
     entry for entry in data["quarantine"]["entries"]
-    if entry["test"] != "test-scale-layout-restart"
+    if entry["test"] != "test-scale-seams"
 ]
 path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 PY
@@ -504,7 +503,7 @@ out=$(XMMS_QUARANTINE_NOW=2026-12-31 sh \
 	"$fixed_ui/tools/meson-test-selection.sh" "$fixed_ui/build" pr --list 2>&1) || rc=$?
 if [ "$rc" -eq 0 ] &&
 	printf '%s\n' "$out" | grep -q 'pr core (35 tests)' &&
-	printf '%s\n' "$out" | grep -q 'restored to required PR: test-scale-layout-restart' &&
+	printf '%s\n' "$out" | grep -q 'restored to required PR: test-scale-seams' &&
 	! printf '%s\n' "$out" | grep -q 'ui full matrix source is selected for PR'; then
 	ok 'removing a full-matrix UI quarantine entry restores it without a representative conflict'
 else
@@ -537,8 +536,8 @@ out=$(XMMS_QUARANTINE_NOW=2026-12-31 sh \
 	--check-deferred 2>&1) || rc=$?
 if [ "$rc" -eq 0 ] &&
 	printf '%s\n' "$out" | grep -q "deferred coverage OK: $deferred_count deferred tests" &&
-	printf '%s\n' "$out" | grep -q 'pr-deferred windows 3/3 OK' &&
-	printf '%s\n' "$out" | grep -q 'quarantine (3 active' &&
+	printf '%s\n' "$out" | grep -q 'pr-deferred windows 2/2 OK' &&
+	printf '%s\n' "$out" | grep -q 'quarantine (2 active' &&
 	printf '%s\n' "$out" | grep -q 'protection:'; then
 	ok 'full deferred coverage keeps active quarantine entries visible and requires them to execute'
 else

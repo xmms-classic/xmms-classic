@@ -45,6 +45,7 @@ require_absent_out()
 if ! command -v python3 >/dev/null 2>&1; then
 	ok "reports local slow tests, phases and rerun history (skipped: python3 not available)"
 	ok "tracks active and expired quarantine entries (skipped: python3 not available)"
+	ok "reads the expected-inventory quarantine mapping (skipped: python3 not available)"
 	ok "shows parallel workers without summing their durations (skipped: python3 not available)"
 	ok "tracks first failures, retries, time to green and cancellations separately (skipped: python3 not available)"
 	ok "reports overnight regressions and missing nightly data (skipped: python3 not available)"
@@ -185,6 +186,25 @@ if [ "$rc" -eq 0 ] &&
 	ok "expired quarantine no longer hides a failure"
 else
 	not_ok "expired quarantine no longer hides a failure (rc $rc)"
+fi
+
+# The tracked expected-inventory manifest uses quarantine.entries.
+cat > "$dir/inventory-quarantine.json" <<'EOF'
+{"quarantine":{"entries":[
+{"test":"test-slow","case":"/drag/case","issue":"xmms-classic-9fbp.10","owner":"ci","expires":"2027-01-15","assessment":"intermittent drag"},
+{"test":"test-other","issue":"xmms-classic-9fbp.11","owner":"ci","expires":"2026-12-01","assessment":"expired"}
+]}}
+EOF
+rc=0
+out=$(python3 "$metrics" --local-dir "$dir/local" \
+	--quarantine "$dir/inventory-quarantine.json" --now 2026-12-31 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	require_out "$out" 'quarantine: expired' 'reads mixed active and expired quarantine mapping' &&
+	require_out "$out" 'quarantined active failures: 1' 'matches active inventory quarantine entry' &&
+	require_out "$out" 'test-other case=* expires=2026-12-01 status=expired' 'marks expired inventory quarantine entry'; then
+	ok "reads the expected-inventory quarantine mapping"
+else
+	not_ok "reads the expected-inventory quarantine mapping (rc $rc)"
 fi
 
 # Overnight regression from nightly metadata and nightly report cleanup.

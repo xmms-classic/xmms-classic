@@ -666,7 +666,16 @@ def parse_quarantine(path, now_date):
             "active_failures": [],
             "expired_failures": [],
         }
-    entries = data.get("quarantined") if isinstance(data, dict) else data
+    if isinstance(data, dict):
+        manifest = data.get("quarantine")
+        if isinstance(manifest, dict):
+            entries = manifest.get("entries")
+        elif isinstance(manifest, list):
+            entries = manifest
+        else:
+            entries = data.get("quarantined")
+    else:
+        entries = data
     if not isinstance(entries, list):
         return {
             "status": "unknown",
@@ -685,7 +694,7 @@ def parse_quarantine(path, now_date):
             "case": entry.get("case"),
             "owner": entry.get("owner"),
             "issue": entry.get("issue"),
-            "reason": entry.get("reason"),
+            "reason": entry.get("reason") or entry.get("assessment"),
             "expires": entry.get("expires"),
             "status": "unknown",
             "index": index,

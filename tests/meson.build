@@ -2754,6 +2754,7 @@ if not get_option('coverviewerxp').disabled()
     files(
       'test-scale-seams.c',
       'test-scale-seams-support.c',
+      'test-sync-gate-support.c',
     ),
     include_directories: test_include_dirs,
     dependencies: common_deps + [x11_dep] + xtst_deps,
@@ -2799,6 +2800,7 @@ if not get_option('coverviewerxp').disabled()
       'test-scale-layout-restart-fresh.c',
       'test-scale-layout-policy.c',
       'test-scale-seams-support.c',
+      'test-sync-gate-support.c',
     ),
     include_directories: test_include_dirs,
     dependencies: common_deps + [x11_dep] + xtst_deps,
@@ -2822,34 +2824,6 @@ if not get_option('coverviewerxp').disabled()
       tests_build_dir / 'test-scale-layout-restart',
     ],
     env: test_env,
-    workdir: tests_build_dir,
-    suite: [
-      'ui',
-      'integration',
-      'pr-deferred',
-    ],
-    depends: [
-      exe,
-      xmms_classic,
-      coverviewerxp_stage,
-    ],
-    timeout: test_timeout,
-    is_parallel: false,
-  )
-  test(
-    'test-scale-layout-restart-representative',
-    test_runner,
-    args: [
-      '--xvfb',
-      '--geometry',
-      '2560x1440x24',
-      '--require',
-      cvr_plugin_path,
-      '--skip-message',
-      'test-scale-layout-restart-representative: SKIP (coverviewerxp plugin not built)',
-      tests_build_dir / 'test-scale-layout-restart',
-    ],
-    env: test_ui_representative_env,
     workdir: tests_build_dir,
     suite: [
       'ui',
@@ -3202,7 +3176,6 @@ else
     'test-scale-manual-match',
     'test-scale-seams',
     'test-scale-layout-restart',
-    'test-scale-layout-restart-representative',
     'test-enlarge-wm-layout',
     'test-window-monitor-recovery-e2e',
     'test-window-recovery-e2e',
@@ -3216,7 +3189,6 @@ else
     deferred = cvr_e2e_name in [
       'test-first-drag-e2e',
       'test-scale-seams',
-      'test-scale-layout-restart',
     ]
     test(
       cvr_e2e_name,

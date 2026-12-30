@@ -42,7 +42,7 @@ Local usage:
 python3 tools/verification-metrics.py --local-dir build/preflight/verification-logs
 python3 tools/verification-metrics.py \
   --local-dir build/ci/verification-logs \
-  --quarantine tests/quarantine.json \
+  --quarantine tests/expected-inventory.json \
   --baseline docs/measurements/2026-12-30-verification-metrics-baseline.json
 python3 tools/verification-metrics.py --format markdown --local-dir build/ci/verification-logs
 ```
@@ -136,10 +136,12 @@ build and tests` 1.
   artifacts were available locally and the baseline API export does not carry
   test logs. `verification-metrics.py` consumes Meson result logs from local
   `verification-logs/results/` or downloaded artifacts once available.
-- Quarantine status is `unknown`: no quarantine manifest exists until
-  xmms-classic-9fbp.11 lands. The tool accepts a JSON manifest with `test`,
-  optional `case`, `owner`, `issue`, `expires` and `reason` fields, and reports
-  active and expired matches separately.
+- Quarantine status was `unknown` in the original GitHub baseline sample
+  because no quarantine manifest existed before xmms-classic-9fbp.11 landed.
+  The integrated tool now reads the tracked `quarantine.entries` mapping in
+  `tests/expected-inventory.json` (and still accepts the older `quarantined`
+  list format), reporting active, expired and invalid entries with their
+  owner, issue and expiry separately.
 - Overnight test-level signatures are `unknown`. Job metadata from three
   nightly runs (Dec 28-30) shows failed jobs `Nightly Meson build / Test suite`
   and `Nightly offline archive / Verify the offline source archive`; nightly

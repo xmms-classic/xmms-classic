@@ -121,13 +121,14 @@ sequence without sleeps as readiness checks.
 
 ## Coverage retained and rollback
 
-- The temporary xmms-classic-9fbp.17 PR deferral is unchanged: final
-  `test-scale-seams` remains in `pr-deferred`, `ui` and `integration` suites,
-  with all original required cases plus the new regression case. Nightly,
-  full, release and targeted local runs execute it.
-- No workflow, selection, inventory, timeout or assertion changes are part of
-  this fix. The new case is an extra TAP case under the existing executable
-  and inventory entry (no `exact_cases` flag on `test-scale-seams`).
+- The temporary xmms-classic-9fbp.17 PR deferral remains active through
+  2027-01-13 UTC: `test-scale-seams` stays in `pr-deferred`, `ui` and
+  `integration` suites, with all 12 cases including the new regression case
+  required in the inventory. Nightly, full, release and targeted local runs
+  execute it, and its quarantine assessment now records the verified fix.
+- No workflow, timeout or assertion changes are part of this fix. The new
+  regression case is required by `tests/expected-inventory.json` so strict
+  result checks reject its omission.
 - Rollback: revert the `xmms/settings_sync.c` snapshot validation and the new
   `test-scale-seams.c` case. No config file format, ABI, socket or data
   migration changes are involved; the PR deferral remains in place.

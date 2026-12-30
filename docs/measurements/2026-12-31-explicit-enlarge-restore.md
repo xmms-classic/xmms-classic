@@ -84,8 +84,8 @@ LC_ALL=C.UTF-8 meson test -C build/archive-18 --no-rebuild --print-errorlogs \
   test-scale-layout-restart
 ```
 
-The container run extracted commit `903e720d` with `git archive` into
-`/tmp/opencode/repro18`, mounted that directory at `/src`, used the same
+The container run extracted commit `903e720d` with `git archive` into a
+temporary directory (`<TMPDIR>/repro18`), mounted that directory at `/src`, used the same
 Meson flags, and ran inside `localhost/xmms-classic-deb:24.04-meson` with
 `--network=none --cpus=4`. That container supplies the original CI runner
 toolchain (Ubuntu 24.04, GCC 13.3.0, GTK 4.14.5, Meson 1.3.2); the host
@@ -96,35 +96,20 @@ archive profile supplies the current host toolchain.
 | Check | Command | Result |
 | --- | --- | --- |
 | Focused config and layout tests | `just test test-config-sync test-prefs-config-sync test-config-persist test-prefs-config test-config-persist-recovery test-two-core-launch test-scale-layout-restart test-scale-seams` | Passed 8/8 |
-| Representative and contract tests | `just test test-scale-layout-restart-representative test-scale-layout-restart test-ui-schedule test-inventory test-quarantine-gates` | Passed 5/5 |
+| Integration focused tests | `just test test-scale-layout-restart test-scale-seams test-config-sync` | Passed 3/3 on the restored PR tree |
 | Pinned C lint | `just pinned lint` | Passed, Cppcheck 2.13.0, 45 reviewed suppressions matched |
 | Guards | `sh tools/ci-steps.sh file-length-guard`; `comment-ratio-guard`; `encoding-guard`; `architecture-guard` | Passed |
-| Quarantine check | `sh tools/meson-test-selection.sh --check-quarantine` | Passed, 4 active, 0 restored to required PR |
+| Quarantine check | `sh tools/meson-test-selection.sh --check-quarantine` | Passed, 2 active, 0 restored to required PR |
 
 ## Coverage retained and rollback
 
-- `test-scale-layout-restart` remains in the full, nightly, integration and
-  `pr-deferred` selections with all 12 cases. The explicit-override case now
-  also runs in `test-scale-layout-restart-representative` in PR core.
-- The xmms-classic-9fbp.17 deferral metadata was not edited in this worktree.
-  The explicit-override case now has deterministic PR coverage, but the
-  inventory still lists only the original four representative cases and
-  reports `test-scale-layout-restart: xmms-classic-9fbp.18` as an active
-  quarantine entry. The parent should update the inventory to require the new
-  representative case and update the quarantine assessment/protection text,
-  or remove the entry when the full executable returns to PR selection:
-  add `/scale-layout/explicit-override-enlarge-restore` to
-  `ui_case_sets.sets.test-scale-layout-restart-representative.representative_cases`
-  and to `tests.test-scale-layout-restart-representative.required_cases`;
-  update the matrix counts to 5 representative cases / 9 launches and 12 full
-  cases / 19 launches; revise the quarantine entry's assessment and protection
-  text. To restore the full executable instead, remove `pr-deferred` from its
-  suite list in `tests/meson.build` and `tests/expected-inventory.json`,
-  remove `test-scale-layout-restart` from `quarantine.entries`, and remove the
-  representative alias from the PR core, `tests/meson.build` and the UI case
-  set mapping, because `tests/test-ui-schedule.sh` rejects selecting both the
-  full source and its representative alias. `tests/test-ui-schedule.sh` also
-  hardcodes the four `9fbp.17` deferral markers and needs adjustment for full
-  restoration.
+- On integration, `test-scale-layout-restart` was restored to required PR
+  coverage with all 12 cases: its `pr-deferred` marker, dated quarantine entry
+  and `test-scale-layout-restart-representative` alias were removed after this
+  verified fix removed the stale baseline-edit failure. Full and nightly still
+  run all 12 cases, and `/scale-layout/explicit-override-enlarge-restore` is
+  required by the inventory and strict PR result checks.
+- The other `xmms-classic-9fbp.17` quarantine entries remain active through
+  2027-01-13 UTC with their owner, defect, expiry and protection metadata.
 - Rollback is `git revert 903e720de52091483d3ab31a56025ad35c733c94`. No config
   format, migration, ABI, socket or journal format changed.

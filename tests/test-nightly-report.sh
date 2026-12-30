@@ -188,8 +188,8 @@ if [ "$rc" -eq 0 ] &&
 	require_out "$out" 'status: PASS' 'reports a green nightly run' &&
 	require_out "$out" 'revision: 1111111111111111111111111111111111111111' 'shows tested revision' &&
 	require_out "$out" 'last good revision: 2222222222222222222222222222222222222222' 'shows last good revision' &&
-	require_out "$out" 'selected tests: 226' 'shows selected test count' &&
-	require_out "$out" 'executed tests: 226' 'shows executed test count' &&
+	require_out "$out" 'selected tests: 225' 'shows selected test count' &&
+	require_out "$out" 'executed tests: 225' 'shows executed test count' &&
 	require_out "$out" 'selected cases:' 'shows selected case count' &&
 	require_out "$out" 'executed cases:' 'shows executed case count' &&
 	require_out "$out" 'moved cases verified:' 'shows moved case verification' &&
@@ -321,6 +321,9 @@ out=$(python3 "$metrics" --required-workflow "Release gates" \
 if [ "$rc" -eq 0 ] &&
 	require_out "$out" 'overnight regressions: known' \
 		'feeds nightly report failures into verification-metrics' &&
+	require_out "$out" 'quarantine: active' 'reads the tracked quarantine manifest' &&
+	require_out "$out" 'test-first-drag-e2e case=* expires=2027-01-13 status=active issue=xmms-classic-9fbp.10' \
+		'lists the active quarantined test with its issue and expiry' &&
 	require_out "$out" 'ffmpeg-6-1' 'lists the failed nightly check'; then
 	ok "feeds nightly failures to verification-metrics"
 else

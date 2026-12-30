@@ -124,14 +124,12 @@ recorded here rather than hidden by the other passing runs.
 - `test-enlarge-wm-layout` keeps all three cases in the full and nightly UI
   selections. The immediate entry/restore and CoverViewerXP-focus checks still
   require the same exact layout.
-- The `xmms-classic-9fbp.17` quarantine and `pr-deferred` marker for
-  `test-enlarge-wm-layout` remain unchanged in `tests/expected-inventory.json`
-  and `tests/meson.build` because this task does not own those files. The
-  evidence supports restoring PR coverage: remove the dated quarantine entry
-  for `test-enlarge-wm-layout` and restore its `pr` core coverage (removing
-  the `pr-deferred` suite marker where it is not otherwise deferred), then run
-  `sh tools/meson-test-selection.sh --check-quarantine`,
-  `sh tests/test-ui-schedule.sh .` and strict PR result verification.
+- On integration, the dated quarantine entry and `pr-deferred` marker for
+  `test-enlarge-wm-layout` were removed and the test was restored to required
+  `pr.core` coverage with all three cases. `sh tools/meson-test-selection.sh
+  --check-quarantine`, `sh tests/test-ui-schedule.sh .` and strict PR result
+  verification run on the integrated tree; nightly and full selections still
+  execute the same three cases.
 - Rollback is `git revert e7bce5472c7da169ff72e34bd02f84b7f887f343`. No layout or window product code needs a
   separate rollback. The config change is limited to ordered local edits that
   return to baseline and rejection of older journal orders during live sync;

@@ -201,15 +201,17 @@ Meson registrations reuse the same test executables with
 `XMMS_UI_CASE_SET=representative`; unset keeps the complete matrix, so a
 focused `just test` run remains unrestricted. The representative registrations
 and `test-window-recovery-e2e` (three cases with no scale matrix; its
-representative alias was removed) are the UI e2e entries in the PR core. All
-GUI tests still use their private runner profiles, displays and
-`is_parallel: false`; no test parallelism was added.
+representative alias was removed) are the split UI e2e entries in the PR core.
+`test-enlarge-wm-layout` and `test-scale-layout-restart` were restored to
+required PR coverage as full executables after their verified fixes, so they
+have no representative alias. All GUI tests still use their private runner
+profiles, displays and `is_parallel: false`; no test parallelism was added.
 
 | Behaviour | PR representative cases | Nightly full matrix |
 |---|---|---|
 | First run | `fresh-scale1-seams-and-relaunch`, `first-run-drag`, `fresh-profile-restart-enlarge`, `legacy-unset-migrates-cleanly` | All scale 2/3 fresh cases, all eight placement-cancel cases and scales 1-3 of window startup |
 | First drag | `first-drag-e2e-representative` at scale 1 (after-startup and stationary press), `placement-cancel-e2e-representative` | `test-first-drag-e2e` at scales 1-3 and all eight placement-cancel cases |
-| Enlargement and baseline restoration | `edge-group-shifts-and-restores`, `explicit-override-enlarge-restore`, `restart-enlarged-restores-baseline`, `move-enlarged-restores-baseline`, `fresh-profile-restart-enlarge` | All 12 `test-scale-layout-restart` cases including shaded restart, resize, legacy opt-out and triple toggle |
+| Enlargement and baseline restoration | Full `test-scale-layout-restart` (12 cases, 19 launches) restored to PR, including explicit override, shaded restart, resize, legacy opt-out and triple toggle | Same 12 `test-scale-layout-restart` cases |
 | Restart | `existing-session-preserves-coordinates`, `fresh-scale1-seams-and-relaunch`, `fresh-profile-restart-enlarge`, `restart-enlarged-restores-baseline`, `startup-restores-intended` | All window startup cases at scales 1-3, all scale layout cases, all CVRLayout cases and all window recovery cases |
 | Group movement | `group-move-follows-edge-docked`, `moves-docked-group`, `edge-group-shifts-and-restores`, `resize-moves-spanning-playlist` | All CoverViewerXP snap cases at scales 1-3 and all scale layout/group cases |
 | Recovery | `recovers-inaccessible`, `malformed-coordinates-recover-safely` | All window recovery, window recovery behaviour, monitor recovery and malformed/legacy startup cases |
@@ -219,14 +221,16 @@ GUI tests still use their private runner profiles, displays and
 The complete mapping, representative cases, full cases and matrix counts are
 recorded in `tests/expected-inventory.json` under `ui_case_sets` and printed
 by `sh tools/meson-test-selection.sh <build-dir> pr --list`.
-`test-enlarge-wm-layout` was restored to required PR coverage after the
-verified `xmms-classic-9fbp.19` fix removed its quarantine entry and
-`pr-deferred` marker. The three checks still deferred by
-`xmms-classic-9fbp.17` keep their `pr-deferred` suite, dated quarantine
-entries until 2027-01-13 UTC, and nightly/full coverage; their representative
-aliases are separate PR entries and do not replace the deferred full tests.
-Nightly `--check-deferred` requires every UI full matrix source to execute all
-`full_cases` without skips and still reports `pr-deferred` windows 3/3.
+`test-enlarge-wm-layout` and `test-scale-layout-restart` were restored to
+required PR coverage after the verified `xmms-classic-9fbp.19` and
+`xmms-classic-9fbp.18` fixes removed their quarantine entries and
+`pr-deferred` markers. The two checks still deferred by
+`xmms-classic-9fbp.17` (`test-first-drag-e2e` and `test-scale-seams`) keep
+their `pr-deferred` suite, dated quarantine entries until 2027-01-13 UTC, and
+nightly/full coverage; the first-drag representative alias is a separate PR
+entry and does not replace the deferred full test. Nightly
+`--check-deferred` requires every UI full matrix source to execute all
+`full_cases` without skips and still reports `pr-deferred` windows 2/2.
 `tests/test-ui-schedule.sh` guards the mapping, deferral markers, case
 parity and selection checks. To roll back the split, restore the previous `pr`
 core list in `tests/expected-inventory.json` (or remove the representative
@@ -247,15 +251,14 @@ sh tools/meson-test-selection.sh build/ci pr --check-results
 Other suites run locally for relevant changes and in `just test-suite full`.
 Developers and agents must run affected checks before submitting UI, audio,
 window or shared changes. `just test-suite ui` runs the complete UI suite.
-`just test-suite pr-deferred` groups three known intermittent window checks
+`just test-suite pr-deferred` groups two known intermittent window checks
 for focused investigation and local coverage. Each one has a dated entry in
-the top-level `quarantine` list in `tests/expected-inventory.json`; see
-[Temporary test quarantine](#temporary-test-quarantine).
+the top-level `quarantine.entries` mapping in `tests/expected-inventory.json`;
+see [Temporary test quarantine](#temporary-test-quarantine).
 
 | Changed behaviour | Local command | Investigation |
 |---|---|---|
 | Scaling, docking and seam alignment | `just test test-scale-seams` | `xmms-classic-9fbp.9` |
-| Enlargement and layout restoration on restart | `just test test-scale-layout-restart` | `xmms-classic-9fbp.18` |
 | Initial placement and drag handling | `just test test-first-drag-e2e` | `xmms-classic-9fbp.10` |
 
 Nightly runs the full selection with GCC and then runs:
@@ -265,7 +268,7 @@ sh tools/meson-test-selection.sh build/ci full --check-deferred
 ```
 
 That check proves every test deferred from the PR selection appears in the
-full results; all three `pr-deferred` window scenarios must execute and pass
+full results; both `pr-deferred` window scenarios must execute and pass
 without skips, while other deferred tests may only skip with a documented
 optional-feature policy. Classification keeps only positively identified
 docs/site and agent-tooling changes off the player tier; unclassified or
@@ -280,7 +283,8 @@ and workflows read that one mapping.
 Quarantine is separate from optional-feature skips. A quarantined test keeps
 its `pr-deferred` marker and stays in the full and nightly selections; its
 exemption from required PR coverage is recorded in the top-level `quarantine`
-entries of `tests/expected-inventory.json`. Optional-feature tests continue to
+mapping's `entries` list in `tests/expected-inventory.json`. Optional-feature
+tests continue to
 use their documented `skip_policies`, and a quarantined test that skips in the
 full selection still fails deferred coverage.
 

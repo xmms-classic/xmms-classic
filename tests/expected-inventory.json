@@ -167,7 +167,7 @@
       "test-jtf-search-ui-representative",
       "test-placement-cancel-e2e-representative",
       "test-cvr-default-layout-e2e-representative",
-      "test-scale-layout-restart-representative",
+      "test-scale-layout-restart",
       "test-window-recovery-e2e",
       "test-ui-schedule"
     ],
@@ -256,7 +256,7 @@
           "test-jtf-search-ui-representative",
           "test-placement-cancel-e2e-representative",
           "test-cvr-default-layout-e2e-representative",
-          "test-scale-layout-restart-representative",
+          "test-scale-layout-restart",
           "test-window-recovery-e2e"
         ]
       },
@@ -265,7 +265,7 @@
         "tests": [
           "test-cvr-default-layout-e2e-representative",
           "test-placement-cancel-e2e-representative",
-          "test-scale-layout-restart-representative",
+          "test-scale-layout-restart",
           "test-window-startup-e2e-representative"
         ]
       },
@@ -279,20 +279,20 @@
       "enlargement": {
         "description": "Enlarge entry and restoration on representative restarts",
         "tests": [
-          "test-scale-layout-restart-representative"
+          "test-scale-layout-restart"
         ]
       },
       "baseline-restoration": {
         "description": "Restore saved baseline geometry after enlargement moves and restarts",
         "tests": [
-          "test-scale-layout-restart-representative"
+          "test-scale-layout-restart"
         ]
       },
       "restart": {
         "description": "Restart restores saved coordinates, intended state and layout",
         "tests": [
           "test-cvr-default-layout-e2e-representative",
-          "test-scale-layout-restart-representative",
+          "test-scale-layout-restart",
           "test-window-recovery-e2e",
           "test-window-startup-e2e-representative"
         ]
@@ -302,7 +302,7 @@
         "tests": [
           "test-coverviewerxp-snap-representative",
           "test-cvr-default-layout-e2e-representative",
-          "test-scale-layout-restart-representative",
+          "test-scale-layout-restart",
           "test-window-recovery-e2e"
         ]
       },
@@ -421,23 +421,9 @@
             "PRs 353 and 354 and local 464fa0af failed first-drag window checks"
           ]
         },
-        "assessment": "First-drag failures are intermittent under concurrent test load; xmms-classic-9fbp.10 tracks the diagnosis and no product fix has been verified.",
+        "assessment": "Reproduced and fixed in 963a5dca (measurement 2026-12-31-first-drag.md): invalid first_drag_config geometry caused asynchronous upgrade placement and a first-paint readiness race. PR representative cases cover first drag and placement cancellation; the full 1-3 scale matrix remains scheduled outside required PR core until expiry.",
         "protection": "PR test-first-drag-e2e-representative and test-placement-cancel-e2e-representative cover first drag and placement cancellation at scale 1; full and nightly run scales 1-3.",
         "local_command": "just test test-first-drag-e2e"
-      },
-      {
-        "test": "test-scale-layout-restart",
-        "owner": "Tuomo Tuunanen",
-        "issue": "xmms-classic-9fbp.18",
-        "expires": "2027-01-13",
-        "evidence": {
-          "observed_failures": [
-            "PRs 353 and 354 and local 464fa0af failed scale layout restart window checks"
-          ]
-        },
-        "assessment": "Reproduced and fixed in 903e720d: an uncommitted local edit returning to baseline was treated as clean and a coalesced shutdown snapshot dropped its order. The explicit-override case now runs in the representative PR schedule; the full matrix remains scheduled outside required PR core until expiry.",
-        "protection": "PR test-scale-layout-restart-representative covers 5 cases (explicit override, enlargement, baseline restoration, first-run, group movement and restart); full and nightly run all 12 cases.",
-        "local_command": "just test test-scale-layout-restart"
       },
       {
         "test": "test-scale-seams",
@@ -449,8 +435,8 @@
             "PRs 353 and 354 and local 464fa0af failed scale seam window checks"
           ]
         },
-        "assessment": "Scale seam drift occurs intermittently under concurrent PR test load; xmms-classic-9fbp.9 tracks the diagnosis and no product fix has been verified.",
-        "protection": "Full and nightly ui selections run all 11 scale-seam cases; PR retains window geometry, layout, recovery and representative UI checks including test-cvr-default-layout-e2e-representative.",
+        "assessment": "Reproduced and fixed in 2b1d5a0a (measurement 2026-12-31-scale-seams-drift.md): stale async config.sync snapshots could overwrite a newer local skin_enlarge state. The 12-case full executable, including the FIFO-gated stale-snapshot regression, remains scheduled outside required PR core until expiry.",
+        "protection": "Full and nightly ui selections run all 12 scale-seam cases including the stale-snapshot regression; PR retains window geometry, layout, recovery and representative UI checks including test-cvr-default-layout-e2e-representative.",
         "local_command": "just test test-scale-seams"
       }
     ]
@@ -602,39 +588,6 @@
         ],
         "representative_matrix": "2 cases, 3 player launches",
         "full_matrix": "4 cases, 6 player launches"
-      },
-      "test-scale-layout-restart-representative": {
-        "source": "test-scale-layout-restart",
-        "behaviours": [
-          "baseline-restoration",
-          "enlargement",
-          "first-run",
-          "group-movement",
-          "restart"
-        ],
-        "representative_cases": [
-          "/scale-layout/edge-group-shifts-and-restores",
-          "/scale-layout/explicit-override-enlarge-restore",
-          "/scale-layout/restart-enlarged-restores-baseline",
-          "/scale-layout/move-enlarged-restores-baseline",
-          "/scale-layout/fresh-profile-restart-enlarge"
-        ],
-        "full_cases": [
-          "/scale-layout/detached-window-shifts-independently",
-          "/scale-layout/edge-group-shifts-and-restores",
-          "/scale-layout/explicit-override-enlarge-restore",
-          "/scale-layout/fresh-profile-autoscale-restart",
-          "/scale-layout/fresh-profile-restart-enlarge",
-          "/scale-layout/legacy-opt-out-enlarge-restore",
-          "/scale-layout/move-enlarged-restores-baseline",
-          "/scale-layout/oversized-group-allows-overflow",
-          "/scale-layout/resize-enlarged-restores-size",
-          "/scale-layout/restart-enlarged-restores-baseline",
-          "/scale-layout/shaded-restart-restores-baseline",
-          "/scale-layout/triple-baseline-toggle-ignored"
-        ],
-        "representative_matrix": "5 cases, 9 player launches",
-        "full_matrix": "12 cases, 19 player launches"
       }
     }
   },
@@ -3898,7 +3851,6 @@
     "test-scale-layout-restart": {
       "suites": [
         "integration",
-        "pr-deferred",
         "ui"
       ],
       "policy": "optional",
@@ -3928,33 +3880,6 @@
         "/scale-layout/restart-enlarged-restores-baseline",
         "/scale-layout/shaded-restart-restores-baseline",
         "/scale-layout/triple-baseline-toggle-ignored"
-      ]
-    },
-    "test-scale-layout-restart-representative": {
-      "suites": [
-        "integration",
-        "ui"
-      ],
-      "policy": "optional",
-      "required_cases": [
-        "/scale-layout/edge-group-shifts-and-restores",
-        "/scale-layout/explicit-override-enlarge-restore",
-        "/scale-layout/restart-enlarged-restores-baseline",
-        "/scale-layout/move-enlarged-restores-baseline",
-        "/scale-layout/fresh-profile-restart-enlarge"
-      ],
-      "skip_policies": [
-        {
-          "reason": "SKIP: Xvfb is not available",
-          "missing_command": "Xvfb"
-        },
-        {
-          "reason": "test-scale-layout-restart-representative: SKIP (coverviewerxp plugin not built)",
-          "absent_artifacts": [
-            "plugins/General/libcoverviewerxp.so",
-            "General/libcoverviewerxp.so"
-          ]
-        }
       ]
     },
     "test-scale-manual-match": {
@@ -4014,6 +3939,7 @@
         "/scale-seams/main-top-cover-right-1x-2x",
         "/scale-seams/matched-cover-size-roundtrips",
         "/scale-seams/shaded-window-survives-scale",
+        "/scale-seams/stale-sync-snapshot-keeps-toggle",
         "/scale-seams/unlinked-equalizer-displayed-contacts"
       ]
     },
@@ -4915,7 +4841,7 @@
           "missing_command": "Xvfb"
         },
         {
-          "reason": "test-scale-seams: SKIP (coverviewerxp plugin not built)",
+          "reason": "test-enlarge-wm-layout: SKIP (coverviewerxp plugin not built)",
           "absent_artifacts": [
             "plugins/General/libcoverviewerxp.so",
             "General/libcoverviewerxp.so"
