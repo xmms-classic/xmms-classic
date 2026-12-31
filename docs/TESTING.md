@@ -673,30 +673,47 @@ uses FFmpeg 8.1.2 with the enabled CI matrix covering FFmpeg 6.1 and 8.x.
 
 `tools/ffmpeg-build-check.sh` runs the offline FFmpeg checks shared by CI and
 `just ci`. The `enabled` mode configures with `-Daac=enabled
--Dffaudio=enabled`, builds, and runs `audio-fast`, including the local-only
-probe, cancellation, decoder, generated fixtures, AAC, ffaudio, network, tags,
-artwork, ABI, plugin linkage, simulated output, playlist-model baseline, and
-real host playlist recovery.
-`tools/check-ffmpeg-results.py --require-suite audio-fast` derives the required
+-Dffaudio=enabled` and `--prefix=/usr --libdir=lib`, builds, and runs
+`audio-fast`, including the local-only probe, cancellation, decoder, generated
+fixtures, AAC, ffaudio, network, tags, artwork, ABI, plugin linkage, simulated
+output, playlist-model baseline, and real host playlist recovery. It also runs
+the independent `test-ffaudio-format-policy` contract. The enabled tests cover
+the native dB and stereo isolation equalizer suites, expected plugin exports,
+legacy callback fallback, all Winamp presets and ReplayGain with EQ.
+`tools/check-ffmpeg-results.py --require-suite audio-fast --require
+test-ffaudio-format-policy` combines both result logs, derives the required
 tests from the inventory and requires their TAP cases to pass with no skips.
-For `test-ffaudio`, `test-ffaudio-network` and
-`test-ffaudio-variations`, `exact_cases: true` also
-rejects every unlisted executed case. This is opt-in per inventory entry, so
-`test-audio-output` and other entries without the flag retain their intentional
-extra cases. Duplicate TAP identities are errors. The full inventory validator
-honors the same exact-case flag. The `minimal` mode
-disables AAC, ffaudio and the other optional plugins,
-verifies the build and staged install
-contain no FFmpeg plugin, provider or helper artifacts, and accepts only the
-documented optional skips while the ABI and linkage checks still pass.
+For `test-ffaudio`, `test-ffaudio-network`,
+`test-ffaudio-variations` and `test-ffaudio-format-policy`, `exact_cases: true`
+also rejects every unlisted executed case. This is opt-in per inventory entry,
+so `test-audio-output` and other entries without the flag retain their
+intentional extra cases. Duplicate TAP identities and duplicate test results
+are errors. The full inventory validator honors the same exact-case flag.
+
+The enabled mode then stages the plugin with `meson install` and verifies the
+installed player, `libxmms` SDK, ffaudio and AAC plugins, audio tag provider,
+`get_iplugin_eq_db_v1` header declaration and expected plugin exports. It
+checks `readelf -d` to keep FFmpeg out of the installed player and SDK, checks
+ffaudio links libavcodec without libFLAC, and runs the staged
+`xmms-classic --version` and `xmms-config --version` smoke checks. The
+`minimal` mode disables AAC, ffaudio and the other optional plugins, verifies
+the build and staged install contain no FFmpeg plugin, provider or helper
+artifacts, checks the installed player and SDK still have no FFmpeg linkage,
+and accepts only the documented unavailable-feature skips while the ABI and
+linkage checks still pass.
 
 CI runs the enabled check with FFmpeg 6.1 on Ubuntu 24.04 and with FFmpeg
 8.x on Ubuntu 26.04, plus the minimal check on Ubuntu 24.04. The configured
 pkg-config floors are the exact FFmpeg 6.1 library versions: libavformat
 60.16.100, libavcodec 60.31.102, libavutil 58.29.100 and libswresample
-4.12.100. The pinned CI image verifies the same floors and offline enabled
-and minimal Meson setups. `tools/ffmpeg-build-check.sh versions 6.1` (or
-`8`) checks the installed series and floors directly.
+4.12.100. The pinned `ci-noble` image builds and verifies the same enabled and
+minimal checks, including the staged plugin contract. Offline archive
+verification enables ffaudio, requires the ffaudio sources and published
+format documentation in the archive, verifies the staged plugin exports and
+linkage, and checks the player and SDK have no direct FFmpeg dependency.
+`tools/ffmpeg-build-check.sh versions 6.1` (or `8`) checks the installed
+series and floors directly. The published format matrix and equalizer
+availability by decoder are in [ffaudio-formats.md](ffaudio-formats.md).
 
 ## Test inventory and skips
 
