@@ -652,6 +652,7 @@
         }
       ],
       "required_cases": [
+        "/alsa-volume/fallback-resume-keeps-queued-audio",
         "/alsa-volume/falls-back-without-mixer",
         "/alsa-volume/pending-resume-keeps-queued-audio",
         "/alsa-volume/soft-volume-at-device-write"
@@ -3364,6 +3365,7 @@
         "/output-core/ring-reserve",
         "/output-core/ring-used-free-and-wrap",
         "/output-core/start-stop-contract",
+        "/output-core/threaded-pause-transition",
         "/output-core/write-and-drain",
         "/output-core/written-time"
       ]

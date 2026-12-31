@@ -72,7 +72,8 @@ gboolean output_core_pump_once(output_core *core)
 		progress = TRUE;
 	}
 
-	if (output_core_ring_used(core) > 0 && !core->paused && !core->prebuffer &&
+	if (output_core_ring_used(core) > 0 && !output_core_is_paused(core) &&
+	    !core->prebuffer &&
 	    core->ops->write_chunk)
 	{
 		if (!core->ops->wait_writable ||

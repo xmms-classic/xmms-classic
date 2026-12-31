@@ -1,179 +1,4 @@
-#include <glib.h>
-#include <string.h>
-
-#include "output_core_internal.h"
-
-typedef struct
-{
-	output_core *core;
-	GByteArray *written;
-	GString *log;
-	int device_buffer;
-	gboolean writable;
-	gboolean reopen_ok;
-	int reopen_calls;
-	int process_calls;
-	int close_calls;
-	OutputCoreFormat effect_format;
-} Fixture;
-
-static void log_event(Fixture *f, const char *event)
-{
-	g_string_append(f->log, event);
-	g_string_append_c(f->log, ' ');
-}
-
-static int fake_write_chunk(void *ctx, const char *buf, int len)
-{
-	Fixture *f = ctx;
-
-	log_event(f, "write");
-	g_byte_array_append(f->written, (const guint8 *) buf, len);
-	return len;
-}
-
-static int fake_device_buffer_used(void *ctx)
-{
-	Fixture *f = ctx;
-
-	return f->device_buffer;
-}
-
-static gboolean fake_wait_writable(void *ctx, int timeout_us)
-{
-	Fixture *f = ctx;
-
-	(void) timeout_us;
-	return f->writable;
-}
-
-static gboolean fake_reopen(void *ctx)
-{
-	Fixture *f = ctx;
-
-	f->reopen_calls++;
-	log_event(f, "reopen");
-	return f->reopen_ok;
-}
-
-static void fake_after_drain(void *ctx)
-{
-	log_event(ctx, "drain");
-}
-
-static void fake_pause_begin(void *ctx)
-{
-	log_event(ctx, "pause");
-}
-
-static void fake_unpause(void *ctx)
-{
-	log_event(ctx, "unpause");
-}
-
-static void fake_flush_begin(void *ctx)
-{
-	log_event(ctx, "flush");
-}
-
-static void fake_close_device(void *ctx)
-{
-	Fixture *f = ctx;
-
-	f->close_calls++;
-	log_event(f, "close");
-}
-
-static const OutputCoreOps ops = {
-	.write_chunk = fake_write_chunk,
-	.device_buffer_used = fake_device_buffer_used,
-	.wait_writable = fake_wait_writable,
-	.reopen = fake_reopen,
-	.after_drain = fake_after_drain,
-	.pause_begin = fake_pause_begin,
-	.unpause = fake_unpause,
-	.flush_begin = fake_flush_begin,
-	.close_device = fake_close_device,
-};
-
-static void fake_get_format(void *ctx, OutputCoreFormat *fmt)
-{
-	Fixture *f = ctx;
-
-	*fmt = f->effect_format;
-}
-
-static int fake_process(void *ctx, gpointer *data, int len)
-{
-	Fixture *f = ctx;
-
-	f->process_calls++;
-	log_event(f, "process");
-	if (len > 0)
-		((guint8 *) *data)[0] ^= 0xff;
-	return len;
-}
-
-static const OutputCoreEffectOps effects = {
-	.get_format = fake_get_format,
-	.process = fake_process,
-};
-
-static OutputCoreFormat fmt16(int rate, int channels)
-{
-	OutputCoreFormat f;
-
-	memset(&f, 0, sizeof(f));
-	f.platform_tag = 0;
-	f.frequency = rate;
-	f.channels = channels;
-	f.bps = rate * channels * 2;
-	f.kind = OUTPUT_SAMPLE_S16;
-	f.native_endian = TRUE;
-
-	return f;
-}
-
-static Fixture *fixture_new(void)
-{
-	Fixture *f = g_new0(Fixture, 1);
-
-	f->written = g_byte_array_new();
-	f->log = g_string_new(NULL);
-	f->writable = TRUE;
-	f->reopen_ok = TRUE;
-	f->core = output_core_new(&ops, f);
-	output_core_set_effects(f->core, &effects, f);
-	return f;
-}
-
-static void fixture_start(Fixture *f, int buffer_size, int prebuffer_size,
-			  int reserve, int chunk_size, gboolean realtime)
-{
-	OutputCoreFormat in = fmt16(44100, 2);
-
-	f->effect_format = in;
-	output_core_set_formats(f->core, &in, &in, &in);
-	g_assert_true(output_core_start(f->core, buffer_size, prebuffer_size,
-					reserve, chunk_size, realtime, FALSE));
-}
-
-static void fixture_free(Fixture *f)
-{
-	output_core_stop(f->core);
-	output_core_destroy(f->core);
-	g_byte_array_free(f->written, TRUE);
-	g_string_free(f->log, TRUE);
-	g_free(f);
-}
-
-static void drain(Fixture *f)
-{
-	int guard = 0;
-
-	while (output_core_used(f->core) > 0 && guard++ < 1000)
-		output_core_pump_once(f->core);
-}
+#include "output-core-fixture.h"
 
 static void test_written_time(void)
 {
@@ -468,6 +293,105 @@ static void test_realtime_write(void)
 	fixture_free(f);
 }
 
+typedef struct
+{
+	gint pause_calls;
+	gint unpause_calls;
+	gint unpause_entered;
+	gint release_unpause;
+} ThreadedPause;
+
+static int threaded_write_chunk(void *ctx, const char *buf, int len)
+{
+	(void) ctx;
+	(void) buf;
+	return len;
+}
+
+static void threaded_pause_begin(void *ctx)
+{
+	ThreadedPause *t = ctx;
+
+	g_atomic_int_inc(&t->pause_calls);
+}
+
+static void threaded_unpause(void *ctx)
+{
+	ThreadedPause *t = ctx;
+
+	g_atomic_int_set(&t->unpause_entered, TRUE);
+	while (!g_atomic_int_get(&t->release_unpause))
+		g_usleep(1000);
+	g_atomic_int_inc(&t->unpause_calls);
+}
+
+static const OutputCoreOps threaded_ops = {
+	.write_chunk = threaded_write_chunk,
+	.pause_begin = threaded_pause_begin,
+	.unpause = threaded_unpause,
+};
+
+static gboolean wait_for_paused(output_core *core, gboolean paused)
+{
+	int i;
+
+	for (i = 0; i < 2000; i++)
+	{
+		if (output_core_is_paused(core) == paused)
+			return TRUE;
+		g_usleep(1000);
+	}
+	return FALSE;
+}
+
+static gboolean wait_for_flag(gint *flag)
+{
+	int i;
+
+	for (i = 0; i < 2000; i++)
+	{
+		if (g_atomic_int_get(flag))
+			return TRUE;
+		g_usleep(1000);
+	}
+	return FALSE;
+}
+
+static void test_threaded_pause_transition(void)
+{
+	ThreadedPause t = { 0 };
+	OutputCoreFormat fmt = fmt16(44100, 2);
+	char data[64];
+	output_core *core;
+	gint pause_calls;
+	gint unpause_calls;
+
+	memset(data, 0, sizeof(data));
+	core = output_core_new(&threaded_ops, &t);
+	output_core_set_formats(core, &fmt, &fmt, &fmt);
+	g_assert_true(output_core_start(core, 4096, 0, 0, 64, FALSE, TRUE));
+	g_assert_true(output_core_write(core, data, sizeof(data)));
+
+	output_core_pause(core, TRUE);
+	g_assert_true(wait_for_paused(core, TRUE));
+	pause_calls = g_atomic_int_get(&t.pause_calls);
+	g_assert_cmpint(pause_calls, ==, 1);
+
+	output_core_pause(core, FALSE);
+	g_assert_true(wait_for_flag(&t.unpause_entered));
+	g_assert_true(output_core_is_paused(core));
+	g_assert_true(output_core_unpause_pending(core));
+	g_assert_true(output_core_playing(core));
+	g_atomic_int_set(&t.release_unpause, TRUE);
+	g_assert_true(wait_for_paused(core, FALSE));
+	g_assert_false(output_core_unpause_pending(core));
+	unpause_calls = g_atomic_int_get(&t.unpause_calls);
+	g_assert_cmpint(unpause_calls, ==, 1);
+
+	output_core_stop(core);
+	output_core_destroy(core);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -491,6 +415,8 @@ int main(int argc, char **argv)
 			test_reopen_failure_stops_writing);
 	g_test_add_func("/output-core/start-stop-contract",
 			test_start_returns_success_and_stop_closes);
+	g_test_add_func("/output-core/threaded-pause-transition",
+			test_threaded_pause_transition);
 	g_test_add_func("/output-core/realtime-write", test_realtime_write);
 
 	return g_test_run();

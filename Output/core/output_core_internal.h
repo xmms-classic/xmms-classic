@@ -27,6 +27,7 @@ struct output_core
 
 	gint going;
 	gint failed;
+	GMutex pause_lock;
 	gboolean prebuffer;
 	gboolean paused;
 	gboolean do_pause;
