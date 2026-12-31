@@ -2,6 +2,7 @@
 #include <unistd.h>
 #include "audio-fixture.h"
 #include "input-harness.h"
+#include "input-prebuffer-fixture.h"
 #include "test-ffaudio-fixture.h"
 
 static void check_playback(guint channels)
@@ -364,6 +365,37 @@ static void test_drain_controls(void)
 	input_harness_close();
 }
 
+static void check_prebuffer_eof(guint frames)
+{
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffaudio-prebuffer-eof");
+	GError *error = NULL;
+
+	audio_fixture_begin_case(ctx, "short");
+	g_autofree gchar *path = ffaudio_fixture_encode_clip(
+		ctx, frames, 1, "short.wav", NULL, &error);
+	InputCapture audio;
+	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
+	InputPrebuffer prebuffer;
+
+	g_assert_no_error(error);
+	input_harness_set_output_clock(&audio, 0);
+	input_harness_set_written_clock(&audio, 100);
+	input_prebuffer_install(&prebuffer, plugin->output, 32768);
+	plugin->play_file(path);
+	g_assert_cmpint(input_harness_wait_end(), ==, -1);
+	g_assert_cmpuint(audio.pcm->len, ==, frames * 2);
+	input_prebuffer_restore(&prebuffer);
+	plugin->stop();
+	input_harness_close();
+}
+
+static void test_prebuffer_release_eof(void)
+{
+	check_prebuffer_eof(8192);
+	check_prebuffer_eof(16384);
+}
+
 static void test_reject(void)
 {
 	g_autoptr(AudioFixtureContext) ctx =
@@ -429,6 +461,8 @@ int main(int argc, char **argv)
 	g_test_add_func("/ffaudio/formats", test_formats);
 	g_test_add_func("/ffaudio/wrong-extension", test_wrong_extension);
 	g_test_add_func("/ffaudio/stuck-output-eof", test_stuck_output_eof);
+	g_test_add_func("/ffaudio/prebuffer-release-eof",
+			test_prebuffer_release_eof);
 	g_test_add_func("/ffaudio/drain-controls", test_drain_controls);
 	g_test_add_func("/ffaudio/output-error", test_output_error);
 	g_test_add_func("/ffaudio/cancel", test_cancel);

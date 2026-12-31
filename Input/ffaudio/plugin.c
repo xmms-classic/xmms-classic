@@ -20,8 +20,7 @@ static FfCancel cancel;
 static FfInput *source;
 static gboolean opening, open_done, playing, paused, eof, output_error;
 static gchar *current_path;
-static gboolean output_opened;
-static gboolean output_claimed;
+static gboolean output_opened, output_claimed;
 static int seek_ms;
 static GMutex eq_lock;
 static gboolean eq_on;
@@ -139,8 +138,7 @@ static void ffaudio_write(const FfPcm *pcm)
 
 static void ffaudio_apply_stream_title(void)
 {
-	if (!source)
-		return;
+	if (!source) return;
 	gchar *title = ffaudio_take_stream_title();
 	if (!title)
 		return;
@@ -185,11 +183,15 @@ static void ffaudio_decode(FfDecoder *decoder)
 		if (ret < 0)
 		{
 			eof = TRUE;
+			plugin.output->buffer_free();
+			plugin.output->buffer_free();
 			continue;
 		}
 		if (pcm.channels != source->channels ||
 		    pcm.sample_rate != source->sample_rate)
 		{
+			plugin.output->buffer_free();
+			plugin.output->buffer_free();
 			while (playing && seek_ms < 0 &&
 			       (paused || plugin.output->buffer_playing()))
 			{
@@ -449,7 +451,6 @@ static int ffaudio_time(void)
 		g_mutex_lock(&lock);
 	}
 	int time = output_error ? -2 : -1;
-
 	if (opening)
 		time = seek_ms >= 0 ? seek_ms : 0;
 	else if (playing)
@@ -462,7 +463,6 @@ static int ffaudio_time(void)
 		{
 			int output_time = plugin.output->output_time();
 			int written_time = plugin.output->written_time();
-
 			if (output_time <= 0 || written_time <= 0 ||
 			    output_time + 1 < written_time)
 				time = MAX(output_time, 0);

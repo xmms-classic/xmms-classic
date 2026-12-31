@@ -3,6 +3,7 @@
 #include "ffaudio-network-common.h"
 #include "ffaudio-network-internal.h"
 #include "input-harness.h"
+#include "input-prebuffer-fixture.h"
 
 static gchar *write_format_change_file(void)
 {
@@ -131,8 +132,36 @@ static void test_format_transition_pause(void)
 	test_transition_pause_seek();
 }
 
+static void test_format_transition_prebuffer(void)
+{
+	g_autofree gchar *path = write_format_change_file();
+	InputCapture audio;
+	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
+	InputPrebuffer prebuffer;
+
+	input_prebuffer_install(&prebuffer, plugin->output, 1 << 24);
+	start_paused_transition(plugin, &audio, path);
+	guint old_len = audio.pcm->len;
+
+	g_assert_cmpuint(old_len, >, 600000);
+	input_harness_set_busy(&audio, FALSE);
+	plugin->pause(FALSE);
+	g_assert_false(audio.paused);
+	g_assert_cmpint(input_harness_wait_end(), ==, -1);
+	g_assert_cmpint(audio.opens, >=, 2);
+	g_assert_cmpint(audio.closes, ==, audio.opens - 1);
+	g_assert_cmpuint(audio.pcm->len, >, old_len);
+	g_assert_cmpuint(audio.pcm->len, >=, 900000);
+	input_prebuffer_restore(&prebuffer);
+	plugin->stop();
+	input_harness_close();
+	remove_format_change_file(path);
+}
+
 void ffaudio_register_network_format_transition_tests(void)
 {
 	g_test_add_func("/ffaudio/network/plugin/format-transition-pause",
 			test_format_transition_pause);
+	g_test_add_func("/ffaudio/network/plugin/format-transition-prebuffer",
+			test_format_transition_prebuffer);
 }

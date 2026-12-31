@@ -20,7 +20,6 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 
-
 #include "alsa.h"
 #include "mixer.h"
 #include "pcm.h"
@@ -31,23 +30,24 @@
 
 static gboolean paused;
 static output_core *core;
-
 static struct xmms_convert_buffers *convertb;
 
 static pthread_mutex_t alsa_mutex = PTHREAD_MUTEX_INITIALIZER;
 
 int alsa_playing(void)
 {
+	gboolean paused_snapshot;
+	snd_pcm_state_t state;
 	if (!core || !output_core_is_going(core) || alsa_pcm == NULL)
 		return FALSE;
-	if (!output_core_unpause_pending(core))
-	{
-		snd_pcm_state_t state = snd_pcm_state(alsa_pcm);
-		if (paused || (state != SND_PCM_STATE_RUNNING &&
-			       (state != SND_PCM_STATE_PREPARED ||
-				!output_core_playing(core))))
-			return FALSE;
-	}
+	pthread_mutex_lock(&alsa_mutex);
+	paused_snapshot = paused;
+	state = snd_pcm_state(alsa_pcm);
+	pthread_mutex_unlock(&alsa_mutex);
+	if (!output_core_unpause_pending(core) &&
+	    (paused_snapshot || (state != SND_PCM_STATE_RUNNING &&
+				 state != SND_PCM_STATE_PREPARED)))
+		return FALSE;
 	return output_core_playing(core);
 }
 
