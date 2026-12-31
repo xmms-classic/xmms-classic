@@ -53,6 +53,7 @@ for file in \
 	tools/check-appimage.sh \
 	tools/check-snap.sh \
 	tools/package-smoke.sh \
+	tools/verify-staged-radio.py \
 	tools/package-audit.py \
 	tests/test-package-ffaudio.sh \
 	docs/PACKAGING.md \
@@ -124,6 +125,13 @@ require_text docs/PACKAGING.md 'tools/package-audit.py' \
 	'packaging docs describe the package audit tool'
 require_text docs/PACKAGING.md 'ffaudio' \
 	'packaging docs describe ffaudio package validation'
+require_text tools/verify-staged-radio.py 'for scheme in ("http", "https")' \
+	'staged radio helper verifies loopback HTTP and HTTPS stations'
+require_text tools/verify-staged-radio.py 'staged-radio/{scheme}' \
+	'staged radio helper reports per-scheme results'
+require_file docs/measurements/2026-12-31-workflow-parity.md
+require_text docs/measurements/2026-12-31-workflow-parity.md 'verify-staged-radio.py' \
+	'workflow evidence names the reproducible staged radio check'
 
 # Dynamic audit test with synthetic ELF modules and libraries.
 if ! command -v cc >/dev/null 2>&1 ||

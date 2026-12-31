@@ -21,6 +21,7 @@ gboolean id3_edit_v2_write(const char *filename, const Id3EditFields *fields,
 char *id3_edit_v1_write(const char *filename, const Id3EditFields *fields);
 char *id3_edit_v1_remove(const char *filename);
 gboolean id3_edit_v1_fits(const char *text, size_t length);
+gboolean id3_edit_txxx_comment(const guint8 *payload, size_t size);
 char *id3_edit_save(const char *filename, const Id3EditFields *fields,
 		    gboolean use_id3v2);
 

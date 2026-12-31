@@ -2603,6 +2603,7 @@
         "/ffaudio/network/plugin/radio-https",
         "/ffaudio/network/plugin/radio-icy-playback",
         "/ffaudio/network/plugin/radio-pause-seek-shutdown",
+        "/ffaudio/network/plugin/save-stream",
         "/ffaudio/network/plugin/startup-stop",
         "/ffaudio/network/plugin/unload-cleanup",
         "/ffaudio/network/prebuffer/stalled-cancel",
@@ -2611,6 +2612,7 @@
         "/ffaudio/network/proxy/http",
         "/ffaudio/network/proxy/https-connect",
         "/ffaudio/network/radio/icy-invalid-metaint",
+        "/ffaudio/network/radio/icy-stream-save",
         "/ffaudio/network/radio/icy-title-bounds",
         "/ffaudio/network/radio/icy-titles",
         "/ffaudio/network/radio/reconnect",
@@ -2629,6 +2631,7 @@
         "/ffaudio/network/redirect/reject",
         "/ffaudio/network/redirect/relative",
         "/ffaudio/network/retry",
+        "/ffaudio/network/save-stream",
         "/ffaudio/network/tls/bad-cert",
         "/ffaudio/network/tls/bad-hostname",
         "/ffaudio/network/tls/verify"
@@ -2745,6 +2748,7 @@
         "/ffaudio-file-info/aac",
         "/ffaudio-file-info/malformed",
         "/ffaudio-file-info/mp3-vorbis",
+        "/ffaudio-file-info/mp3-editor",
         "/ffaudio-file-info/ape",
         "/ffaudio-file-info/wma"
       ]

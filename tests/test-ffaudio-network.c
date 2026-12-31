@@ -210,6 +210,62 @@ static void test_avio_eof(void)
 }
 
 
+
+static void test_save_stream(void)
+{
+	GByteArray *wav = ffaudio_network_wav(4800, 1);
+	FfHttpServerOptions server_options = {
+		.body = wav->data,
+		.body_len = wav->len,
+	};
+	FfHttpServer *server = server_start(&server_options);
+	gchar *url = g_strdup_printf("http://127.0.0.1:%u/clip.wav",
+				     ff_http_server_port(server));
+	gchar *dir = g_dir_make_tmp("xmms-save-stream.XXXXXX", NULL);
+
+	g_assert_nonnull(dir);
+	FfHttpOptions http = default_options();
+
+	http.save_dir = dir;
+	for (guint i = 0; i < 2; i++)
+	{
+		FfHttpStream *stream = NULL;
+		int ret = ff_http_stream_open(url, &http, NULL, &stream);
+
+		g_assert_cmpint(ret, ==, 0);
+		guint8 buffer[512];
+		int got;
+		while ((got = ff_http_stream_read(stream, buffer,
+						  sizeof buffer)) > 0)
+			;
+		g_assert_cmpint(got, ==, 0);
+		ff_http_stream_destroy(stream);
+	}
+	g_autofree gchar *first = g_strdup_printf("%s/clip.wav", dir);
+	g_autofree gchar *second = g_strdup_printf("%s/clip-1.wav", dir);
+	g_autofree gchar *saved = NULL;
+	gsize saved_len = 0;
+
+	gboolean read_saved = g_file_get_contents(first, &saved, &saved_len,
+						   NULL);
+
+	g_assert_true(read_saved);
+	g_assert_cmpuint(saved_len, ==, wav->len);
+	g_assert_cmpmem(saved, saved_len, wav->data, wav->len);
+	g_clear_pointer(&saved, g_free);
+	read_saved = g_file_get_contents(second, &saved, &saved_len, NULL);
+	g_assert_true(read_saved);
+	g_assert_cmpuint(saved_len, ==, wav->len);
+	g_assert_cmpmem(saved, saved_len, wav->data, wav->len);
+	g_unlink(first);
+	g_unlink(second);
+	g_rmdir(dir);
+	g_free(dir);
+	ff_http_server_stop(server);
+	g_free(url);
+	g_byte_array_unref(wav);
+}
+
 static void test_local_only(void)
 {
 	GByteArray *wav = ffaudio_network_wav(4800, 1);
@@ -284,10 +340,12 @@ int main(int argc, char **argv)
 	g_test_add_func("/ffaudio/network/ogg-single-request",
 			test_ogg_open_single_request);
 	g_test_add_func("/ffaudio/network/local-only", test_local_only);
+	g_test_add_func("/ffaudio/network/save-stream", test_save_stream);
 	ffaudio_register_network_tls_tests();
 	ffaudio_register_network_stall_tests();
 	ffaudio_register_network_radio_tests();
 	ffaudio_register_network_plugin_tests();
 	ffaudio_register_network_radio_plugin_tests();
+	ffaudio_register_network_save_plugin_test();
 	return g_test_run();
 }

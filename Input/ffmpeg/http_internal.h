@@ -68,6 +68,9 @@ struct FfHttpStream
 	gint64 position;
 	gsize prebuffer;
 	gboolean icy_seen;
+	gint save_fd;
+	gint64 save_offset;
+	gchar *save_path;
 	gint64 icy_metaint;
 	guint64 icy_audio_left;
 	guint8 icy_meta[ICY_META_MAX + 1];
@@ -97,6 +100,9 @@ int http_discard_body(FfHttpStream *stream, gint64 discard, gint64 deadline);
 int http_finish_open_response(FfHttpStream *stream, GUri *uri,
 			      ResponseInfo *info, gint64 deadline,
 			      gint64 range_start, gboolean prebuffer);
+void http_save_open(FfHttpStream *stream, const char *dir);
+void http_save_audio(FfHttpStream *stream, const guint8 *src, gsize length);
+void http_save_close(FfHttpStream *stream, gboolean remove);
 void http_icy_reset(FfHttpStream *stream);
 void http_icy_set_title(FfHttpStream *stream, const gchar *title);
 gsize http_icy_append(FfHttpStream *stream, const guint8 *src,

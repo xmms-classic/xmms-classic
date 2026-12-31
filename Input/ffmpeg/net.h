@@ -21,6 +21,7 @@ typedef struct
 	const char *dns_server;
 	FfHttpMetadataCallback metadata_callback;
 	gpointer metadata_userdata;
+	const char *save_dir;
 } FfHttpOptions;
 
 typedef struct FfNetConn FfNetConn;

@@ -78,6 +78,8 @@ int ffaudio_open_network(const char *url, const FfAudioConfig *config,
 		.dns_server = NULL,
 		.metadata_callback = metadata,
 		.metadata_userdata = metadata_userdata,
+		.save_dir = config->save_http_stream ?
+			config->save_http_path : NULL,
 	};
 
 	return ff_input_open_url(url, &ffaudio_policy, &options, cancel, out);
