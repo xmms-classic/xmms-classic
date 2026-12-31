@@ -749,6 +749,54 @@ else
 fi
 
 if python3 - "$srcdir" <<'PY'
+import importlib.util
+import sys
+import tempfile
+from pathlib import Path
+
+root = Path(sys.argv[1]).resolve()
+spec = importlib.util.spec_from_file_location(
+    "bench_input", root / "tools" / "bench-input.py")
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+with tempfile.TemporaryDirectory(
+        prefix="xmms-bench-shell-redact-", dir="/tmp") as temp:
+    temp_dir = Path(temp).resolve()
+    fixtures = temp_dir / "O'Brien-private-fixtures"
+    fixtures.mkdir()
+    fixture = fixtures / "bench.wav"
+    fixture.write_text("fake")
+    prefixes = sorted(
+        [(str(fixtures), "<fixtures>"), (str(temp_dir), "<out>")],
+        key=lambda item: len(item[0]), reverse=True)
+    try:
+        mod.run_checked(
+            [
+                sys.executable,
+                "-c",
+                "import sys; print(sys.argv[1]); raise SystemExit(1)",
+                str(fixture),
+            ],
+            prefixes,
+            "shell redaction fixture",
+        )
+    except RuntimeError as exc:
+        message = str(exc)
+    else:
+        raise AssertionError("run_checked did not fail")
+    assert "shell redaction fixture failed" in message, message
+    for forbidden in (str(fixtures), "O'Brien", "private-fixtures",
+                      str(temp_dir)):
+        assert forbidden not in message, (forbidden, message)
+    assert "<fixtures>/bench.wav" in message, message
+PY
+then
+	ok "redacts failing shell command diagnostics with apostrophe directories"
+else
+	not_ok "redacts failing shell command diagnostics with apostrophe directories"
+fi
+
+if python3 - "$srcdir" <<'PY'
 import base64
 import contextlib
 import importlib.util
@@ -1107,7 +1155,9 @@ try:
                 sys.executable,
                 "-c",
                 "import os, sys, time; "
-                "open(sys.argv[1], 'w').write(str(os.getpid())); "
+                "tmp = sys.argv[1] + '.tmp'; "
+                "open(tmp, 'w').write(str(os.getpid())); "
+                "os.replace(tmp, sys.argv[1]); "
                 "time.sleep(60)",
                 str(pidfile),
             ],
@@ -1148,7 +1198,8 @@ meson.write_text(
     "#!/bin/sh\n"
     "if [ \"$1\" = \"setup\" ]; then\n"
     "  mkdir -p \"$2\" || exit 1\n"
-    "  echo $$ > \"$XMMS_INTERRUPT_PIDFILE\"\n"
+    "  printf '%s\\n' $$ > \"$XMMS_INTERRUPT_PIDFILE.tmp\"\n"
+    "  mv \"$XMMS_INTERRUPT_PIDFILE.tmp\" \"$XMMS_INTERRUPT_PIDFILE\"\n"
     "  sleep 60\n"
     "fi\n"
     "exit 0\n",
@@ -1245,7 +1296,9 @@ try:
                 "import os, subprocess, sys; "
                 "child = subprocess.Popen([sys.executable, '-c', "
                 "'import time; time.sleep(60)']); "
-                "open(sys.argv[1], 'w').write(str(child.pid)); "
+                "tmp = sys.argv[1] + '.tmp'; "
+                "open(tmp, 'w').write(str(child.pid)); "
+                "os.replace(tmp, sys.argv[1]); "
                 "os._exit(0)",
                 str(descendant_pidfile),
             ],
@@ -1287,7 +1340,9 @@ ignoring_ready = term_ignoring / "descendant.ready"
 child_code = (
     "import os, signal, sys, time\n"
     "signal.signal(signal.SIGTERM, signal.SIG_IGN)\n"
-    "open(sys.argv[1], 'w').write(str(os.getpid()))\n"
+    "tmp = sys.argv[1] + '.tmp'\n"
+    "open(tmp, 'w').write(str(os.getpid()))\n"
+    "os.replace(tmp, sys.argv[1])\n"
     "open(sys.argv[2], 'w').write('ready')\n"
     "time.sleep(60)\n")
 leader_code = (

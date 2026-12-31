@@ -211,8 +211,8 @@ def run_checked(command, prefixes, label, cwd=None, env=None):
         stderr=subprocess.STDOUT)
     if proc.returncode == 0:
         return proc
-    command_text = redact_string(
-        shlex.join(str(arg) for arg in command), prefixes)
+    command_text = shlex.join(
+        redact_string(str(arg), prefixes) for arg in command)
     message = f"{label} failed (exit {proc.returncode}): {command_text}"
     output = decode_output(proc.stdout).strip()
     if output:
