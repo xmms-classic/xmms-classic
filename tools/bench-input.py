@@ -17,6 +17,7 @@ import math
 import os
 import platform
 import re
+import shlex
 import shutil
 import socketserver
 import statistics
@@ -196,6 +197,29 @@ def first_line(cmd):
     return out.splitlines()[0] if out else None
 
 
+def decode_output(data):
+    if data is None:
+        return ""
+    if isinstance(data, str):
+        return data
+    return data.decode("utf-8", errors="replace")
+
+
+def run_checked(command, prefixes, label, cwd=None, env=None):
+    proc = subprocess.run(
+        command, cwd=cwd, env=env, stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT)
+    if proc.returncode == 0:
+        return proc
+    command_text = redact_string(
+        shlex.join(str(arg) for arg in command), prefixes)
+    message = f"{label} failed (exit {proc.returncode}): {command_text}"
+    output = decode_output(proc.stdout).strip()
+    if output:
+        message += "\n" + redact_string(output, prefixes)
+    raise RuntimeError(message)
+
+
 def git(*args):
     return run_capture(["git", "-C", str(ROOT), *args])
 
@@ -297,8 +321,11 @@ def collect_environment():
     }
 
 
-def ensure_fixtures(directory, force=False, allow_mismatch=False):
+def ensure_fixtures(directory, force=False, allow_mismatch=False,
+                    prefixes=None):
     directory = Path(directory).resolve()
+    if prefixes is None:
+        prefixes = redaction_prefixes(directory)
     directory.mkdir(parents=True, exist_ok=True)
     ref_dir = directory / "reference"
     ref_dir.mkdir(exist_ok=True)
@@ -328,7 +355,7 @@ def ensure_fixtures(directory, force=False, allow_mismatch=False):
             source_note = ("Generated locally with FFmpeg lavfi sine from " +
                            FFMPEG_SINE + "; no third-party content")
         if force or not path.exists():
-            subprocess.run(command, check=True)
+            run_checked(command, prefixes, "ffmpeg fixture generation")
         digest = sha256_file(path)
         size = path.stat().st_size
         doc_match = digest == spec["doc_sha256"]
@@ -342,7 +369,7 @@ def ensure_fixtures(directory, force=False, allow_mismatch=False):
             "-f", "s16le", "-acodec", "pcm_s16le", str(ref),
         ]
         if force or not ref.exists():
-            subprocess.run(ref_cmd, check=True)
+            run_checked(ref_cmd, prefixes, "ffmpeg reference decode")
         ref_size = ref.stat().st_size
         manifest[key] = {
             "key": key,
@@ -364,7 +391,6 @@ def ensure_fixtures(directory, force=False, allow_mismatch=False):
                 "ffmpeg_command": ref_cmd,
             },
         }
-    prefixes = redaction_prefixes(directory)
     (directory / "fixtures.json").write_text(
         json.dumps(redact_value({
             "schema": "xmms-bench-fixtures-v1",
@@ -383,7 +409,9 @@ def libxmms_dir():
     return ROOT / "build" / "debug" / "libxmms"
 
 
-def build_helper(out_dir):
+def build_helper(out_dir, prefixes=None):
+    if prefixes is None:
+        prefixes = redaction_prefixes(out_dir)
     build_dir = Path(out_dir) / "helper"
     build_dir.mkdir(parents=True, exist_ok=True)
     exe = build_dir / "bench-input"
@@ -416,7 +444,7 @@ def build_helper(out_dir):
         "-rdynamic", "-Wl,--no-as-needed", "-lxmms", *libs,
         "-ldl", "-lm", "-lpthread",
     ]
-    subprocess.run(cmd, check=True)
+    run_checked(cmd, prefixes, "helper build")
     return exe
 
 
@@ -690,13 +718,17 @@ def run_one(helper, out_dir, trial_id, module_name, module_path, fixture_key,
     started_at = utcnow()
     started = time.monotonic()
     try:
-        with open(log_path, "wb") as log:
-            try:
-                proc = subprocess.run(args, env=env, stdout=log,
-                                      stderr=subprocess.STDOUT, timeout=timeout)
-                rc = proc.returncode
-            except subprocess.TimeoutExpired:
-                rc = 124
+        try:
+            proc = subprocess.run(args, env=env, stdout=subprocess.PIPE,
+                                  stderr=subprocess.STDOUT, timeout=timeout)
+            rc = proc.returncode
+            log_text = decode_output(proc.stdout)
+        except subprocess.TimeoutExpired as exc:
+            rc = 124
+            log_text = decode_output(
+                exc.stdout if exc.stdout is not None else exc.output)
+        log_text = redact_string(log_text, prefixes)
+        log_path.write_text(log_text)
         elapsed = time.monotonic() - started
         result = None
         if result_path.exists():
@@ -1132,19 +1164,20 @@ def cmd_run(args):
     out_dir = Path(args.out).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "homes").mkdir(exist_ok=True)
+    prefixes = redaction_prefixes(
+        out_dir, args.plugin_dir, args.module,
+        fixtures_dir=args.fixtures, tree=getattr(args, "tree", None),
+        snap=args.snap, combined=args.combined)
     fixtures = ensure_fixtures(args.fixtures, force=args.regenerate_fixtures,
-                               allow_mismatch=args.allow_mismatch)
+                               allow_mismatch=args.allow_mismatch,
+                               prefixes=prefixes)
     modules = discover_modules(args.plugin_dir, args.module)
     allowed = set(args.modules.split(",")) if args.modules else None
     if allowed:
         modules = {k: v for k, v in modules.items() if k in allowed}
     if not modules:
         raise RuntimeError("no matching modules selected")
-    helper = build_helper(out_dir)
-    prefixes = redaction_prefixes(
-        out_dir, args.plugin_dir, args.module,
-        fixtures_dir=args.fixtures, tree=getattr(args, "tree", None),
-        snap=args.snap, combined=args.combined)
+    helper = build_helper(out_dir, prefixes=prefixes)
     environment = redact_value(collect_environment(), prefixes)
     env = dict(os.environ)
     for key in ("MAKEFLAGS", "MFLAGS", "CFLAGS", "CPPFLAGS", "LDFLAGS",
