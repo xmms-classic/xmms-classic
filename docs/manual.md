@@ -965,7 +965,8 @@ alternative devices.
 ##### 3.6.2.1 Disk Writer
 
 The **Disk Writer** plugin will only output the music into a `.wav` file in the
-**Path** you set in its configuration window.
+**Path** you set in its configuration window. Existing files are not
+overwritten; a numbered suffix is added before the `.wav` extension.
 
 ##### 3.6.2.2 ALSA Output
 

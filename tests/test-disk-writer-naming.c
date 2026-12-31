@@ -1,4 +1,5 @@
 #include <glib.h>
+#include <glib/gstdio.h>
 
 #include "Output/disk_writer/disk_writer_naming.h"
 
@@ -103,6 +104,136 @@ static void test_indexed_paths(void)
 	g_free(path);
 }
 
+static void assert_file_contents(const gchar *path, const gchar *expected)
+{
+	g_autofree gchar *contents = NULL;
+
+	g_assert_true(g_file_get_contents(path, &contents, NULL, NULL));
+	g_assert_cmpstr(contents, ==, expected);
+}
+
+static void test_exclusive_collision(void)
+{
+	g_autofree gchar *dir = g_dir_make_tmp("xmms-disk-writer.XXXXXX",
+					       NULL);
+	g_autofree gchar *first = g_build_filename(dir, "track.wav", NULL);
+	g_autofree gchar *second = disk_writer_naming_indexed_path(first, 1);
+	g_autofree gchar *third = disk_writer_naming_indexed_path(first, 2);
+	g_autofree gchar *opened = NULL;
+	FILE *file;
+
+	g_assert_nonnull(dir);
+	g_assert_true(g_file_set_contents(first, "keep", -1, NULL));
+	g_assert_true(g_file_set_contents(second, "older", -1, NULL));
+	file = disk_writer_naming_open_exclusive(first, &opened);
+	g_assert_nonnull(file);
+	g_assert_cmpstr(opened, ==, third);
+	g_assert_cmpint(fputs("new", file), >=, 0);
+	g_assert_cmpint(fclose(file), ==, 0);
+	assert_file_contents(first, "keep");
+	assert_file_contents(second, "older");
+	assert_file_contents(third, "new");
+	g_assert_cmpint(g_unlink(first), ==, 0);
+	g_assert_cmpint(g_unlink(second), ==, 0);
+	g_assert_cmpint(g_unlink(third), ==, 0);
+	g_assert_cmpint(g_rmdir(dir), ==, 0);
+}
+
+typedef struct
+{
+	GMutex mutex;
+	GCond cond;
+	guint ready;
+	gboolean go;
+	const gchar *path;
+} RaceState;
+
+typedef struct
+{
+	RaceState *state;
+	const gchar *payload;
+	gchar *opened;
+	gboolean ok;
+} RaceJob;
+
+static gpointer race_open(gpointer data)
+{
+	RaceJob *job = data;
+	RaceState *state = job->state;
+	FILE *file;
+
+	g_mutex_lock(&state->mutex);
+	state->ready++;
+	g_cond_broadcast(&state->cond);
+	while (!state->go)
+		g_cond_wait(&state->cond, &state->mutex);
+	g_mutex_unlock(&state->mutex);
+	file = disk_writer_naming_open_exclusive(state->path, &job->opened);
+	job->ok = file != NULL;
+	if (file)
+	{
+		g_assert_cmpint(fputs(job->payload, file), >=, 0);
+		g_assert_cmpint(fclose(file), ==, 0);
+	}
+	return NULL;
+}
+
+static void test_exclusive_race(void)
+{
+	g_autofree gchar *dir = g_dir_make_tmp("xmms-disk-writer.XXXXXX",
+					       NULL);
+	g_autofree gchar *first = g_build_filename(dir, "track.wav", NULL);
+	g_autofree gchar *second = disk_writer_naming_indexed_path(first, 1);
+	RaceState state = { 0 };
+	RaceJob jobs[2] = {
+		{ .payload = "alpha" },
+		{ .payload = "beta" },
+	};
+	GThread *threads[2];
+	g_autofree gchar *contents0 = NULL;
+	g_autofree gchar *contents1 = NULL;
+
+	g_assert_nonnull(dir);
+	g_mutex_init(&state.mutex);
+	g_cond_init(&state.cond);
+	state.path = first;
+	for (guint i = 0; i < G_N_ELEMENTS(jobs); i++)
+	{
+		jobs[i].state = &state;
+		threads[i] = g_thread_new("disk-open", race_open, &jobs[i]);
+	}
+	g_mutex_lock(&state.mutex);
+	while (state.ready < G_N_ELEMENTS(jobs))
+		g_cond_wait(&state.cond, &state.mutex);
+	state.go = TRUE;
+	g_cond_broadcast(&state.cond);
+	g_mutex_unlock(&state.mutex);
+	for (guint i = 0; i < G_N_ELEMENTS(jobs); i++)
+		g_thread_join(threads[i]);
+	g_assert_true(jobs[0].ok);
+	g_assert_true(jobs[1].ok);
+	g_assert_cmpstr(jobs[0].opened, !=, jobs[1].opened);
+	g_assert_true(g_strcmp0(jobs[0].opened, first) == 0 ||
+		      g_strcmp0(jobs[0].opened, second) == 0);
+	g_assert_true(g_strcmp0(jobs[1].opened, first) == 0 ||
+		      g_strcmp0(jobs[1].opened, second) == 0);
+	g_assert_true(g_file_get_contents(jobs[0].opened, &contents0, NULL,
+					  NULL));
+	g_assert_true(g_file_get_contents(jobs[1].opened, &contents1, NULL,
+					  NULL));
+	g_assert_true((g_strcmp0(contents0, "alpha") == 0 &&
+		       g_strcmp0(contents1, "beta") == 0) ||
+		      (g_strcmp0(contents0, "beta") == 0 &&
+		       g_strcmp0(contents1, "alpha") == 0));
+	g_assert_cmpint(g_unlink(jobs[0].opened), ==, 0);
+	g_assert_cmpint(g_unlink(jobs[1].opened), ==, 0);
+	g_assert_cmpint(g_rmdir(dir), ==, 0);
+	g_free(jobs[0].opened);
+	g_free(jobs[1].opened);
+	g_cond_clear(&state.cond);
+	g_mutex_clear(&state.mutex);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -127,5 +258,9 @@ int main(int argc, char **argv)
 	g_test_add_func("/disk-writer/needs-title-empty",
 			test_empty_or_absent_filename_needs_title);
 	g_test_add_func("/disk-writer/indexed-paths", test_indexed_paths);
+	g_test_add_func("/disk-writer/exclusive-collision",
+			test_exclusive_collision);
+	g_test_add_func("/disk-writer/exclusive-race",
+			test_exclusive_race);
 	return g_test_run();
 }
