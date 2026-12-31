@@ -3,7 +3,7 @@
 Local measurement for `tools/nightly-audio-stress.py`
 (`xmms-classic-tqz.34`, with the `xmms-classic-tqz.22` sanitizer and Vorbis
 editor/probe fixes) on integration base
-`6b280e7fbccfea3d27c3fe011c07ea692b23105d` with the final fix changes applied.
+`06c14479` (including `6b280e7fbccfea3d27c3fe011c07ea692b23105d`) with the final fix changes applied.
 
 ## Environment and command
 
@@ -24,21 +24,21 @@ python3 tools/nightly-audio-stress.py \
 
 ## Results
 
-All ten phases passed, exit 0, total 257.0 s wall clock (about 4.3 minutes),
-with 78,701 bytes of manifest and bounded logs:
+All ten phases passed, exit 0, total 209.6 s wall clock (about 3.5 minutes),
+with 78,738 bytes of manifest and bounded logs:
 
 | Phase | Result | Elapsed |
 | --- | --- | ---: |
-| ASan setup | passed | 4.1 s |
-| ASan build | passed | 12.2 s |
-| ASan matrix (15 tests) | passed | 126.7 s |
-| ASan derived seed 1 (`test-audio-stress`) | passed | 2.5 s |
-| ASan derived seed 2 (`test-audio-stress`) | passed | 2.5 s |
-| UBSan setup | passed | 5.5 s |
-| UBSan build | passed | 15.7 s |
-| UBSan matrix (15 tests) | passed | 82.7 s |
+| ASan setup | passed | 3.9 s |
+| ASan build | passed | 11.7 s |
+| ASan matrix (15 tests) | passed | 106.2 s |
+| ASan derived seed 1 (`test-audio-stress`) | passed | 2.4 s |
+| ASan derived seed 2 (`test-audio-stress`) | passed | 2.4 s |
+| UBSan setup | passed | 3.9 s |
+| UBSan build | passed | 10.8 s |
+| UBSan matrix (15 tests) | passed | 63.4 s |
 | UBSan derived seed 1 (`test-audio-stress`) | passed | 2.5 s |
-| UBSan derived seed 2 (`test-audio-stress`) | passed | 2.5 s |
+| UBSan derived seed 2 (`test-audio-stress`) | passed | 2.4 s |
 
 The local matrix covers the Vorbis editor write and open-failure cleanup paths,
 malformed Ogg granule/bitrate overflow and large sparse-file probe regression
@@ -48,7 +48,7 @@ uses concrete LSan allocation symbols rather than module-wide library patterns;
 `test-diagnostics` rejects `leak:lib` entries.
 
 The nightly job window of 30 to 60 minutes is an upper-bound CI planning window,
-not a measured local runtime. This local run took 4.3 minutes and did not
+not a measured local runtime. This local run took 3.5 minutes and did not
 enforce a performance threshold; the default 2700-second budget is a safety
 bound and the 60-minute job timeout is the workflow bound. No scheduled nightly
 run had executed this revision at measurement time, so nightly CI evidence
