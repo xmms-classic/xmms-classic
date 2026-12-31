@@ -5659,12 +5659,13 @@ vorbis_comments_suites = audio_fast_suites + ['audio-corrupt', 'unit']
 if have_oggvorbis_comments and have_ffmpeg
   exe = executable(
     'test-vorbis-comments',
-    files('test-vorbis-comments.c') + audio_fixture_sources,
+    files('test-vorbis-comments.c', 'test-vorbis-probe.c') + audio_fixture_sources,
     include_directories: test_include_dirs,
     dependencies: common_deps + m_deps + [
       vorbis_comments_dep,
       replaygain_tags_dep,
     ],
+    link_with: libxmms,
     c_args: test_common_c_args,
     install: false,
   )

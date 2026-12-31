@@ -117,6 +117,7 @@ static void check_stream(guint channels)
 	g_assert_cmpstr(title, ==, "Trio - Rain");
 	g_assert_cmpint(duration, ==, 1000);
 	input_harness_set_format("%a - %p - %t");
+	g_clear_pointer(&title, g_free);
 	plugin->get_song_info(path, &title, &duration);
 	g_assert_cmpstr(title, ==, "Weather - Trio - Rain");
 	plugin->play_file(path);

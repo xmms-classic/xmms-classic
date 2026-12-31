@@ -259,5 +259,5 @@ GByteArray *ffaudio_cli_reference(AudioFixtureContext *ctx, const char *path)
 
 	g_assert_true(audio_fixture_decode(ctx, path, &reference, &error));
 	g_assert_no_error(error);
-	return g_byte_array_new_take(reference.pcm->data, reference.pcm->len);
+	return reference.pcm;
 }

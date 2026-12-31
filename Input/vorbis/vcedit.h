@@ -27,6 +27,7 @@ typedef struct {
 
 	vorbis_comment		*vc;
 	vorbis_info          vi;
+	int			vi_initialized;
 
 	vcedit_read_func read;
 	vcedit_write_func write;

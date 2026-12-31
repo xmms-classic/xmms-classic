@@ -115,7 +115,7 @@ static void check_bands(const char *label, const char *module, gboolean mp3,
 		g_autofree gchar *name = g_strdup_printf(
 			"%s-band%d.%s", mp3 ? "mp3" : "wav", band,
 			mp3 ? "mp3" : "wav");
-		gchar *path = encode_tone(ctx, name, hz[band], mp3);
+		g_autofree gchar *path = encode_tone(ctx, name, hz[band], mp3);
 		g_autoptr(GByteArray) plain = render_pcm(module, path, -1, 0);
 		double base = tail_rms(plain);
 
