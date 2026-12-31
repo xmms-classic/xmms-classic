@@ -473,10 +473,21 @@ int main(int argc, char **argv)
 		/* MP3 tag and trailing-garbage variations need ID3v2-aware
 		 * mutations; Ogg Vorbis needs page-aware ones. Both live
 		 * in their format tests instead. */
-		if (!g_strcmp0(ffaudio_fixture_formats[i].demuxer, "mp3") ||
-		    !g_strcmp0(ffaudio_fixture_formats[i].demuxer, "ogg") ||
-		    !g_strcmp0(ffaudio_fixture_formats[i].demuxer, "mov") ||
-		    !g_strcmp0(ffaudio_fixture_formats[i].demuxer, "aac"))
+		const char *demuxer = ffaudio_fixture_formats[i].demuxer;
+		const char *codec = ffaudio_fixture_formats[i].codec;
+
+		if (!g_strcmp0(demuxer, "mp3") ||
+		    !g_strcmp0(demuxer, "ogg") ||
+		    !g_strcmp0(demuxer, "mov") ||
+		    !g_strcmp0(demuxer, "aac") ||
+		    !g_strcmp0(demuxer, "aiff") ||
+		    !g_strcmp0(demuxer, "wv") ||
+		    !g_strcmp0(demuxer, "mpc") ||
+		    !g_strcmp0(demuxer, "mpc8") ||
+		    !g_strcmp0(demuxer, "ac3") ||
+		    !g_strcmp0(demuxer, "eac3") ||
+		    (!g_strcmp0(demuxer, "wav") &&
+		     g_str_has_prefix(codec, "pcm_") == FALSE))
 			continue;
 		g_autofree gchar *path = g_strdup_printf(
 			"/ffaudio-variations/%s/%s",

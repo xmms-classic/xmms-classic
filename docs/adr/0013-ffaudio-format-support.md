@@ -49,10 +49,13 @@ upstream revision, license, SHA-256 and offline regeneration instructions.
 Record the reference decoder and expected PCM provenance as well. An
 unsupported encoder must fail an enabled required case, not silently skip it;
 without reproducible provenance, the pair remains outside the production
-allowlist. See [TESTING](../TESTING.md#generated-audio-fixtures).
+allowlist. See [TESTING](../TESTING.md#generated-audio-fixtures) for the
+deterministic Layer I and Musepack writer provenance.
 
 The [current limits](../ffaudio-migration.md#current-ffaudio-format-limits)
-record the approved WAV and native FLAC matrix and its tested bounds. Preserve
+record the approved container and codec matrix and its tested bounds,
+including per-pair delays, trailing-data behavior and seek tolerances.
+Preserve
 working playback and user workflows when retiring legacy plugins. Investigate
 uncommon cases before promising parity. We can remove unreachable rules when
 we document the evidence and its scope. The

@@ -155,7 +155,8 @@ static void test_formats(void)
 	{
 		const FfAudioFixtureFormat *format = &ffaudio_fixture_formats[i];
 
-		if (!g_strcmp0(format->demuxer, "wav"))
+		if (!g_strcmp0(format->demuxer, "wav") &&
+		    g_str_has_prefix(format->codec, "pcm_"))
 			check_format(format);
 	}
 }
@@ -445,6 +446,7 @@ int main(int argc, char **argv)
 	ffaudio_register_eq_native_tests();
 	ffaudio_register_eq_band_tests();
 	ffaudio_register_policy_tests();
+	ffaudio_register_format_tests();
 	ffaudio_register_config_tests();
 	return g_test_run();
 }

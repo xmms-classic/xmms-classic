@@ -27,6 +27,15 @@ typedef struct
 	guint frame_slack;
 	guint duration_slack_ms;
 	gboolean header_duration;
+	guint channels;
+	gboolean untagged;
+	gboolean trailing_loses_tags;
+	gboolean variation_bounded;
+	guint seek_slack_frames;
+	guint seek_position_slack_ms;
+	guint seek_ms;
+	int seek_tolerance;
+	gboolean stereo_checked;
 } ExpectedFormat;
 
 typedef struct
@@ -55,5 +64,8 @@ const FfAudioFixtureFormat *ffaudio_policy_find_fixture(
 gchar *ffaudio_policy_case_path(const ExpectedFormat *expected,
 				const char *name);
 void ffaudio_policy_register_coverage_tests(void);
+gboolean ffaudio_policy_bounded_late_error(const ExpectedFormat *expected,
+					   int error, gsize decoded,
+					   gsize reference);
 
 #endif
