@@ -419,6 +419,8 @@ static void cancel_probe(void)
 static void file_info_destroyed(GtkWidget * widget, gpointer data)
 {
 	cancel_probe();
+	g_free(vte.filename);
+	vte.filename = NULL;
 	*(GtkWidget **) data = NULL;
 }
 

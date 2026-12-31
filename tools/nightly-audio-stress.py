@@ -35,12 +35,13 @@ TESTS = [
     "test-ffaudio-ownership",
     "test-audio-stress",
     "test-audio-sanitizer",
+    "test-vorbis-comments",
+    "test-vorbis-fileinfo-async",
 ]
 PLUGIN_TARGETS = [
     "xmms-audio-tags",
     "ffaudio",
-    "vorbis",
-    "wav",
+    "vorbis-comments-edit",
 ]
 FIXTURE_RECIPE = (
     "tests/audio-fixture.h renders deterministic 44.1/48 kHz PCM "
@@ -95,6 +96,15 @@ COVERAGE = {
         "/ffaudio/musepack/sv8-malformed",
         "test-ffaudio /ffaudio/aac/reject",
         "test-audio-stress /audio-stress/fixture-corruption",
+        "test-vorbis-comments /vorbis-comments/probe-malformed-metadata "
+        "/vorbis-comments/probe-logical-stream-serial "
+        "/vorbis-comments/probe-large-sparse-and-cancel",
+    ],
+    "vorbis_editor_and_probe_cleanup": [
+        "test-vorbis-comments /vorbis-comments/editor-open-failure-cleanup "
+        "/vorbis-comments/roundtrip-unicode /vorbis-comments/preserve-audio",
+        "test-vorbis-fileinfo-async /vorbis-fileinfo/async-dialog",
+        "ASan/LSan open-failure and editor cleanup paths",
     ],
     "truncated_musepack_and_policy_formats": [
         "test-ffaudio /ffaudio/musepack/sv7-truncated "

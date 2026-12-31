@@ -153,5 +153,7 @@ never an entire runtime or suite.
 
 No baseline suppression entries are active for the bounded smoke suite.
 Reviewed LSan entries cover the documented process-lifetime config filename
-cache and GTK/fontconfig/EGL process caches from headless GUI tests. Review
-and justify any addition in its pull request.
+cache and concrete fontconfig, pango, GTK layout/init and Mesa EGL allocation
+symbols from headless GUI process caches. Library-wide module patterns are
+not accepted because they can hide project allocations; `test-diagnostics`
+rejects them, and review must justify any addition in its pull request.

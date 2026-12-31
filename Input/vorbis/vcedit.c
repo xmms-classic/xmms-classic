@@ -40,6 +40,21 @@ vorbis_comment *vcedit_comments(vcedit_state *state)
 
 static void vcedit_clear_internals(vcedit_state *state)
 {
+	if(state->vi_initialized)
+	{
+		vorbis_info_clear(&state->vi);
+		state->vi_initialized=0;
+	}
+	if(state->mainbuf)
+	{
+		g_free(state->mainbuf);
+		state->mainbuf=NULL;
+	}
+	if(state->bookbuf)
+	{
+		g_free(state->bookbuf);
+		state->bookbuf=NULL;
+	}
 	if(state->vc)
 	{
 		vorbis_comment_clear(state->vc);
@@ -109,10 +124,12 @@ static int _commentheader_out(vorbis_comment *vc, char *vendor, ogg_packet *op)
 	}
 	oggpack_write(&opb,1,1);
 
-	op->packet = _ogg_malloc(oggpack_bytes(&opb));
-	memcpy(op->packet, opb.buffer, oggpack_bytes(&opb));
+	long bytes = oggpack_bytes(&opb);
+	op->packet = _ogg_malloc(bytes);
+	memcpy(op->packet, opb.buffer, bytes);
+	oggpack_writeclear(&opb);
 
-	op->bytes=oggpack_bytes(&opb);
+	op->bytes=bytes;
 	op->b_o_s=0;
 	op->e_o_s=0;
 	op->granulepos=0;
@@ -217,6 +234,7 @@ int vcedit_open_callbacks(vcedit_state *state, void *in,
 	ogg_stream_init(state->os, state->serial);
 
 	vorbis_info_init(&state->vi);
+	state->vi_initialized=1;
 
 	state->vc = g_malloc(sizeof(vorbis_comment));
 	vorbis_comment_init(state->vc);
@@ -408,8 +426,6 @@ int vcedit_write(vcedit_state *state, void *out)
 			goto cleanup;
 	}
 
-	vorbis_info_clear(&state->vi);
-
 	if (state->extrapage)
 	{
 		if(state->write(ogin.header,1,ogin.header_len,
@@ -453,9 +469,6 @@ int vcedit_write(vcedit_state *state, void *out)
 cleanup:
 	ogg_stream_clear(&streamout);
 	ogg_packet_clear(&header_comments);
-
-	g_free(state->mainbuf);
-	g_free(state->bookbuf);
 
 	vcedit_clear_internals(state);
 	if(!state->eosin)

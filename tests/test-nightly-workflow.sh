@@ -117,6 +117,12 @@ require_text tools/nightly-audio-stress.py 'shutil.rmtree' \
 	'cleans temporary stress state on exit'
 require_text tools/nightly-audio-stress.py 'os.killpg' \
 	'terminates child process groups on timeout or failure'
+require_text tools/nightly-stress.sh 'XMMS_STRESS_LOG_BYTES' \
+	'bounds nightly stress log output'
+require_text tools/nightly-stress.sh 'tail -c' \
+	'caps oversized stress log sections'
+require_text tools/nightly-stress.sh 'truncated' \
+	'marks truncated stress log sections'
 require_text tests/test-audio-stress.c 'send-eagain' \
 	'exercises send EAGAIN stress deterministically'
 require_text tests/test-audio-stress.c 'injected-io-and-partial-init' \
@@ -187,6 +193,10 @@ require_absent_text .github/workflows/nightly.yml 'twine upload' \
 	'never publishes a package from nightly'
 require_text .github/workflows/nightly.yml 'retention-days: 7' \
 	'keeps nightly artifacts short-lived development artifacts'
+require_text .github/workflows/nightly.yml 'short-lived Actions' \
+	'distinguishes Actions artifacts from published release artifacts'
+require_text .github/workflows/nightly.yml 'publishes a release, package or store artifact' \
+	'documents that nightly publishes no release, package or store artifact'
 
 # Nightly metadata assigns every check an owner and tracking path.
 python3 - "$inventory" <<'PY' || failures=$((failures + 1))
@@ -268,6 +278,14 @@ require_text docs/TESTING.md 'tests/audio-fixture.h' \
 	'documents the generated fixture recipe source'
 require_text docs/TESTING.md '30 to 60 minutes' \
 	'documents the nightly target window before enforcing'
+require_text docs/TESTING.md 'upper-bound CI planning' \
+	'documents the nightly window honestly as an upper bound'
+require_text docs/TESTING.md 'XMMS_STRESS_LOG_BYTES' \
+	'documents the bounded stress log override'
+require_text docs/TESTING.md 'test-vorbis-fileinfo-async' \
+	'documents Vorbis File Info sanitizer coverage'
+require_text docs/TESTING.md 'short-lived GitHub Actions artifacts' \
+	'distinguishes Actions artifacts from published release artifacts'
 require_text docs/TESTING.md 'Performance benchmarks stay separate' \
 	'keeps optional performance benchmarks separate'
 require_text docs/TESTING.md 'restore PR coverage' \
@@ -307,8 +325,36 @@ assert "test-audio-sanitizer" in plan["environment"]["test_matrix"]
 assert "test-ffaudio-variations" in plan["environment"]["test_matrix"]
 assert "test-audio-output" in plan["environment"]["test_matrix"]
 assert "test-ffaudio-ownership" in plan["environment"]["test_matrix"]
+assert "test-vorbis-comments" in plan["environment"]["test_matrix"]
+assert "test-vorbis-fileinfo-async" in plan["environment"]["test_matrix"]
+assert "vorbis-comments-edit" in plan["environment"]["plugin_targets"]
+assert "vorbis" not in plan["environment"]["plugin_targets"]
+assert "wav" not in plan["environment"]["plugin_targets"]
+assert "vorbis_editor_and_probe_cleanup" in plan["coverage"]
+assert "probe-malformed-metadata" in plan["coverage"]["malformed_headers_and_tags"][-1]
 print("ok - stress plan records seed, recipe, versions, bounds and repro")
 PY
+
+stress_dir=$(mktemp -d "${TMPDIR:-/tmp}/xmms-nightly-stress.XXXXXX")
+trap 'rm -rf "$stress_dir"' EXIT HUP INT TERM
+mkdir -p "$stress_dir/tools"
+cp "$srcdir/tools/nightly-stress.sh" "$stress_dir/tools/nightly-stress.sh"
+cat > "$stress_dir/tools/dev-just.sh" <<'STUB'
+#!/bin/sh
+head -c 100000 /dev/zero | tr '\0' x
+exit 0
+STUB
+cat > "$stress_dir/tools/nightly-audio-stress.py" <<'STUB'
+print("y" * 200000)
+STUB
+if XMMS_STRESS_LOG_BYTES=32768 sh "$stress_dir/tools/nightly-stress.sh" "$stress_dir/out" >/dev/null 2>&1 &&
+	log_size=$(wc -c < "$stress_dir/out/stress.log") &&
+	[ "$log_size" -le 32768 ] &&
+	grep -q 'truncated:' "$stress_dir/out/stress.log"; then
+	ok "bounds stress.log sections and marks truncation"
+else
+	not_ok "bounds stress.log sections and marks truncation"
+fi
 
 if [ "$failures" -ne 0 ]; then
 	echo "$failures nightly workflow checks failed" >&2

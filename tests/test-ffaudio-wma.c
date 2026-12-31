@@ -23,7 +23,7 @@ gchar *ffaudio_wma_make(AudioFixtureContext *ctx, const char *name,
 					tags, error);
 }
 
-gchar *ffaudio_wma_read_bytes(const char *path, GByteArray **bytes)
+void ffaudio_wma_read_bytes(const char *path, GByteArray **bytes)
 {
 	GError *error = NULL;
 	g_autofree gchar *data = NULL;
@@ -34,7 +34,6 @@ gchar *ffaudio_wma_read_bytes(const char *path, GByteArray **bytes)
 	g_assert_no_error(error);
 	*bytes = g_byte_array_new();
 	g_byte_array_append(*bytes, (const guint8 *) data, length);
-	return g_strdup(path);
 }
 
 gchar *ffaudio_wma_save_bytes(AudioFixtureContext *ctx, const char *name,
