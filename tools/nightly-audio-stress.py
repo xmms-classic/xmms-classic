@@ -215,17 +215,18 @@ def run_command(argv, env, log_path, max_log_bytes, timeout_seconds, active):
     tail = bytearray()
     truncated = False
     phase_start = time.monotonic()
-    proc = subprocess.Popen(
-        argv,
-        cwd=ROOT,
-        env=env,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        start_new_session=True,
-    )
-    active.append(proc)
+    proc = None
     timed_out = False
     try:
+        proc = subprocess.Popen(
+            argv,
+            cwd=ROOT,
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )
+        active.append(proc)
         assert proc.stdout is not None
         fd = proc.stdout.fileno()
         os.set_blocking(fd, False)
@@ -255,10 +256,13 @@ def run_command(argv, env, log_path, max_log_bytes, timeout_seconds, active):
                 timed_out = True
                 terminate_group(proc)
     finally:
-        if proc in active:
-            active.remove(proc)
-        if proc.stdout is not None:
-            proc.stdout.close()
+        if proc is not None:
+            if proc.poll() is None:
+                terminate_group(proc)
+            if proc in active:
+                active.remove(proc)
+            if proc.stdout is not None:
+                proc.stdout.close()
     elapsed = time.monotonic() - phase_start
     header = f"# command: {' '.join(argv)}\n# elapsed: {elapsed:.2f}s\n"
     if timed_out:
@@ -391,6 +395,8 @@ def main():
     failures = 0
 
     def stop_on_signal(signum, frame):
+        for handled in (signal.SIGTERM, signal.SIGHUP):
+            signal.signal(handled, signal.SIG_IGN)
         raise SystemExit(128 + signum)
 
     previous_handlers = {

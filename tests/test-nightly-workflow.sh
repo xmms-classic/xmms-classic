@@ -474,6 +474,158 @@ else
 	not_ok "redacts footprints, environments and module paths in all outputs"
 fi
 
+python3 - "$srcdir/tools/nightly-audio-stress.py" "$stress_dir" <<'PY' || failures=$((failures + 1))
+import importlib.util
+import os
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+tool = Path(sys.argv[1])
+stress_dir = Path(sys.argv[2])
+spec = importlib.util.spec_from_file_location("nightly_audio_stress", tool)
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+
+in_memory = stress_dir / "interrupt-in-memory"
+in_memory.mkdir()
+pidfile = in_memory / "child.pid"
+logfile = in_memory / "command.log"
+active = []
+original_select = module.select.select
+
+
+def interrupt_select(*args, **kwargs):
+    deadline = time.monotonic() + 5
+    while not pidfile.exists():
+        if time.monotonic() >= deadline:
+            raise AssertionError("child did not start before interruption")
+        time.sleep(0.01)
+    raise SystemExit(143)
+
+
+module.select.select = interrupt_select
+try:
+    try:
+        module.run_command(
+            [
+                sys.executable,
+                "-c",
+                "import os, sys, time; "
+                "open(sys.argv[1], 'w').write(str(os.getpid())); "
+                "time.sleep(60)",
+                str(pidfile),
+            ],
+            os.environ.copy(),
+            logfile,
+            1024,
+            30,
+            active,
+        )
+    except SystemExit as exc:
+        assert exc.code == 143, exc.code
+    else:
+        raise AssertionError("interruption did not propagate")
+finally:
+    module.select.select = original_select
+
+assert active == [], active
+child_pid = int(pidfile.read_text(encoding="ascii"))
+try:
+    os.kill(child_pid, 0)
+except ProcessLookupError:
+    pass
+else:
+    try:
+        os.kill(child_pid, signal.SIGKILL)
+    finally:
+        raise AssertionError(f"child {child_pid} survived interruption")
+
+integration = stress_dir / "interrupt-integration"
+fake_bin = integration / "fake-bin"
+integration_tmp = integration / "tmp"
+integration_out = integration / "out"
+fake_bin.mkdir(parents=True)
+integration_tmp.mkdir()
+setup_pidfile = integration / "meson.pid"
+meson = fake_bin / "meson"
+meson.write_text(
+    "#!/bin/sh\n"
+    "if [ \"$1\" = \"setup\" ]; then\n"
+    "  mkdir -p \"$2\" || exit 1\n"
+    "  echo $$ > \"$XMMS_INTERRUPT_PIDFILE\"\n"
+    "  sleep 60\n"
+    "fi\n"
+    "exit 0\n",
+    encoding="utf-8",
+)
+meson.chmod(0o755)
+env = os.environ.copy()
+env["PATH"] = f"{fake_bin}:{env.get('PATH', '')}"
+env["TMPDIR"] = str(integration_tmp)
+env["XMMS_INTERRUPT_PIDFILE"] = str(setup_pidfile)
+proc = subprocess.Popen(
+    [
+        sys.executable,
+        str(tool),
+        "--out-dir",
+        str(integration_out),
+        "--rounds",
+        "1",
+        "--sanitizers",
+        "asan",
+        "--budget-seconds",
+        "60",
+        "--per-command-seconds",
+        "30",
+        "--max-log-bytes",
+        "1024",
+        "--max-output-bytes",
+        "1048576",
+    ],
+    env=env,
+    stdout=subprocess.DEVNULL,
+    stderr=subprocess.DEVNULL,
+)
+try:
+    deadline = time.monotonic() + 10
+    while not setup_pidfile.exists():
+        if proc.poll() is not None:
+            raise AssertionError(
+                f"stress exited early with {proc.returncode} before setup started"
+            )
+        if time.monotonic() >= deadline:
+            raise AssertionError("stress setup child did not start")
+        time.sleep(0.01)
+    proc.send_signal(signal.SIGTERM)
+    returncode = proc.wait(timeout=10)
+    assert returncode == 128 + signal.SIGTERM, returncode
+finally:
+    if proc.poll() is None:
+        proc.kill()
+        proc.wait(timeout=5)
+setup_pid = int(setup_pidfile.read_text(encoding="ascii"))
+deadline = time.monotonic() + 3
+while True:
+    try:
+        os.killpg(setup_pid, 0)
+    except ProcessLookupError:
+        break
+    if time.monotonic() >= deadline:
+        try:
+            os.killpg(setup_pid, signal.SIGKILL)
+        finally:
+            raise AssertionError(
+                f"process group {setup_pid} survived interruption"
+            )
+    time.sleep(0.01)
+assert not any(integration_tmp.iterdir()), list(integration_tmp.iterdir())
+print("ok - interruption terminates active child process group and cleans temp state")
+PY
+
 if [ "$failures" -ne 0 ]; then
 	echo "$failures nightly workflow checks failed" >&2
 	exit 1
