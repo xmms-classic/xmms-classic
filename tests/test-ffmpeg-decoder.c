@@ -343,12 +343,14 @@ static void check_mpeg_rate_drop_seek(void)
 	gchar *first_data = NULL, *second_data = NULL;
 	gsize first_len = 0, second_len = 0;
 
-	g_assert_true(g_file_get_contents(first_path, &first_data,
-					  &first_len, &error));
+	gboolean read_ok = g_file_get_contents(first_path, &first_data,
+					       &first_len, &error);
 	g_assert_no_error(error);
-	g_assert_true(g_file_get_contents(second_path, &second_data,
-					  &second_len, &error));
+	g_assert_true(read_ok);
+	read_ok = g_file_get_contents(second_path, &second_data,
+				      &second_len, &error);
 	g_assert_no_error(error);
+	g_assert_true(read_ok);
 	GByteArray *body = g_byte_array_new();
 
 	g_byte_array_append(body, (const guint8 *) first_data, first_len);
@@ -358,9 +360,10 @@ static void check_mpeg_rate_drop_seek(void)
 	g_autofree gchar *path = g_build_filename(
 		audio_fixture_case_dir(ctx), "drop.mp3", NULL);
 
-	g_assert_true(g_file_set_contents(path, (gchar *) body->data,
-					  (gssize) body->len, &error));
+	gboolean written = g_file_set_contents(path, (gchar *) body->data,
+					       (gssize) body->len, &error);
 	g_assert_no_error(error);
+	g_assert_true(written);
 	g_byte_array_unref(body);
 	AVFormatContext *format = open_format(path, NULL);
 	FfDecoder *decoder;
