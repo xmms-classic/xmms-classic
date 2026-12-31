@@ -523,9 +523,13 @@ def fake_result():
     }
 
 
+seen_envs = []
+
+
 def fake_run(command, env=None, stdout=None, stderr=None, timeout=None):
     metrics = Path(command[command.index("-o") + 1])
     result_path = Path(command[command.index("--json") + 1])
+    seen_envs.append(dict(env or {}))
     stdout.write(f"helper log {private_path} {root}\n".encode())
     result_path.write_text(json.dumps(fake_result()))
     metrics.write_text("0.1\t0.05\t0.02\t1234\t50%\t0\n")
@@ -570,6 +574,34 @@ with tempfile.TemporaryDirectory(
         assert forbidden not in initial_text, forbidden
     for marker in ("<checkout>", "<home>", "<out>"):
         assert marker in initial_text, marker
+    assert not (initial_out / "raw" / f"{trial_id}.result.json").exists()
+    assert seen_envs and "XMMS_BENCH_REDACT" in seen_envs[-1], seen_envs
+
+    interrupt_out = temp_dir / "interrupt"
+    (interrupt_out / "homes").mkdir(parents=True)
+
+    def interrupt_run(command, env=None, stdout=None, stderr=None,
+                      timeout=None):
+        result_path = Path(command[command.index("--json") + 1])
+        result_path.write_text(json.dumps({
+            "error": str(root), "file": private_path}))
+        raise KeyboardInterrupt
+
+    saved_run = mod.subprocess.run
+    mod.subprocess.run = interrupt_run
+    try:
+        mod.run_one(
+            root / "build" / "bench-input", interrupt_out, "0002-interrupt",
+            "wav", module_path, "wav", fixture, "unpaced", "none", {}, None,
+            {}, timeout=10)
+    except KeyboardInterrupt:
+        pass
+    else:
+        raise AssertionError("interrupt did not propagate")
+    finally:
+        mod.subprocess.run = saved_run
+    assert not list((interrupt_out / "raw").glob("*.result.json"))
+    assert not list((interrupt_out / "homes").iterdir())
 
     run_out = temp_dir / "run"
     args = mod.build_parser().parse_args([
@@ -600,6 +632,139 @@ then
 	ok "redacts initial trial writes and run output paths"
 else
 	not_ok "redacts initial trial writes and run output paths"
+fi
+
+if python3 - "$srcdir" <<'PY'
+import contextlib
+import importlib.util
+import io
+import sys
+import tempfile
+from pathlib import Path
+
+root = Path(sys.argv[1]).resolve()
+spec = importlib.util.spec_from_file_location(
+    "bench_input", root / "tools" / "bench-input.py")
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+with tempfile.TemporaryDirectory(
+        prefix="xmms-bench-plugin-dir-", dir="/tmp") as temp:
+    plugin_dir = Path(temp).resolve() / "private-plugins"
+    old_argv = sys.argv
+    sys.argv = [
+        "bench-input.py", "footprint", "--plugin-dir", str(plugin_dir)]
+    stdout = io.StringIO()
+    stderr = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(stdout), \
+                contextlib.redirect_stderr(stderr):
+            rc = mod.main()
+    finally:
+        sys.argv = old_argv
+    output = stdout.getvalue() + stderr.getvalue()
+    assert rc == 1, (rc, output)
+    assert "plugin directory not found" in output, output
+    assert str(plugin_dir) not in output, output
+    assert "<plugin-dir>" in output, output
+PY
+then
+	ok "redacts plugin directory in failure output"
+else
+	not_ok "redacts plugin directory in failure output"
+fi
+
+if python3 - "$srcdir" <<'PY'
+import base64
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+root = Path(sys.argv[1]).resolve()
+cc = shutil.which("cc")
+pkg_config = shutil.which("pkg-config")
+if not cc or not pkg_config or subprocess.run(
+        [pkg_config, "--exists", "gtk4"]).returncode != 0:
+    raise SystemExit(0)
+with tempfile.TemporaryDirectory(
+        prefix="xmms-bench-report-redact-", dir="/tmp") as temp:
+    temp_dir = Path(temp).resolve()
+    source = temp_dir / "main.c"
+    source.write_text(
+        '#include <glib.h>\n'
+        '#include "bench-input-report.h"\n'
+        'int main(int argc, char **argv)\n'
+        '{\n'
+        '\t(void) argc;\n'
+        '\tInputCapture capture = { 0 };\n'
+        '\tGByteArray pcm = { 0 };\n'
+        '\tcapture.pcm = &pcm;\n'
+        '\tcapture.format = FMT_S16_NE;\n'
+        '\tBenchReport report = {\n'
+        '\t\t.module = argv[1], .file = argv[2], .mode = "unpaced",\n'
+        '\t\t.description = argv[3], .title = (gchar *) argv[3],\n'
+        '\t\t.error = argv[4], .json_path = argv[5],\n'
+        '\t\t.capture = &capture, .ok = TRUE,\n'
+        '\t};\n'
+        '\treturn bench_report_write(&report) ? 0 : 1;\n'
+        '}\n')
+    exe = temp_dir / "report"
+    cflags = subprocess.run(
+        [pkg_config, "--cflags", "gtk4"], capture_output=True, text=True,
+        check=True).stdout.split()
+    libs = subprocess.run(
+        [pkg_config, "--libs", "gtk4"], capture_output=True, text=True,
+        check=True).stdout.split()
+    subprocess.run([
+        cc, "-O0", f"-I{root}", f"-I{root / 'xmms'}",
+        f"-I{root / 'libxmms'}", f"-I{root / 'tests'}",
+        f"-I{root / 'tools'}", *cflags, str(source),
+        str(root / "tools" / "bench-input-report.c"), "-o", str(exe),
+        *libs, "-lm",
+    ], check=True)
+    plugin_dir = temp_dir / "private-plugins"
+    out_dir = temp_dir / "out"
+    out_dir.mkdir()
+    home = Path.home()
+    module_path = str(plugin_dir / "libfake.so")
+    input_path = str(home / "private" / "input.wav")
+    description = str(home / "description")
+    error = str(root / "error")
+    result_path = out_dir / "trial.result.json"
+    prefixes = [
+        (str(root), "<checkout>"),
+        (str(home), "<home>"),
+        (str(out_dir), "<out>"),
+        (str(plugin_dir), "<plugin-dir>"),
+    ]
+
+    def encode(text):
+        return base64.b64encode(text.encode()).decode("ascii")
+
+    env = os.environ.copy()
+    env["XMMS_BENCH_REDACT"] = "\n".join(
+        f"{encode(old)}\t{encode(new)}" for old, new in prefixes)
+    subprocess.run([
+        str(exe), module_path, input_path, description, error,
+        str(result_path),
+    ], env=env, check=True)
+    text = result_path.read_text()
+    data = json.loads(text)
+    assert data["module"] == "<plugin-dir>/libfake.so", data
+    assert data["file"] == "<home>/private/input.wav", data
+    assert data["description"] == "<home>/description", data
+    assert data["error"] == "<checkout>/error", data
+    for forbidden in (str(root), str(home), "/home/", str(out_dir),
+                      str(plugin_dir)):
+        assert forbidden not in text, forbidden
+PY
+then
+	ok "redacts intermediate helper result files"
+else
+	not_ok "redacts intermediate helper result files"
 fi
 
 python3 - "$srcdir/tools/nightly-audio-stress.py" "$stress_dir" <<'PY' || failures=$((failures + 1))
@@ -819,26 +984,36 @@ print("ok - interruption cleans descendants after the leader already exited")
 term_ignoring = stress_dir / "term-ignoring"
 term_ignoring.mkdir()
 ignoring_pidfile = term_ignoring / "descendant.pid"
+ignoring_ready = term_ignoring / "descendant.ready"
+child_code = (
+    "import os, signal, sys, time\n"
+    "signal.signal(signal.SIGTERM, signal.SIG_IGN)\n"
+    "open(sys.argv[1], 'w').write(str(os.getpid()))\n"
+    "open(sys.argv[2], 'w').write('ready')\n"
+    "time.sleep(60)\n")
+leader_code = (
+    "import subprocess, sys, time\n"
+    "subprocess.Popen([sys.executable, '-c', sys.argv[1], "
+    "sys.argv[2], sys.argv[3]])\n"
+    "time.sleep(60)\n")
 term_leader = subprocess.Popen(
     [
         sys.executable,
         "-c",
-        "import os, subprocess, sys, time; "
-        "child = subprocess.Popen([sys.executable, '-c', "
-        "'import signal, time; "
-        "signal.signal(signal.SIGTERM, signal.SIG_IGN); time.sleep(60)']); "
-        "open(sys.argv[1], 'w').write(str(child.pid)); "
-        "time.sleep(60)",
+        leader_code,
+        child_code,
         str(ignoring_pidfile),
+        str(ignoring_ready),
     ],
     start_new_session=True,
     stdout=subprocess.DEVNULL,
     stderr=subprocess.DEVNULL,
 )
 original_term_grace = module.TERM_GRACE_SECONDS
+original_os = module.os
 try:
     deadline = time.monotonic() + 5
-    while not ignoring_pidfile.exists():
+    while not ignoring_ready.exists():
         if term_leader.poll() is not None:
             raise AssertionError(
                 f"leader exited early with {term_leader.returncode}"
@@ -847,8 +1022,24 @@ try:
             raise AssertionError("term-ignoring descendant did not start")
         time.sleep(0.01)
     ignoring_pid = int(ignoring_pidfile.read_text(encoding="ascii"))
-    module.TERM_GRACE_SECONDS = 0.5
-    module.terminate_group(term_leader)
+    sent_signals = []
+
+    class OsProxy:
+        def __getattr__(self, name):
+            return getattr(os, name)
+
+        def killpg(self, pgid, sig):
+            sent_signals.append(sig)
+            return os.killpg(pgid, sig)
+
+    module.os = OsProxy()
+    try:
+        module.TERM_GRACE_SECONDS = 0.5
+        module.terminate_group(term_leader)
+    finally:
+        module.os = original_os
+    assert signal.SIGTERM in sent_signals, sent_signals
+    assert signal.SIGKILL in sent_signals, sent_signals
     assert term_leader.returncode is not None, term_leader.returncode
     assert not module.process_group_exists(term_leader.pid), term_leader.pid
     try:
@@ -863,6 +1054,7 @@ try:
                 f"term-ignoring descendant {ignoring_pid} survived cleanup"
             )
 finally:
+    module.os = original_os
     module.TERM_GRACE_SECONDS = original_term_grace
     if module.process_group_exists(term_leader.pid):
         try:

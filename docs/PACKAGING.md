@@ -243,8 +243,10 @@ special audits. It requires the staged `usr/share/doc/xmms-classic/copyright`
 notice and a staged copyright file for each bundled package with staged
 metadata, and requires every linked FFmpeg SONAME (`libavcodec`,
 `libavformat`, `libavutil`, `libswresample`) to resolve to an inspected
-library. Unresolved or unavailable dependencies stay in the JSON report and
-fail the audit, as do incomplete discovery, license gaps, missing staged notices,
+library. Additional FFmpeg libraries resolved transitively through those
+direct dependencies are inspected too.
+Unresolved or unavailable dependencies stay in the JSON report and fail the
+audit, as do incomplete discovery, license gaps, missing staged notices,
 a missing or unparseable embedded FFmpeg configure configuration in
 any resolved FFmpeg library, or an FFmpeg build with `--enable-nonfree`
 anywhere in that full configure configuration regardless of option order. It
