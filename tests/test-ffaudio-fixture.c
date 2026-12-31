@@ -68,6 +68,10 @@ const FfAudioFixtureFormat ffaudio_fixture_formats[] = {
 	  .options = "-c:a ac3 -f ac3", .encoder = "ac3" },
 	{ .codec = "eac3", .demuxer = "eac3", .extension = "eac3",
 	  .options = "-c:a eac3 -f eac3", .encoder = "eac3" },
+	{ .codec = "wmav1", .demuxer = "asf", .extension = "wma",
+	  .options = "-c:a wmav1 -f asf", .encoder = "wmav1" },
+	{ .codec = "wmav2", .demuxer = "asf", .extension = "wma",
+	  .options = "-c:a wmav2 -f asf", .encoder = "wmav2" },
 };
 
 const guint ffaudio_fixture_format_count =

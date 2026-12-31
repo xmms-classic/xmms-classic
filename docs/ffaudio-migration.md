@@ -98,12 +98,22 @@ pairs:
 | Musepack SV8 (`mpc8`) | Musepack SV8 | `MPCK` stream header magic; 256 KiB probe budget; at most two channels |
 | AC-3 (`ac3`) | AC-3 | `0x0b77` syncword with bitstream ID 1 through 10; 256 KiB probe budget; at most two channels |
 | E-AC-3 (`eac3`) | E-AC-3 | `0x0b77` syncword with bitstream ID 16 or higher; 256 KiB probe budget; at most two channels |
+| ASF/WMA (`asf`) | WMA v1; WMA v2 | 16-byte ASF Header Object GUID with a validated header object tree (at most 1024 objects); 4 MiB probe budget; content encryption objects rejected; at most two channels |
 
 The plugin rejects signed 8-bit and big-endian/RIFX WAV variants, MPEG Layer I
 in WAV, Ogg FLAC, Ogg Opus, MOV/QuickTime brands, little-endian or compressed
 AIFF codecs other than the approved AIFC entries, other codecs, more than two
 channels, malformed or unrelated data, and URI or network paths in the local
 reader.
+
+The ASF policy admits only the WMA v1 and v2 pairs with verified offline
+fixtures. WMA Pro, WMA Lossless and WMA Voice stay out of playback because
+the supported FFmpeg versions provide no encoder or deterministic fixture for
+them; the metadata-only tag provider still reads their tags as described in
+[audio-tags.md](audio-tags.md). ASF content encryption and extended content
+encryption objects are rejected during header validation, and audio/video or
+video-only ASF files are rejected like other ordinary video streams.
+
 Selection claims valid `http://` and `https://` URLs without opening the
 network; metadata lookups stay local-only. Mono and stereo keep
 the source sample rate and produce native signed 16-bit PCM. The decoder and
@@ -186,6 +196,40 @@ disambiguated by bitstream ID. A seek after a decoder reset allows up to 16
 S16 LSB, and 313 trailing bytes produce a bounded decoder error that drops at
 most the final frames rather than an equivalent stream.
 
+WMA v1 and v2 play in ASF through the shared S16 path. The fixtures encode
+48 kHz mono and stereo PCM with the local FFmpeg `wmav1` and `wmav2`
+encoders at their default 128 kbps stream rate. A one-second source reports
+1.001 s from the ASF header and decodes 47104 frames, an 896-sample
+frame-granularity shortfall, matching the FFmpeg CLI within two S16 LSB.
+The policy matrix allows 1024 frames of shortfall and 50 ms of header
+duration slack. A 500 ms seek is aligned to the WMA packet grid: the policy
+fixtures land 4128 frames (about 86 ms) early, so the pair allows up to 8192
+frames of alignment while comparing PCM within two S16 LSB from the aligned
+offset. Appended trailing bytes leave the decoded PCM and tags unchanged.
+The ASF header validator rejects malformed object trees, content encryption
+objects and extended content encryption objects before decoding. It accepts
+at most 1024 header objects and requires the declared header size to fit the
+file and the 4 MiB probe budget. WMA v1/v2 fixtures with WMA Pro, Lossless or
+Voice format tags, six channels, renamed suffixes, truncated data or video
+streams are rejected; an audio-only or untagged file still falls back to the
+filename and plays.
+
+ASF Content Description, Extended Content Description and Metadata Library
+descriptors feed the shared tags. The native key fixtures store `title`,
+`artist`, `author`, `album`, `WM/AlbumTitle`, `track`, `WM/PartOfSet`,
+`genre`, `WM/Year`, `comment` and `composer` as ASF stream 0 and stream 1
+descriptors. FFmpeg maps them to the container metadata dictionary, and the
+reader accepts both the canonical names and the native ASF aliases, including
+`author`, `wm/albumtitle`, `wm/year`, `wm/tracknumber`, `wm/track` and
+`wm/genre`. Album artist, disc and composer follow ADR 0014. Missing or
+malformed ASF duration and bitrate fields stay bounded: missing or oversized
+duration leaves the title length and File Info duration unknown (`N/A`), and
+malformed bitrate metadata is rejected or displayed as unknown without
+overflow. File Info remains read-only, reports the technical fields and
+format tags, and the tests verify a missing title fallback and unchanged file
+bytes. WMA playback links only FFmpeg through the ffaudio plugin and adds no
+standalone WMA decoder dependency.
+
 Seek after an AAC flush may differ from a continuous decode by up to 128 S16
 LSB in the last frame when the decoder's noise-substitution state resets;
 clean playback stays within two S16 LSB of the CLI. The policy matrix records
@@ -247,9 +291,9 @@ the encoder cannot produce six channels. Pairs marked `stereo_checked` also
 generate a left-tone/right-silence stereo fixture and check the channel
 mapping against the CLI. Clean PCM is compared with the local FFmpeg CLI
 within two S16 LSB per sample. The seek comparison allows 2048 frames of codec
-packet alignment (4096 frames for Musepack), the recorded AAC last-frame
-allowance, and 16 S16 LSB after an AC-3 or E-AC-3 decoder reset; Musepack seek
-position allows one 24 ms frame. Metadata expectations cover full
+packet alignment (4096 frames for Musepack, 8192 frames for ASF/WMA), the
+recorded AAC last-frame allowance, and 16 S16 LSB after an AC-3 or E-AC-3
+decoder reset; Musepack seek position allows one 24 ms frame. Metadata expectations cover full
 title/artist/album/track/date tags, except raw AC-3 and E-AC-3, which assert
 that tags are absent and duration and bitrate are unknown. Variation PCM must
 match the clean decode exactly except for raw AC-3 and E-AC-3, where the
@@ -279,9 +323,11 @@ Generated offline fixtures cover exact 16-bit mono and stereo FLAC and 24-bit
 mono FLAC at 48 kHz. The 24-bit case checks rounding at signed extremes without
 overflow. Other FLAC bit depths are not in the tested matrix. WAV variations
 are encoded from deterministic S16 source PCM; this is not a claim about every
-possible source depth or sample rate. MP2, MPEG-in-WAV, AIFF, WavPack, AC-3
-and E-AC-3 fixtures are encoded by the local FFmpeg CLI from deterministic
-source PCM. Layer I and Musepack SV7/SV8 are generated by deterministic
+possible source depth or sample rate. MP2, MPEG-in-WAV, AIFF, WavPack, AC-3,
+E-AC-3 and ASF/WMA fixtures are encoded by the local FFmpeg CLI from
+deterministic source PCM. ASF metadata and property mutations are
+deterministic byte-level edits of those files described in
+[TESTING](TESTING.md#generated-audio-fixtures). Layer I and Musepack SV7/SV8 are generated by deterministic
 byte-level writers in `tests/test-ffaudio-fixture-writers.c`; their frame
 layout, reference decoder, expected all-zero PCM hashes and regeneration
 commands are recorded in [TESTING](TESTING.md#generated-audio-fixtures).
