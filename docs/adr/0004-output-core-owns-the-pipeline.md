@@ -29,10 +29,12 @@ instead of writing mismatched samples. Tests inject a no-op effect adapter.
 
 `output_core_pump_once()` is the single step shared by the worker loop and
 unit tests. In order it clears prebuffer, applies a pending pause or unpause,
-applies a pending flush, writes one chunk when the ring is ready and the device
-accepts `wait_writable`, then refreshes the device-buffer estimate. The loop
-sleeps only when a step made no progress, so tests can drive the same code
-without a thread.
+applies a pending flush, and writes one chunk when the ring is ready and the
+device accepts `wait_writable`. Playback and output-time queries sample the
+device-buffer estimate locally after reading ring occupancy, so no shared delay
+field is updated by both the worker and status callers. The loop sleeps only
+when a step made no progress, so tests can drive the same code without a
+thread.
 
 ## Contracts
 

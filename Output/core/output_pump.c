@@ -35,8 +35,7 @@ static gboolean read_chunk(output_core *core, int budget)
 		 * forever with a full ring. */
 		if (written <= 0)
 		{
-			g_atomic_int_set(&core->going, FALSE);
-			g_atomic_int_set(&core->failed, TRUE);
+			output_core_fail(core);
 			break;
 		}
 
@@ -87,10 +86,6 @@ gboolean output_core_pump_once(output_core *core)
 				core->ops->after_drain(core->ctx);
 		}
 	}
-
-	if (core->ops->device_buffer_used)
-		core->device_buffer_used =
-			core->ops->device_buffer_used(core->ctx);
 
 	return progress;
 }
