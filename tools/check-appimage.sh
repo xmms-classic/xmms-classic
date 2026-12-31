@@ -380,6 +380,8 @@ grep -Fq 'pulse_socket=' "$apprun" ||
 	fail "AppRun has no host PulseAudio socket detection"
 grep -Fq '[ -S "$pulse_socket" ]' "$apprun" ||
 	fail "AppRun does not test for the host PulseAudio socket"
+grep -Fq 'if [ -z "${ALSA_CONFIG_PATH:-}" ]; then' "$apprun" ||
+	fail "AppRun does not preserve a caller ALSA_CONFIG_PATH override"
 for snap_only in \
 	'XMMS_SOCKET_ABSTRACT=' \
 	'GTK_A11Y=none' \

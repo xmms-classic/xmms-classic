@@ -126,10 +126,11 @@ jobs:
             ! pkg-config --exists libavformat ||
             ! pkg-config --exists libavcodec ||
             ! pkg-config --exists libavutil ||
-            ! pkg-config --exists libswresample; then
+            ! pkg-config --exists libswresample ||
+            ! test -f "/usr/lib/$(dpkg-architecture -qDEB_HOST_MULTIARCH)/gio/modules/libgiognutls.so"; then
             # Pinned-image job runs as root in a container: ci-apt.sh
             # skips sudo there and still sets Acquire timeouts.
-            sh tools/ci-apt.sh install meson ninja-build ffmpeg \
+            sh tools/ci-apt.sh install meson ninja-build ffmpeg glib-networking \
               libavcodec-dev libavformat-dev libavutil-dev libswresample-dev
           fi
 
