@@ -14,6 +14,7 @@
 #define FFAUDIO_MPC_PROBE_LIMIT (256 * 1024)
 #define FFAUDIO_AC3_PROBE_LIMIT (256 * 1024)
 #define FFAUDIO_APE_PROBE_LIMIT (256 * 1024)
+#define FFAUDIO_ASF_PROBE_LIMIT (4 * 1024 * 1024)
 
 typedef enum
 {
@@ -23,6 +24,7 @@ typedef enum
 	FFAUDIO_CHECK_AC3,
 	FFAUDIO_CHECK_EAC3,
 	FFAUDIO_CHECK_APE,
+	FFAUDIO_CHECK_ASF,
 } FfAudioContainerCheck;
 
 typedef struct
@@ -43,5 +45,6 @@ extern const FfFormatPolicy ffaudio_formats[];
 extern const guint ffaudio_format_count;
 extern const FfPolicy ffaudio_policy;
 gboolean ff_ape_header_supported(AVIOContext *io, const guint8 *header);
+gboolean ff_validate_asf_header(AVIOContext *io);
 
 #endif

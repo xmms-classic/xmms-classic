@@ -445,6 +445,7 @@ int main(int argc, char **argv)
 	ffaudio_register_eq_tests();
 	ffaudio_register_eq_native_tests();
 	ffaudio_register_eq_band_tests();
+	ffaudio_register_wma_tests();
 	ffaudio_register_policy_tests();
 	ffaudio_register_format_tests();
 	ffaudio_register_ape_tests();

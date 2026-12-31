@@ -1,5 +1,6 @@
 #include <string.h>
 #include "test-ffaudio-fixture.h"
+#include "asf-fixture.h"
 
 static void append_u32le(GByteArray *out, guint32 value)
 {
@@ -9,6 +10,25 @@ static void append_u32le(GByteArray *out, guint32 value)
 	};
 
 	g_byte_array_append(out, bytes, sizeof bytes);
+}
+
+static void append_u16le(GByteArray *out, guint16 value)
+{
+	guint8 bytes[2] = { value & 0xff, (value >> 8) & 0xff };
+
+	g_byte_array_append(out, bytes, sizeof bytes);
+}
+
+static void append_utf16le(GByteArray *out, const char *text)
+{
+	glong units = 0;
+	gunichar2 *utf16 = g_utf8_to_utf16(text, -1, NULL, &units, NULL);
+
+	g_assert_nonnull(utf16);
+	for (glong i = 0; i < units; i++)
+		append_u16le(out, utf16[i]);
+	g_free(utf16);
+	append_u16le(out, 0);
 }
 
 static void append_syncsafe(GByteArray *out, guint32 value)
@@ -352,5 +372,33 @@ GByteArray *ffaudio_fixture_build_mpc8(guint frames, guint channels)
 	static const guint8 empty[1] = { 0 };
 
 	append_mpc8_chunk(out, "SE", empty, 0);
+	return out;
+}
+
+GByteArray *ffaudio_fixture_asf_metadata(const guint8 *data, gsize length,
+					 const char *key, guint16 stream,
+					 const char *value)
+{
+	GByteArray *payload = g_byte_array_new();
+	GByteArray *name = g_byte_array_new();
+	GByteArray *text = g_byte_array_new();
+
+	append_u16le(payload, 1);
+	append_u16le(payload, 0);
+	append_u16le(payload, stream);
+	append_utf16le(name, key);
+	append_u16le(payload, name->len);
+	append_u16le(payload, 0);
+	append_utf16le(text, value);
+	append_u32le(payload, text->len);
+	g_byte_array_append(payload, name->data, name->len);
+	g_byte_array_append(payload, text->data, text->len);
+	GByteArray *out = asf_insert_object(data, length,
+					    asf_metadata_library_guid,
+					    payload->data, payload->len);
+
+	g_byte_array_unref(text);
+	g_byte_array_unref(name);
+	g_byte_array_unref(payload);
 	return out;
 }

@@ -5,13 +5,21 @@
 static const char *const album_artist_keys[] = {
 	"album_artist", "albumartist", "aart", "wm/albumartist", NULL
 };
-static const char *const artist_keys[] = { "artist", NULL };
-static const char *const title_keys[] = { "title", NULL };
-static const char *const album_keys[] = { "album", NULL };
-static const char *const date_keys[] = { "date", "year", NULL };
-static const char *const genre_keys[] = { "genre", NULL };
-static const char *const comment_keys[] = { "comment", NULL };
-static const char *const track_keys[] = { "track", NULL };
+static const char *const artist_keys[] = { "artist", "author", NULL };
+static const char *const title_keys[] = { "title", "wm/title", NULL };
+static const char *const album_keys[] = {
+	"album", "wm/albumtitle", NULL
+};
+static const char *const date_keys[] = {
+	"date", "year", "wm/year", NULL
+};
+static const char *const genre_keys[] = { "genre", "wm/genre", NULL };
+static const char *const comment_keys[] = {
+	"comment", "description", NULL
+};
+static const char *const track_keys[] = {
+	"track", "wm/tracknumber", "wm/track", NULL
+};
 static const char *const disc_keys[] = {
 	"disc", "discnumber", "disk", "wm/partofset", NULL
 };
