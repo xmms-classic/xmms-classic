@@ -116,6 +116,13 @@ gboolean id3_edit_v1_fits(const char *text, size_t length)
 	return strlen(field_text(text)) <= length;
 }
 
+gboolean id3_edit_txxx_comment(const guint8 *payload, size_t size)
+{
+	return size >= 9 && (payload[0] == 0 || payload[0] == 3) &&
+		!g_ascii_strncasecmp((const char *)payload + 1, "comment", 7) &&
+		!payload[8];
+}
+
 char *id3_edit_v1_write(const char *filename, const Id3EditFields *fields)
 {
 	struct id3v1_raw_tag tag;

@@ -395,6 +395,53 @@ static void test_reconnect_continue_icy(void)
 	g_byte_array_unref(wav);
 }
 
+static void test_icy_stream_save(void)
+{
+	GByteArray *wav = ffaudio_network_wav(24000, 1);
+	const char *titles[] = { "Saved Song" };
+	GByteArray *body = icy_channel(wav->data, wav->len, 8192,
+				       titles, G_N_ELEMENTS(titles), NULL);
+	FfHttpServerOptions options = {
+		.body = body->data,
+		.body_len = body->len,
+		.icy_metaint = 8192,
+		.icy_name = "Saved Radio",
+	};
+	FfHttpServer *server = server_start(&options);
+	gchar *url = g_strdup_printf("http://127.0.0.1:%u/ok",
+				     ff_http_server_port(server));
+	gchar *dir = g_dir_make_tmp("xmms-save-icy.XXXXXX", NULL);
+	g_assert_nonnull(dir);
+	FfHttpOptions http = default_options();
+	http.save_dir = dir;
+	FfHttpStream *stream = NULL;
+	int ret = ff_http_stream_open(url, &http, NULL, &stream);
+	g_assert_cmpint(ret, ==, 0);
+	GByteArray *read = g_byte_array_new();
+	ret = read_stream_all(stream, read);
+	g_assert_cmpint(ret, ==, 0);
+	g_assert_cmpuint(read->len, ==, wav->len);
+	g_assert_cmpmem(read->data, read->len, wav->data, wav->len);
+	ff_http_stream_destroy(stream);
+	g_autofree gchar *path = g_strdup_printf("%s/ok.stream", dir);
+	g_autofree gchar *saved = NULL;
+	gsize saved_len = 0;
+	gboolean read_saved = g_file_get_contents(path, &saved, &saved_len,
+						   NULL);
+	g_assert_true(read_saved);
+	g_assert_cmpuint(saved_len, ==, wav->len);
+	g_assert_cmpmem(saved, saved_len, wav->data, wav->len);
+	g_unlink(path);
+	g_rmdir(dir);
+	g_free(dir);
+	g_assert_true(ff_http_server_wait_idle(server, 1000));
+	ff_http_server_stop(server);
+	g_byte_array_unref(read);
+	g_free(url);
+	g_byte_array_unref(body);
+	g_byte_array_unref(wav);
+}
+
 static void test_stalled_radio_cleanup(void)
 {
 	GByteArray *body = pattern_body(8192);
@@ -448,4 +495,6 @@ void ffaudio_register_network_radio_tests(void)
 			test_reconnect_continue_icy);
 	g_test_add_func("/ffaudio/network/radio/stalled-cleanup",
 			test_stalled_radio_cleanup);
+	g_test_add_func("/ffaudio/network/radio/icy-stream-save",
+			test_icy_stream_save);
 }

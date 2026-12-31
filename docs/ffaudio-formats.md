@@ -70,7 +70,7 @@ same file.
 | RIFF/WAV (`wav`) | `mp2` | 1-2 | Native dB | None | Frame granularity, duration from WAV header |
 | RIFF/WAV (`wav`) | `mp3` | 1-2 | Native dB | None | Frame granularity in WAV; ffaudio is the sole MP3 equalizer after legacy retirement |
 | Native FLAC (`flac`) | `flac` | 1-2 | Native dB | None | `fLaC` plus STREAMINFO; 4 MiB probe budget; exact lossless PCM |
-| MPEG audio (`mp3`) | `mp3` | 1-2 | Native dB | None | 4 MiB probe budget; gapless trimming; MPEG-1/2/2.5 Layer III |
+| MPEG audio (`mp3`) | `mp3` | 1-2 | Native dB | None | 4 MiB probe budget; gapless trimming; MPEG-1/2/2.5 Layer III; local File Info opens the editable ID3 tag dialog |
 | MPEG audio (`mp3`) | `mp2` | 1-2 | Native dB | None | 4 MiB probe budget; frame-rounded duration |
 | MPEG audio (`mp3`) | `mp1` | 1-2 | Native dB | None | 4 MiB probe budget; deterministic Layer I fixture |
 | AIFF/AIFC (`aiff`) | `pcm_s8` | 1-2 | Native dB | None | Big-endian signed 8-bit PCM; 256 KiB probe budget |
@@ -174,7 +174,13 @@ Vorbis decoding stays bounded within the final-block shortfall, rejects
 trailing garbage or truncated pages, keeps the exact container duration, and
 opens loopback HTTP with one delayed response request. Local Vorbis File Info
 uses the retained comment editor; replaying the same tag round trips and
-ReplayGain validation is covered offline.
+ReplayGain validation is covered offline. Local MP3 File Info uses the
+decoder-free ID3v2.3/2.4 and ID3v1 writers, including ID3v1 removal, and
+reopening edited fields; other formats remain read-only. HTTP and HTTPS radio
+streams support optional stream-to-disk saving of the decoded audio body with
+ICY metadata excluded and collision-safe names; the staged loopback check is
+`tools/verify-staged-radio.py STAGE`, with results in
+[the workflow parity report](measurements/2026-12-31-workflow-parity.md).
 Opus decodes exact one-second mono and stereo samples after pre-skip and end
 trim, reports 1000 ms after subtracting pre-skip, concatenates chained streams
 (a two-chain fixture decodes 96000 frames while reported duration stays the

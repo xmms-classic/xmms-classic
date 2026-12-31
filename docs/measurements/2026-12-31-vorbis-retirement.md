@@ -24,7 +24,9 @@ preferences without restoring deleted files by hand.
   File Info dialog (`fileinfo.c`, `fileinfo_probe.c`). They build as the
   `vorbis-comments-edit` static library linked into ffaudio when `-Dvorbis`
   is available. ffaudio routes local Ogg Vorbis File Info to the editable
-  dialog; other formats remain read-only.
+  dialog; other formats remained read-only at that revision. The later
+  workflow-parity follow-up adds the editable MP3 ID3 dialog and stream saving,
+  recorded in [the workflow parity report](2026-12-31-workflow-parity.md).
 - Replaced the libvorbisfile-based probe with the existing libogg/libvorbis
   header and page parser, so `libvorbisfile` is no longer a build or runtime
   dependency. `libogg` and `libvorbis` remain required for comment editing;

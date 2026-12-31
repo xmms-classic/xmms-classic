@@ -236,6 +236,7 @@ int ff_http_stream_open(const char *url, const FfHttpOptions *options,
 
 	stream->base.cancel = cancel;
 	stream->base.remaining = FF_DEFAULT_PROBE_LIMIT;
+	stream->save_fd = -1;
 	copy_options(stream, options);
 	stream->url = g_strdup(url);
 	gint buffer_kb = options->buffer_kb > 0 ? options->buffer_kb : 128;
@@ -246,11 +247,14 @@ int ff_http_stream_open(const char *url, const FfHttpOptions *options,
 	gint percent = CLAMP(options->prebuffer_percent, 0, 100);
 
 	stream->prebuffer = (stream->capacity * (gsize) percent) / 100;
+	if (options->save_dir && *options->save_dir)
+		http_save_open(stream, options->save_dir);
 	gint64 deadline = g_get_monotonic_time() + http_timeout_us(stream);
 	int ret = open_response(stream, deadline, 0, TRUE);
 
 	if (ret < 0)
 	{
+		http_save_close(stream, TRUE);
 		stream->error = ret;
 		ff_http_stream_destroy(stream);
 		return ret;
@@ -328,11 +332,21 @@ int ff_http_stream_read(FfHttpStream *stream, guint8 *buffer, int size)
 		int count = (int) MIN((gsize) size,
 				      http_available(stream));
 
+		gint64 position = stream->position;
+
 		memcpy(buffer, stream->buffer + stream->begin, (gsize) count);
 		stream->begin += (gsize) count;
 		stream->position += count;
 		if (stream->base.remaining > 0)
 			stream->base.remaining -= count;
+		if (stream->save_fd >= 0 && position <= stream->save_offset)
+		{
+			gint64 skip = stream->save_offset - position;
+
+			if (skip < count)
+				http_save_audio(stream, buffer + skip,
+						(gsize)count - (gsize)skip);
+		}
 		return count;
 	}
 }
@@ -418,6 +432,7 @@ void ff_http_stream_destroy(FfHttpStream *stream)
 	if (!stream)
 		return;
 	http_reset_connection(stream);
+	http_save_close(stream, FALSE);
 	free_options(stream);
 	g_free(stream->icy_title);
 	g_free(stream->url);

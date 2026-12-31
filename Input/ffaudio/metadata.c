@@ -5,6 +5,7 @@
 #include "../ffmpeg/file_info.h"
 #include "../input-tags.h"
 #include "config.h"
+#include "id3-fileinfo.h"
 #include "network.h"
 #include "policy.h"
 #ifdef HAVE_VORBIS_EDITOR
@@ -69,5 +70,10 @@ void ffaudio_file_info_box(char *path)
 		return;
 	}
 #endif
+	if (id3_file_info_claim(path))
+	{
+		id3_file_info_box(path);
+		return;
+	}
 	ff_input_file_info_box_async(path, &ffaudio_policy);
 }

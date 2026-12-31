@@ -69,7 +69,7 @@ to that revision. Neither upstream version uses libswresample.
 
 | Input | Decoder dependencies beyond the base stack | Behaviors to verify or retain |
 | --- | --- | --- |
-| mpg123 (retired) | In-tree decoder, libm, optional zlib | Historical MPEG I/II/III, MPEG in WAV, configurable detection, VBR/Xing seek, Layer III EQ, HTTP/ICY and proxy settings. ID3v2.3/2.4 writes, ID3v1 fallback and ID3v1 removal remain in `Input/id3-edit.c` and `Input/id3v2-write.c`; rollback revision `669e4b29`. |
+| mpg123 (retired) | In-tree decoder, libm, optional zlib | Historical MPEG I/II/III, MPEG in WAV, configurable detection, VBR/Xing seek, Layer III EQ, HTTP/ICY and proxy settings. ID3v2.3/2.4 writes, ID3v1 fallback and ID3v1 removal remain in `Input/id3-edit.c` and `Input/id3v2-write.c` and feed the editable ffaudio MP3 File Info dialog; rollback revision `669e4b29`. |
 | wav (retired in `.25`) | None | RIFF and extensible WAV, 8/12/16/24/32-bit PCM, float32/64, A-law, μ-law, duration, filename title and seeking. Replaced by ffaudio after the parity evidence below. |
 | vorbis (retired) | libogg, libvorbis for the retained comment editor | Local and HTTP Ogg Vorbis through ffaudio, seeking, comment editing/removal, track/album gain, anticlip and optional booster. |
 | aac (retired) | libavformat, libavcodec, libavutil, libswresample | Retired in favor of ffaudio. Local ADTS AAC and MP4-family AAC/ALAC, mono/stereo, seek, cancellation and read-only File Info remain supported by ffaudio; video, DRM and multichannel remain rejected. |
@@ -327,7 +327,15 @@ stays distinct from the equalizer preamp.
 
 The ffaudio GTK4 configuration dialog exposes Streaming preferences (buffer
 size, pre-buffer, proxy host/port/authentication and stream saving), Title
-override/format, and ReplayGain controls. The classic equalizer and volume
+override/format, and ReplayGain controls. When stream saving is enabled, the
+network reader writes each contiguous audio-body byte once to the configured
+path, after chunk decoding and ICY metadata removal. The filename is derived
+from the URL's last path segment or host, gets `-1`, `-2` and later suffixes
+on collision, and gets `.stream` when it has no extension. Network tests cover
+plain HTTP saving, ICY body filtering, collision suffixes and plugin config
+wiring (`/ffaudio/network/save-stream`,
+`/ffaudio/network/radio/icy-stream-save` and
+`/ffaudio/network/plugin/save-stream`). The classic equalizer and volume
 controls remain in their existing windows. The `test-ffaudio-configure` and
 `test-ffaudio-config` cases cover defaults, legacy upgrade, repeated migration,
 rollback and cancel behavior; `test-ffaudio-ownership` loads ffaudio through
@@ -340,8 +348,9 @@ The Vorbis comment writer lives in `Input/vorbis/vcedit.c`, built as the
 the ffaudio plugin when `-Dvorbis` is available. It depends on libogg and
 libvorbis for comment headers and editing, not on libvorbisfile or a decoder
 plugin; libvorbisfile was removed with the legacy decoder. ffaudio routes
-local Ogg Vorbis File Info dialogs to the editable Vorbis dialog; other
-formats keep the shared read-only view. The writer preserves vendor, unknown
+local Ogg Vorbis File Info dialogs to the editable Vorbis dialog; local MP3
+files use the editable ID3 dialog, and other formats keep the shared read-only
+view. The writer preserves vendor, unknown
 comments and audio packets, replaces or removes fields case-insensitively,
 and round-trips UTF-8 values. The dialog validates ReplayGain gain and peak
 fields before writing. Offline `test-vorbis-comments` covers Unicode
@@ -406,8 +415,9 @@ Local policy-matrix evidence uses FFmpeg 8.1.2. The enabled CI matrix defines
 FFmpeg 6.1 and 8.x jobs; a new pair still needs passing evidence on the
 supported versions before it is advertised.
 
-Vorbis comments and OpusTags feed title formatting and the shared read-only
-File Info dialog. Missing tags fall back to the filename. FLAC and Opus use the
+Vorbis comments and OpusTags feed title formatting and File Info paths; local
+Ogg Vorbis opens the editable comment dialog while Opus uses the shared
+read-only dialog. Missing tags fall back to the filename. FLAC and Opus use the
 same FFmpeg helper as WAV and add no libFLAC or libopus dependency. Headers and read-ahead count
 toward each probe budget. Native FLAC receives a fresh 4 MiB budget on reopen;
 seeking past padding consumes no read budget.
@@ -508,9 +518,14 @@ separate and verify tag round trips before retiring MP3 or Vorbis. MP3 tag
 editing lives in
 `Input/id3-edit.c` and `Input/id3v2-write.c` without decoder dependencies;
 `tests/test-id3-edit.c` checks ID3v2.3/2.4 round trips with unknown frames,
-ID3v1 fallback and removal, audio-byte preservation and failed writes. The
-legacy mpg123 File Info dialog retired with the plugin; ffaudio File Info is
-read-only. The CoverViewerXP plugin
+ID3v1 fallback and removal, audio-byte preservation and failed writes. ffaudio
+links those writers into its editable MP3 File Info dialog for local `mp3`
+demuxer files; `/ffaudio-file-info/mp3-editor` saves changes, replaces a
+FFmpeg-style `TXXX` comment frame with `COMM`, and verifies the reopened
+fields. Local Ogg Vorbis keeps its editable comment dialog; other formats and
+network URLs use the shared read-only File Info view. The legacy mpg123 File
+Info dialog retired with the plugin, while its editable MP3 behavior is
+restored through ffaudio. The CoverViewerXP plugin
 owns artwork display, caching and local discovery. Share bounded read-only
 data without requiring playback or linking it against FFmpeg; see
 [audio-tags.md](audio-tags.md) for the provider boundary.
@@ -544,7 +559,13 @@ and shutdown cleanup; File Info remains local-only and reports unknown
 duration for network URLs. The custom HTTP reader retains consumed response
 data so FFmpeg's Ogg header seeks reuse the initial response instead of
 issuing repeated delayed requests; the loopback Ogg startup case verifies one
-request. Live station checks remain opt-in through `just test-radio-live`.
+request. `tools/verify-staged-radio.py STAGE` starts loopback HTTP and HTTPS
+ICY stations and checks a staged launcher under Xvfb with isolated settings
+and a null ALSA output, asserting that both schemes receive requests while the
+player stays alive. The native-stage result and remaining package-artifact
+gaps are recorded in [the workflow parity report](measurements/2026-12-31-workflow-parity.md).
+Live station checks remain opt-in through `just test-radio-live`, and normal
+offline test suites still use only local loopback fixtures.
 
 ## Build and validation
 
@@ -753,9 +774,10 @@ restores the legacy plugin and its `libmpg123.so` module. Legacy `MPG123`
 configuration keys and the `[MPG123]` section remain preserved and are
 migrated into `[ffaudio]` when its keys are missing; user settings and plugin
 state stay available for rollback. MP3 tag editing remains decoder-free in
-`Input/id3-edit.c` and `Input/id3v2-write.c` with `test-id3-edit`; the legacy
-mpg123 File Info dialog retires with the plugin and ffaudio File Info stays
-read-only.
+`Input/id3-edit.c` and `Input/id3v2-write.c` with `test-id3-edit`; those
+writers are linked into ffaudio and drive the editable MP3 File Info dialog.
+The legacy mpg123 File Info dialog retires with the plugin; other ffaudio File
+Info views stay read-only.
 
 The 2026-12-31
 [MPEG equalizer comparison](measurements/2026-12-31-mpg123-eq-parity.md)
@@ -778,8 +800,9 @@ passing ffaudio playback, equalizer and legacy-plugin checks in the native
 stage, DEB, AppImage and strict Snap before retirement; this change removes
 the obsolete `libmpg123.so` ABI assertion and adds staged absence checks.
 Earlier format coverage includes MPEG Layers I/II/III, MPEG-in-WAV, VBR
-duration and seeking, ID3/ICY metadata, malformed-input rejection and the
-read-only File Info fallbacks. No MPEG-specific legacy test or decoder
+duration and seeking, ID3/ICY metadata, malformed-input rejection, the
+editable MP3 ID3 File Info dialog and read-only File Info fallbacks for other
+formats. No MPEG-specific legacy test or decoder
 dependency remains after retirement; zlib stays required by the player and
 packaging dependencies are otherwise unchanged.
 
@@ -787,8 +810,8 @@ packaging dependencies are otherwise unchanged.
 
 Vorbis retired with rollback revision
 `669e4b298ad1d0599a8e0f7c76f03fe2ff3a94d9`. Its comment writer and editable
-File Info dialog remain linked into ffaudio, and `[vorbis]` preferences stay
-preserved for rollback. The [Vorbis retirement report](measurements/2026-12-31-vorbis-retirement.md)
+File Info dialog remain linked into ffaudio, alongside the decoder-free MP3
+ID3 writer and editor, and `[vorbis]` preferences stay preserved for rollback. The [Vorbis retirement report](measurements/2026-12-31-vorbis-retirement.md)
 records the removed decoder files and `libvorbisfile` dependency, recorded
 legacy ReplayGain/booster parity, comment write coverage, the equalizer
 coverage change from no legacy EQ to ffaudio's native dB equalizer, the Ogg

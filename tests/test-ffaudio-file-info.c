@@ -6,6 +6,8 @@
 #include "test-ffaudio-fixture.h"
 #include "Input/file-info.h"
 #include "file-info-dialog-test.h"
+void ffaudio_test_assert_tagged_mp3(GtkWidget *dialog);
+void ffaudio_register_mp3_file_info_test(void);
 
 static gchar *make_aac(AudioFixtureContext *ctx, const char *name,
 		       const char *options, gboolean tagged, GError **error)
@@ -354,6 +356,7 @@ static void test_malformed(void)
 	input_harness_close();
 }
 
+
 static void test_mp3_vorbis(void)
 {
 	g_autoptr(AudioFixtureContext) ctx =
@@ -411,7 +414,7 @@ static void test_mp3_vorbis(void)
 	InputCapture audio;
 	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
 	GtkWidget *dialog = input_harness_file_info(mp3);
-	assert_tagged(dialog);
+	ffaudio_test_assert_tagged_mp3(dialog);
 	g_assert_cmpstr(input_harness_info_field(dialog, "duration"), ==, "0:01");
 	assert_bitrate_known(dialog);
 	g_assert_cmpstr(input_harness_info_field(dialog, "channels"), ==, "Mono");
@@ -461,7 +464,8 @@ static void test_mp3_vorbis(void)
 	g_assert_cmpstr(input_harness_info_field(dialog, "rate"), ==, "48000 Hz");
 	input_harness_close_file_info(dialog);
 	dialog = input_harness_file_info(bad_mp3);
-	g_assert_true(input_harness_info_readonly(dialog));
+	g_assert_true(GTK_IS_EDITABLE(file_info_test_find_named(dialog,
+		"file-info-title")));
 	g_assert_cmpstr(input_harness_info_field(dialog, "duration"), ==, "0:01");
 	assert_bitrate_known(dialog);
 	g_assert_cmpstr(input_harness_info_field(dialog, "channels"), ==, "Mono");
@@ -490,6 +494,7 @@ int main(int argc, char **argv)
 	g_test_add_func("/ffaudio-file-info/aac", test_aac);
 	g_test_add_func("/ffaudio-file-info/malformed", test_malformed);
 	g_test_add_func("/ffaudio-file-info/mp3-vorbis", test_mp3_vorbis);
+	ffaudio_register_mp3_file_info_test();
 	ffaudio_register_wma_file_info_tests();
 	return g_test_run();
 }

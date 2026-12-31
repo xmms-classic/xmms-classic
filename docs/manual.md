@@ -266,12 +266,16 @@ When you start up XMMS, you will get a console very similar to that of WinAmp.
   - The repeat button when enabled makes the playlist loop when it reaches the
     end of the playlist.
 
-The read-only File Info dialog used by the shared FFmpeg inputs lists Artist,
+The File Info dialog for most FFmpeg inputs is read-only and lists Artist,
 Album Artist, Title, Album, Disc, Track, Year, Genre, Composer and Comment,
 along with technical information. Missing fields stay blank. Disc shows only
 the leading disc number, not the total. Album artist, disc and composer do not
-add title format placeholders; the fields in section 3.5.7 are unchanged. The
-MP3 File Info editor keeps its existing editable tag fields.
+add title format placeholders; the fields in section 3.5.7 are unchanged.
+Local MP3 files open an editable ID3 tag dialog with Artist, Title, Album,
+Track, Year, Genre and Comment, plus Save and Remove ID3v1 actions; it uses the
+decoder-free ID3v2.3/2.4 writer with ID3v1 fallback. Local Ogg Vorbis files
+open the editable Vorbis comment dialog. Other FFmpeg formats and network URLs
+use the read-only view.
 
 #### 3.1.1 Key bindings
 
@@ -889,7 +893,8 @@ including the classic equalizer, gapless MP3 trimming, VBR seeking and
 HTTP/HTTPS radio. The legacy `MPG123` configuration section is preserved and
 migrated into `ffaudio` for rollback; existing user settings are not deleted.
 ID3v2.3/2.4 and ID3v1 tag writing remains available through the decoder-free
-ID3 writers, and File Info for FFmpeg inputs is read-only.
+ID3 writers used by the editable MP3 File Info dialog; File Info for other
+FFmpeg formats is read-only.
 
 ##### 3.6.1.4 Tone Generator
 
@@ -924,10 +929,15 @@ stalled startup or read promptly. Selection and metadata lookups never open
 the network. Its configuration window has three tabs:
 
 - **Streaming.** Buffer size and pre-buffer, proxy host, port and optional
-  authentication, and stream-to-disk saving settings.
+  authentication, and stream-to-disk saving. When saving is enabled, HTTP and
+  HTTPS audio bytes are written under **Path** after chunk decoding and ICY
+  metadata removal. The filename comes from the URL's last path segment, or
+  its host when the path is empty; existing names get a `-1`, `-2` suffix
+  before the extension, and names without an extension get `.stream`.
 - **Title.** **Override generic titles** and the **Title format** used for
   playlist and playback titles. File Info remains a read-only view for most
-  formats; local Ogg Vorbis uses the retained editable comment dialog.
+  formats; local MP3 files open the editable ID3 tag dialog and local Ogg
+  Vorbis files use the retained editable comment dialog.
 - **ReplayGain.** Clipping prevention, ReplayGain enable and track/album
   mode, and the 6 dB booster with limiting.
 
