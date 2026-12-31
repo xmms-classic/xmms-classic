@@ -3,7 +3,7 @@
 Local measurement for `tools/nightly-audio-stress.py`
 (`xmms-classic-tqz.34`, with the `xmms-classic-tqz.22` sanitizer and Vorbis
 editor/probe fixes) on integration base
-`06c14479` (including `6b280e7fbccfea3d27c3fe011c07ea692b23105d`) with the final fix changes applied.
+`c6f8e713` (including the packaging/docs fix `06c14479` and earlier base `6b280e7fbccfea3d27c3fe011c07ea692b23105d`) with the final fix changes applied.
 
 ## Environment and command
 
@@ -24,20 +24,20 @@ python3 tools/nightly-audio-stress.py \
 
 ## Results
 
-All ten phases passed, exit 0, total 209.6 s wall clock (about 3.5 minutes),
-with 78,738 bytes of manifest and bounded logs:
+All ten phases passed, exit 0, total 210.2 s wall clock (about 3.5 minutes),
+with 79,093 bytes of manifest and bounded logs:
 
 | Phase | Result | Elapsed |
 | --- | --- | ---: |
-| ASan setup | passed | 3.9 s |
-| ASan build | passed | 11.7 s |
-| ASan matrix (15 tests) | passed | 106.2 s |
+| ASan setup | passed | 4.1 s |
+| ASan build | passed | 15.2 s |
+| ASan matrix (15 tests) | passed | 103.1 s |
 | ASan derived seed 1 (`test-audio-stress`) | passed | 2.4 s |
 | ASan derived seed 2 (`test-audio-stress`) | passed | 2.4 s |
-| UBSan setup | passed | 3.9 s |
-| UBSan build | passed | 10.8 s |
-| UBSan matrix (15 tests) | passed | 63.4 s |
-| UBSan derived seed 1 (`test-audio-stress`) | passed | 2.5 s |
+| UBSan setup | passed | 5.3 s |
+| UBSan build | passed | 10.7 s |
+| UBSan matrix (15 tests) | passed | 62.2 s |
+| UBSan derived seed 1 (`test-audio-stress`) | passed | 2.4 s |
 | UBSan derived seed 2 (`test-audio-stress`) | passed | 2.4 s |
 
 The local matrix covers the Vorbis editor write and open-failure cleanup paths,

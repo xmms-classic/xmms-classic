@@ -2,7 +2,7 @@
 
 Local evidence for `xmms-classic-tqz.22` and the Vorbis editor/probe and
 nightly stress fixes on integration base
-`06c14479` (including `6b280e7fbccfea3d27c3fe011c07ea692b23105d`) with the final fix changes applied.
+`c6f8e713` (including the packaging/docs fix `06c14479` and earlier base `6b280e7fbccfea3d27c3fe011c07ea692b23105d`) with the final fix changes applied.
 
 ## Environment
 
@@ -21,7 +21,7 @@ python3 tools/nightly-audio-stress.py \
 
 ## Local sanitizer matrix
 
-All ten phases passed, exit 0, 209.6 s wall clock. Both sanitizer matrices
+All ten phases passed, exit 0, 210.2 s wall clock. Both sanitizer matrices
 ran 15 tests: probe, decoder, fixtures, tags, AAC, format policy, format
 variations, network/radio, audio output, playlist lifecycle, ownership,
 audio stress, the audio-sanitizer test, `test-vorbis-comments` and
@@ -31,15 +31,15 @@ are no longer requested.
 
 | Phase | Result | Elapsed |
 | --- | --- | ---: |
-| ASan setup | passed | 3.9 s |
-| ASan build | passed | 11.7 s |
-| ASan matrix (15 tests) | passed | 106.2 s |
+| ASan setup | passed | 4.1 s |
+| ASan build | passed | 15.2 s |
+| ASan matrix (15 tests) | passed | 103.1 s |
 | ASan derived seed 1 (`test-audio-stress`) | passed | 2.4 s |
 | ASan derived seed 2 (`test-audio-stress`) | passed | 2.4 s |
-| UBSan setup | passed | 3.9 s |
-| UBSan build | passed | 10.8 s |
-| UBSan matrix (15 tests) | passed | 63.4 s |
-| UBSan derived seed 1 (`test-audio-stress`) | passed | 2.5 s |
+| UBSan setup | passed | 5.3 s |
+| UBSan build | passed | 10.7 s |
+| UBSan matrix (15 tests) | passed | 62.2 s |
+| UBSan derived seed 1 (`test-audio-stress`) | passed | 2.4 s |
 | UBSan derived seed 2 (`test-audio-stress`) | passed | 2.4 s |
 
 The matrix passed repeated seek, pause, drain, switching, stalled loopback
@@ -77,5 +77,5 @@ These results are local checks only. Pinned CI evidence for this revision was
 not collected, no scheduled nightly run had executed the expanded matrix, and
 long-run nightly behavior remains unknown until the workflow runs. FFmpeg 6.1
 compatibility and live radio were not exercised locally. The local matrix took
-209.6 s; the 30 to 60 minute nightly window is the CI planning upper bound, not
+210.2 s; the 30 to 60 minute nightly window is the CI planning upper bound, not
 a measured runtime.
