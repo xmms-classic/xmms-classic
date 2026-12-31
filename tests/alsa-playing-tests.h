@@ -64,6 +64,7 @@ typedef struct
 	int expected;
 	int observed;
 	int target;
+	int active;
 	gboolean ready;
 	gboolean stop;
 	gboolean mismatch;
@@ -92,17 +93,19 @@ static gpointer playing_observer(gpointer data)
 			break;
 		int phase = observer->phase;
 		int expected = observer->expected;
+		observer->active++;
 		pthread_mutex_unlock(&observer->lock);
 		int playing = alsa_playing();
 		pthread_mutex_lock(&observer->lock);
+		observer->active--;
 		if (observer->phase == phase)
 		{
 			if (playing != expected)
 				observer->mismatch = TRUE;
 			else if (observer->observed < observer->target)
 				observer->observed++;
-			pthread_cond_broadcast(&observer->cond);
 		}
+		pthread_cond_broadcast(&observer->cond);
 	}
 	pthread_mutex_unlock(&observer->lock);
 	return NULL;
@@ -112,8 +115,10 @@ static void observe_idle(PlayingObserver *observer)
 {
 	pthread_mutex_lock(&observer->lock);
 	observer->phase = 0;
-	observer->observed = 0;
 	pthread_cond_broadcast(&observer->cond);
+	while (observer->active > 0)
+		pthread_cond_wait(&observer->cond, &observer->lock);
+	observer->observed = 0;
 	pthread_mutex_unlock(&observer->lock);
 }
 

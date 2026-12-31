@@ -90,14 +90,13 @@ static int written_time(void)
 static int output_time(void)
 {
 	int fixed = g_atomic_int_get(&audio->fixed_output_ms);
-
+	if (g_atomic_int_get(&audio->output_failed)) return -2;
 	if (g_atomic_int_get(&audio->drain_clock))
 		return g_atomic_int_get(&audio->drain_time_ms);
 	if (fixed >= 0)
 		return fixed;
 	int time = g_atomic_int_get(&position);
 	int lag = g_atomic_int_get(&audio->clock_lag_ms);
-
 	if (lag > 0 && g_atomic_int_get(&audio->draining))
 		time = MAX(time - lag, 0);
 	return time;
@@ -166,6 +165,7 @@ static int buffer_free(void)
 static int buffer_playing(void)
 {
 	g_atomic_int_inc(&audio->playing_calls);
+	if (g_atomic_int_get(&audio->output_failed)) return FALSE;
 	if (g_atomic_int_get(&audio->drain_clock))
 	{
 		gint written = written_time();

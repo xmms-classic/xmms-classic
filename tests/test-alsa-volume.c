@@ -30,6 +30,12 @@ static int written_audio_len;
 static snd_pcm_state_t resume_pcm_state;
 static int resume_prepared_bytes;
 static AlsaThresholdDevice *threshold_device;
+static void (*threshold_before_start_hook)(void);
+
+void xmms_usleep(gint usec)
+{
+	g_usleep(usec);
+}
 
 #include "alsa-threshold-tests.h"
 
@@ -153,7 +159,11 @@ int snd_pcm_start(snd_pcm_t *pcm)
 {
 	(void) pcm;
 	if (threshold_device)
+	{
+		if (threshold_before_start_hook)
+			threshold_before_start_hook();
 		return threshold_device_start(threshold_device);
+	}
 	if (resume_pcm_state == SND_PCM_STATE_PREPARED)
 		resume_pcm_state = SND_PCM_STATE_RUNNING;
 	return 0;
@@ -333,8 +343,12 @@ int main(int argc, char **argv)
 			test_threshold_short_track_eof);
 	g_test_add_func("/alsa-volume/threshold-final-transfer-playing",
 			test_threshold_final_transfer_playing);
+	g_test_add_func("/alsa-volume/threshold-final-transfer-output-time",
+			test_threshold_final_transfer_output_time);
 	g_test_add_func("/alsa-volume/threshold-start-failure",
 			test_threshold_start_failure);
+	g_test_add_func("/alsa-volume/threshold-concurrent-flush-failure",
+			test_threshold_concurrent_flush_failure);
 	g_test_add_func("/alsa-volume/threshold-transition",
 			test_threshold_transition);
 	g_test_add_func("/alsa-volume/pending-resume-snapshot-race",

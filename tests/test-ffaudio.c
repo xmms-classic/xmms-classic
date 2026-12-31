@@ -489,5 +489,6 @@ int main(int argc, char **argv)
 	ffaudio_register_seek_tests();
 	ffaudio_register_ape_tests();
 	ffaudio_register_config_tests();
+	ffaudio_register_output_tests();
 	return g_test_run();
 }

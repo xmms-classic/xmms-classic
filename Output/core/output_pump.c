@@ -27,21 +27,25 @@ static gboolean read_chunk(output_core *core, int budget)
 
 	while (budget > 0 && g_atomic_int_get(&core->going))
 	{
-		span = MIN(budget, core->buffer_size - core->rd_index);
+		int rd;
+
+		pthread_mutex_lock(&core->state_lock);
+		rd = core->rd_index;
+		span = MIN(budget, core->buffer_size - rd);
+		pthread_mutex_unlock(&core->state_lock);
+
 		written = core->ops->write_chunk(core->ctx,
-						 core->buffer + core->rd_index,
-						 span);
-		/* Nothing accepted: the device failed. Stop instead of retrying
-		 * forever with a full ring. */
+						 core->buffer + rd, span);
 		if (written <= 0)
 		{
 			output_core_fail(core);
 			break;
 		}
 
-		core->rd_index = (core->rd_index + written) %
-			core->buffer_size;
+		pthread_mutex_lock(&core->state_lock);
+		core->rd_index = (rd + written) % core->buffer_size;
 		core->output_bytes += (guint64) written;
+		pthread_mutex_unlock(&core->state_lock);
 		budget -= written;
 		wrote = TRUE;
 		if (written < span)
@@ -54,35 +58,61 @@ static gboolean read_chunk(output_core *core, int budget)
 gboolean output_core_pump_once(output_core *core)
 {
 	gboolean progress = FALSE;
+	gboolean ready;
+	gboolean ring_empty;
+	int flush_time = 0;
+	gboolean reset_ring = FALSE;
+	gboolean reset_prebuffer = FALSE;
+	gboolean has_flush = FALSE;
+	guint64 flush_written = 0;
 
-	if (output_core_ring_used(core) > core->prebuffer_size)
+	pthread_mutex_lock(&core->state_lock);
+	if (output_core_ring_used_locked(core) > core->prebuffer_size)
 		core->prebuffer = FALSE;
+	if (core->flush != -1)
+	{
+		has_flush = TRUE;
+		flush_time = core->flush;
+		reset_ring = core->flush_reset_ring;
+		reset_prebuffer = core->flush_reset_prebuffer;
+		flush_written = (guint64) flush_time *
+			core->input.bps / 1000;
+	}
+	pthread_mutex_unlock(&core->state_lock);
 
 	if (output_core_pause_tick(core))
 		progress = TRUE;
 
-	if (core->flush != -1)
+	if (has_flush)
 	{
-		output_core_flush_apply(core, core->flush,
-					(guint64) core->flush *
-					core->input.bps / 1000,
-					core->flush_reset_ring,
-					core->flush_reset_prebuffer);
+		output_core_flush_apply(core, flush_time, flush_written,
+					reset_ring, reset_prebuffer);
 		progress = TRUE;
 	}
 
-	if (output_core_ring_used(core) > 0 && !output_core_is_paused(core) &&
-	    !core->prebuffer &&
-	    core->ops->write_chunk)
+	pthread_mutex_lock(&core->state_lock);
+	ready = output_core_ring_used_locked(core) > 0 &&
+		!core->prebuffer;
+	pthread_mutex_unlock(&core->state_lock);
+
+	if (ready && !output_core_is_paused(core) && core->ops->write_chunk)
 	{
 		if (!core->ops->wait_writable ||
 		    core->ops->wait_writable(core->ctx, PUMP_WAIT_US))
 		{
-			if (read_chunk(core, MIN(core->chunk_size,
-						 output_core_ring_used(core))))
+			int budget;
+
+			pthread_mutex_lock(&core->state_lock);
+			budget = MIN(core->chunk_size,
+				     output_core_ring_used_locked(core));
+			pthread_mutex_unlock(&core->state_lock);
+			if (read_chunk(core, budget))
 				progress = TRUE;
 
-			if (!output_core_ring_used(core) && core->ops->after_drain)
+			pthread_mutex_lock(&core->state_lock);
+			ring_empty = output_core_ring_used_locked(core) == 0;
+			pthread_mutex_unlock(&core->state_lock);
+			if (ring_empty && core->ops->after_drain)
 				core->ops->after_drain(core->ctx);
 		}
 	}
@@ -103,3 +133,128 @@ void *output_core_loop(void *arg)
 	return NULL;
 }
 
+int output_core_ring_used(output_core *core)
+{
+	int used;
+
+	pthread_mutex_lock(&core->state_lock);
+	used = output_core_ring_used_locked(core);
+	pthread_mutex_unlock(&core->state_lock);
+	return used;
+}
+
+int output_core_used(output_core *core)
+{
+	if (core->realtime)
+		return 0;
+	return output_core_ring_used(core);
+}
+
+int output_core_free(output_core *core)
+{
+	int free_bytes;
+
+	if (core->realtime)
+		return output_core_is_paused(core) ? 0 : 1000000;
+
+	pthread_mutex_lock(&core->state_lock);
+	if (core->remove_prebuffer && core->prebuffer)
+	{
+		core->prebuffer = FALSE;
+		core->remove_prebuffer = FALSE;
+	}
+	if (core->prebuffer)
+		core->remove_prebuffer = TRUE;
+
+	if (core->rd_index > core->wr_index)
+		free_bytes = (core->rd_index - core->wr_index) -
+			core->reserve - 1;
+	else
+		free_bytes = (core->buffer_size -
+			      (core->wr_index - core->rd_index)) -
+			core->reserve - 1;
+	pthread_mutex_unlock(&core->state_lock);
+	return free_bytes;
+}
+
+int output_core_playing(output_core *core)
+{
+	int ring_used;
+	int device_used = 0;
+
+	if (!g_atomic_int_get(&core->going))
+		return 0;
+	if (output_core_unpause_pending(core))
+		return TRUE;
+	pthread_mutex_lock(&core->state_lock);
+	ring_used = output_core_ring_used_locked(core);
+	pthread_mutex_unlock(&core->state_lock);
+	if (core->ops->device_buffer_used)
+		device_used = core->ops->device_buffer_used(core->ctx);
+	if (ring_used <= 0 && device_used <= 0)
+		return FALSE;
+
+	return TRUE;
+}
+
+int output_core_output_time(output_core *core)
+{
+	guint64 bytes;
+	guint64 output_bytes;
+	int device_used = 0;
+	int offset;
+	int bps;
+
+	if (!g_atomic_int_get(&core->going))
+		return 0;
+
+	pthread_mutex_lock(&core->state_lock);
+	output_bytes = core->output_bytes;
+	offset = core->output_time_offset;
+	bps = core->output.bps;
+	pthread_mutex_unlock(&core->state_lock);
+	if (core->ops->device_buffer_used)
+		device_used = core->ops->device_buffer_used(core->ctx);
+	bytes = output_bytes < (guint64) device_used ?
+		0 : output_bytes - (guint64) device_used;
+	if (bps <= 0)
+		return offset;
+
+	return offset + ((bytes * 1000) / bps);
+}
+
+int output_core_written_time(output_core *core)
+{
+	guint64 written;
+	int bps;
+
+	if (!g_atomic_int_get(&core->going))
+		return 0;
+	pthread_mutex_lock(&core->state_lock);
+	written = core->written;
+	bps = core->written_bps;
+	pthread_mutex_unlock(&core->state_lock);
+	if (bps <= 0)
+		return 0;
+	return (written * 1000) / bps;
+}
+
+int output_core_output_time_offset(output_core *core)
+{
+	int offset;
+
+	pthread_mutex_lock(&core->state_lock);
+	offset = core->output_time_offset;
+	pthread_mutex_unlock(&core->state_lock);
+	return offset;
+}
+
+guint64 output_core_output_bytes(output_core *core)
+{
+	guint64 bytes;
+
+	pthread_mutex_lock(&core->state_lock);
+	bytes = core->output_bytes;
+	pthread_mutex_unlock(&core->state_lock);
+	return bytes;
+}

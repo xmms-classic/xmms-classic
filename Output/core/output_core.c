@@ -20,13 +20,6 @@
 
 #include "output_core_internal.h"
 
-int output_core_ring_used(output_core *core)
-{
-	if (core->wr_index >= core->rd_index)
-		return core->wr_index - core->rd_index;
-	return core->buffer_size - (core->rd_index - core->wr_index);
-}
-
 static gboolean format_equal(const OutputCoreFormat *a,
 			     const OutputCoreFormat *b)
 {
@@ -43,6 +36,7 @@ output_core *output_core_new(const OutputCoreOps *ops, void *ctx)
 	output_core *core;
 
 	core = g_malloc0(sizeof(*core));
+	pthread_mutex_init(&core->state_lock, NULL);
 	pthread_mutex_init(&core->pause_lock, NULL);
 	core->ops = ops;
 	core->ctx = ctx;
@@ -57,6 +51,7 @@ void output_core_destroy(output_core *core)
 		return;
 
 	g_free(core->buffer);
+	pthread_mutex_destroy(&core->state_lock);
 	pthread_mutex_destroy(&core->pause_lock);
 	g_free(core);
 }
@@ -73,15 +68,19 @@ void output_core_set_formats(output_core *core,
 			     const OutputCoreFormat *effect,
 			     const OutputCoreFormat *output)
 {
+	pthread_mutex_lock(&core->state_lock);
 	core->input = *input;
 	core->effect = *effect;
 	core->output = *output;
 	core->written_bps = effect->bps;
+	pthread_mutex_unlock(&core->state_lock);
 }
 
 void output_core_set_written_bps(output_core *core, int bps)
 {
+	pthread_mutex_lock(&core->state_lock);
 	core->written_bps = bps;
+	pthread_mutex_unlock(&core->state_lock);
 }
 
 void output_core_format_set(OutputCoreFormat *fmt, int platform_tag,
@@ -102,29 +101,30 @@ gboolean output_core_start(output_core *core, int buffer_size,
 {
 	g_free(core->buffer);
 
+	pthread_mutex_lock(&core->state_lock);
 	core->buffer_size = buffer_size;
 	core->prebuffer_size = prebuffer_size;
 	core->reserve = reserve;
 	core->chunk_size = chunk_size;
 	core->realtime = realtime;
 	core->buffer = g_malloc0(buffer_size);
-
 	core->rd_index = 0;
 	core->wr_index = 0;
 	core->output_time_offset = 0;
 	core->written = 0;
 	core->output_bytes = 0;
+	core->prebuffer = TRUE;
+	core->remove_prebuffer = FALSE;
+	core->flush = -1;
+	core->thread_started = FALSE;
+	pthread_mutex_unlock(&core->state_lock);
 	g_atomic_int_set(&core->going, TRUE);
 	g_atomic_int_set(&core->failed, FALSE);
-	core->prebuffer = TRUE;
 	pthread_mutex_lock(&core->pause_lock);
 	core->paused = FALSE;
 	core->do_pause = FALSE;
 	core->unpause = FALSE;
 	pthread_mutex_unlock(&core->pause_lock);
-	core->remove_prebuffer = FALSE;
-	core->flush = -1;
-	core->thread_started = FALSE;
 
 	if (start_thread && !realtime)
 	{
@@ -134,7 +134,9 @@ gboolean output_core_start(output_core *core, int buffer_size,
 			g_atomic_int_set(&core->going, FALSE);
 			return FALSE;
 		}
+		pthread_mutex_lock(&core->state_lock);
 		core->thread_started = TRUE;
+		pthread_mutex_unlock(&core->state_lock);
 	}
 
 	return TRUE;
@@ -146,15 +148,23 @@ void output_core_stop(output_core *core)
 		return;
 
 	g_atomic_int_set(&core->going, FALSE);
-	if (core->thread_started)
+	pthread_mutex_lock(&core->state_lock);
+	gboolean started = core->thread_started;
+	pthread_mutex_unlock(&core->state_lock);
+	if (started)
 	{
 		pthread_join(core->thread, NULL);
+		pthread_mutex_lock(&core->state_lock);
 		core->thread_started = FALSE;
+		pthread_mutex_unlock(&core->state_lock);
 	}
 	if (core->ops->close_device)
 		core->ops->close_device(core->ctx);
+	pthread_mutex_lock(&core->state_lock);
 	core->rd_index = 0;
 	core->wr_index = 0;
+	core->flush = -1;
+	pthread_mutex_unlock(&core->state_lock);
 }
 
 gboolean output_core_drain(output_core *core)
@@ -162,10 +172,13 @@ gboolean output_core_drain(output_core *core)
 	if (!core)
 		return FALSE;
 
+	pthread_mutex_lock(&core->state_lock);
 	core->prebuffer = FALSE;
 	core->remove_prebuffer = FALSE;
+	gboolean started = core->thread_started;
+	pthread_mutex_unlock(&core->state_lock);
 
-	if (!core->thread_started)
+	if (!started)
 	{
 		while (output_core_ring_used(core) > 0 &&
 		       g_atomic_int_get(&core->going))
@@ -197,6 +210,9 @@ void output_core_fail(output_core *core)
 		return;
 	g_atomic_int_set(&core->going, FALSE);
 	g_atomic_int_set(&core->failed, TRUE);
+	pthread_mutex_lock(&core->state_lock);
+	core->flush = -1;
+	pthread_mutex_unlock(&core->state_lock);
 }
 
 int output_core_bytes_per_second(OutputSampleKind kind, int rate, int channels)
@@ -214,6 +230,7 @@ void output_core_ring_write(output_core *core, const void *data, int len)
 	const char *src = data;
 	int cnt, off = 0;
 
+	pthread_mutex_lock(&core->state_lock);
 	while (len > 0)
 	{
 		cnt = MIN(len, core->buffer_size - core->wr_index);
@@ -222,6 +239,7 @@ void output_core_ring_write(output_core *core, const void *data, int len)
 		len -= cnt;
 		off += cnt;
 	}
+	pthread_mutex_unlock(&core->state_lock);
 }
 
 gboolean output_core_write(output_core *core, const void *data, int len)
@@ -232,27 +250,31 @@ gboolean output_core_write(output_core *core, const void *data, int len)
 	if (!core || !g_atomic_int_get(&core->going) || len <= 0)
 		return FALSE;
 
+	pthread_mutex_lock(&core->state_lock);
 	core->remove_prebuffer = FALSE;
+	pthread_mutex_unlock(&core->state_lock);
 
 	if (core->effects)
 	{
 		if (core->effects->get_format)
 		{
-			OutputCoreFormat effect = core->effect;
+			OutputCoreFormat effect;
+			gboolean changed;
 
+			pthread_mutex_lock(&core->state_lock);
+			effect = core->effect;
+			pthread_mutex_unlock(&core->state_lock);
 			core->effects->get_format(core->effect_ctx, &effect);
-			if (!format_equal(&effect, &core->effect))
-			{
+			pthread_mutex_lock(&core->state_lock);
+			changed = !format_equal(&effect, &core->effect);
+			if (changed)
 				core->effect = effect;
-				if (core->ops->reopen &&
-				    !core->ops->reopen(core->ctx))
-				{
-					g_atomic_int_set(&core->going,
-							 FALSE);
-					g_atomic_int_set(&core->failed,
-							 TRUE);
-					return FALSE;
-				}
+			pthread_mutex_unlock(&core->state_lock);
+			if (changed && core->ops->reopen &&
+			    !core->ops->reopen(core->ctx))
+			{
+				output_core_fail(core);
+				return FALSE;
 			}
 		}
 		if (core->effects->process)
@@ -263,22 +285,33 @@ gboolean output_core_write(output_core *core, const void *data, int len)
 				return FALSE;
 			if (out_len == 0)
 			{
+				pthread_mutex_lock(&core->state_lock);
 				core->written += len;
+				pthread_mutex_unlock(&core->state_lock);
 				return TRUE;
 			}
 		}
 	}
 
+	pthread_mutex_lock(&core->state_lock);
 	core->written += len;
+	pthread_mutex_unlock(&core->state_lock);
 
 	if (core->realtime)
 	{
 		if (output_core_is_paused(core))
 			return TRUE;
 		if (core->ops->write_chunk)
-			core->output_bytes +=
-				(guint64) core->ops->write_chunk(core->ctx,
-								 buf, out_len);
+		{
+			int written = core->ops->write_chunk(core->ctx, buf,
+							     out_len);
+			if (written > 0)
+			{
+				pthread_mutex_lock(&core->state_lock);
+				core->output_bytes += (guint64) written;
+				pthread_mutex_unlock(&core->state_lock);
+			}
+		}
 		return TRUE;
 	}
 
@@ -288,89 +321,12 @@ gboolean output_core_write(output_core *core, const void *data, int len)
 
 void output_core_note_format_change(output_core *core)
 {
+	pthread_mutex_lock(&core->state_lock);
 	if (core->output.bps)
 		core->output_time_offset +=
 			(core->output_bytes * 1000) / core->output.bps;
 	core->output_bytes = 0;
-}
-
-int output_core_used(output_core *core)
-{
-	if (core->realtime)
-		return 0;
-	return output_core_ring_used(core);
-}
-
-int output_core_free(output_core *core)
-{
-	if (core->realtime)
-		return output_core_is_paused(core) ? 0 : 1000000;
-
-	if (core->remove_prebuffer && core->prebuffer)
-	{
-		core->prebuffer = FALSE;
-		core->remove_prebuffer = FALSE;
-	}
-	if (core->prebuffer)
-		core->remove_prebuffer = TRUE;
-
-	if (core->rd_index > core->wr_index)
-		return (core->rd_index - core->wr_index) -
-			core->reserve - 1;
-	return (core->buffer_size - (core->wr_index - core->rd_index)) -
-		core->reserve - 1;
-}
-
-int output_core_playing(output_core *core)
-{
-	int ring_used;
-	int device_used = 0;
-
-	if (!g_atomic_int_get(&core->going))
-		return 0;
-	if (output_core_unpause_pending(core))
-		return TRUE;
-	ring_used = output_core_ring_used(core);
-	if (core->ops->device_buffer_used)
-		device_used = core->ops->device_buffer_used(core->ctx);
-	if (ring_used <= 0 && device_used <= 0)
-		return FALSE;
-
-	return TRUE;
-}
-
-int output_core_output_time(output_core *core)
-{
-	guint64 bytes;
-	int device_used = 0;
-
-	if (!g_atomic_int_get(&core->going))
-		return 0;
-
-	if (core->ops->device_buffer_used)
-		device_used = core->ops->device_buffer_used(core->ctx);
-	bytes = core->output_bytes < (guint64) device_used ?
-		0 : core->output_bytes - (guint64) device_used;
-
-	return core->output_time_offset +
-		((bytes * 1000) / core->output.bps);
-}
-
-int output_core_written_time(output_core *core)
-{
-	if (!g_atomic_int_get(&core->going))
-		return 0;
-	return (core->written * 1000) / core->written_bps;
-}
-
-int output_core_output_time_offset(output_core *core)
-{
-	return core->output_time_offset;
-}
-
-guint64 output_core_output_bytes(output_core *core)
-{
-	return core->output_bytes;
+	pthread_mutex_unlock(&core->state_lock);
 }
 
 void output_core_pause(output_core *core, short p)
@@ -442,6 +398,7 @@ void output_core_flush_apply(output_core *core, int time, guint64 written,
 	if (core->ops->flush_begin)
 		core->ops->flush_begin(core->ctx);
 
+	pthread_mutex_lock(&core->state_lock);
 	core->output_time_offset = time;
 	core->written = written;
 	core->output_bytes = 0;
@@ -450,41 +407,81 @@ void output_core_flush_apply(output_core *core, int time, guint64 written,
 	if (reset_prebuffer)
 		core->prebuffer = TRUE;
 	core->flush = -1;
+	pthread_mutex_unlock(&core->state_lock);
 }
 
 void output_core_flush(output_core *core, int time, gboolean defer,
 		       gboolean reset_ring, gboolean reset_prebuffer)
 {
-	if (!defer || !g_atomic_int_get(&core->going))
+	guint64 written;
+
+	if (defer && g_atomic_int_get(&core->going))
 	{
-		output_core_flush_apply(core, time,
-					(guint64) time * core->input.bps / 1000,
-					reset_ring, reset_prebuffer);
-		return;
+		gboolean posted = FALSE;
+		gboolean started;
+
+		pthread_mutex_lock(&core->state_lock);
+		if (g_atomic_int_get(&core->going) &&
+		    !g_atomic_int_get(&core->failed))
+		{
+			core->flush = time;
+			core->flush_reset_ring = reset_ring;
+			core->flush_reset_prebuffer = reset_prebuffer;
+			posted = TRUE;
+		}
+		pthread_mutex_unlock(&core->state_lock);
+		if (posted)
+		{
+			for (;;)
+			{
+				gboolean pending;
+				gboolean running;
+
+				pthread_mutex_lock(&core->state_lock);
+				started = core->thread_started;
+				pending = core->flush != -1;
+				running = g_atomic_int_get(&core->going) &&
+					!g_atomic_int_get(&core->failed);
+				pthread_mutex_unlock(&core->state_lock);
+				if (!started || !pending || !running)
+					return;
+				g_usleep(1000);
+			}
+		}
 	}
 
-	core->flush = time;
-	core->flush_reset_ring = reset_ring;
-	core->flush_reset_prebuffer = reset_prebuffer;
-
-	while (core->thread_started && g_atomic_int_get(&core->going) &&
-	       core->flush != -1)
-		g_usleep(1000);
+	pthread_mutex_lock(&core->state_lock);
+	written = (guint64) time * core->input.bps / 1000;
+	pthread_mutex_unlock(&core->state_lock);
+	output_core_flush_apply(core, time, written,
+				reset_ring, reset_prebuffer);
 }
 
 gboolean output_core_flush_pending(output_core *core)
 {
-	return core->flush != -1;
+	gboolean pending;
+
+	pthread_mutex_lock(&core->state_lock);
+	pending = core->flush != -1;
+	pthread_mutex_unlock(&core->state_lock);
+	return pending;
 }
 
 void output_core_set_prebuffer(output_core *core, gboolean prebuffer)
 {
+	pthread_mutex_lock(&core->state_lock);
 	core->prebuffer = prebuffer;
+	pthread_mutex_unlock(&core->state_lock);
 }
 
 gboolean output_core_is_prebuffering(output_core *core)
 {
-	return core->prebuffer;
+	gboolean prebuffer;
+
+	pthread_mutex_lock(&core->state_lock);
+	prebuffer = core->prebuffer;
+	pthread_mutex_unlock(&core->state_lock);
+	return prebuffer;
 }
 
 gboolean output_core_is_paused(output_core *core)

@@ -26,6 +26,7 @@ struct output_core
 
 	gint going;
 	gint failed;
+	pthread_mutex_t state_lock;
 	pthread_mutex_t pause_lock;
 	gboolean prebuffer;
 	gboolean paused;
@@ -45,6 +46,13 @@ struct output_core
 	pthread_t thread;
 	gboolean thread_started;
 };
+
+static inline int output_core_ring_used_locked(output_core *core)
+{
+	if (core->wr_index >= core->rd_index)
+		return core->wr_index - core->rd_index;
+	return core->buffer_size - (core->rd_index - core->wr_index);
+}
 
 gboolean output_core_pump_once(output_core *core);
 int output_core_ring_used(output_core *core);
