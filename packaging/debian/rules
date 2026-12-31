@@ -20,6 +20,11 @@ override_dh_auto_build:
 
 override_dh_auto_test:
 ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+	@tls_module=/usr/lib/$$(dpkg-architecture -qDEB_HOST_MULTIARCH)/gio/modules/libgiognutls.so; \
+	if [ ! -e "$$tls_module" ]; then \
+		echo "glib-networking TLS backend is missing; install glib-networking" >&2; \
+		exit 1; \
+	fi
 	LC_ALL=C.UTF-8 meson test -C build --print-errorlogs
 endif
 

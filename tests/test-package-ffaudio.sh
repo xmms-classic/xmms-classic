@@ -82,6 +82,14 @@ for dependency in libavcodec-dev libavformat-dev libavutil-dev libswresample-dev
 done
 require_text packaging/debian/control ' ffmpeg,' \
 	'Debian Build-Depends include the ffmpeg CLI for packaged tests'
+require_text packaging/debian/control ' glib-networking,' \
+	'Debian Build-Depends declare glib-networking for TLS tests'
+require_text packaging/debian/rules 'glib-networking TLS backend is missing' \
+	'Debian package tests reject a missing glib-networking TLS backend'
+require_text .github/workflows/release-linux-packages.yml 'glib-networking' \
+	'release Debian package job installs glib-networking for TLS tests'
+require_text .github/workflows/package-rehearsal.yml 'glib-networking' \
+	'Debian package rehearsal installs glib-networking for build dependencies'
 require_text packaging/debian/rules '-Dffaudio=enabled' \
 	'Debian configures with ffaudio enabled'
 require_text packaging/debian/copyright 'Input/ffaudio/third_party/audacious' \
@@ -128,6 +136,12 @@ require_text tools/package-smoke.sh 'check_ffaudio' \
 	'smoke helper shares the ffaudio export and dependency check'
 require_text tools/package-smoke.sh 'check_equalizer' \
 	'smoke helper checks enabled and bypassed equalizer playback'
+require_text tools/package-smoke.sh 'write_alsa_capture_config' \
+	'smoke helper captures decoded PCM through a file-backed ALSA output'
+require_text tools/package-smoke.sh 'pcm_ready' \
+	'smoke helper requires non-empty decoded PCM evidence'
+require_text tools/package-smoke.sh 'SNAP_USER_COMMON="$base/snap-common"' \
+	'smoke helper isolates Snap profiles per equalizer mode'
 require_text tools/package-smoke.sh 'check_legacy_plugin' \
 	'smoke helper checks a legacy plugin still loads'
 require_text tools/package-smoke.sh 'get_iplugin_eq_db_v1' \
@@ -146,6 +160,14 @@ require_text tools/verify-staged-radio.py 'for scheme in ("http", "https")' \
 	'staged radio helper verifies loopback HTTP and HTTPS stations'
 require_text tools/verify-staged-radio.py 'staged-radio/{scheme}' \
 	'staged radio helper reports per-scheme results'
+require_text tools/verify-staged-radio.py 'decoded PCM' \
+	'staged radio helper requires decoded PCM playback evidence'
+require_text snap/snapcraft.yaml \
+	'ALSA_CONFIG_PATH="${ALSA_CONFIG_PATH:-$SNAP/usr/share/alsa/alsa.conf}"' \
+	'Snap launcher preserves the smoke test ALSA configuration override'
+require_text snap/snapcraft.yaml \
+	'XMMS_USER_DIR="${XMMS_USER_DIR:-$SNAP_USER_COMMON/.xmms}"' \
+	'Snap launcher preserves isolated smoke test profile directories'
 require_file docs/measurements/2026-12-31-workflow-parity.md
 require_text docs/measurements/2026-12-31-workflow-parity.md 'verify-staged-radio.py' \
 	'workflow evidence names the reproducible staged radio check'
@@ -153,6 +175,10 @@ require_text docs/PACKAGING.md 'partial' \
 	'packaging docs describe the non-passing partial report status'
 require_text docs/PACKAGING.md 'staged notices' \
 	'packaging docs require staged copyright notices'
+require_text docs/PACKAGING.md 'glib-networking' \
+	'packaging docs declare the Debian TLS test prerequisite'
+require_text tools/package-audit.py 'build_config_status' \
+	'package audit records missing or unparseable FFmpeg configuration'
 
 # Dynamic audit test with synthetic ELF modules and libraries.
 if ! command -v cc >/dev/null 2>&1 ||
@@ -161,9 +187,12 @@ if ! command -v cc >/dev/null 2>&1 ||
 	ok "package audit reports missing ffaudio exports (skipped: cc or readelf unavailable)"
 	ok "package audit reads staged copyright notices and fails license gaps (skipped: cc or readelf unavailable)"
 	ok "package audit rejects non-free FFmpeg builds (skipped: cc or readelf unavailable)"
+	ok "package audit rejects missing or unparseable FFmpeg configuration (skipped: cc or readelf unavailable)"
 	ok "package audit reports unavailable codec probes as partial or failed (skipped: cc or readelf unavailable)"
 	ok "package audit requires staged copyright notices (skipped: cc or readelf unavailable)"
 	ok "package smoke checks ffaudio exports and equalizer playback (skipped: cc or readelf unavailable)"
+	ok "package smoke fails missing playback evidence and early exits (skipped: cc or readelf unavailable)"
+	ok "staged radio helper requires decoded PCM evidence (skipped: cc or readelf unavailable)"
 else
 	dir=$(mktemp -d "${TMPDIR:-/tmp}/xmms-package-ffaudio.XXXXXX")
 	trap 'rm -rf "$dir"' EXIT HUP INT TERM
@@ -183,6 +212,8 @@ else
 		"$stage/usr/share/doc/ffmpeg/copyright"
 
 	cat > "$dir/stub.c" <<'EOF'
+static const char ffmpeg_config[] __attribute__((used)) =
+	"--prefix=/usr --enable-gpl --enable-shared";
 void *avcodec_find_decoder_by_name(const char *name)
 {
 	(void)name;
@@ -195,6 +226,8 @@ EOF
 			-o "$libdir/$lib" || exit 1
 	done
 	cat > "$dir/format.c" <<'EOF'
+static const char ffmpeg_config[] __attribute__((used)) =
+	"--prefix=/usr --enable-gpl --enable-shared";
 void *av_find_input_format(const char *name)
 {
 	(void)name;
@@ -355,10 +388,11 @@ PY
 	fi
 	mv "$dir/project-copyright" "$stage/usr/share/doc/xmms-classic/copyright"
 
-	# A non-free FFmpeg build must fail the audit.
+	# A non-free FFmpeg build must fail the audit, even when the
+	# --enable-nonfree token follows --enable-shared.
 	cat > "$dir/nonfree_format.c" <<'EOF'
 static const char ffmpeg_config[] __attribute__((used)) =
-	"--prefix=/usr --enable-gpl --enable-nonfree --enable-shared";
+	"--prefix=/usr --enable-gpl --enable-shared --enable-nonfree";
 void *av_find_input_format(const char *name)
 {
 	(void)name;
@@ -388,6 +422,80 @@ PY
 	cc -shared -fPIC -Wl,-soname,libavformat.so.60 "$dir/format.c" \
 		-L"$libdir" -Wl,--no-as-needed -l:libavcodec.so.60 \
 		-o "$libdir/libavformat.so.60" || exit 1
+
+	# Missing or unparseable FFmpeg configure configuration must fail the
+	# audit instead of being treated as a permissive default.
+	cat > "$dir/noconfig.c" <<'EOF'
+void *avcodec_find_decoder_by_name(const char *name)
+{
+	(void)name;
+	return (void *)1;
+}
+int avformat_network_init(void) { return 0; }
+void *av_find_input_format(const char *name)
+{
+	(void)name;
+	return (void *)1;
+}
+EOF
+	cat > "$dir/badconfig.c" <<'EOF'
+static const char ffmpeg_config[] __attribute__((used)) =
+	"--prefix=/usr --enable-gpl --enable-shared\001";
+void *avcodec_find_decoder_by_name(const char *name)
+{
+	(void)name;
+	return (void *)1;
+}
+int avformat_network_init(void) { return 0; }
+void *av_find_input_format(const char *name)
+{
+	(void)name;
+	return (void *)1;
+}
+EOF
+	for config_case in missing unparseable; do
+		case $config_case in
+			missing)
+				source_c=$dir/noconfig.c
+				expected_error='build configuration is missing'
+				;;
+			unparseable)
+				source_c=$dir/badconfig.c
+				expected_error='build configuration is unparseable'
+				;;
+		esac
+		stage_config=$dir/stage-$config_case
+		cp -a "$stage" "$stage_config"
+		config_libdir=$stage_config/usr/lib/x86_64-linux-gnu
+		for lib in libavformat.so.60 libavcodec.so.60 libavutil.so.58 libswresample.so.4; do
+			cc -shared -fPIC -Wl,-soname,"$lib" "$source_c" \
+				-o "$config_libdir/$lib" || exit 1
+		done
+		cc -shared -fPIC -Wl,-soname,libavformat.so.60 "$source_c" \
+			-L"$config_libdir" -Wl,--no-as-needed -l:libavcodec.so.60 \
+			-o "$config_libdir/libavformat.so.60" || exit 1
+		rc=0
+		out=$(python3 "$tools/package-audit.py" --format native --version 9.9.9 \
+			--stage "$stage_config" --report "$dir/$config_case.json" 2>&1) || rc=$?
+		if [ "$rc" -ne 0 ] &&
+			printf '%s\n' "$out" | grep -q "$expected_error" &&
+			python3 - "$dir/$config_case.json" <<'PY'
+import json, sys
+report = json.load(open(sys.argv[1]))
+assert report["status"] == "failed", report["status"]
+ffmpeg = report["ffaudio"]["ffmpeg"]
+assert ffmpeg["build_config"] is None, ffmpeg
+assert ffmpeg["nonfree"] is None, ffmpeg
+assert ffmpeg["build_config_status"] != "ok", ffmpeg
+PY
+		then
+			ok "package audit rejects $config_case FFmpeg configuration"
+		else
+			not_ok "package audit rejects $config_case FFmpeg configuration (rc $rc)"
+			printf '%s\n' "$out" >&2
+		fi
+		rm -rf "$stage_config"
+	done
 
 	# An unavailable codec probe is failed by default and partial, never
 	# passed, even when explicitly allowed.
@@ -434,9 +542,37 @@ PY
 	cat > "$stage/usr/bin/xmms-classic" <<'EOF'
 #!/bin/sh
 case ${1:-} in
-	--version) printf 'xmms-classic 9.9.9\n' ;;
-	*) sleep 30 ;;
+	--version)
+		printf 'xmms-classic 9.9.9\n'
+		exit 0
+		;;
 esac
+pcm=
+if [ -n "${ALSA_CONFIG_PATH:-}" ] && [ -f "$ALSA_CONFIG_PATH" ]; then
+	pcm=$(sed -n 's/^[[:space:]]*file "\(.*\)"/\1/p' "$ALSA_CONFIG_PATH" |
+		head -n 1)
+fi
+if [ -n "$pcm" ]; then
+	case ${1:-} in
+	tone://*)
+		dd if=/dev/zero bs=2048 count=1 2>/dev/null |
+			LC_ALL=C tr '\000' '\177' >> "$pcm"
+		;;
+	*)
+		mode=$(sed -n 's/^equalizer_active=//p' \
+			"${XMMS_USER_DIR:-/nonexistent}/config" 2>/dev/null |
+			tail -n 1)
+		if [ "$mode" = TRUE ]; then
+			dd if=/dev/zero bs=256 count=1 2>/dev/null |
+				LC_ALL=C tr '\000' '\077' >> "$pcm"
+		else
+			dd if=/dev/zero bs=256 count=1 2>/dev/null |
+				LC_ALL=C tr '\000' '\177' >> "$pcm"
+		fi
+		;;
+	esac
+fi
+sleep 30
 EOF
 	cat > "$stage/usr/bin/wmxmms" <<'EOF'
 #!/bin/sh
@@ -464,6 +600,113 @@ EOF
 		ok "package smoke checks ffaudio exports, equalizer playback, and legacy plugin loading"
 	else
 		not_ok "package smoke checks ffaudio exports, equalizer playback, and legacy plugin loading (rc $rc)"
+		printf '%s\n' "$out" >&2
+	fi
+
+	# A launcher that stays alive without decoded PCM, or exits 0 early,
+	# must not be accepted as successful playback or equalizer evidence.
+	cp "$stage/usr/bin/xmms-classic" "$dir/xmms-classic.good"
+	cat > "$stage/usr/bin/xmms-classic" <<'EOF'
+#!/bin/sh
+case ${1:-} in
+	--version) printf 'xmms-classic 9.9.9\n' ;;
+	*) sleep 30 ;;
+esac
+EOF
+	chmod +x "$stage/usr/bin/xmms-classic"
+	rc=0
+	out=$(env -u DISPLAY XMMS_SMOKE_PLAYBACK_SECS=1 \
+		/bin/sh "$tools/package-smoke.sh" --version 9.9.9 \
+		--checks playback,eq,legacy-plugin "$stage" 2>&1) || rc=$?
+	if [ "$rc" -ne 0 ] &&
+		printf '%s\n' "$out" | grep -q 'not ok - playback:' &&
+		printf '%s\n' "$out" | grep -q 'not ok - eq:' &&
+		printf '%s\n' "$out" | grep -q 'not ok - legacy-plugin:'; then
+		ok "package smoke rejects launchers without decoded PCM evidence"
+	else
+		not_ok "package smoke rejects launchers without decoded PCM evidence (rc $rc)"
+		printf '%s\n' "$out" >&2
+	fi
+	cat > "$stage/usr/bin/xmms-classic" <<'EOF'
+#!/bin/sh
+case ${1:-} in
+	--version) printf 'xmms-classic 9.9.9\n' ;;
+	tone://*)
+		pcm=$(sed -n 's/^[[:space:]]*file "\(.*\)"/\1/p' "$ALSA_CONFIG_PATH" | head -n 1)
+		dd if=/dev/zero bs=2048 count=1 2>/dev/null | LC_ALL=C tr '\000' '\177' >> "$pcm"
+		exit 0
+		;;
+	*) exit 0 ;;
+esac
+EOF
+	chmod +x "$stage/usr/bin/xmms-classic"
+	rc=0
+	out=$(env -u DISPLAY XMMS_SMOKE_PLAYBACK_SECS=1 \
+		/bin/sh "$tools/package-smoke.sh" --version 9.9.9 \
+		--checks playback,eq,legacy-plugin "$stage" 2>&1) || rc=$?
+	if [ "$rc" -ne 0 ] &&
+		printf '%s\n' "$out" | grep -q 'not ok - playback:' &&
+		printf '%s\n' "$out" | grep -q 'not ok - eq:' &&
+		printf '%s\n' "$out" | grep -q 'not ok - legacy-plugin:'; then
+		ok "package smoke rejects launchers that exit successfully before the smoke window"
+	else
+		not_ok "package smoke rejects launchers that exit successfully before the smoke window (rc $rc)"
+		printf '%s\n' "$out" >&2
+	fi
+	cp "$dir/xmms-classic.good" "$stage/usr/bin/xmms-classic"
+	chmod +x "$stage/usr/bin/xmms-classic"
+
+	# The staged radio helper must observe decoded PCM, not only a loopback
+	# request and process survival.
+	radio_stage=$dir/radio-stage
+	mkdir -p "$radio_stage/usr/bin"
+	cat > "$radio_stage/usr/bin/xmms-classic" <<'EOF'
+#!/usr/bin/env python3
+import os
+import re
+import ssl
+import sys
+import time
+import urllib.request
+
+url = sys.argv[1]
+try:
+    context = ssl._create_unverified_context()
+    urllib.request.urlopen(url, timeout=2, context=context).read(64)
+except Exception:
+    pass
+if os.environ.get("FAKE_RADIO_MODE") == "good":
+    config = os.environ.get("ALSA_CONFIG_PATH", "")
+    match = re.search(r'file "([^"]+)"', open(config).read())
+    if match:
+        with open(match.group(1), "ab") as output:
+            output.write(b"\x7f" * 4096)
+time.sleep(30)
+EOF
+	chmod +x "$radio_stage/usr/bin/xmms-classic"
+	rc=0
+	out=$(DISPLAY=:fixture FAKE_RADIO_MODE=good \
+		python3 "$tools/verify-staged-radio.py" "$radio_stage" \
+		--seconds 1 2>&1) || rc=$?
+	if [ "$rc" -eq 0 ] &&
+		printf '%s\n' "$out" | grep -q 'ok - staged-radio/http:' &&
+		printf '%s\n' "$out" | grep -q 'ok - staged-radio/https:' &&
+		printf '%s\n' "$out" | grep -q 'decoded PCM'; then
+		ok "staged radio helper accepts loopback stations with decoded PCM"
+	else
+		not_ok "staged radio helper accepts loopback stations with decoded PCM (rc $rc)"
+		printf '%s\n' "$out" >&2
+	fi
+	rc=0
+	out=$(DISPLAY=:fixture FAKE_RADIO_MODE=empty \
+		python3 "$tools/verify-staged-radio.py" "$radio_stage" \
+		--seconds 1 2>&1) || rc=$?
+	if [ "$rc" -ne 0 ] &&
+		printf '%s\n' "$out" | grep -q 'not ok - staged-radio/http:' &&
+		printf '%s\n' "$out" | grep -q 'decoded PCM'; then
+		ok "staged radio helper rejects loopback stations without decoded PCM"
+	else
+		not_ok "staged radio helper rejects loopback stations without decoded PCM (rc $rc)"
 		printf '%s\n' "$out" >&2
 	fi
 fi

@@ -424,7 +424,7 @@ if [ -f "$APPDIR/usr/share/alsa/alsa.conf" ]; then
 			alsa_dir="$runtime_cache/alsa"
 			;;
 	esac
-	export ALSA_CONFIG_DIR="$alsa_dir"
+	export ALSA_CONFIG_DIR="${ALSA_CONFIG_DIR:-$alsa_dir}"
 	pulse_available=0
 	if [ -n "${PULSE_SERVER:-}" ]; then
 		pulse_available=1
@@ -435,10 +435,12 @@ if [ -f "$APPDIR/usr/share/alsa/alsa.conf" ]; then
 			pulse_available=1
 		fi
 	fi
-	if [ "$pulse_available" = 1 ]; then
-		export ALSA_CONFIG_PATH="$alsa_dir/xmms-pulse.conf"
-	else
-		export ALSA_CONFIG_PATH="$alsa_dir/alsa.conf"
+	if [ -z "${ALSA_CONFIG_PATH:-}" ]; then
+		if [ "$pulse_available" = 1 ]; then
+			export ALSA_CONFIG_PATH="$alsa_dir/xmms-pulse.conf"
+		else
+			export ALSA_CONFIG_PATH="$alsa_dir/alsa.conf"
+		fi
 	fi
 fi
 if [ -f "$APPDIR/usr/lib/x86_64-linux-gnu/gdk-pixbuf-2.0/2.10.0/loaders.cache.template" ]; then

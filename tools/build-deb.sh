@@ -59,7 +59,8 @@ if [ "${XMMS_DEB_IN_CONTAINER:-}" != 1 ] &&
 		pkg-config --exists libavformat &&
 		pkg-config --exists libavcodec &&
 		pkg-config --exists libavutil &&
-		pkg-config --exists libswresample
+		pkg-config --exists libswresample &&
+		test -f /usr/lib/x86_64-linux-gnu/gio/modules/libgiognutls.so
 	' >/dev/null 2>&1; then
 		image_ready=1
 	fi
@@ -76,7 +77,8 @@ if [ "${XMMS_DEB_IN_CONTAINER:-}" != 1 ] &&
 				pkg-config --exists libavformat &&
 				pkg-config --exists libavcodec &&
 				pkg-config --exists libavutil &&
-				pkg-config --exists libswresample
+				pkg-config --exists libswresample &&
+				test -f /usr/lib/x86_64-linux-gnu/gio/modules/libgiognutls.so
 			' >/dev/null 2>&1; then
 			image_ready=1
 		fi
@@ -85,7 +87,7 @@ if [ "${XMMS_DEB_IN_CONTAINER:-}" != 1 ] &&
 				"FROM $base_image" \
 				'ENV DEBIAN_FRONTEND=noninteractive' \
 				'RUN apt-get update \' \
-				' && apt-get install -y --no-install-recommends meson ninja-build ffmpeg \' \
+				' && apt-get install -y --no-install-recommends meson ninja-build ffmpeg glib-networking \' \
 				'    libavcodec-dev libavformat-dev libavutil-dev libswresample-dev \' \
 				' && rm -rf /var/lib/apt/lists/*' |
 				"$engine" build -q -t "$image" -
