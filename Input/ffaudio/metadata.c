@@ -6,6 +6,7 @@
 #include "../input-tags.h"
 #include "config.h"
 #include "id3-fileinfo.h"
+#include "id3-preference.h"
 #include "network.h"
 #include "policy.h"
 #ifdef HAVE_VORBIS_EDITOR
@@ -33,6 +34,13 @@ gchar *ffaudio_title(const InputTags *tags, const char *path,
 		tags, path, config->tag_override ? config->tag_format : NULL);
 }
 
+gchar *ffaudio_input_title(const char *path, FfInput *input,
+			   const FfAudioConfig *config)
+{
+	ffaudio_apply_id3_preference(path, input, config);
+	return ffaudio_title(&input->tags, path, config);
+}
+
 void ffaudio_song_info(char *path, char **title, int *length)
 {
 	*title = NULL;
@@ -55,6 +63,7 @@ void ffaudio_song_info(char *path, char **title, int *length)
 	FfAudioConfig config;
 
 	ff_audio_config_load(&config);
+	ffaudio_apply_id3_preference(path, input, &config);
 	*title = ffaudio_title(&input->tags, path, &config);
 	ff_audio_config_clear(&config);
 	*length = ff_metadata_duration_int(input->duration_ms);

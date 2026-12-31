@@ -5,6 +5,8 @@
 #include "test-ffaudio-fixture.h"
 #include "Input/ffaudio/config.h"
 
+static void test_id3v2_key_on_old_marker(void);
+
 static gchar *config_path(void)
 {
 	return g_build_filename(ffaudio_vorbis_config_dir(), "config", NULL);
@@ -232,6 +234,7 @@ static void test_upgrade_and_repeated_migration(void)
 	read_legacy(saved, "vorbis", "proxy_host", "vorbis-proxy");
 	xmms_cfg_free(saved);
 	g_unlink(path);
+	test_id3v2_key_on_old_marker();
 }
 
 static void test_mpg123_upgrade_and_save_preserves_legacy(void)
@@ -328,6 +331,47 @@ static void test_title_preferences(void)
 	g_assert_cmpstr(audio.title, ==, "Weather / Rain");
 	g_assert_cmpint(audio.length, ==, length);
 	input_harness_close();
+	g_unlink(path);
+}
+
+static void test_id3v2_key_on_old_marker(void)
+{
+	g_autofree gchar *path = config_path();
+	FfAudioConfig config;
+	ConfigFile *cfg = xmms_cfg_new();
+
+	g_unlink(path);
+	xmms_cfg_write_boolean(cfg, FFAUDIO_CONFIG_SECTION,
+			       "legacy_migrated", TRUE);
+	xmms_cfg_write_boolean(cfg, FFAUDIO_CONFIG_SECTION,
+			       "use_replaygain", TRUE);
+	xmms_cfg_write_boolean(cfg, "MPG123", "disable_id3v2", TRUE);
+	g_assert_true(write_config(cfg));
+	ff_audio_config_migrate();
+	ff_audio_config_load(&config);
+	g_assert_true(config.disable_id3v2);
+	g_assert_true(config.use_replaygain);
+	ff_audio_config_clear(&config);
+	ConfigFile *saved = open_config();
+	gboolean value = FALSE;
+
+	g_assert_true(xmms_cfg_read_boolean(
+		saved, FFAUDIO_CONFIG_SECTION, "disable_id3v2", &value));
+	g_assert_true(value);
+	xmms_cfg_free(saved);
+
+	cfg = xmms_cfg_new();
+	xmms_cfg_write_boolean(cfg, FFAUDIO_CONFIG_SECTION,
+			       "disable_id3v2", FALSE);
+	g_assert_true(write_config(cfg));
+	cfg = open_config();
+	xmms_cfg_write_boolean(cfg, "MPG123", "disable_id3v2", TRUE);
+	g_assert_true(xmms_cfg_write_file(cfg, path));
+	xmms_cfg_free(cfg);
+	ff_audio_config_migrate();
+	ff_audio_config_load(&config);
+	g_assert_false(config.disable_id3v2);
+	ff_audio_config_clear(&config);
 	g_unlink(path);
 }
 

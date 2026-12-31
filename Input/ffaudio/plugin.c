@@ -358,8 +358,8 @@ static void ffaudio_start_output(void)
 	replaygain = ff_replaygain_setup(&rg_config, input->format,
 					 input->stream_index);
 	g_autofree char *network_title = ffaudio_take_stream_title();
-	g_autofree char *formatted = ffaudio_title(&input->tags, path,
-						   &config);
+	g_autofree char *formatted = ffaudio_input_title(path, input,
+							 &config);
 	const char *title = network_title ? network_title : formatted;
 	ff_audio_config_clear(&config);
 	g_mutex_lock(&lock);

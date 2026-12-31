@@ -182,6 +182,79 @@ static void test_editor_open_failure_cleanup(void)
 	g_assert_null(vorbis_file_info_probe(truncated, NULL));
 }
 
+static gboolean ogg_corrupt_comment_vendor(GByteArray *bytes)
+{
+	gsize pos = 0;
+
+	while (pos + 27 <= bytes->len &&
+	       memcmp(bytes->data + pos, "OggS", 4) == 0)
+	{
+		gsize segments = bytes->data[pos + 26];
+		gsize header = 27 + segments;
+		gsize payload = 0;
+
+		if (pos + header > bytes->len)
+			return FALSE;
+		for (gsize i = 0; i < segments; i++)
+			payload += bytes->data[pos + 27 + i];
+		gsize end = pos + header + payload;
+
+		if (end > bytes->len)
+			return FALSE;
+		for (gsize i = pos + header; i + 11 <= end; i++)
+		{
+			if (bytes->data[i] != 3 ||
+			    memcmp(bytes->data + i + 1, "vorbis", 6) != 0)
+				continue;
+			bytes->data[i + 7] = 0xff;
+			bytes->data[i + 8] = 0xff;
+			bytes->data[i + 9] = 0xff;
+			bytes->data[i + 10] = 0x7f;
+			ogg_fix_crc(bytes, pos, end);
+			return TRUE;
+		}
+		pos = end;
+	}
+	return FALSE;
+}
+
+static void test_comment_header_invalid_cleanup(void)
+{
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("vorbis-comment-invalid");
+	GError *error = NULL;
+	g_autofree gchar *data = NULL;
+	gsize length = 0;
+
+	audio_fixture_begin_case(ctx, "invalid-comment");
+	g_autofree gchar *source = encode_vorbis(
+		ctx, "source.ogg", "-metadata title=Rain", &error);
+	g_assert_no_error(error);
+	gboolean read = g_file_get_contents(source, &data, &length, &error);
+	g_assert_true(read);
+	g_assert_no_error(error);
+	g_autoptr(GByteArray) bytes = g_byte_array_new();
+
+	g_byte_array_append(bytes, (const guint8 *) data, length);
+	g_assert_true(ogg_corrupt_comment_vendor(bytes));
+	g_autofree gchar *malformed = g_build_filename(
+		audio_fixture_case_dir(ctx), "malformed-comment.ogg", NULL);
+	gboolean written = g_file_set_contents(
+		malformed, (gchar *) bytes->data, bytes->len, &error);
+	g_assert_true(written);
+	g_assert_no_error(error);
+	vcedit_state *state = vcedit_new_state();
+	FILE *stream = fopen(malformed, "rb");
+
+	g_assert_nonnull(stream);
+	g_assert_cmpint(vcedit_open(state, stream), !=, 0);
+	g_assert_nonnull(vcedit_error(state));
+	vcedit_clear(state);
+	fclose(stream);
+	g_assert_false(vorbis_editor_claim(malformed));
+	g_assert_null(vorbis_file_info_probe(malformed, NULL));
+}
+
 static void test_probe_malformed_metadata(void)
 {
 	g_autoptr(AudioFixtureContext) ctx =
@@ -326,6 +399,8 @@ void vorbis_register_probe_tests(void)
 {
 	g_test_add_func("/vorbis-comments/editor-open-failure-cleanup",
 			test_editor_open_failure_cleanup);
+	g_test_add_func("/vorbis-comments/comment-header-invalid-cleanup",
+			test_comment_header_invalid_cleanup);
 	g_test_add_func("/vorbis-comments/probe-malformed-metadata",
 			test_probe_malformed_metadata);
 	g_test_add_func("/vorbis-comments/probe-logical-stream-serial",

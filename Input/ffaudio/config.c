@@ -85,9 +85,8 @@ static void migrate_sources(ConfigFile *cfg)
 	InputConfigUpdate update;
 	GHashTable *pending;
 	gboolean saw_legacy = FALSE;
+	gboolean migrated = has_key(cfg, migration_marker_key);
 
-	if (has_key(cfg, migration_marker_key))
-		return;
 	pending = g_hash_table_new(g_str_hash, g_str_equal);
 	input_config_update_init(&update);
 	for (gsize i = 0; i < G_N_ELEMENTS(migration_sources); i++)
@@ -95,6 +94,8 @@ static void migrate_sources(ConfigFile *cfg)
 		const MigrationSource *source = &migration_sources[i];
 		gchar *value = NULL;
 
+		if (migrated && g_strcmp0(source->key, "disable_id3v2") != 0)
+			continue;
 		if (!xmms_cfg_read_string(cfg, (gchar *) source->section,
 					  (gchar *) source->legacy_key, &value))
 			continue;
@@ -111,7 +112,7 @@ static void migrate_sources(ConfigFile *cfg)
 		g_hash_table_add(pending, (gpointer) source->key);
 		g_free(value);
 	}
-	if (saw_legacy)
+	if (saw_legacy && !migrated)
 		input_config_update_set_bool(&update, FFAUDIO_CONFIG_SECTION,
 					     migration_marker_key, TRUE);
 	input_config_update_apply(&update);

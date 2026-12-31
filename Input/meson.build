@@ -197,6 +197,7 @@ if have_ffmpeg
         'ffaudio/network.c',
         'ffaudio/metadata.c',
         'ffaudio/id3-fileinfo.c',
+        'ffaudio/id3-preference.c',
         'id3-edit.c',
         'id3v2-write.c',
         'ffaudio/config.c',
