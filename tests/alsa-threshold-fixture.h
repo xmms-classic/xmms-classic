@@ -17,6 +17,8 @@ typedef struct
 	int start_calls;
 	int start_failures;
 	int delay_errno;
+	int delay_errno_once;
+	int delay_frames;
 	guint8 *queue;
 	GByteArray *played;
 } AlsaThresholdDevice;
@@ -106,6 +108,8 @@ static int threshold_device_start(AlsaThresholdDevice *device)
 
 static snd_pcm_sframes_t threshold_device_delay(AlsaThresholdDevice *device)
 {
+	if (device->delay_frames)
+		return device->delay_frames;
 	if (device->state != SND_PCM_STATE_RUNNING &&
 	    device->state != SND_PCM_STATE_PREPARED &&
 	    device->state != SND_PCM_STATE_PAUSED)

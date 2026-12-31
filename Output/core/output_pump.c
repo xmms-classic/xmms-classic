@@ -183,8 +183,7 @@ int output_core_free(output_core *core)
 }
 
 /* A gone-for-good device with nothing outstanding lost the queued audio:
- * publish failure; outstanding audio keeps the frozen estimate until the
- * next failing write publishes it. */
+ * publish failure; outstanding audio keeps the frozen estimate. */
 static gboolean output_core_device_gone(output_core *core, int device_used)
 {
 	gboolean outstanding;
@@ -265,10 +264,11 @@ static int output_core_accept_time(output_core *core, guint64 output_bytes,
 	return time;
 }
 
-/* The exhausted-retry fallback keeps the accepted-sample invariant: with
- * audio possibly outstanding, even an unknown estimate, the stored
- * position stays below the written clock. */
-static int output_core_stored_time(output_core *core, int device_used)
+/* The exhausted-retry fallback keeps the accepted-sample invariant: a
+ * rejected or unknown sample cannot establish device emptiness, so the
+ * stored position stays below the written clock; a validated sample is
+ * accepted in the loop instead, unclamped once nothing is queued. */
+static int output_core_stored_time(output_core *core)
 {
 	int time;
 
@@ -278,10 +278,7 @@ static int output_core_stored_time(output_core *core, int device_used)
 		pthread_mutex_unlock(&core->state_lock);
 		return -2;
 	}
-	time = core->published_time;
-	if (core->transfer_pending || output_core_ring_used_locked(core) > 0 ||
-	    device_used != 0)
-		time = output_core_clamp_time_locked(core, time);
+	time = output_core_clamp_time_locked(core, core->published_time);
 	core->published_time = time;
 	pthread_mutex_unlock(&core->state_lock);
 	return time;
@@ -349,18 +346,16 @@ int output_core_output_time(output_core *core)
 				}
 				time = output_core_accept_time(core, bytes,
 							       (guint64) device_used);
-			}
-			else
-				time = core->published_time;
-			pthread_mutex_unlock(&core->state_lock);
-			if (coherent)
+				pthread_mutex_unlock(&core->state_lock);
 				return time;
+			}
+			pthread_mutex_unlock(&core->state_lock);
 		}
 		if (attempt + 1 < OUTPUT_TIME_ATTEMPTS)
 			g_usleep(OUTPUT_TIME_RETRY_US);
 	}
 
-	return output_core_stored_time(core, device_used);
+	return output_core_stored_time(core);
 }
 
 int output_core_written_time(output_core *core)
