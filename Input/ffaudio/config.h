@@ -15,6 +15,7 @@ typedef struct
 	gboolean use_booster;
 	gint http_buffer_size;
 	gint http_prebuffer;
+	gboolean cast_title_streaming;
 	gboolean use_proxy;
 	gchar *proxy_host;
 	gint proxy_port;

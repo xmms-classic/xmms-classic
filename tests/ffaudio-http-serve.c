@@ -1,5 +1,4 @@
 #include "ffaudio-http-fixture-internal.h"
-
 #include <errno.h>
 #include <netdb.h>
 #include <poll.h>
@@ -35,7 +34,6 @@ static long long parse_range_start(const char *request)
 	gchar *lower = g_ascii_strdown(request, -1);
 	gchar *range = strstr(lower, "range: bytes=");
 	long long start = 0;
-
 	if (range)
 	{
 		range += strlen("range: bytes=");
@@ -67,7 +65,17 @@ static gboolean send_http_body(FfHttpServer *server, ServerConn *conn,
 {
 	gsize offset = 0;
 	const char *status = "200 OK";
-
+	if (server->options.icy_status)
+	{
+		if (!conn_write(conn, "ICY 200 OK\r\n") ||
+		    !conn_printf(conn, "Content-Length: %zu\r\n", len) ||
+		    !write_icy_headers(server, conn) ||
+		    !conn_write(conn, "\r\n"))
+			return FALSE;
+		return conn_write_all(conn, body, len);
+	}
+	if (server->options.ignore_range)
+		range_start = -1;
 	/* Live ICY streams restart at an interval boundary, not a byte range. */
 	if (server->options.icy_metaint > 0)
 		range_start = 0;

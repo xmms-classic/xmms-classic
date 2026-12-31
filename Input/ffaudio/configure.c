@@ -11,7 +11,8 @@
 static GtkWidget *configurewin;
 static GtkWidget *proxy_fields, *proxy_auth_use, *proxy_auth_fields;
 static GtkWidget *save_fields, *title_box, *title_desc, *rg_mode_frame;
-static GtkWidget *buffer_spin, *prebuffer_spin, *proxy_use, *proxy_host;
+static GtkWidget *buffer_spin, *prebuffer_spin, *stream_title;
+static GtkWidget *proxy_use, *proxy_host;
 static GtkWidget *proxy_port, *proxy_user, *proxy_pass, *save_use, *save_path;
 static GtkWidget *title_override, *title_format, *disable_id3v2;
 static GtkWidget *rg_use, *rg_track, *rg_album;
@@ -169,6 +170,8 @@ static void configurewin_ok(GtkWidget *widget, gpointer data)
 		GTK_SPIN_BUTTON(buffer_spin));
 	config.http_prebuffer = gtk_spin_button_get_value_as_int(
 		GTK_SPIN_BUTTON(prebuffer_spin));
+	config.cast_title_streaming = gtk_check_button_get_active(
+		GTK_CHECK_BUTTON(stream_title));
 	config.use_proxy = gtk_check_button_get_active(
 		GTK_CHECK_BUTTON(proxy_use));
 	set_string(&config.proxy_host,
@@ -231,6 +234,11 @@ static GtkWidget *streaming_page(const FfAudioConfig *config)
 	gtk_widget_set_name(prebuffer_spin, "ffaudio-http-prebuffer");
 	gtk_widget_set_size_request(prebuffer_spin, 60, -1);
 	xmms_box_pack_start(GTK_BOX(row), prebuffer_spin, FALSE, 0);
+
+	stream_title = named_check(_("Enable SHOUT/Icecast title streaming"),
+				   "ffaudio-cast-title-streaming",
+				   config->cast_title_streaming);
+	xmms_box_pack_start(GTK_BOX(page), stream_title, FALSE, 0);
 
 	frame = gtk_frame_new(_("Proxy:"));
 	xmms_box_pack_start(GTK_BOX(page), frame, FALSE, 0);

@@ -67,6 +67,7 @@ int ffaudio_open_network(const char *url, const FfAudioConfig *config,
 	FfHttpOptions options = {
 		.buffer_kb = config->http_buffer_size,
 		.prebuffer_percent = config->http_prebuffer,
+		.disable_icy_metadata = !config->cast_title_streaming,
 		.use_proxy = config->use_proxy,
 		.proxy_host = config->proxy_host,
 		.proxy_port = config->proxy_port,

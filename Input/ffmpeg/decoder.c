@@ -14,6 +14,8 @@ struct FfDecoder
 	AVFrame *frame;
 	SwrContext *swr;
 	enum AVSampleFormat input_format;
+	AVChannelLayout swr_layout;
+	int swr_rate, swr_channels;
 	gint16 *samples;
 	float *fsamples;
 	unsigned int capacity, fcapacity;
@@ -39,6 +41,7 @@ void ff_decoder_close(FfDecoder *decoder)
 		return;
 	av_free(decoder->samples);
 	av_free(decoder->fsamples);
+	av_channel_layout_uninit(&decoder->swr_layout);
 	swr_free(&decoder->swr);
 	av_frame_free(&decoder->frame);
 	av_packet_free(&decoder->packet);
@@ -233,9 +236,18 @@ static int ff_decoder_convert(FfDecoder *decoder, FfPcm *pcm)
 		return 0;
 	}
 
-	if (!decoder->swr || decoder->input_format != frame->format)
+	if (!decoder->swr || decoder->input_format != frame->format ||
+	    decoder->swr_rate != frame->sample_rate ||
+	    decoder->swr_channels != frame->ch_layout.nb_channels ||
+	    av_channel_layout_compare(&decoder->swr_layout,
+				      &frame->ch_layout) != 0)
 	{
 		swr_free(&decoder->swr);
+		av_channel_layout_uninit(&decoder->swr_layout);
+		ret = av_channel_layout_copy(&decoder->swr_layout,
+					     &frame->ch_layout);
+		if (ret < 0)
+			return ret;
 		ret = swr_alloc_set_opts2(&decoder->swr, &frame->ch_layout,
 					  AV_SAMPLE_FMT_S16, pcm->sample_rate,
 					  &frame->ch_layout, frame->format,
@@ -249,6 +261,8 @@ static int ff_decoder_convert(FfDecoder *decoder, FfPcm *pcm)
 			return ret;
 		}
 		decoder->input_format = frame->format;
+		decoder->swr_rate = frame->sample_rate;
+		decoder->swr_channels = frame->ch_layout.nb_channels;
 	}
 	output = (uint8_t *)decoder->samples;
 	ret = swr_convert(decoder->swr, &output, pcm->frames, input, pcm->frames);
@@ -284,9 +298,15 @@ int ff_decoder_read(FfDecoder *decoder, FfPcm *pcm)
 		}
 		if (ret < 0)
 			return ret;
-		if (frame->ch_layout.nb_channels != decoder->channels ||
-		    frame->sample_rate != decoder->rate || frame->nb_samples <= 0)
+		int channels = frame->ch_layout.nb_channels;
+		int rate = frame->sample_rate;
+
+		if (channels < 1 || channels > 2 || rate <= 0 ||
+		    frame->nb_samples <= 0)
 			return AVERROR_INVALIDDATA;
+		decoder->channels = channels;
+		decoder->rate = rate;
+		samples = (AVRational){ 1, rate };
 
 		gboolean at_start = decoder->target == 0 &&
 			decoder->next_sample == 0;

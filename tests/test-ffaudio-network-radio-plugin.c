@@ -19,7 +19,7 @@ static gchar *config_dir(void)
 	return dir;
 }
 
-static void write_radio_config(void)
+static void write_radio_config_with_title(gboolean title_streaming)
 {
 	g_autofree gchar *path = g_build_filename(config_dir(), "config",
 						  NULL);
@@ -27,8 +27,15 @@ static void write_radio_config(void)
 
 	xmms_cfg_write_int(cfg, "ffaudio", "http_buffer_size", 4);
 	xmms_cfg_write_int(cfg, "ffaudio", "http_prebuffer", 10);
+	xmms_cfg_write_boolean(cfg, "ffaudio", "cast_title_streaming",
+			       title_streaming);
 	g_assert_true(xmms_cfg_write_file(cfg, path));
 	xmms_cfg_free(cfg);
+}
+
+static void write_radio_config(void)
+{
+	write_radio_config_with_title(TRUE);
 }
 
 static GByteArray *icy_block(const char *title)
@@ -203,6 +210,45 @@ static void test_plugin_radio_icy_playback(void)
 	g_free(url);
 	g_byte_array_unref(body);
 	g_byte_array_unref(wav);
+
+	GByteArray *change_mp3 = ffaudio_network_mp3_format_change();
+	GByteArray *change_body = icy_channel(change_mp3->data, change_mp3->len,
+					      4096, NULL, 0);
+	FfHttpServerOptions change_options = {
+		.body = change_body->data,
+		.body_len = change_body->len,
+		.icy_metaint = 4096,
+		.icy_name = "Format Radio",
+	};
+	FfHttpServer *change_server = ff_http_server_start(&change_options,
+							   NULL);
+	gchar *change_url = g_strdup_printf("http://127.0.0.1:%u/ok",
+					     ff_http_server_port(change_server));
+	InputCapture change_audio;
+
+	write_radio_config_with_title(FALSE);
+	InputPlugin *change_plugin = input_harness_open(FFAUDIO_MODULE,
+							&change_audio);
+	change_plugin->play_file(change_url);
+	wait_playback_end(change_plugin, 5000);
+	change_plugin->stop();
+	gchar *change_last = ff_http_server_last_request(change_server);
+
+	g_assert_nonnull(change_last);
+	g_assert_null(strstr(change_last, "Icy-MetaData"));
+	g_free(change_last);
+	g_assert_cmpint(change_audio.opens, >=, 2);
+	g_assert_cmpint(change_audio.closes, ==, change_audio.opens);
+	g_assert_cmpint(change_audio.rate, ==, 48000);
+	g_assert_cmpint(change_audio.channels, ==, 2);
+	g_assert_cmpuint(change_audio.pcm->len, >, 900000);
+	g_assert_true(ff_http_server_wait_idle(change_server, 1000));
+	input_harness_close();
+	wait_no_ffaudio_threads(1000);
+	ff_http_server_stop(change_server);
+	g_free(change_url);
+	g_byte_array_unref(change_body);
+	g_byte_array_unref(change_mp3);
 }
 
 static void test_plugin_radio_pause_seek_shutdown(void)
