@@ -134,7 +134,7 @@
       "seed": "0x240",
       "budget_seconds": 2700,
       "target_window_minutes": "30-60",
-      "measured_local_seconds": 210
+      "measured_local_seconds": 200
     }
   },
   "pr": {
