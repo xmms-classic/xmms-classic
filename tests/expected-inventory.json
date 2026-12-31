@@ -1765,6 +1765,7 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/disk-writer/indexed-paths",
         "/disk-writer/naming-absent-title",
         "/disk-writer/naming-basename",
         "/disk-writer/naming-empty-title",
