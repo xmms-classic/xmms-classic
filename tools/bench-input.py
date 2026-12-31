@@ -363,10 +363,13 @@ def ensure_fixtures(directory, force=False, allow_mismatch=False):
                 "ffmpeg_command": ref_cmd,
             },
         }
+    prefixes = redaction_prefixes(None)
     (directory / "fixtures.json").write_text(
-        json.dumps({"schema": "xmms-bench-fixtures-v1",
-                    "generated_at": utcnow(),
-                    "fixtures": manifest}, indent=2) + "\n")
+        json.dumps(redact_value({
+            "schema": "xmms-bench-fixtures-v1",
+            "generated_at": utcnow(),
+            "fixtures": manifest,
+        }, prefixes), indent=2) + "\n")
     return manifest
 
 
@@ -868,8 +871,9 @@ def redaction_prefixes(out_dir):
     candidates = [
         (str(ROOT), "<checkout>"),
         (str(Path.home()), "<home>"),
-        (str(Path(out_dir).resolve()), "<out>"),
     ]
+    if out_dir is not None:
+        candidates.append((str(Path(out_dir).resolve()), "<out>"))
     prefixes = []
     seen = set()
     for old, new in candidates:
@@ -1035,6 +1039,8 @@ def cmd_fixtures(args):
 
 
 def cmd_footprint(args):
+    prefixes = redaction_prefixes(
+        Path(args.out).resolve().parent if args.out else None)
     env = dict(os.environ)
     libxmms = libxmms_dir()
     env["LD_LIBRARY_PATH"] = str(libxmms) + (
@@ -1058,6 +1064,7 @@ def cmd_footprint(args):
         result["modules"][name] = footprint_for_files(
             [path], env, cache, tree=args.tree, snap=args.snap,
             base_paths=base)
+    result = redact_value(result, prefixes)
     out = json.dumps(result, indent=2) + "\n"
     if args.out:
         Path(args.out).write_text(out)

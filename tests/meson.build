@@ -6002,6 +6002,9 @@ if have_ffmpeg
     'test-audio-sanitizer',
     files(
       'test-audio-sanitizer.c',
+      'ffaudio-http-fixture.c',
+      'ffaudio-http-serve.c',
+      'ffaudio-tls-fixture.c',
       'input-harness.c',
       '../Input/ffaudio/policy.c',
       '../Input/ffaudio/policy-ape.c',
@@ -6011,7 +6014,11 @@ if have_ffmpeg
     dependencies: common_deps + [ffmpeg_network_dep] + dl_deps + m_deps,
     link_with: libxmms,
     export_dynamic: true,
-    link_args: ['-Wl,--no-as-needed'],
+    link_args: [
+      '-Wl,--no-as-needed',
+      '-Wl,--wrap=avio_alloc_context',
+      '-Wl,--wrap=av_free',
+    ],
     c_args: test_common_c_args + [
       '-DFFAUDIO_MODULE="' + (have_ffaudio ? ffaudio_plugin.full_path() : '') + '"',
     ],

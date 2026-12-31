@@ -139,6 +139,8 @@ require_text tests/test-audio-stress.c 'fixture-corruption' \
 	'exercises seeded malformed header, tag and tail corruption'
 require_text tests/test-audio-sanitizer.c 'allocation-failures' \
 	'exercises partial allocation cleanup for decoder and AVIO state'
+require_text tests/test-audio-sanitizer.c 'test_production_avio_partial_init' \
+	'exercises production local and stream AVIO partial-init cleanup'
 require_text tests/test-audio-sanitizer.c 'repeated-lifecycle' \
 	'exercises repeated seek, pause, drain, switching, unload and shutdown'
 require_text tests/test-audio-output.c '/audio-output/ffaudio/prompt-cancellation' \
@@ -394,6 +396,82 @@ then
 	ok "keeps stress build trees outside artifacts and cleans them on exit"
 else
 	not_ok "keeps stress build trees outside artifacts and cleans them on exit"
+fi
+
+if python3 - "$srcdir" <<'PY'
+import argparse
+import contextlib
+import importlib.util
+import io
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+root = Path(sys.argv[1]).resolve()
+spec = importlib.util.spec_from_file_location(
+    "bench_input", root / "tools" / "bench-input.py")
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+root = Path(mod.ROOT)
+home = Path.home()
+module_path = str(root / "build" / "debug" / "plugins" / "Input" /
+                  "libfake.so")
+private_path = str(home / "private" / "note.txt")
+mod.discover_modules = lambda dirs, explicit: {"fake": module_path}
+mod.libxmms_dir = lambda: root / "build" / "libxmms"
+mod.collect_environment = lambda: {
+    "cwd": str(root),
+    "home": private_path,
+    "compiler": f"{home}/bin/cc",
+}
+
+
+def fake_footprint(paths, env, cache, tree=None, snap=None, base_paths=None):
+    return {
+        "modules": {str(root / "build" / "fake.so"): {"bytes": 1}},
+        "base_libraries": [str(root / "build" / "libxmms" /
+                               "libxmms.so")],
+        "dependency_closure": [{"path": private_path}],
+        "tree": {"path": str(tree)} if tree else None,
+        "snap": {"path": str(snap)} if snap else None,
+    }
+
+
+mod.footprint_for_files = fake_footprint
+with tempfile.TemporaryDirectory(
+        prefix="xmms-bench-redaction-", dir="/tmp") as temp:
+    out_dir = Path(temp).resolve()
+    out = out_dir / "footprint.json"
+    args = argparse.Namespace(
+        plugin_dir=[], module=[], modules=None, out=str(out),
+        tree=str(out_dir / "stage"), snap=str(out_dir / "xmms.snap"))
+    assert mod.cmd_footprint(args) == 0
+    text = out.read_text()
+    data = json.loads(text)
+    assert data["environment"]["cwd"] == "<checkout>"
+    assert data["environment"]["home"] == "<home>/private/note.txt"
+    assert data["modules"]["fake"]["modules"] == {
+        "<checkout>/build/fake.so": {"bytes": 1}}
+    assert data["modules"]["fake"]["tree"]["path"] == "<out>/stage"
+    assert data["modules"]["fake"]["snap"]["path"] == "<out>/xmms.snap"
+    for forbidden in (str(root), str(home), "/home/", str(out_dir)):
+        assert forbidden not in text, forbidden
+    for marker in ("<checkout>", "<home>", "<out>"):
+        assert marker in text, marker
+    args.out = None
+    with contextlib.redirect_stdout(io.StringIO()) as stdout:
+        assert mod.cmd_footprint(args) == 0
+    printed = stdout.getvalue()
+    for forbidden in (str(root), str(home), "/home/"):
+        assert forbidden not in printed, forbidden
+    for marker in ("<checkout>", "<home>"):
+        assert marker in printed, marker
+PY
+then
+	ok "redacts footprints, environments and module paths in all outputs"
+else
+	not_ok "redacts footprints, environments and module paths in all outputs"
 fi
 
 if [ "$failures" -ne 0 ]; then
