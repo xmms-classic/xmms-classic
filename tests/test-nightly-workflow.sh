@@ -474,6 +474,134 @@ else
 	not_ok "redacts footprints, environments and module paths in all outputs"
 fi
 
+if python3 - "$srcdir" <<'PY'
+import contextlib
+import importlib.util
+import io
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+root = Path(sys.argv[1]).resolve()
+spec = importlib.util.spec_from_file_location(
+    "bench_input", root / "tools" / "bench-input.py")
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+root = Path(mod.ROOT)
+home = Path.home()
+module_path = str(root / "build" / "debug" / "plugins" / "Input" /
+                  "libfake.so")
+private_path = str(home / "private" / "note.txt")
+fixture = {
+    "name": "bench.wav",
+    "sha256": "0" * 64,
+    "documented_sha256": "0" * 64,
+    "documented_hash_match": True,
+    "license": "synthetic",
+    "bytes": 1,
+    "path": private_path,
+    "reference_pcm": {"path": private_path},
+}
+
+
+def fake_result():
+    return {
+        "ok": True,
+        "claimed": True,
+        "format_ok": True,
+        "duration_ok": True,
+        "reference_exact": True,
+        "rate": 44100,
+        "frames": 1323000,
+        "first_pcm_ms": 1.0,
+        "eof_ms": 2.0,
+        "pcm_sha256": "abc",
+        "description": private_path,
+        "error": str(root),
+        "eq_band_hz": None,
+    }
+
+
+def fake_run(command, env=None, stdout=None, stderr=None, timeout=None):
+    metrics = Path(command[command.index("-o") + 1])
+    result_path = Path(command[command.index("--json") + 1])
+    stdout.write(f"helper log {private_path} {root}\n".encode())
+    result_path.write_text(json.dumps(fake_result()))
+    metrics.write_text("0.1\t0.05\t0.02\t1234\t50%\t0\n")
+
+    class Completed:
+        returncode = 0
+
+    return Completed()
+
+
+mod.ensure_fixtures = lambda directory, force=False, allow_mismatch=False: {
+    "wav": fixture}
+mod.discover_modules = lambda dirs, explicit: {"wav": module_path}
+mod.build_helper = lambda out_dir: root / "build" / "bench-input"
+mod.libxmms_dir = lambda: root / "build" / "libxmms"
+mod.collect_environment = lambda: {
+    "cwd": str(root),
+    "home": private_path,
+    "compiler": f"{home}/bin/cc",
+}
+mod.footprint_for_files = lambda paths, env, cache, tree=None, snap=None, base_paths=None: {
+    "modules": {str(root / "build" / "fake.so"): {"bytes": 1}},
+    "tree": {"path": str(tree)} if tree else None,
+}
+mod.sha256_file = lambda path: "0" * 64
+mod.subprocess.run = fake_run
+
+with tempfile.TemporaryDirectory(
+        prefix="xmms-bench-run-redaction-", dir="/tmp") as temp:
+    temp_dir = Path(temp).resolve()
+    initial_out = temp_dir / "initial"
+    (initial_out / "homes").mkdir(parents=True)
+    trial_id = "0001-wav-wav-unpaced-none-measured-1"
+    initial_raw = mod.run_one(
+        root / "build" / "bench-input", initial_out, trial_id, "wav",
+        module_path, "wav", fixture, "unpaced", "none", {}, None, {},
+        timeout=10)
+    initial_text = (initial_out / "raw" / f"{trial_id}.json").read_text()
+    json.loads(initial_text)
+    assert initial_raw["module_path"] == "<checkout>/build/debug/plugins/Input/libfake.so"
+    for forbidden in (str(root), str(home), "/home/", str(initial_out)):
+        assert forbidden not in initial_text, forbidden
+    for marker in ("<checkout>", "<home>", "<out>"):
+        assert marker in initial_text, marker
+
+    run_out = temp_dir / "run"
+    args = mod.build_parser().parse_args([
+        "run", "--fixtures", str(temp_dir / "fixtures"),
+        "--out", str(run_out), "--modes", "unpaced", "--reps", "1",
+        "--no-warmup", "--allow-mismatch"])
+    with contextlib.redirect_stdout(io.StringIO()) as stdout:
+        assert mod.cmd_run(args) == 0
+    printed = stdout.getvalue()
+    assert "to <out>" in printed, printed
+    for forbidden in (str(root), str(home), "/home/", str(run_out)):
+        assert forbidden not in printed, forbidden
+    outputs = {}
+    for path in (run_out / "raw" / f"{trial_id}.json",
+                 run_out / "summary.json",
+                 run_out / "environment.json",
+                 run_out / "combined.json"):
+        text = path.read_text()
+        json.loads(text)
+        outputs[path.name] = text
+        for forbidden in (str(root), str(home), "/home/", str(temp_dir)):
+            assert forbidden not in text, (path, forbidden)
+    for name in (f"{trial_id}.json", "combined.json"):
+        for marker in ("<checkout>", "<home>", "<out>"):
+            assert marker in outputs[name], (name, marker)
+PY
+then
+	ok "redacts initial trial writes and run output paths"
+else
+	not_ok "redacts initial trial writes and run output paths"
+fi
+
 python3 - "$srcdir/tools/nightly-audio-stress.py" "$stress_dir" <<'PY' || failures=$((failures + 1))
 import importlib.util
 import os
