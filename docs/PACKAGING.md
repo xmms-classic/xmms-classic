@@ -242,8 +242,9 @@ extracted root by default; `--copyright-root` explicitly overrides that for
 special audits. It requires the staged `usr/share/doc/xmms-classic/copyright`
 notice and a staged copyright file for each bundled package with staged
 metadata, and fails on missing staged notices, license gaps, a missing or
-unparseable embedded FFmpeg configure configuration, or an FFmpeg build with
-`--enable-nonfree` anywhere in that full configuration. It never reports a
+unparseable embedded FFmpeg configure configuration in any resolved FFmpeg
+library, or an FFmpeg build with `--enable-nonfree` anywhere in that full
+configure configuration regardless of option order. It never reports a
 pass with a null codec matrix: an unresolved codec probe fails the audit, or with
 `--allow-unavailable-codec-probe` records a top-level `partial` status with
 the reason and exits nonzero. `just package deb` runs the DEB audit in the
