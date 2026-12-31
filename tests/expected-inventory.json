@@ -2300,6 +2300,7 @@
         "/ffaudio/musepack/sv7-truncated",
         "/ffaudio/musepack/sv8-malformed",
         "/ffaudio/musepack/sv8-truncated",
+        "/ffaudio/musepack/sv8-single-frame",
         "/ffaudio/opus/extensions-vorbis",
         "/ffaudio/opus/mono",
         "/ffaudio/opus/stereo",
@@ -2546,6 +2547,7 @@
         "/ffaudio/musepack/sv7-truncated",
         "/ffaudio/musepack/sv8-malformed",
         "/ffaudio/musepack/sv8-truncated",
+        "/ffaudio/musepack/sv8-single-frame",
         "/ffaudio/policy/ogg/opus/clean",
         "/ffaudio/policy/ogg/opus/seek",
         "/ffaudio/policy/ogg/opus/metadata",
@@ -4272,6 +4274,13 @@
       ],
       "policy": "optional",
       "skip_policies": [
+        {
+          "reason": "test-skin-paint: SKIP (ffaudio plugin omitted)",
+          "absent_artifacts": [
+            "Input/libffaudio.so",
+            "plugins/Input/libffaudio.so"
+          ]
+        },
         {
           "reason": "SKIP: Xvfb is not available",
           "missing_command": "Xvfb"

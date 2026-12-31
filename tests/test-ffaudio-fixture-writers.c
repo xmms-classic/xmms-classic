@@ -291,7 +291,7 @@ static GByteArray *build_mpc8_seek_table(const guint *positions,
 	put_gb_v(&writer, fcount);
 	put_bits(&writer, 0, 4);
 	put_gb_v(&writer, positions[0]);
-	put_gb_v(&writer, positions[1]);
+	put_gb_v(&writer, fcount > 1 ? positions[1] : positions[0]);
 	for (guint i = 2; i < fcount; i++)
 	{
 		gint32 predicted = (gint32) positions[i - 1] * 2 -

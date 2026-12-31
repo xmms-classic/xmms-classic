@@ -351,9 +351,10 @@ def main():
             "max_log_bytes": args.max_log_bytes,
             "max_output_bytes": args.max_output_bytes,
             "cleanup": (
-                "private TMPDIR and sanitizer build trees removed on exit; "
-                "child process groups terminated on timeout and failure; "
-                "logs are tail-capped"
+                "sanitizer build trees and private TMPDIR live outside the "
+                "uploaded artifact directory and are removed on exit or "
+                "signal; child process groups terminated on timeout and "
+                "failure; logs are tail-capped"
             ),
         },
         "phases": [],
@@ -369,7 +370,15 @@ def main():
     write_manifest(out_dir, manifest)
     budget = Budget(args.budget_seconds)
     active = []
-    temp_root = Path(tempfile.mkdtemp(prefix="tmp-", dir=str(out_dir)))
+    temp_root = Path(tempfile.mkdtemp(prefix="xmms-audio-stress-")).resolve()
+    try:
+        temp_root.relative_to(out_dir)
+    except ValueError:
+        pass
+    else:
+        shutil.rmtree(temp_root, ignore_errors=True)
+        temp_root = Path(tempfile.mkdtemp(
+            prefix="xmms-audio-stress-", dir="/tmp")).resolve()
     tmp_dir = temp_root / "tmp"
     tmp_dir.mkdir(mode=0o700)
     env = os.environ.copy()
@@ -380,6 +389,14 @@ def main():
         "MALLOC_PERTURB_": "0",
     })
     failures = 0
+
+    def stop_on_signal(signum, frame):
+        raise SystemExit(128 + signum)
+
+    previous_handlers = {
+        signum: signal.signal(signum, stop_on_signal)
+        for signum in (signal.SIGTERM, signal.SIGHUP)
+    }
     try:
         def record(name, argv, seed_value, extra_env=None):
             nonlocal failures
@@ -471,7 +488,7 @@ def main():
         write_manifest(out_dir, manifest)
         total_bytes = sum(
             path.stat().st_size for path in out_dir.rglob("*")
-            if path.is_file() and temp_root not in path.parents
+            if path.is_file()
         )
         if total_bytes > args.max_output_bytes:
             print("audio-stress: output exceeded max-output-bytes",
@@ -495,6 +512,8 @@ def main():
             terminate_group(proc)
         active.clear()
         shutil.rmtree(temp_root, ignore_errors=True)
+        for signum, handler in previous_handlers.items():
+            signal.signal(signum, handler)
 
 
 if __name__ == "__main__":

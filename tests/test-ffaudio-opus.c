@@ -68,7 +68,9 @@ static void test_extensions_and_vorbis(void)
 		if (!first_pcm)
 		{
 			first_len = audio.pcm->len;
-			first_pcm = g_byte_array_ref(audio.pcm);
+			first_pcm = g_byte_array_new();
+			g_byte_array_append(first_pcm, audio.pcm->data,
+					    audio.pcm->len);
 		}
 		else
 		{

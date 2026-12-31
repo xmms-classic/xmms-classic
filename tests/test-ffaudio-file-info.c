@@ -14,7 +14,6 @@ static gchar *make_aac(AudioFixtureContext *ctx, const char *name,
 {
 	AudioFixturePcm spec = audio_fixture_tone_clip(48000, 3 * 48000, 1,
 						       440.0);
-
 	return audio_fixture_encode_custom(
 		ctx, &spec, name, "aac", options,
 		tagged ? ffaudio_fixture_flac_tags : NULL, error);
@@ -25,7 +24,6 @@ static gchar *make_flac(AudioFixtureContext *ctx, const char *name,
 {
 	AudioFixturePcm spec = audio_fixture_tone_clip(48000, 3 * 48000,
 						       channels, 440.0);
-
 	return ffaudio_fixture_encode_flac(ctx, &spec, name,
 					   tagged ? ffaudio_fixture_flac_tags : NULL,
 					   error);
@@ -67,7 +65,6 @@ static void assert_bitrate_known(GtkWidget *dialog)
 	const gchar *text = input_harness_info_field(dialog, "bitrate");
 	int kbps = 0;
 	int matched = sscanf(text, "%d kbps", &kbps);
-
 	g_assert_cmpint(matched, ==, 1);
 	g_assert_cmpint(kbps, >, 0);
 }
@@ -77,7 +74,6 @@ static void test_flac(void)
 	g_autoptr(AudioFixtureContext) ctx =
 		audio_fixture_context_new("ffaudio-file-info");
 	GError *error = NULL;
-
 	audio_fixture_begin_case(ctx, "tagged");
 	g_autofree gchar *path = make_flac(ctx, "tagged.flac", 2, TRUE, &error);
 	g_assert_no_error(error);
@@ -96,14 +92,11 @@ static void test_flac(void)
 	gsize before_length = 0, after_length = 0;
 	g_autofree gchar *before = NULL;
 	gboolean read = g_file_get_contents(path, &before, &before_length, &error);
-
 	g_assert_true(read);
 	g_assert_no_error(error);
 	InputCapture audio;
-
 	input_harness_open(FFAUDIO_MODULE, &audio);
 	GtkWidget *dialog = input_harness_file_info(path);
-
 	g_assert_true(input_harness_info_readonly(dialog));
 	g_assert_cmpstr(input_harness_info_field(dialog, "filename"), ==, path);
 	assert_tagged(dialog);
@@ -112,7 +105,6 @@ static void test_flac(void)
 	g_assert_cmpstr(input_harness_info_field(dialog, "rate"), ==, "48000 Hz");
 	g_assert_cmpstr(input_harness_info_field(dialog, "channels"), ==, "Stereo");
 	input_harness_close_file_info(dialog);
-
 	dialog = input_harness_file_info(plain);
 	g_assert_true(input_harness_info_readonly(dialog));
 	assert_untagged(dialog);
@@ -121,7 +113,6 @@ static void test_flac(void)
 	g_assert_cmpstr(input_harness_info_field(dialog, "rate"), ==, "48000 Hz");
 	g_assert_cmpstr(input_harness_info_field(dialog, "channels"), ==, "Mono");
 	input_harness_close_file_info(dialog);
-
 	dialog = input_harness_file_info(fallback);
 	g_assert_true(input_harness_info_readonly(dialog));
 	g_assert_cmpstr(input_harness_info_field(dialog, "artist"), ==,
@@ -131,7 +122,6 @@ static void test_flac(void)
 	g_assert_cmpstr(input_harness_info_field(dialog, "disc"), ==, "1");
 	g_assert_cmpstr(input_harness_info_field(dialog, "composer"), ==, "");
 	input_harness_close_file_info(dialog);
-
 	g_autofree gchar *after = NULL;
 
 	read = g_file_get_contents(path, &after, &after_length, &error);
@@ -419,6 +409,7 @@ static void test_mp3_vorbis(void)
 	assert_bitrate_known(dialog);
 	g_assert_cmpstr(input_harness_info_field(dialog, "channels"), ==, "Mono");
 	input_harness_close_file_info(dialog);
+#ifdef HAVE_VORBIS_EDITOR
 	plugin->file_info_box(vorbis);
 	dialog = file_info_test_find_window("vorbis-file-info");
 	g_assert_nonnull(dialog);
@@ -446,6 +437,15 @@ static void test_mp3_vorbis(void)
 			==, "");
 	gtk_window_destroy(GTK_WINDOW(dialog));
 	g_assert_null(file_info_test_find_window("vorbis-file-info"));
+#else
+	dialog = input_harness_file_info(vorbis);
+	g_assert_true(input_harness_info_readonly(dialog));
+	assert_tagged(dialog);
+	input_harness_close_file_info(dialog);
+	dialog = input_harness_file_info(plain);
+	assert_untagged(dialog);
+	input_harness_close_file_info(dialog);
+#endif
 
 	dialog = input_harness_file_info(opus);
 	g_assert_true(input_harness_info_readonly(dialog));
