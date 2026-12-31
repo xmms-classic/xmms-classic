@@ -410,6 +410,7 @@ int main(int argc, char **argv)
 	g_setenv("GSK_RENDERER", "cairo", TRUE);
 	gtk_init();
 	g_test_init(&argc, &argv, G_TEST_OPTION_ISOLATE_DIRS, NULL);
+	ffaudio_register_ape_file_info_test();
 	g_test_add_func("/ffaudio-file-info/flac", test_flac);
 	g_test_add_func("/ffaudio-file-info/aac", test_aac);
 	g_test_add_func("/ffaudio-file-info/malformed", test_malformed);

@@ -44,6 +44,8 @@ static const guint8 expected_mpc_mask[4] = { 0xff, 0xff, 0xff, 0xff };
 static const guint8 expected_mpc8[4] = { 'M', 'P', 'C', 'K' };
 static const guint8 expected_ac3_sync[2] = { 0x0b, 0x77 };
 static const guint8 expected_ac3_mask[2] = { 0xff, 0xff };
+static const guint8 expected_ape_header[4] = { 'M', 'A', 'C', ' ' };
+static const guint8 expected_ape_mask[4] = { 0xff, 0xff, 0xff, 0xff };
 
 const ExpectedContainer ffaudio_policy_expected_containers[] = {
 	{
@@ -116,6 +118,7 @@ const ExpectedContainer ffaudio_policy_expected_containers[] = {
 	{ .demuxer = "mov", .header = expected_mp4_isom, .header_mask = expected_mp4_mask, .header_size = 12, .probe_limit = 0, .bounded = FALSE, .header_duration = TRUE, .check = FFAUDIO_CHECK_MP4 },
 	{ .demuxer = "mov", .header = expected_mp4_dash, .header_mask = expected_mp4_mask, .header_size = 12, .probe_limit = 0, .bounded = FALSE, .header_duration = TRUE, .check = FFAUDIO_CHECK_MP4 },
 	{ .demuxer = "mov", .header = expected_mp4_iso, .header_mask = expected_mp4_iso_mask, .header_size = 12, .probe_limit = 0, .bounded = FALSE, .header_duration = TRUE, .check = FFAUDIO_CHECK_MP4 },
+	{ .demuxer = "ape", .header = expected_ape_header, .header_mask = expected_ape_mask, .header_size = 4, .probe_limit = 256 * 1024, .bounded = TRUE, .header_duration = TRUE, .check = FFAUDIO_CHECK_APE },
 };
 const guint ffaudio_policy_expected_container_count =
 	G_N_ELEMENTS(ffaudio_policy_expected_containers);
@@ -359,6 +362,16 @@ const ExpectedFormat ffaudio_policy_expected_formats[] = {
 		    "decoder error after at most two 1536-sample frames are "
 		    "dropped; stereo ordering checked with left tone and "
 		    "right silence; six-channel files rejected" },
+	{ .codec = "ape", .demuxer = "ape", .codec_id = AV_CODEC_ID_APE,
+	  .cases = POLICY_ALL_CASES, .max_channels = 2,
+	  .header_duration = TRUE, .trailing_loses_tags = TRUE,
+	  .limits = "Monkey's Audio APE 3.80-3.99 via deterministic silent "
+		    "byte-level writer, 48 kHz mono and stereo; S16 native "
+		    "output; 8/16/24-bit headers supported, 32-bit and other "
+		    "depths rejected; APEv2 tags read from the trailing footer; "
+		    "header duration 1000 ms; seek 500 ms; trailing bytes lose "
+		    "tags and stay bounded; malformed headers, truncated files "
+		    "and multichannel streams rejected" },
 };
 const guint ffaudio_policy_expected_format_count =
 	G_N_ELEMENTS(ffaudio_policy_expected_formats);
