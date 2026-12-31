@@ -106,9 +106,9 @@
         "id": "stress",
         "job": "Nightly stress and sanitizers (ubuntu-24.04)",
         "coverage": "stress",
-        "description": "Bounded ASan and UBSan smoke stress checks; extended audio corruption, repetition and leak matrices stay coordinated with xmms-classic-tqz.34",
+        "description": "Extended audio stress and ASan/LSan/UBSan matrix: seeded fixture corruption, late AAC/MP4 tails, malformed headers/tags, truncated transport responses, injected allocation/partial-init failures and send EAGAIN stress; bounded runtime, storage and logs",
         "owner": "Tuomo Tuunanen",
-        "tracking_issue": "xmms-classic-9fbp.6",
+        "tracking_issue": "xmms-classic-tqz.34",
         "artifact": "nightly-stress-logs",
         "local_repro": "sh tools/nightly-stress.sh"
       }
@@ -125,14 +125,17 @@
         "tracking_issue": "xmms-classic-9fbp.6"
       }
     },
-    "coordinated": [
-      {
-        "id": "extended-audio",
-        "description": "Extended audio stress, corruption, repetition and sanitizer matrices",
-        "owner": "Tuomo Tuunanen",
-        "tracking_issue": "xmms-classic-tqz.34"
-      }
-    ]
+    "extended_audio_stress": {
+      "description": "Extended audio stress, corruption, repetition and sanitizer matrices",
+      "owner": "Tuomo Tuunanen",
+      "tracking_issue": "xmms-classic-tqz.34",
+      "tool": "tools/nightly-audio-stress.py",
+      "local_repro": "sh tools/nightly-stress.sh",
+      "seed": "0x240",
+      "budget_seconds": 2700,
+      "target_window_minutes": "30-60",
+      "measured_local_seconds": 59
+    }
   },
   "pr": {
     "core": [
@@ -812,6 +815,26 @@
         "/audio-tags/malformed",
         "/audio-tags/unavailable-coverviewerxp",
         "/audio-tags/metadata-fields-edges"
+      ]
+    },
+    "test-audio-stress": {
+      "suites": [
+        "audio-stress"
+      ],
+      "policy": "optional",
+      "exact_cases": true,
+      "skip_policies": [
+        {
+          "reason": "test-audio-stress: SKIP (AAC policy unavailable)",
+          "absent_artifacts": [
+            "Input/libaac-policy.a"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/audio-stress/fixture-corruption",
+        "/audio-stress/injected-io-and-partial-init",
+        "/audio-stress/send-eagain"
       ]
     },
     "test-audio-library": {

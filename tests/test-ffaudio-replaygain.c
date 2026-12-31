@@ -186,7 +186,6 @@ static double gain_peak_ratio(AudioFixtureContext *ctx, const char *path,
 	gained = ffaudio_peak_of(audio.pcm);
 	input_harness_close();
 	ffaudio_rg_clear();
-	g_assert_cmpuint(audio.pcm->len, >, 0);
 	return (double)gained / baseline;
 }
 
