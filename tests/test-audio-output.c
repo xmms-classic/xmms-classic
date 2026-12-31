@@ -153,8 +153,10 @@ static void test_lagging_clock(gconstpointer data)
 	g_assert_cmpint(plugin->get_time(), ==, written - 50);
 	input_harness_set_output_clock(&audio, written);
 	g_assert_cmpint(plugin->get_time(), ==, -1);
+	/* A held position one ms behind the written clock no longer
+	   converges into EOF. */
 	input_harness_set_output_clock(&audio, written - 1);
-	g_assert_cmpint(plugin->get_time(), ==, -1);
+	g_assert_cmpint(plugin->get_time(), ==, written - 1);
 	input_harness_set_output_clock(&audio, 100);
 	g_assert_cmpint(plugin->get_time(), ==, 100);
 	plugin->stop();

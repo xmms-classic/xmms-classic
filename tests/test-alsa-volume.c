@@ -2,7 +2,6 @@
 
 #include "test-alsa-fixture.h"
 #include "alsa-threshold-fixture.h"
-
 static void (*alsa_after_snapshot_hook)(void);
 #define ALSA_AFTER_SNAPSHOT() \
 	do { \
@@ -38,6 +37,7 @@ void xmms_usleep(gint usec)
 }
 
 #include "alsa-threshold-tests.h"
+#include "alsa-eof-tests.h"
 
 snd_pcm_sframes_t snd_pcm_bytes_to_frames(snd_pcm_t *pcm, ssize_t bytes)
 {
@@ -210,7 +210,8 @@ static void test_pending_resume_keeps_queued_audio(void)
 	g_assert_cmpint(resume_written_len, ==, 64);
 	alsa_pause(TRUE);
 	g_assert_true(output_core_pump_once(core));
-	g_assert_false(alsa_playing());
+	/* Paused with queued audio holds the pipeline: not completion. */
+	g_assert_true(alsa_playing());
 	alsa_pause(FALSE);
 	g_assert_true(alsa_playing());
 	while (output_core_used(core) > 0 && guard++ < 100)
@@ -252,7 +253,9 @@ static void test_fallback_resume_keeps_queued_audio(void)
 	alsa_pause(TRUE);
 	g_assert_true(output_core_pump_once(core));
 	g_assert_cmpint(resume_pcm_state, ==, SND_PCM_STATE_PREPARED);
-	g_assert_false(alsa_playing());
+	/* Fallback pause discards the device buffer, not the queue: the
+	   paused ring keeps the pipeline playing. */
+	g_assert_true(alsa_playing());
 	alsa_pause(FALSE);
 	g_assert_true(alsa_playing());
 	while (output_core_used(core) > 0 && guard++ < 100)
@@ -419,10 +422,11 @@ static void test_dropped_device_holds_position(void)
 	g_assert_cmpint(alsa_get_output_time(), ==, 100);
 
 	threshold_device_drop(&device);
+	/* A dropped device holds or loses queued audio without playing it,
+	   so it must not report completion to the player. */
+	g_assert_true(alsa_playing());
 	g_assert_cmpint(alsa_get_output_time(), ==, 100);
 	g_assert_cmpint(alsa_get_output_time(), ==, 100);
-	/* The EOF decision compares the clocks: a frozen position behind
-	   the written clock keeps get_time() away from ordinary EOF. */
 	g_assert_cmpint(alsa_get_written_time(), ==, 550);
 	g_assert_cmpint(alsa_get_output_time() + 1, <,
 			alsa_get_written_time());
@@ -434,6 +438,7 @@ static void test_dropped_device_holds_position(void)
 	g_test_assert_expected_messages();
 	g_assert_true(output_core_failed(core));
 	g_assert_cmpint(alsa_get_output_time(), ==, -2);
+	g_assert_false(alsa_playing());
 	threshold_core_stop(&device);
 }
 
@@ -474,6 +479,10 @@ int main(int argc, char **argv)
 			test_paused_output_time_freezes);
 	g_test_add_func("/alsa-volume/dropped-device-holds-position",
 			test_dropped_device_holds_position);
+	g_test_add_func("/alsa-volume/short-tail-holds-position",
+			test_short_tail_holds_position);
+	g_test_add_func("/alsa-volume/paused-drain-reports-playing",
+			test_paused_drain_reports_playing);
 
 	return g_test_run();
 }

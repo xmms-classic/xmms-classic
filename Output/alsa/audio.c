@@ -55,10 +55,11 @@ int alsa_playing(void)
 			return output_core_playing(core);
 		if (paused_snapshot && !output_core_is_paused(core))
 			continue;
-		if (paused_snapshot ||
-		    (state != SND_PCM_STATE_RUNNING &&
-		     state != SND_PCM_STATE_PREPARED))
-			return FALSE;
+		/* A paused, dropped or suspended device still holds the
+		   queued audio or lost it without playing it, so it never
+		   looks like completion; the core decides the drain. */
+		if (state == SND_PCM_STATE_XRUN)
+			return output_core_used(core) > 0;
 		return output_core_playing(core);
 	}
 }

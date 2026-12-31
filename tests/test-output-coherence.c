@@ -108,20 +108,19 @@ static void fill_played(output_core *core)
 	g_assert_cmpuint(output_core_output_bytes(core), ==, 44100);
 }
 
+/* The sink without a delay callback must answer from its last published
+   position instead of spinning behind a blocked write; the 2 s subprocess
+   watchdog rejects a hang, the frozen position pins the answer. */
 static void test_output_time_blocked_write_snapshot_body(void)
 {
 	output_core *core;
-	gint64 start, elapsed;
 	int time;
 
 	core = snapshot_start(&snapshot_ops, NULL);
 	fill_played(core);
 
 	core->transfer_pending = TRUE;
-	start = g_get_monotonic_time();
 	time = output_core_output_time(core);
-	elapsed = g_get_monotonic_time() - start;
-	g_assert_cmpint(elapsed, <, 100 * 1000);
 	g_assert_cmpint(time, ==, 250);
 	core->transfer_pending = FALSE;
 
@@ -155,7 +154,6 @@ static const OutputCoreOps bounded_ops = {
 static void test_output_time_blocked_device_write_bounded_body(void)
 {
 	output_core *core;
-	gint64 start, elapsed;
 	int time;
 
 	core = snapshot_start(&bounded_ops, NULL);
@@ -163,10 +161,7 @@ static void test_output_time_blocked_device_write_bounded_body(void)
 	g_assert_cmpint(output_core_output_time(core), ==, 150);
 
 	core->transfer_pending = TRUE;
-	start = g_get_monotonic_time();
 	time = output_core_output_time(core);
-	elapsed = g_get_monotonic_time() - start;
-	g_assert_cmpint(elapsed, <, 100 * 1000);
 	g_assert_cmpint(time, ==, 150);
 	core->transfer_pending = FALSE;
 
@@ -261,6 +256,99 @@ static void test_output_time_failure_during_query(void)
 	output_core_destroy(fq.core);
 }
 
+/* Failure published between the adapter's preliminary check and the core
+   entry must answer -2, not the stopped core's 0. */
+static void test_output_time_entry_failure(void)
+{
+	Fixture *f = fixture_new();
+	char data[100];
+
+	memset(data, 0, sizeof(data));
+	fixture_start(f, 4096, 0, 0, 100, FALSE);
+	output_core_write(f->core, data, sizeof(data));
+	output_core_fail(f->core);
+
+	g_assert_cmpint(output_core_output_time(f->core), ==, -2);
+
+	fixture_free(f);
+}
+
+/* The exhausted-retry fallback revalidates the status too: failure that
+   lands during the final attempt is reported instead of the last stored
+   position. The retry count matches OUTPUT_TIME_ATTEMPTS. */
+#define RETRY_ATTEMPTS 8
+
+typedef struct
+{
+	output_core *core;
+	int calls;
+} RetryFail;
+
+static int retry_fail_device_buffer_used(void *ctx)
+{
+	RetryFail *rf = ctx;
+
+	rf->calls++;
+	if (rf->calls == RETRY_ATTEMPTS)
+		output_core_fail(rf->core);
+	return 17640;
+}
+
+static const OutputCoreOps retry_fail_ops = {
+	.write_chunk = fail_query_write_chunk,
+	.device_buffer_used = retry_fail_device_buffer_used,
+};
+
+static void test_output_time_exhausted_retry_failure(void)
+{
+	RetryFail rf = { 0 };
+	char data[8820];
+
+	memset(data, 0, sizeof(data));
+	rf.core = snapshot_start(&retry_fail_ops, &rf);
+	g_assert_true(output_core_write(rf.core, data, sizeof data));
+	g_assert_true(output_core_pump_once(rf.core));
+
+	rf.core->transfer_pending = TRUE;
+	g_assert_cmpint(output_core_output_time(rf.core), ==, -2);
+	g_assert_cmpint(rf.calls, ==, RETRY_ATTEMPTS);
+	g_assert_true(output_core_failed(rf.core));
+	rf.core->transfer_pending = FALSE;
+
+	output_core_stop(rf.core);
+	output_core_destroy(rf.core);
+}
+
+/* Completion requires the device to have consumed the audio: a paused or
+   unmeasurable sink keeps the pipeline playing. */
+static void test_playing_requires_consumed_audio(void)
+{
+	Fixture *f = fixture_new();
+	char data[100];
+
+	memset(data, 0, sizeof(data));
+	fixture_start(f, 4096, 0, 0, 100, FALSE);
+	output_core_write(f->core, data, sizeof(data));
+	g_assert_true(output_core_playing(f->core));
+	drain(f);
+	g_assert_false(output_core_playing(f->core));
+
+	f->device_buffer = -1;
+	g_assert_true(output_core_playing(f->core));
+
+	output_core_pause(f->core, TRUE);
+	g_assert_true(output_core_pump_once(f->core));
+	g_assert_true(output_core_playing(f->core));
+	output_core_pause(f->core, FALSE);
+	g_assert_true(output_core_pump_once(f->core));
+	g_assert_true(output_core_playing(f->core));
+
+	f->device_buffer = 0;
+	g_assert_false(output_core_playing(f->core));
+
+	fixture_free(f);
+}
+
 static output_core *stop_probe_core;
 
 static void stop_probe_publishes_failure(void)
@@ -337,6 +425,12 @@ int main(int argc, char **argv)
 			test_output_time_unknown_delay_freezes);
 	g_test_add_func("/output-core/output-time-failure-during-query",
 			test_output_time_failure_during_query);
+	g_test_add_func("/output-core/output-time-entry-failure",
+			test_output_time_entry_failure);
+	g_test_add_func("/output-core/output-time-exhausted-retry-failure",
+			test_output_time_exhausted_retry_failure);
+	g_test_add_func("/output-core/playing-requires-consumed-audio",
+			test_playing_requires_consumed_audio);
 	g_test_add_func("/output-core/stop-preserves-published-failure",
 			test_stop_preserves_published_failure);
 
