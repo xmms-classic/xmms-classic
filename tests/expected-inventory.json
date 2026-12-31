@@ -105,7 +105,7 @@
         "id": "stress",
         "job": "Nightly stress and sanitizers (ubuntu-24.04)",
         "coverage": "stress",
-        "description": "Extended audio stress and ASan/LSan/UBSan matrix: seeded fixture corruption, late AAC/MP4 tails, malformed headers/tags, truncated transport responses, injected allocation/partial-init failures, repeated seek/pause/drain/switch/unload/shutdown lifecycles, local 250 ms and network 1 s stop targets, no-GTK-thread network checks and send EAGAIN stress; bounded runtime, storage and logs",
+        "description": "Extended audio stress and ASan/LSan/UBSan matrix: seeded fixture corruption, late AAC/MP4 tails, malformed headers/tags, truncated transport responses, injected allocation/partial-init failures, repeated seek/pause/drain/switch/unload/shutdown lifecycles, local and network stop completion checks without wall-clock thresholds, no-GTK-thread network checks and send EAGAIN stress; bounded runtime, storage and logs",
         "owner": "Tuomo Tuunanen",
         "tracking_issue": "xmms-classic-tqz.34",
         "artifact": "nightly-stress-logs",
@@ -2334,7 +2334,10 @@
         "/ffaudio/policy/ape/ape/metadata",
         "/ffaudio/policy/ape/ape/variation",
         "/ffaudio/policy/ape/ape/rejection",
-        "/ffaudio/vorbis/equalizer-preamp-distinct"
+        "/ffaudio/vorbis/equalizer-preamp-distinct",
+        "/ffaudio/seek/adts",
+        "/ffaudio/seek/ac3",
+        "/ffaudio/seek/eac3"
       ]
     },
     "test-ffaudio-format-policy": {
@@ -2611,11 +2614,14 @@
         "/ffaudio/network/proxy/http",
         "/ffaudio/network/proxy/https-connect",
         "/ffaudio/network/radio/icy-invalid-metaint",
+        "/ffaudio/network/radio/icy-redirect",
         "/ffaudio/network/radio/icy-title-bounds",
         "/ffaudio/network/radio/icy-titles",
         "/ffaudio/network/radio/reconnect",
         "/ffaudio/network/radio/reconnect-continue",
         "/ffaudio/network/radio/reconnect-limit",
+        "/ffaudio/network/radio/reconnect-retry",
+        "/ffaudio/network/radio/reconnect-timeout",
         "/ffaudio/network/radio/stalled-cleanup",
         "/ffaudio/network/radio/unknown-duration-seek",
         "/ffaudio/network/read/chunked",

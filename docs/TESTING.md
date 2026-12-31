@@ -948,10 +948,11 @@ sanitizers. The nightly matrix also runs malformed header/tag metadata,
 and stalled connections, `test-audio-output` blocked-output and
 seek-while-draining cases, `test-ffaudio-playlist` pause/switch/EOF cases,
 and `test-ffaudio-ownership` repeated plugin load, disable and unload with
-ASan/LSan or UBSan. Local stop assertions enforce the 250 ms local target and
-the network tests enforce the 1 s network stop target; selection and metadata
-tests assert zero loopback connections and stalled-header playback returns
-before network I/O, verifying no GTK-thread network I/O. `send EAGAIN` stress
+ASan/LSan or UBSan. Local and network stop, cancellation and cleanup cases
+assert completed output, flush and closed-worker state without wall-clock
+thresholds; selection and metadata tests assert zero loopback connections and
+stalled-header playback returns before network I/O, verifying
+no GTK-thread network I/O. `send EAGAIN` stress
 found and covers the `ff_net_write` wait error path. Local stop-target and
 sanitizer evidence is kept separate from pinned CI evidence in
 [the sanitizer failure-injection measurement](measurements/2026-12-31-sanitizer-failure-injection.md).

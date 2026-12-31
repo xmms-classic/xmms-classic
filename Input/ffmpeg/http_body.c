@@ -309,6 +309,8 @@ int http_finish_open_response(FfHttpStream *stream, GUri *uri,
 		g_free(stream->icy_name);
 		stream->icy_name = g_strdup(info->icy_name);
 	}
+	else
+		http_icy_reset(stream);
 	if (info->icy_name && *info->icy_name && !stream->icy_title)
 	{
 		gchar *name = g_utf8_validate(info->icy_name, -1, NULL) ?
