@@ -8,17 +8,6 @@
 #include "Input/ffaudio/equalizer.h"
 #include "xmms/eq_gain.h"
 #include "xmms/input_eq_db.h"
-#include "../Input/mpg123/mpg123.h"
-
-extern PlayerInfo *mpg123_info;
-
-static const int eq_bins[10] = {
-	0, 4, 8, 16, 26, 78, 157, 313, 366, 418
-};
-
-static const double nominal_hz[10] = {
-	31.25, 62.5, 125, 250, 500, 1000, 2000, 4000, 8000, 16000
-};
 
 typedef enum
 {
@@ -311,134 +300,6 @@ static void test_legacy_callback_parity(void)
 	assert_ratio(pcm_rms(pre_old, 1, 200) / base, 2.0, 0.01);
 }
 
-static double mpg123_db(int bin)
-{
-	return 20.0 * log10(mpg123_info->eq_mul[bin]);
-}
-
-static void test_mpg123_native_response(void)
-{
-	static PlayerInfo info;
-	static const float values[] = { -12.0f, -6.0f, -3.0f, 0.0f,
-					3.0f, 6.0f, 12.0f };
-
-	mpg123_info = &info;
-	for (guint v = 0; v < G_N_ELEMENTS(values); v++)
-		for (int band = 0; band < 10; band++)
-		{
-			float bands[10] = { 0 };
-
-			bands[band] = values[v];
-			mpg123_set_eq_db(TRUE, 0.0f, bands);
-			g_assert_true(info.eq_active);
-			for (int k = 0; k < 9; k++)
-			{
-				double expected = (k == band) ?
-					values[v] : 0.0;
-
-				g_assert_cmpfloat(fabs(mpg123_db(eq_bins[k]) -
-						       expected), <=, 0.01);
-			}
-			for (int j = 418; j < 576; j++)
-				g_assert_cmpfloat(info.eq_mul[j], ==,
-						  info.eq_mul[417]);
-		}
-	float bands[10] = { 0 };
-
-	mpg123_set_eq_db(TRUE, 0.0f, bands);
-	for (int j = 0; j < 576; j++)
-		assert_ratio(info.eq_mul[j], 1.0, 1e-6);
-	mpg123_set_eq_db(TRUE, 12.0f, bands);
-	for (int j = 0; j < 576; j++)
-		assert_ratio(info.eq_mul[j], 3.981072, 0.001);
-	mpg123_set_eq_db(TRUE, -12.0f, bands);
-	for (int j = 0; j < 576; j++)
-		assert_ratio(info.eq_mul[j], 0.251189, 0.0001);
-	for (int i = 0; i < 10; i++)
-		bands[i] = 6.0f;
-	mpg123_set_eq_db(TRUE, 6.0f, bands);
-	for (int j = 0; j < 576; j++)
-		assert_ratio(info.eq_mul[j], 3.981072, 0.001);
-	float clamped[10];
-	float overrange[10];
-	float saved[576];
-
-	for (int i = 0; i < 10; i++)
-	{
-		clamped[i] = (i & 1) ? -12.0f : 12.0f;
-		overrange[i] = (i & 1) ? -40.0f : 40.0f;
-	}
-	mpg123_set_eq_db(TRUE, 12.0f, clamped);
-	memcpy(saved, info.eq_mul, sizeof saved);
-	mpg123_set_eq_db(TRUE, 40.0f, overrange);
-	g_assert_cmpmem(saved, sizeof saved, info.eq_mul, sizeof saved);
-	float invalid[10] = { 0 };
-
-	invalid[4] = NAN;
-	g_assert_false(mpg123_set_eq_db(TRUE, NAN, bands));
-	g_assert_false(mpg123_set_eq_db(TRUE, 0.0f, invalid));
-	g_assert_true(mpg123_set_eq_db(FALSE, 0.0f, bands));
-	g_assert_false(info.eq_active);
-}
-
-static void test_mpg123_legacy_and_frequency(void)
-{
-	static PlayerInfo info;
-	float legacy[10] = { 0 };
-	float native[10] = { 0 };
-	float legacy_mul[576];
-	gfloat converted;
-
-	mpg123_info = &info;
-	legacy[5] = 10.0f;
-	mpg123_set_eq(TRUE, 0.0f, legacy);
-	memcpy(legacy_mul, info.eq_mul, sizeof legacy_mul);
-	g_assert_true(eq_gain_legacy_to_db(10.0, &converted));
-	native[5] = converted;
-	mpg123_set_eq_db(TRUE, 0.0f, native);
-	for (int j = 0; j < 576; j++)
-		g_assert_cmpfloat(fabs(info.eq_mul[j] - legacy_mul[j]), <=,
-				  1e-4f * legacy_mul[j]);
-	g_assert_cmpfloat(fabs(mpg123_db(eq_bins[5]) - 6.0206), <=, 0.01);
-
-	legacy[5] = 20.0f;
-	mpg123_set_eq(TRUE, 0.0f, legacy);
-	double db = mpg123_db(eq_bins[5]);
-	double lost_db = 20.0 * log10(4.0) - db;
-
-	g_assert_cmpfloat(fabs(db - 12.0), <=, 0.01);
-	g_assert_cmpfloat(lost_db, >, 0.04);
-	g_assert_cmpfloat(lost_db, <=, 0.0413);
-	g_test_message("mpg123 legacy saturation: db %.4f lost %.4f dB",
-		       db, lost_db);
-
-	double hz[10];
-	double ratio = 96000.0 / 44100.0;
-	double ref[10];
-
-	mpg123_eq_set_rate(44100);
-	mpg123_eq_get_band_hz(hz);
-	for (int i = 1; i < 10; i++)
-		assert_ratio(hz[i], eq_bins[i] * 44100.0 / 1152.0, 1e-9);
-	mpg123_eq_set_rate(96000);
-	mpg123_eq_get_band_hz(hz);
-	for (int i = 0; i < 10; i++)
-	{
-		ref[i] = hz[i];
-		g_assert_cmpfloat(hz[i], >, 0.0);
-		if (i > 0)
-			g_assert_cmpfloat(hz[i], >, hz[i - 1]);
-	}
-	mpg123_eq_set_rate(44100);
-	mpg123_eq_get_band_hz(hz);
-	for (int i = 0; i < 10; i++)
-		assert_ratio(hz[i] * ratio, ref[i], 1e-6);
-	mpg123_eq_set_rate(0);
-	mpg123_eq_get_band_hz(hz);
-	for (int i = 0; i < 10; i++)
-		assert_ratio(hz[i], nominal_hz[i], 1e-9);
-}
-
 void ffaudio_register_eq_native_tests(void)
 {
 	g_test_add_func("/ffaudio/eq/native-gains", test_native_gains);
@@ -449,8 +310,4 @@ void ffaudio_register_eq_native_tests(void)
 			test_native_channel_isolation_stream);
 	g_test_add_func("/ffaudio/eq/legacy-callback-parity",
 			test_legacy_callback_parity);
-	g_test_add_func("/mpg123/eq/native-response",
-			test_mpg123_native_response);
-	g_test_add_func("/mpg123/eq/legacy-frequency",
-			test_mpg123_legacy_and_frequency);
 }

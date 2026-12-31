@@ -31,9 +31,9 @@ the FFmpeg development packages, the local recipe derives and caches a local
 image with those build dependencies before the offline container run.
 
 `packaging/debian/rules` configures with Meson (`--buildtype=plain`,
-`--wrap-mode=nodownload`, `-Dgtk-mcp=disabled`, `-Dffaudio=enabled`) so
-Debian's compiler flags and multiarch library paths
-apply. The package links the distribution FFmpeg shared libraries from
+`--wrap-mode=nodownload`, `-Dgtk-mcp=disabled`, `-Dffaudio=enabled`; standard
+builds require FFmpeg by default) so Debian's compiler flags and multiarch
+library paths apply. The package links the distribution FFmpeg shared libraries from
 `libavformat`, `libavcodec`, `libavutil` and `libswresample` (declared in
 `Build-Depends`, recorded in the runtime `Depends` through `dpkg-shlibdeps`);
 the player and CoverViewerXP still do not link FFmpeg directly. The package
@@ -170,11 +170,10 @@ paths when present. GUI checks prefer `xvfb-run -a` over an ambient display.
   and `coverviewerxp_default_applied=TRUE` in the config file and checks that
   a CoverViewerXP X11 window title exists when `xwininfo` is installed. It
   does not check window positions or seams.
-- `ffaudio` checks the staged `Input/libffaudio.so` and legacy
-  `Input/libmpg123.so` retain both `get_iplugin_info` and
-  `get_iplugin_eq_db_v1` exports, the retired `Input/libwav.so` and
-  `Input/libvorbis.so` plugins are absent, `libffaudio.so` links all four
-  FFmpeg shared libraries, and its dynamic
+- `ffaudio` checks the staged `Input/libffaudio.so` retains both
+  `get_iplugin_info` and `get_iplugin_eq_db_v1` exports, the retired
+  `Input/libwav.so`, `Input/libmpg123.so` and `Input/libvorbis.so` plugins are
+  absent, `libffaudio.so` links all four FFmpeg shared libraries, and its dynamic
   dependencies resolve in the stage environment.
 - `eq` runs the staged launcher offline against a generated WAV fixture with
   `equalizer_active=FALSE` (bypassed) and `equalizer_active=TRUE` with a
@@ -212,8 +211,8 @@ failures.
 
 `tools/package-audit.py` inspects the actual built or staged payload and writes
 a JSON report to `dist/reports/<format>-report.json` from `just package`.
-It records the staged `Input/libffaudio.so` and `Input/libmpg123.so` exports
-and checks that the retired `Input/libwav.so` and `Input/libvorbis.so` are
+It records the staged `Input/libffaudio.so` exports and checks that the
+retired `Input/libwav.so`, `Input/libmpg123.so` and `Input/libvorbis.so` are
 absent, along with the four direct FFmpeg shared-library dependencies,
 the embedded Ubuntu package note versions, installed size and artifact size,
 runtime package `Depends` for DEBs, compressed Snap size, actual demuxer and

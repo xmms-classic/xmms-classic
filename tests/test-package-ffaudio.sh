@@ -177,12 +177,7 @@ EOF
 		-L"$libdir" -Wl,--no-as-needed -l:libavformat.so.60 \
 		-l:libavcodec.so.60 -l:libavutil.so.58 -l:libswresample.so.4 \
 		-o "$plugindir/libffaudio.so" || exit 1
-	cat > "$dir/legacy.c" <<'EOF'
-void *get_iplugin_info(void) { return (void *)0; }
-void *get_iplugin_eq_db_v1(void *plugin) { return plugin; }
-EOF
-	cc -shared -fPIC -Wl,-soname,libmpg123.so "$dir/legacy.c" \
-		-o "$plugindir/libmpg123.so" || exit 1
+
 	for plugin in Output/libALSA.so Effect/libecho.so General/libcoverviewerxp.so \
 		Visualization/libsanalyzer.so VisClient/libopengl_spectrum_vis.so; do
 		: > "$libdir/xmms/$plugin"
@@ -207,6 +202,7 @@ assert report["plugin_exports"]["Input/libffaudio.so"] == [
     "get_iplugin_info",
 ]
 assert "Input/libwav.so" not in report["plugin_exports"]
+assert "Input/libmpg123.so" not in report["plugin_exports"]
 assert report["ffaudio"]["linked_ffmpeg"] is True
 probe = report["ffaudio"]["codec_probe"]
 assert probe["status"] == "passed", probe

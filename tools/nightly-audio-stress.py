@@ -39,7 +39,6 @@ TESTS = [
 PLUGIN_TARGETS = [
     "xmms-audio-tags",
     "ffaudio",
-    "mpg123",
     "vorbis",
     "wav",
 ]

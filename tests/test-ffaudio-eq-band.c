@@ -9,7 +9,6 @@
 #include "xmms/util_dialog.h"
 #include "xmms/widget.h"
 #include "Input/ffaudio/equalizer.h"
-#include "../Input/mpg123/mpg123.h"
 
 
 #define BAND_RATE 48000
@@ -143,18 +142,7 @@ static void test_ffaudio_band_output(void)
 		    ffaudio_eq_band_hz, 0.25);
 }
 
-static void test_mpg123_band_output(void)
-{
-	double hz[10];
-
-	mpg123_eq_set_rate(BAND_RATE);
-	mpg123_eq_get_band_hz(hz);
-	check_bands("mpg123", MPG123_MODULE, TRUE, hz, 2.0);
-	mpg123_eq_set_rate(0);
-}
-
 void ffaudio_register_eq_band_tests(void)
 {
 	g_test_add_func("/ffaudio/eq/band-output", test_ffaudio_band_output);
-	g_test_add_func("/mpg123/eq/band-output", test_mpg123_band_output);
 }

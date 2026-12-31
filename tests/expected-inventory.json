@@ -353,9 +353,6 @@
           "test-alsa-mixer-probe",
           "test-audio-library",
           "test-id3-edit",
-          "test-mpg123-file-duration",
-          "test-mpg123-fileinfo",
-          "test-mpg123-stream-position",
           "test-disk-writer-naming"
         ]
       },
@@ -1263,7 +1260,6 @@
         "/config-sync/input-ffaudio-retry",
         "/config-sync/input-ffaudio-save",
         "/config-sync/input-mikmod-save",
-        "/config-sync/input-mpg123-save",
         "/config-sync/journal-write-failure",
         "/config-sync/legacy-scale-restart-save",
         "/config-sync/order-auto-scale-no-priority",
@@ -2145,10 +2141,7 @@
         "/ffaudio/eq/native-bounds-rates",
         "/ffaudio/eq/native-channel-isolation",
         "/ffaudio/eq/legacy-callback-parity",
-        "/mpg123/eq/native-response",
-        "/mpg123/eq/legacy-frequency",
         "/ffaudio/eq/band-output",
-        "/mpg123/eq/band-output",
         "/ffaudio/vorbis/equalizer-mono-bypass",
         "/ffaudio/vorbis/variations",
         "/ffaudio/vorbis/replaygain-fields-validation",
@@ -3092,7 +3085,6 @@
       ],
       "policy": "required",
       "required_cases": [
-        "/input-eq-db/bundled-mpg123",
         "/input-eq-db/installed-layout",
         "/input-eq-db/mismatch-fallback",
         "/input-eq-db/native-host",
@@ -3261,81 +3253,6 @@
         "/menu-popup/stays-on-screen",
         "/menu-popup/submenu-keeps-trigger-visible",
         "/menu-popup/switching-submenu-keeps-parent-flyouts"
-      ]
-    },
-    "test-mpg123-file-duration": {
-      "suites": [
-        "audio",
-        "audio-full",
-        "audio-standard",
-        "unit"
-      ],
-      "policy": "required",
-      "required_cases": [
-        "/mpg123-file-duration/headerless-vbr"
-      ]
-    },
-    "test-mpg123-fileinfo-async": {
-      "suites": [
-        "audio",
-        "audio-full",
-        "audio-standard",
-        "ui",
-        "unit"
-      ],
-      "policy": "optional",
-      "skip_policies": [
-        {
-          "reason": "SKIP: Xvfb is not available",
-          "missing_command": "Xvfb"
-        }
-      ],
-      "required_cases": [
-        "/mpg123-fileinfo/async-dialog"
-      ]
-    },
-    "test-mpg123-fileinfo": {
-      "suites": [
-        "audio",
-        "audio-full",
-        "audio-standard",
-        "ui",
-        "unit"
-      ],
-      "policy": "optional",
-      "skip_policies": [
-        {
-          "reason": "SKIP: Xvfb is not available",
-          "missing_command": "Xvfb"
-        }
-      ],
-      "required_cases": [
-        "/mpg123-fileinfo/id3v1-byte-limits",
-        "/mpg123-fileinfo/id3v23-all-fields-write",
-        "/mpg123-fileinfo/id3v23-flagged-title",
-        "/mpg123-fileinfo/id3v23-title-write",
-        "/mpg123-fileinfo/id3v24-all-fields-write",
-        "/mpg123-fileinfo/id3v24-syncsafe-frame-sizes",
-        "/mpg123-fileinfo/id3v24-title-write",
-        "/mpg123-fileinfo/keypress-handling",
-        "/mpg123-fileinfo/long-id3v2-title"
-      ]
-    },
-    "test-mpg123-stream-position": {
-      "suites": [
-        "audio",
-        "audio-full",
-        "audio-standard",
-        "unit"
-      ],
-      "policy": "required",
-      "required_cases": [
-        "/mpg123-stream-position/fractional-xing-percentage",
-        "/mpg123-stream-position/known-length-eof",
-        "/mpg123-stream-position/preserves-first-frame",
-        "/mpg123-stream-position/tagged-stream",
-        "/mpg123-stream-position/unknown-length-eof",
-        "/mpg123-stream-position/untagged-stream"
       ]
     },
     "test-opengl-quit": {

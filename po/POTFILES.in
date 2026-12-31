@@ -21,12 +21,6 @@ Input/ffaudio/configure.c
 Input/file-info.c
 Input/mikmod/drv_xmms.c
 Input/mikmod/plugin.c
-Input/mpg123/common.c
-Input/mpg123/configure.c
-Input/mpg123/fileinfo.c
-Input/mpg123/http.c
-Input/mpg123/id3_frame_content.c
-Input/mpg123/mpg123.c
 Input/tonegen/tonegen.c
 Input/vorbis/fileinfo.c
 Output/disk_writer/disk_writer.c

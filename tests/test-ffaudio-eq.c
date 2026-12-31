@@ -7,9 +7,6 @@
 #include "test-ffaudio-fixture.h"
 #include "Input/ffaudio/equalizer.h"
 #include "xmms/input_eq_db.h"
-#include "../Input/mpg123/mpg123.h"
-
-PlayerInfo *mpg123_info;
 
 static double gain_amp(double db)
 {

@@ -43,9 +43,10 @@ python3 tools/bench-input.py footprint \
 `build/debug/plugins/Input`); repeat it or
 pass `--module NAME=PATH`. `--processing eq` repeats with the plugin's
 `set_eq` callback when it exists (`--processing both` runs both). The retired
-AAC, WAV and Vorbis plugins had no EQ, so their equalizer coverage uses
-ffaudio only. mpg123 and the FFmpeg `ffaudio` plugin apply their ten-band EQ
-through that callback.
+AAC, WAV, mpg123 and Vorbis plugins had no migrated ffaudio EQ of their own,
+so their equalizer coverage uses ffaudio only and the legacy mpg123 comparison
+lives in the parity report. The FFmpeg `ffaudio` plugin applies its ten-band
+EQ through that callback.
 After the decibel migration the callback still takes legacy units and converts
 internally, so historical trial units remain comparable. `--eq-interfaces
 legacy,native` selects the legacy callback and the optional
@@ -117,6 +118,12 @@ The [Vorbis retirement report](measurements/2026-12-31-vorbis-retirement.md)
 records the Ogg HTTP startup fix, parity checks and rollback revision; the
 legacy Vorbis module was removed and the remaining budget sign-off stays
 open.
+Ticket `xmms-classic-tqz.27` retires the legacy mpg123 module; its benchmark
+workloads remain reproducible against rollback revision
+`669e4b298ad1d0599a8e0f7c76f03fe2ff3a94d9` and the driver keeps the `mpg123`
+fixture mapping for that purpose. The reports' proposed retirement budgets
+are still not signed off, and the mpg123 equalizer migration comparison is in
+[`2026-12-31-mpg123-eq-parity.md`](measurements/2026-12-31-mpg123-eq-parity.md).
 
 ## Initial legacy measurements
 
