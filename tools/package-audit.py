@@ -39,6 +39,13 @@ FFMPEG_NEEDED = [
     "libavutil",
     "libswresample",
 ]
+FFMPEG_LIBRARY_PREFIXES = FFMPEG_NEEDED + [
+    "libavfilter",
+    "libavdevice",
+    "libswscale",
+    "libpostproc",
+    "libavresample",
+]
 REQUIRED_PROJECT_NOTICE = "usr/share/doc/xmms-classic/copyright"
 EXPECTED_DEMUXERS = [
     "wav", "flac", "mp3", "ogg", "mov", "aac", "aiff", "wv", "mpc",
@@ -330,11 +337,17 @@ def copyright_licenses(name: str, copyright_root: Path) -> list[str]:
     return licenses
 
 
+def is_ffmpeg_library(name: str) -> bool:
+    return any(
+        name.startswith(prefix + ".so")
+        for prefix in FFMPEG_LIBRARY_PREFIXES
+    )
+
+
 def is_ffmpeg_package(name: str) -> bool:
     return (
         name == "ffmpeg"
-        or name.startswith(("libavformat", "libavcodec", "libavutil",
-                            "libswresample"))
+        or name.startswith(tuple(FFMPEG_LIBRARY_PREFIXES))
     )
 
 
@@ -754,7 +767,7 @@ def audit(stage: Path, format_name: str, artifact: Path | None,
         _, needed = readelf_dynamic(ffaudio_path)
         linked_libraries = [
             name for name in needed
-            if any(name.startswith(prefix + ".so") for prefix in FFMPEG_NEEDED)
+            if is_ffmpeg_library(name)
         ]
         linked_ffmpeg = all(
             any(name.startswith(prefix + ".so") for name in needed)
@@ -842,7 +855,14 @@ def audit(stage: Path, format_name: str, artifact: Path | None,
     ffmpeg_dependencies: list[dict[str, object]] = []
     if ffaudio_path.is_file():
         resolved = resolved_dependencies(stage, ffaudio_path)
-        for needed_name in linked_libraries:
+        direct = set(linked_libraries)
+        additional = sorted(
+            name for name in resolved
+            if name not in direct and is_ffmpeg_library(name)
+        )
+        dependencies = [(name, True) for name in linked_libraries]
+        dependencies += [(name, False) for name in additional]
+        for needed_name, is_direct in dependencies:
             resolved_path = resolved.get(needed_name)
             available = False
             if resolved_path is not None:
@@ -854,6 +874,7 @@ def audit(stage: Path, format_name: str, artifact: Path | None,
                 unresolved_ffmpeg.append(needed_name)
                 ffmpeg_dependencies.append({
                     "soname": needed_name,
+                    "direct": is_direct,
                     "path": None if resolved_path is None else str(resolved_path),
                     "resolved": False,
                     "inspection": "unresolved" if resolved_path is None
@@ -866,6 +887,7 @@ def audit(stage: Path, format_name: str, artifact: Path | None,
                 continue
             ffmpeg_dependencies.append({
                 "soname": needed_name,
+                "direct": is_direct,
                 "path": str(resolved_path),
                 "resolved": True,
                 "inspection": "pending",
