@@ -618,8 +618,8 @@ class LoopbackServer:
 
 
 def run_one(helper, out_dir, trial_id, module_name, module_path, fixture_key,
-            fixture, mode, processing, extra_args, url, env_base, timeout=120,
-            plugin_dirs=None, explicit_modules=None):
+            fixture, mode, processing, extra_args, url, env_base, prefixes=None,
+            timeout=120):
     trial_dir = out_dir / "raw"
     log_dir = out_dir / "logs"
     trial_dir.mkdir(parents=True, exist_ok=True)
@@ -672,8 +672,8 @@ def run_one(helper, out_dir, trial_id, module_name, module_path, fixture_key,
     if extra_args.get("write_pcm"):
         args += ["--write-pcm", extra_args["write_pcm"]]
 
-    prefixes = redaction_prefixes(
-        out_dir, plugin_dirs, explicit_modules)
+    if prefixes is None:
+        prefixes = redaction_prefixes(out_dir)
     home = Path(tempfile.mkdtemp(prefix="bench-home-", dir=out_dir / "homes"))
     env = dict(env_base)
     env.update({
@@ -1143,7 +1143,8 @@ def cmd_run(args):
     helper = build_helper(out_dir)
     prefixes = redaction_prefixes(
         out_dir, args.plugin_dir, args.module,
-        fixtures_dir=args.fixtures, snap=args.snap, combined=args.combined)
+        fixtures_dir=args.fixtures, tree=getattr(args, "tree", None),
+        snap=args.snap, combined=args.combined)
     environment = redact_value(collect_environment(), prefixes)
     env = dict(os.environ)
     for key in ("MAKEFLAGS", "MFLAGS", "CFLAGS", "CPPFLAGS", "LDFLAGS",
@@ -1191,9 +1192,7 @@ def cmd_run(args):
             args_extra["eq_meta"] = eq_meta
         raw = run_one(helper, out_dir, trial_id, module_name, module_path,
                       fixture_key, fixture, mode, processing, args_extra,
-                      url, env, timeout=args.timeout,
-                      plugin_dirs=args.plugin_dir,
-                      explicit_modules=args.module)
+                      url, env, prefixes=prefixes, timeout=args.timeout)
         raw["measurement"] = measurement
         raw["rep"] = rep
         if eq_meta:

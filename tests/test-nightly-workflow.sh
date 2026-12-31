@@ -674,6 +674,7 @@ else
 fi
 
 if python3 - "$srcdir" <<'PY'
+import base64
 import contextlib
 import importlib.util
 import io
@@ -692,9 +693,15 @@ with tempfile.TemporaryDirectory(
         prefix="xmms-bench-explicit-module-", dir="/tmp") as temp:
     temp_dir = Path(temp).resolve()
     private_dir = temp_dir / "private-name" / "external-plugins"
+    fixture_dir = temp_dir / "private-fixtures" / "external-fixtures"
     private_dir.mkdir(parents=True)
+    fixture_dir.mkdir(parents=True)
     module_path = private_dir / "libffaudio.so"
     module_path.write_bytes(b"fake")
+    fixture_path = fixture_dir / "bench.wav"
+    reference_path = fixture_dir / "bench.reference.pcm"
+    fixture_path.write_bytes(b"fake")
+    reference_path.write_bytes(b"fake")
     out = temp_dir / "out.json"
 
     mod.libxmms_dir = lambda: temp_dir / "libxmms"
@@ -774,8 +781,8 @@ with tempfile.TemporaryDirectory(
             "documented_hash_match": True,
             "license": "synthetic",
             "bytes": 1,
-            "path": str(private_dir / "bench.wav"),
-            "reference_pcm": {"path": str(private_dir / "bench.wav")},
+            "path": str(fixture_path),
+            "reference_pcm": {"path": str(reference_path)},
         }
         mod.ensure_fixtures = lambda directory, force=False, allow_mismatch=False: {
             "wav": fixture}
@@ -783,25 +790,64 @@ with tempfile.TemporaryDirectory(
         mod.collect_environment = lambda: {
             "cwd": str(root), "home": str(home / "private")}
 
-        def failing_run(command, env=None, stdout=None, stderr=None,
-                        timeout=None):
-            result_path = Path(command[command.index("--json") + 1])
-            result_path.write_text(json.dumps({
+        def helper_text():
+            return json.dumps({
                 "ok": False,
-                "error": f"cannot load {module_path} from {private_dir}",
-            }))
-            stdout.write(f"log {module_path} {private_dir}\n".encode())
+                "module": str(module_path),
+                "file": str(fixture_path),
+                "error": f"cannot load {module_path} from {fixture_path}",
+            })
+
+        def redact_with_env(text, env):
+            for line in env.get("XMMS_BENCH_REDACT", "").splitlines():
+                old, new = line.split("\t")
+                text = text.replace(
+                    base64.b64decode(old).decode(),
+                    base64.b64decode(new).decode())
+            return text
+
+        seen_envs = []
+        intermediate_results = []
+
+        def fake_run(command, env=None, stdout=None, stderr=None,
+                     timeout=None):
+            seen_envs.append(dict(env or {}))
+            result_path = Path(command[command.index("--json") + 1])
+            unredacted = helper_text()
+            intermediate_results.append(
+                redact_with_env(unredacted, env or {}))
+            result_path.write_text(unredacted)
+            stdout.write(
+                f"log {module_path} {fixture_path} {fixture_dir}\n".encode())
 
             class Completed:
                 returncode = 1
 
             return Completed()
 
-        mod.subprocess.run = failing_run
+        mod.subprocess.run = fake_run
         run_out = temp_dir / "run-out"
+        (run_out / "homes").mkdir(parents=True)
+        prefixes = mod.redaction_prefixes(
+            run_out, [], [f"wav={module_path}"], fixtures_dir=fixture_dir)
+        trial_id = "0001-wav-wav-unpaced-none-measured-1"
+        raw = mod.run_one(
+            root / "build" / "bench-input", run_out, trial_id,
+            "wav", str(module_path), "wav", fixture, "unpaced", "none",
+            {}, None, {}, prefixes=prefixes, timeout=10)
+        initial_text = (run_out / "raw" / f"{trial_id}.json").read_text()
+        for text in (intermediate_results[-1], initial_text, json.dumps(raw)):
+            for forbidden in (str(private_dir), "private-name",
+                              str(fixture_dir), "private-fixtures",
+                              str(temp_dir), str(home)):
+                assert forbidden not in text, (forbidden, text)
+            assert "<plugin-dir>/libffaudio.so" in text, text
+            assert "<fixtures>/bench.wav" in text, text
+        assert "<out>" in initial_text, initial_text
+
         sys.argv = [
             "bench-input.py", "run",
-            "--fixtures", str(temp_dir / "fixtures"),
+            "--fixtures", str(fixture_dir),
             "--out", str(run_out),
             "--module", f"wav={module_path}",
             "--modes", "unpaced", "--reps", "1", "--no-warmup",
@@ -813,14 +859,24 @@ with tempfile.TemporaryDirectory(
             rc = mod.main()
         failure = stdout.getvalue() + stderr.getvalue()
         assert rc == 1, (rc, failure)
+        decoded = {}
+        for line in seen_envs[-1].get("XMMS_BENCH_REDACT", "").splitlines():
+            old, new = line.split("\t")
+            decoded[base64.b64decode(old).decode()] = \
+                base64.b64decode(new).decode()
+        assert decoded.get(str(private_dir)) == "<plugin-dir>", decoded
+        assert decoded.get(str(fixture_dir)) == "<fixtures>", decoded
+        assert decoded.get(str(run_out.resolve())) == "<out>", decoded
         raw_files = list((run_out / "raw").glob("*.json"))
         assert raw_files, list(run_out.rglob("*"))
-        raw_text = raw_files[0].read_text()
-        for text in (failure, raw_text):
-            for forbidden in (str(private_dir), "private-name", str(temp_dir),
-                              str(home)):
+        final_text = raw_files[0].read_text()
+        for text in (intermediate_results[-1], final_text, failure):
+            for forbidden in (str(private_dir), "private-name",
+                              str(fixture_dir), "private-fixtures",
+                              str(temp_dir), str(home)):
                 assert forbidden not in text, (forbidden, text)
             assert "<plugin-dir>/libffaudio.so" in text, text
+            assert "<fixtures>/bench.wav" in text, text
     finally:
         sys.argv = old_argv
 PY
