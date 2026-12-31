@@ -211,12 +211,16 @@ an amplitude multiplier. The peaking coefficients use `10^(dB/20)` for the
 linear gain and its square root `A` internally, matching the requested gain in
 decibels at the filter center.
 
-The legacy AAC, WAV and mpg123 input plugins were retired, so AAC in MP4,
-ALAC, ADTS AAC, WAV and MPEG audio use ffaudio's native decibel equalizer and
-no longer report `EQ UNAVAILABLE:`. The legacy Vorbis, CD, MikMod and tone
-inputs have no equalizer callback. Which plugin claims a track therefore still
-affects both the response and the availability of EQ for the remaining legacy
-formats.
+The legacy AAC, WAV, mpg123 and Vorbis input plugins were retired, so AAC in
+MP4, ALAC, ADTS AAC, WAV, MPEG audio and local/network Ogg Vorbis use ffaudio's
+native decibel equalizer and no longer report `EQ UNAVAILABLE:`. The legacy CD,
+MikMod and tone inputs have no equalizer callback, so which plugin claims a
+track still affects the response and availability of EQ for the remaining
+legacy formats. For Vorbis, ReplayGain, anticlip and the booster stay on the
+pre-equalizer gain path and remain separate from the EQ preamp; Vorbis tests
+cover bypass, a nonzero preamp and the recorded legacy ReplayGain/booster
+ratios. The MPEG equalizer response differences are recorded in the mpg123
+equalizer parity report and remain subject to explicit human approval.
 
 ## Upstream comparison
 

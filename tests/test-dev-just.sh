@@ -291,7 +291,7 @@ if [ "$rc" -eq 0 ] &&
 	printf '%s\n' "$out" | grep -q 'gtk4 4.24.1 (>= 4.10)' &&
 	printf '%s\n' "$out" | grep -q 'missing optional: ccache' &&
 	printf '%s\n' "$out" | grep -q 'missing optional: clangd' &&
-	printf '%s\n' "$out" | grep -q 'missing optional: Ogg Vorbis input plugin dev files' &&
+	printf '%s\n' "$out" | grep -q 'missing optional: Vorbis comment editor dev files' &&
 	printf '%s\n' "$out" | grep -q 'Ubuntu: sudo apt install libvorbis-dev' &&
 	printf '%s\n' "$out" | grep -q 'missing optional: MikMod input plugin dev files' &&
 	printf '%s\n' "$out" | grep -q 'Ubuntu: sudo apt install libmikmod-dev' &&
@@ -344,7 +344,7 @@ chmod +x "$plugin_bin/pkg-config"
 rc=0
 out=$(PATH="$plugin_bin" /bin/sh "$tools/dev-just.sh" doctor 2>&1) || rc=$?
 if [ "$rc" -eq 0 ] &&
-	printf '%s\n' "$out" | grep -q 'ok: Ogg Vorbis input plugin: vorbis 1.3.7 (>= 1.0)' &&
+	printf '%s\n' "$out" | grep -q 'ok: Vorbis comment editor: vorbis 1.3.7 (>= 1.0)' &&
 	printf '%s\n' "$out" | grep -q 'ok: MikMod input plugin: libmikmod 3.3.8 (>= 3.1.5)'; then
 	ok "doctor reports optional plugin dev packages when present"
 else

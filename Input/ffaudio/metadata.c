@@ -7,6 +7,9 @@
 #include "config.h"
 #include "network.h"
 #include "policy.h"
+#ifdef HAVE_VORBIS_EDITOR
+#include "../vorbis/editor.h"
+#endif
 
 int ffaudio_claim(char *path)
 {
@@ -59,5 +62,12 @@ void ffaudio_song_info(char *path, char **title, int *length)
 
 void ffaudio_file_info_box(char *path)
 {
+#ifdef HAVE_VORBIS_EDITOR
+	if (vorbis_editor_claim(path))
+	{
+		vorbis_file_info_box(path);
+		return;
+	}
+#endif
 	ff_input_file_info_box_async(path, &ffaudio_policy);
 }

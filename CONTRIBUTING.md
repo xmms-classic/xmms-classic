@@ -20,8 +20,9 @@ compatibility, reliability, security, or maintainability on current systems.
 ## Build and test
 
 Install a C toolchain, Meson ≥ 1.3.2, Ninja, `pkg-config`, GTK4/GLib2
-development packages, and zlib. ALSA, OpenGL, Vorbis, and MikMod development
-packages enable their respective plugins. See the
+development packages, zlib, and the FFmpeg development libraries required by
+ffaudio. ALSA, OpenGL, the Vorbis comment editor, and MikMod development
+packages enable their respective features. See the
 [README](README.md#requirements) for details.
 
 ```sh

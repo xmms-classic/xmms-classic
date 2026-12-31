@@ -87,8 +87,9 @@ docker container elsewhere.
 `dist/snap/`. The Snap recipe configures a staged `/usr` portable Meson build
 (`--libdir=lib -Dportable=true -Dffaudio=enabled`), stages the
 Ubuntu 24.04 `libavformat60`, `libavcodec60`, `libavutil58` and
-`libswresample4` shared-library packages, and installs directly into
-`$CRAFT_PART_INSTALL`, with no compiled snap mount prefix. The checker verifies
+`libswresample4` shared-library packages plus `libogg0` and `libvorbis0a`
+for the Vorbis comment editor (not `libvorbisfile3`), and installs directly
+into `$CRAFT_PART_INSTALL`, with no compiled snap mount prefix. The checker verifies
 the squashfs metadata, strict confinement, plugins, staged FFmpeg libraries,
 assets, helpers, portable paths, playback, equalizer and legacy-plugin smoke
 checks, and staged removal; it cleans its temporary extraction. Installing and
@@ -171,8 +172,8 @@ paths when present. GUI checks prefer `xvfb-run -a` over an ambient display.
   does not check window positions or seams.
 - `ffaudio` checks the staged `Input/libffaudio.so` retains both
   `get_iplugin_info` and `get_iplugin_eq_db_v1` exports, the retired
-  `Input/libwav.so` and `Input/libmpg123.so` are absent,
-  `libffaudio.so` links all four FFmpeg shared libraries, and its dynamic
+  `Input/libwav.so`, `Input/libmpg123.so` and `Input/libvorbis.so` plugins are
+  absent, `libffaudio.so` links all four FFmpeg shared libraries, and its dynamic
   dependencies resolve in the stage environment.
 - `eq` runs the staged launcher offline against a generated WAV fixture with
   `equalizer_active=FALSE` (bypassed) and `equalizer_active=TRUE` with a
@@ -211,8 +212,8 @@ failures.
 `tools/package-audit.py` inspects the actual built or staged payload and writes
 a JSON report to `dist/reports/<format>-report.json` from `just package`.
 It records the staged `Input/libffaudio.so` exports and checks that the
-retired `Input/libwav.so` and `Input/libmpg123.so` are absent, along with the
-four direct FFmpeg shared-library dependencies,
+retired `Input/libwav.so`, `Input/libmpg123.so` and `Input/libvorbis.so` are
+absent, along with the four direct FFmpeg shared-library dependencies,
 the embedded Ubuntu package note versions, installed size and artifact size,
 runtime package `Depends` for DEBs, compressed Snap size, actual demuxer and
 decoder availability loaded through the staged `libavformat`/`libavcodec`

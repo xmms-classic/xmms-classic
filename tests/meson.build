@@ -1534,7 +1534,6 @@ exe = executable(
     'test-config-sync-input-plugins.c',
     'test-config-sync-conflict.c',
     '../Input/ffaudio/config.c',
-    '../Input/vorbis/config.c',
     '../Input/cdaudio/config.c',
     '../Input/mikmod/config.c',
     'eq-store-migration-support.c',
@@ -5275,10 +5274,7 @@ if have_ffaudio
     export_dynamic: true,
     c_args: test_common_c_args + [
       '-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"',
-    ] + (have_oggvorbis ? [
-      '-DHAVE_VORBIS_PLUGIN=1',
-      '-DVORBIS_MODULE="' + vorbis_plugin.full_path() + '"',
-    ] : []),
+    ],
     install: false,
   )
   test(
@@ -5391,6 +5387,8 @@ if have_ffaudio
       '-Wl,--export-dynamic-symbol=xmms_get_gentitle_format',
       '-Wl,--export-dynamic-symbol=playlist_notify_playback_identity',
       '-Wl,--export-dynamic-symbol=playlist_set_info_identity',
+      '-Wl,--export-dynamic-symbol=util_dialog_keypress_cb',
+      '-Wl,--export-dynamic-symbol=widget_connect_key',
     ],
     install: false,
   )
@@ -5613,7 +5611,7 @@ endif
 
 
 vorbis_fileinfo_suites = audio_standard_suites + ['integration', 'ui']
-if have_oggvorbis and have_ffmpeg
+if have_ffaudio and have_oggvorbis_comments
   exe = executable(
     'test-vorbis-fileinfo-async',
     files(
@@ -5626,7 +5624,7 @@ if have_oggvorbis and have_ffmpeg
     link_with: libxmms,
     export_dynamic: true,
     c_args: test_common_c_args + [
-      '-DVORBIS_MODULE="' + vorbis_plugin.full_path() + '"',
+      '-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"',
     ],
     install: false,
   )
@@ -5637,14 +5635,14 @@ if have_oggvorbis and have_ffmpeg
     env: test_env,
     workdir: tests_build_dir,
     suite: vorbis_fileinfo_suites,
-    depends: [exe, vorbis_plugin],
+    depends: [exe, ffaudio_stage],
     timeout: test_timeout,
   )
 else
-  if have_ffmpeg
-    vorbis_fileinfo_skip = 'test-vorbis-fileinfo-async: SKIP (Vorbis plugin unavailable)'
+  if have_ffaudio
+    vorbis_fileinfo_skip = 'test-vorbis-fileinfo-async: SKIP (Vorbis editor unavailable)'
   else
-    vorbis_fileinfo_skip = 'test-vorbis-fileinfo-async: SKIP (FFmpeg unavailable)'
+    vorbis_fileinfo_skip = 'test-vorbis-fileinfo-async: SKIP (ffaudio plugin omitted)'
   endif
   test(
     'test-vorbis-fileinfo-async',
@@ -5707,6 +5705,7 @@ if have_ffaudio
       'test-ffaudio-fixture.c',
       'test-ffaudio-ape-fixture.c',
       'test-ffaudio-fixture-writers.c',
+      'file-info-dialog-test.c',
       'input-harness.c',
       '../Input/file-info.c',
     ) + audio_fixture_sources,

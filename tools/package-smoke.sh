@@ -586,6 +586,10 @@ check_ffaudio()
 			fi
 		done
 	done
+	if [ -e "$plugin_dir/Input/libvorbis.so" ]; then
+		not_ok "ffaudio: retired Input/libvorbis.so is present"
+		_ff_fail=1
+	fi
 	if [ -e "$plugin_dir/Input/libmpg123.so" ]; then
 		not_ok "ffaudio: retired Input/libmpg123.so is present"
 		_ff_fail=1

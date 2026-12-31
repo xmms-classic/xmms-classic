@@ -225,8 +225,8 @@ for entry in \
 	fi
 done
 if printf '%s\n' "$runtime_listing" |
-	grep -Eq ' \./usr/lib/[^/]+/xmms/Input/libwav\.so$'; then
-	echo "error: runtime package contains retired Input/libwav.so" >&2
+	grep -Eq ' \./usr/lib/[^/]+/xmms/Input/lib(wav|vorbis)\.so$'; then
+	echo "error: runtime package contains retired Input/libwav.so or libvorbis.so" >&2
 	exit 1
 fi
 if printf '%s\n' "$runtime_listing" |

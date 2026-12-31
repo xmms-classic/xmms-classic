@@ -5,6 +5,7 @@
 #include "input-harness.h"
 #include "test-ffaudio-fixture.h"
 #include "Input/file-info.h"
+#include "file-info-dialog-test.h"
 
 static gchar *make_aac(AudioFixtureContext *ctx, const char *name,
 		       const char *options, gboolean tagged, GError **error)
@@ -408,25 +409,40 @@ static void test_mp3_vorbis(void)
 	g_assert_true(written);
 	g_assert_no_error(error);
 	InputCapture audio;
-	input_harness_open(FFAUDIO_MODULE, &audio);
+	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
 	GtkWidget *dialog = input_harness_file_info(mp3);
 	assert_tagged(dialog);
 	g_assert_cmpstr(input_harness_info_field(dialog, "duration"), ==, "0:01");
 	assert_bitrate_known(dialog);
 	g_assert_cmpstr(input_harness_info_field(dialog, "channels"), ==, "Mono");
 	input_harness_close_file_info(dialog);
-	dialog = input_harness_file_info(vorbis);
-	assert_tagged(dialog);
-	g_assert_cmpstr(input_harness_info_field(dialog, "duration"), ==, "0:01");
-	assert_bitrate_known(dialog);
-	g_assert_cmpstr(input_harness_info_field(dialog, "rate"), ==, "48000 Hz");
-	g_assert_cmpstr(input_harness_info_field(dialog, "channels"), ==, "Mono");
-	input_harness_close_file_info(dialog);
-	dialog = input_harness_file_info(plain);
-	assert_untagged(dialog);
-	g_assert_cmpstr(input_harness_info_field(dialog, "duration"), ==, "0:01");
-	assert_bitrate_known(dialog);
-	input_harness_close_file_info(dialog);
+	plugin->file_info_box(vorbis);
+	dialog = file_info_test_find_window("vorbis-file-info");
+	g_assert_nonnull(dialog);
+	g_assert_true(file_info_test_wait_idle(dialog));
+	g_assert_cmpstr(file_info_test_entry_text(dialog, "vorbis-title"),
+			==, "Rain");
+	g_assert_cmpstr(file_info_test_entry_text(dialog, "vorbis-artist"),
+			==, "Trio");
+	g_assert_cmpstr(file_info_test_entry_text(dialog, "vorbis-album"),
+			==, "Weather");
+	g_assert_cmpstr(file_info_test_entry_text(dialog, "vorbis-track"),
+			==, "3");
+	g_assert_cmpstr(file_info_test_entry_text(dialog, "vorbis-comment"),
+			==, "Live");
+	gtk_window_destroy(GTK_WINDOW(dialog));
+	g_assert_null(file_info_test_find_window("vorbis-file-info"));
+
+	plugin->file_info_box(plain);
+	dialog = file_info_test_find_window("vorbis-file-info");
+	g_assert_nonnull(dialog);
+	g_assert_true(file_info_test_wait_idle(dialog));
+	g_assert_cmpstr(file_info_test_entry_text(dialog, "vorbis-title"),
+			==, "");
+	g_assert_cmpstr(file_info_test_entry_text(dialog, "vorbis-artist"),
+			==, "");
+	gtk_window_destroy(GTK_WINDOW(dialog));
+	g_assert_null(file_info_test_find_window("vorbis-file-info"));
 
 	dialog = input_harness_file_info(opus);
 	g_assert_true(input_harness_info_readonly(dialog));

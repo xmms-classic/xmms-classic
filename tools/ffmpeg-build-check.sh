@@ -174,6 +174,10 @@ check_staged_common()
 	fi
 	check_plugin "$_stage/usr/lib/xmms/Input/libtonegen.so" \
 		"installed tonegen input" get_iplugin_info
+	if [ -e "$_stage/usr/lib/xmms/Input/libvorbis.so" ]; then
+		echo "ffmpeg-build-check: retired Vorbis input plugin is installed" >&2
+		return 1
+	fi
 	_check_home=$_stage/.smoke-home
 	mkdir -p "$_check_home"
 	_check_version_output=$(HOME="$_check_home" \

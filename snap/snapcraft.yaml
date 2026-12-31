@@ -90,7 +90,8 @@ parts:
       - libavcodec60
       - libavformat60
       - libavutil58
-      - libvorbisfile3
+      - libogg0
+      - libvorbis0a
       - libwayland-client0
       - libx11-6
       - libxext6

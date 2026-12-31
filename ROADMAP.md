@@ -56,10 +56,9 @@ move past the usual limits.
 ### Expand playback through `ffaudio`
 
 `ffaudio` is enabled by default in standard builds, which require FFmpeg.
-The legacy AAC, WAV and `mpg123` plugins are retired after their parity
-reviews (rollback revision `669e4b29`); the Vorbis plugin remains available
-pending its own review. MikMod, CD audio and tone generation keep their own
-plugins.
+The legacy AAC, WAV, mpg123 and Vorbis plugins are retired after their parity
+reviews (rollback revision `669e4b29`). MikMod, CD audio and tone generation
+keep their own plugins.
 
 | Status in `ffaudio` | Audio formats |
 | --- | --- |
@@ -72,8 +71,8 @@ establish playback support.
 #### Decoder retirement reviews
 
 Each [decoder replacement](docs/adr/0012-unified-ffaudio-input.md) needs a
-separate review and a way to switch back. AAC, WAV and mpg123 are retired
-with rollback revision `669e4b29`; the remaining checks include:
+separate review and a way to switch back. AAC, WAV, mpg123 and Vorbis are
+retired with rollback revision `669e4b29`; the remaining checks include:
 
 1. Compare sound quality, seeking, controls, saved settings and tag editing
    with each existing plugin. For MP3, compare the equalizers at the same

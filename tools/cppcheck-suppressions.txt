@@ -13,8 +13,7 @@ readdirCalled:Input/cdaudio/cddb.c:503 # legacy portability (Cppcheck 2.13)
 resourceLeak:Input/cdaudio/http.c:70 # legacy error
 memleak:Input/cdaudio/http.c:172 # legacy error
 memleak:Input/tonegen/tonegen.c:137 # legacy error
-doubleFree:Input/vorbis/fileinfo.c:360 # legacy error (Cppcheck 2.13)
-shiftNegativeLHS:Input/vorbis/vorbis.c:599 # legacy portability
+doubleFree:Input/vorbis/fileinfo.c:359 # legacy error (Cppcheck 2.13)
 leakReturnValNotUsed:Output/alsa/init.c:66 # legacy error
 ctunullpointer:libxmms/charset.c:112 # legacy error
 nullPointer:libxmms/charset.c:112 # legacy warning

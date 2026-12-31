@@ -348,6 +348,7 @@ int http_finish_open_response(FfHttpStream *stream, GUri *uri,
 			stream->position = range_start;
 		}
 	}
+	stream->buffer_offset = stream->position;
 	if (prebuffer && stream->prebuffer > 0)
 	{
 		while (http_available(stream) < stream->prebuffer &&

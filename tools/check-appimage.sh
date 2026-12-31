@@ -148,7 +148,6 @@ launch_and_verify_maps()
 		usr/lib/libglib-2.0.so.0
 		usr/lib/xmms/Output/libALSA.so
 		usr/lib/xmms/Input/libffaudio.so
-		usr/lib/xmms/Input/libvorbis.so
 		usr/lib/xmms/General/libcoverviewerxp.so
 		usr/lib/xmms/Visualization/libsanalyzer.so
 	)
@@ -242,7 +241,6 @@ for entry in \
 	usr/lib/x86_64-linux-gnu/alsa-lib/libasound_module_ctl_pulse.so \
 	usr/lib/xmms/Output/libALSA.so \
 	usr/lib/xmms/Input/libffaudio.so \
-	usr/lib/xmms/Input/libvorbis.so \
 	usr/lib/xmms/Input/libmikmod.so \
 	usr/lib/xmms/General/libcoverviewerxp.so \
 	usr/share/xmms/coverviewerxp/empty_cover.jpg \
@@ -267,6 +265,9 @@ done
 
 [ -x "$appdir/usr/bin/unzip" ] ||
 	fail "the staged unzip binary is not executable"
+if [ -e "$appdir/usr/lib/xmms/Input/libvorbis.so" ]; then
+	fail "retired Vorbis input plugin is present in the payload"
+fi
 compgen -G "$appdir/usr/lib/libxmms.so.1*" >/dev/null ||
 	fail "libxmms.so.1 is missing from the payload"
 compgen -G "$appdir/usr/share/locale/*/LC_MESSAGES/xmms.mo" >/dev/null ||

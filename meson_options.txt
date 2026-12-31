@@ -18,8 +18,12 @@ option(
   value: 'enabled',
   description: 'Unified ffaudio input plugin (requires FFmpeg 6.1 or newer)',
 )
-option('vorbis', type: 'feature', value: 'auto',
-  description: 'Ogg Vorbis input plugin')
+option(
+  'vorbis',
+  type: 'feature',
+  value: 'auto',
+  description: 'Vorbis comment editor and writer',
+)
 
 # General plugin selection: disable an individual plugin to opt out of the
 # General plugin list (ir, joystick, song_change, coverviewerxp).

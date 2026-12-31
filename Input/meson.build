@@ -55,8 +55,20 @@ replaygain_tags_dep = declare_dependency(
 if have_oggvorbis_comments
   vorbis_comments_edit = static_library(
     'vorbis-comments-edit',
-    files('vorbis/vcedit.c', 'vorbis/comments.c'),
-    dependencies: [glib_dep, ogg_dep, vorbis_dep, replaygain_tags_dep],
+    files(
+      'vorbis/vcedit.c',
+      'vorbis/comments.c',
+      'vorbis/fileinfo.c',
+      'vorbis/fileinfo_probe.c',
+    ),
+    dependencies: [
+      gtk_dep,
+      threads_dep,
+      glib_dep,
+      ogg_dep,
+      vorbis_dep,
+      replaygain_tags_dep,
+    ],
     c_args: input_c_args,
     include_directories: input_include_dirs,
     pic: true,
@@ -64,7 +76,14 @@ if have_oggvorbis_comments
   )
   vorbis_comments_dep = declare_dependency(
     link_with: vorbis_comments_edit,
-    dependencies: [glib_dep, ogg_dep, vorbis_dep, replaygain_tags_dep],
+    dependencies: [
+      gtk_dep,
+      threads_dep,
+      glib_dep,
+      ogg_dep,
+      vorbis_dep,
+      replaygain_tags_dep,
+    ],
   )
 endif
 
@@ -192,9 +211,11 @@ if have_ffmpeg
         ffmpeg_network_dep,
         m_dep,
         replaygain_tags_dep,
-      ],
+      ] + (have_oggvorbis_comments ? [vorbis_comments_dep] : []),
       link_with: libxmms,
-      c_args: input_c_args,
+      c_args: input_c_args + (
+        have_oggvorbis_comments ? ['-DHAVE_VORBIS_EDITOR=1'] : []
+      ),
       link_args: input_plugin_link_args + (
         input_plugin_elf ? ['-Wl,-soname,libffaudio.so'] : []),
       install: true, install_dir: input_plugin_install_dir,
@@ -287,45 +308,16 @@ if have_headers.get('linux/cdrom.h', false)
   )
 endif
 
-# Ogg Vorbis input plugin.
-if have_oggvorbis
-  vorbis_plugin = shared_module(
-    'vorbis',
-    files(
-      'vorbis/vorbis.c',
-      'vorbis/config.c',
-      'vorbis/configure.c',
-      'vorbis/http.c',
-      'vorbis/fileinfo.c',
-      'vorbis/fileinfo_probe.c',
-    ),
-    include_directories: input_include_dirs,
-    dependencies: [
-      gtk_dep,
-      threads_dep,
-      ogg_dep,
-      vorbis_dep,
-      vorbisfile_dep,
-      vorbis_comments_dep,
-    ],
-    link_with: libxmms,
-    c_args: input_c_args,
-    link_args: input_plugin_link_args + (
-      input_plugin_elf ? ['-Wl,-soname,libvorbis.so'] : []),
-    install: true,
-    install_dir: input_plugin_install_dir,
-  )
-  custom_target(
-    'stage-libvorbis',
-    input: vorbis_plugin,
-    output: 'stage-libvorbis.stamp',
-    command: [
-      'sh', '-c', stage_input_plugin, 'stage',
-      '@INPUT@', dev_plugin_dirs['Input'] / 'libvorbis.so', '@OUTPUT@',
-    ],
-    build_by_default: true,
-  )
-endif
+# Stale outputs from the retired Vorbis input plugin do not survive
+# reconfiguration even though the comment editor library remains.
+run_command(
+  'rm',
+  '-f',
+  dev_plugin_dirs['Input'] / 'libvorbis.so',
+  meson.current_build_dir() / 'stage-libvorbis.stamp',
+  meson.current_build_dir() / 'libvorbis.so',
+  check: true,
+)
 
 # MikMod input plugin.
 if have_mikmod

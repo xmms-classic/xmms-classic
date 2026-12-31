@@ -42,10 +42,11 @@ python3 tools/bench-input.py footprint \
 `--plugin-dir` scans a plugin directory (for example
 `build/debug/plugins/Input`); repeat it or
 pass `--module NAME=PATH`. `--processing eq` repeats with the plugin's
-`set_eq` callback when it exists (`--processing both` runs both). Legacy
-WAV and Vorbis input plugins do not expose input processing; the retired AAC
-plugin had no EQ, so AAC equalizer coverage uses ffaudio only. mpg123 and the
-FFmpeg `ffaudio` plugin apply their ten-band EQ through that callback.
+`set_eq` callback when it exists (`--processing both` runs both). The retired
+AAC, WAV, mpg123 and Vorbis plugins had no migrated ffaudio EQ of their own,
+so their equalizer coverage uses ffaudio only and the legacy mpg123 comparison
+lives in the parity report. The FFmpeg `ffaudio` plugin applies its ten-band
+EQ through that callback.
 After the decibel migration the callback still takes legacy units and converts
 internally, so historical trial units remain comparable. `--eq-interfaces
 legacy,native` selects the legacy callback and the optional
@@ -113,6 +114,10 @@ See [the current report](measurements/2026-12-31-ffaudio-performance.md) and
 the raw JSON files `ffaudio-bench-current.json`, `ffaudio-bench-eq.json`,
 `ffaudio-bench-stereo-before.json`, `ffaudio-bench-stereo-fixed.json` and
 `ffaudio-bench-footprint.json`. The legacy file below is retained unchanged.
+The [Vorbis retirement report](measurements/2026-12-31-vorbis-retirement.md)
+records the Ogg HTTP startup fix, parity checks and rollback revision; the
+legacy Vorbis module was removed and the remaining budget sign-off stays
+open.
 Ticket `xmms-classic-tqz.27` retires the legacy mpg123 module; its benchmark
 workloads remain reproducible against rollback revision
 `669e4b298ad1d0599a8e0f7c76f03fe2ff3a94d9` and the driver keeps the `mpg123`
@@ -237,11 +242,12 @@ keeps one JSON file per trial under `raw/`, `summary.json`,
 - The Vorbis baseline was measured locally in the 2026-12-31 run once the
   development headers were present. Pinned CI and FFmpeg 6.1 runtime coverage
   remain separate evidence.
-- Loopback tests cover plain HTTP startup and stalled connections for mpg123,
-  Vorbis and ffaudio, not ICY metadata, redirects, disconnects, HTTPS, or
-  multiple simultaneous sources. ffaudio Ogg HTTP startup measured 1807 ms
-  against 302 ms for legacy Vorbis under a 300 ms per-response delay; review
-  this before Vorbis retirement.
+- Loopback tests cover plain HTTP startup and stalled connections for mpg123
+  and ffaudio, not ICY metadata, redirects, disconnects, HTTPS, or multiple
+  simultaneous sources. The 1807 ms ffaudio Ogg HTTP startup regression was
+  traced to repeated probe requests and fixed by reusing buffered response
+  data for seeks; the retirement report records one request and about 303 ms
+  under the same 300 ms delay, versus 302 ms for legacy Vorbis.
 - Input processing is measured for mpg123 and ffaudio through the legacy
   callback and native dB path for the named curves. The stereo channel-isolation
   fix is measured separately on a left-only fixture. ReplayGain and downmix

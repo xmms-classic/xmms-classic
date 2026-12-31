@@ -94,6 +94,9 @@ if test -n "$ffaudio"; then
 	elif printf '%s\n' "$dynamic" |
 		grep -Eq 'NEEDED.*libopus\.so'; then
 		not_ok "ffaudio input plugin links directly to libopus"
+	elif printf '%s\n' "$dynamic" |
+		grep -Eq 'NEEDED.*libvorbisfile\.so'; then
+		not_ok "ffaudio input plugin links libvorbisfile"
 	elif ! printf '%s\n' "$dynamic" |
 		grep -Eq 'NEEDED.*libavcodec\.so'; then
 		not_ok "ffaudio input plugin does not link libavcodec"

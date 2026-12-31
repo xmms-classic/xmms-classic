@@ -22,10 +22,7 @@ Input/file-info.c
 Input/mikmod/drv_xmms.c
 Input/mikmod/plugin.c
 Input/tonegen/tonegen.c
-Input/vorbis/configure.c
 Input/vorbis/fileinfo.c
-Input/vorbis/http.c
-Input/vorbis/vorbis.c
 Output/disk_writer/disk_writer.c
 Output/alsa/about.c
 Output/alsa/alsa.c

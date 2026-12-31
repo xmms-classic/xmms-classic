@@ -3,6 +3,8 @@
 #include "input-harness.h"
 #include "xmms/playlist.h"
 #include "xmms/playlist_notify.h"
+#include "xmms/util_dialog.h"
+#include "xmms/widget.h"
 
 static void *module;
 static InputPlugin *plugin;
@@ -13,6 +15,14 @@ static guint offset;
 
 static void capture_info(char *title, int length, int bitrate, int rate,
 			 int channels);
+
+__attribute__((weak)) gboolean util_dialog_keypress_cb(GtkWidget *w,
+		WidgetEvent *event, gpointer data)
+{ (void) w; (void) event; (void) data; return FALSE; }
+
+__attribute__((weak)) void widget_connect_key(GtkWidget *widget,
+		WidgetEventReturnCb cb, gpointer data)
+{ (void) widget; (void) cb; (void) data; }
 
 /*
  * Plugin tests that do not link the player core resolve the playback

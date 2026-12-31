@@ -15,7 +15,7 @@ remain the direct interface: each profile configures `build/<profile>/` and
 | Command | What happens |
 | --- | --- |
 | `just` / `just --list` | List commands. |
-| `just doctor` | Check Meson >= 1.3.2, Ninja, a C compiler, pkg-config and the required GTK4/GLib/GModule/epoxy/X11/Xext/zlib dependencies, and report optional plugin dev packages (`libvorbis-dev`, `libmikmod-dev`) plus ccache, debugger and clangd recommendations with Ubuntu install suggestions. Run it when an optional plugin cannot compile locally. Never installs anything; exits nonzero only when required items are missing. |
+| `just doctor` | Check Meson >= 1.3.2, Ninja, a C compiler, pkg-config and the required GTK4/GLib/GModule/epoxy/X11/Xext/zlib dependencies, and report optional feature dev packages (`libvorbis-dev` for the Vorbis comment editor, `libmikmod-dev`) plus ccache, debugger and clangd recommendations with Ubuntu install suggestions. Run it when an optional feature cannot compile locally. Never installs anything; exits nonzero only when required items are missing. |
 | `just setup [profile]` | Configure `build/<profile>/` (`debug` default; also `release`, `debugoptimized`, `asan`, `ubsan`, `tsan`, `coverage`, `ci`). |
 | `just build [profile]` | Configure a missing profile, then build through the shared native slot, per-worktree lock, 10-minute bounds and profile logs. `XMMS_BUILD_JOBS` may lower the approved six-job cap. |
 | `just run [profile] [args...]` | Build, release the slot and lock, then launch `build/<profile>/xmms/xmms-classic` with the worktree's `XMMS_USER_DIR`/`TMPDIR` and `XMMS_SOCKET_ABSTRACT` cleared. |
@@ -121,19 +121,14 @@ incremental feature-enabled build; the shared PR core and `audio-fast`
 selection; the offline `packaging` contract suite; and result verification.
 Verification rejects failed or missing tests, omitted or skipped required TAP
 cases, undocumented skips, and skips whose documented missing command or
-absent feature artifact is actually present. Required cases gated on an
-optional plugin (the legacy Vorbis ReplayGain parity case) are required once
-that plugin artifact is built and reported as gated while it is absent. It also
-requires the enabled ffaudio artifact and reports documented
-optional-feature skips, selected test names, the slowest tests and per-step
-plus total elapsed time. Stress, live radio, network services and real audio
-hardware stay out of preflight. On 2026-12-30 a warm local GCC 15.3.0 /
-Meson 1.10.1 / FFmpeg 8.1.2 run on an enabled debugoptimized build completed
-the full preflight in 165 s (2m45s) before the representative UI split;
-the later 63-test preflight took 372 s under concurrent worktree load, still
-under the 5-minute warm target. The host omitted optional Vorbis/MikMod dev
-files, so one documented optional test skip and one feature-gated required
-case were reported.
+absent feature artifact is actually present. It also requires the enabled
+ffaudio artifact and reports documented optional-feature skips, selected test
+names, the slowest tests and per-step plus total elapsed time. Stress, live
+radio, network services and real audio hardware stay out of preflight. On
+2026-12-30 a warm local GCC 15.3.0 / Meson 1.10.1 / FFmpeg 8.1.2 run on an
+enabled debugoptimized build completed the full preflight in 165 s (2m45s)
+before the representative UI split; the later 63-test preflight took 372 s
+under concurrent worktree load, still under the 5-minute warm target.
 
 Profiles are independent of the worktree development profile: selecting
 `release` keeps the same profile ID, settings, temporary directory and logs.

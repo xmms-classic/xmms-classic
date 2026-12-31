@@ -17,7 +17,6 @@ Primary sources:
 | Song info probe API | [`xmms/input.c`](../../xmms/input.c) (`input_get_song_info`) |
 | Config knobs | `cfg.get_info_on_load`, `cfg.get_info_on_demand` in [`xmms/main.h`](../../xmms/main.h) |
 | ffaudio HTTP | [`Input/ffaudio/network.c`](../../Input/ffaudio/network.c), `Input/ffmpeg/` |
-| Vorbis HTTP | [`Input/vorbis/http.c`](../../Input/vorbis/http.c), `vorbis.c` |
 
 For the PCM write path after decode starts, see
 [processing-pipeline.md](processing-pipeline.md).
@@ -234,14 +233,13 @@ starts with `http://` (and similar). **No core HTTP stack** sits under
 
 | Plugin | HTTP pieces | Notes |
 | --- | --- | --- |
-| **vorbis** | `Input/vorbis/http.c` | Ogg over HTTP; seek disabled while streaming |
-| **ffaudio** | `Input/ffaudio/network.c` | HTTP(S) through a cancellable AVIO reader; ICY titles, bounded reconnect and disabled unknown-length seeks |
+| **ffaudio** | `Input/ffaudio/network.c` | HTTP(S) through a cancellable AVIO reader for all approved formats including Ogg Vorbis; ICY titles, bounded reconnect, disabled unknown-length seeks and buffered seek reuse |
 
 ```mermaid
 flowchart TB
     PL[playlist_play filename]
     PL --> IN[input_play]
-    IN --> IP[vorbis or ffaudio is_our_file]
+    IN --> IP[ffaudio is_our_file]
     IP --> PF[play_file]
 
     subgraph Local["Local path"]

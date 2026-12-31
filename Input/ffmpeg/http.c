@@ -52,6 +52,7 @@ void http_reset_response(FfHttpStream *stream)
 {
 	http_reset_connection(stream);
 	stream->begin = stream->end = 0;
+	stream->buffer_offset = 0;
 }
 
 gsize http_available(const FfHttpStream *stream)
@@ -61,17 +62,13 @@ gsize http_available(const FfHttpStream *stream)
 
 static void compact_buffer(FfHttpStream *stream)
 {
-	if (stream->begin == 0)
+	if (stream->begin == 0 || stream->end < stream->capacity)
 		return;
-	if (stream->begin == stream->end)
-		stream->begin = stream->end = 0;
-	else if (stream->end == stream->capacity)
-	{
-		memmove(stream->buffer, stream->buffer + stream->begin,
-			stream->end - stream->begin);
-		stream->end -= stream->begin;
-		stream->begin = 0;
-	}
+	stream->buffer_offset += stream->begin;
+	memmove(stream->buffer, stream->buffer + stream->begin,
+		stream->end - stream->begin);
+	stream->end -= stream->begin;
+	stream->begin = 0;
 }
 
 gsize http_buffer_space(FfHttpStream *stream)
@@ -377,6 +374,14 @@ int64_t ff_http_stream_seek(FfHttpStream *stream, int64_t offset, int whence)
 		return AVERROR(EINVAL);
 	if (target == stream->position)
 		return target;
+	if (target >= stream->buffer_offset &&
+	    target <= stream->buffer_offset + (gint64) stream->end)
+	{
+		stream->begin = (gsize) (target - stream->buffer_offset);
+		stream->position = target;
+		stream->error = 0;
+		return target;
+	}
 	if ((stream->icy_seen || stream->total_length < 0) &&
 	    target != 0 && target >= stream->position)
 		return AVERROR(ENOSYS);

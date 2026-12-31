@@ -146,17 +146,15 @@ if mikmod_opt.enabled() and not have_mikmod
   error('MikMod input plugin requested (-Dmikmod=enabled) but libmikmod >= 3.1.5 was not found')
 endif
 
-# Ogg Vorbis (XIPH_PATH_OGG + XIPH_PATH_VORBIS + ov_read_float probe).
-# The >= 1.0 version floors carry the probe's guarantee: the four-argument
-# ov_read_float call is vorbis 1.0+ API.
+# Vorbis comment writer and File Info editor.
 vorbis_opt = get_option('vorbis')
 ogg_dep = dependency('ogg', required: false)
 vorbis_dep = dependency('vorbis', version: '>= 1.0', required: false)
-vorbisfile_dep = dependency('vorbisfile', version: '>= 1.0', required: false)
 have_oggvorbis_comments = not vorbis_opt.disabled() and ogg_dep.found() and vorbis_dep.found()
-have_oggvorbis = have_oggvorbis_comments and vorbisfile_dep.found()
-if vorbis_opt.enabled() and not have_oggvorbis
-  error('Ogg Vorbis input plugin requested (-Dvorbis=enabled) but ogg, vorbis >= 1.0, or vorbisfile >= 1.0 was not found')
+if vorbis_opt.enabled() and not have_oggvorbis_comments
+  error(
+    'Vorbis comment editor requested (-Dvorbis=enabled) but ogg or vorbis >= 1.0 was not found',
+  )
 endif
 
 # zlib (AC_CHECK_LIB z inflate); targets keep the direct link when found.
@@ -633,8 +631,8 @@ endif
 vorbis_state = 'absent: ogg / vorbis >= 1.0 not found'
 if vorbis_opt.disabled()
   vorbis_state = 'disabled'
-elif have_oggvorbis
-  vorbis_state = 'yes ' + vorbisfile_dep.version()
+elif have_oggvorbis_comments
+  vorbis_state = 'yes ' + vorbis_dep.version()
 endif
 opengl_state = 'absent: GL library or headers not found'
 if opengl_opt.disabled()
@@ -679,7 +677,7 @@ simple_probes = {
 features = {
   'ALSA output plugin': alsa_state,
   'MikMod input plugin': mikmod_state,
-  'Ogg Vorbis input plugin': vorbis_state,
+  'Vorbis comment editor': vorbis_state,
   'FFmpeg helper': have_ffmpeg,
   'ffaudio input plugin': have_ffaudio,
   'OpenGL plugins': opengl_state,
@@ -703,7 +701,7 @@ feature_labels = {
   'alsa': 'ALSA output plugin',
   'ffaudio': 'ffaudio input plugin',
   'mikmod': 'MikMod input plugin',
-  'vorbis': 'Ogg Vorbis input plugin',
+  'vorbis': 'Vorbis comment editor',
   'ir': 'IRman General plugin',
   'joystick': 'Joystick General plugin',
   'song_change': 'Song Change General plugin',

@@ -355,6 +355,80 @@ static void test_equalizer_mono_and_bypass(void)
 	input_harness_close();
 }
 
+
+static void test_equalizer_preamp_distinct_from_replaygain(void)
+{
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffaudio-vorbis-eq-preamp");
+	GError *error = NULL;
+	const guint frames = 48000;
+	AudioFixturePcm spec = audio_fixture_tone_clip(48000, frames, 1, 440.0);
+
+	spec.channel[0].amplitude = 0.05;
+	audio_fixture_begin_case(ctx, "eq-preamp");
+	g_autofree gchar *path = ffaudio_fixture_encode_vorbis(
+		ctx, &spec, "preamp.ogg",
+		"-metadata artist=Trio -metadata title=Rain "
+		"-metadata 'replaygain_track_gain=+6.0 dB'",
+		&error);
+
+	g_assert_no_error(error);
+	g_assert_nonnull(path);
+	ffaudio_rg_write(TRUE, 0, FALSE, TRUE);
+	float zeros[FFAUDIO_EQ_BANDS] = { 0 };
+	InputCapture bypass;
+	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &bypass);
+
+	plugin->set_eq(FALSE, 0.0f, zeros);
+	plugin->play_file(path);
+	g_assert_cmpint(input_harness_wait_end(), ==, -1);
+	plugin->stop();
+	int bypass_peak = ffaudio_peak_of(bypass.pcm);
+	g_autoptr(GByteArray) bypass_vis = g_byte_array_ref(bypass.vis);
+
+	input_harness_close();
+	InputCapture unity;
+	plugin = input_harness_open(FFAUDIO_MODULE, &unity);
+	GModule *module = g_module_open(FFAUDIO_MODULE, G_MODULE_BIND_LOCAL);
+
+	g_assert_nonnull(module);
+	plugin->handle = module;
+	g_assert_true(input_plugin_set_eq_db(plugin, TRUE, 0.0f, zeros));
+	plugin->handle = NULL;
+	g_module_close(module);
+	plugin->play_file(path);
+	g_assert_cmpint(input_harness_wait_end(), ==, -1);
+	plugin->stop();
+	int unity_peak = ffaudio_peak_of(unity.pcm);
+
+	/* Visualization keeps the ReplayGain and booster samples. */
+	ffaudio_assert_close(unity.vis->data, unity.vis->len,
+		     bypass_vis->data, bypass_vis->len);
+	input_harness_close();
+	InputCapture preamp;
+	plugin = input_harness_open(FFAUDIO_MODULE, &preamp);
+	module = g_module_open(FFAUDIO_MODULE, G_MODULE_BIND_LOCAL);
+	g_assert_nonnull(module);
+	plugin->handle = module;
+	g_assert_true(input_plugin_set_eq_db(plugin, TRUE, 6.0206f, zeros));
+	plugin->handle = NULL;
+	g_module_close(module);
+	plugin->play_file(path);
+	g_assert_cmpint(input_harness_wait_end(), ==, -1);
+	plugin->stop();
+	int preamp_peak = ffaudio_peak_of(preamp.pcm);
+
+	g_test_message("bypass %d unity %d preamp %d", bypass_peak,
+		       unity_peak, preamp_peak);
+	g_assert_cmpint(bypass_peak, >, 0);
+	g_assert_cmpint(ABS(unity_peak - bypass_peak), <=,
+			(int) (bypass_peak * 0.02));
+	g_assert_cmpint(ABS(preamp_peak - bypass_peak * 2), <=,
+			(int) (bypass_peak * 0.08));
+	input_harness_close();
+	ffaudio_rg_clear();
+}
+
 void ffaudio_register_vorbis_tests(void)
 {
 	g_test_add_func("/ffaudio/vorbis/ogg-flac-rejected",
@@ -365,6 +439,8 @@ void ffaudio_register_vorbis_tests(void)
 			test_equalizer_with_replaygain);
 	g_test_add_func("/ffaudio/vorbis/equalizer-mono-bypass",
 			test_equalizer_mono_and_bypass);
+	g_test_add_func("/ffaudio/vorbis/equalizer-preamp-distinct",
+			test_equalizer_preamp_distinct_from_replaygain);
 	g_test_add_func("/ffaudio/vorbis/variations", test_variations);
 	g_test_add_func("/ffaudio/vorbis/malformed-stream", test_malformed_stream);
 }

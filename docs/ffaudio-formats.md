@@ -10,18 +10,19 @@ the historical Autotools inventory remains context in
 
 ## Default build and dependencies
 
-The ffaudio plugin is enabled by default. Standard builds require FFmpeg 6.1
-or newer because it handles WAV, AAC/ALAC, MPEG audio and the other approved
-playback formats; disable the plugin explicitly with `-Dffaudio=disabled` only
-for minimal builds or rollback experiments. Packaging passes
-`-Dffaudio=enabled` explicitly, and a profile configured without it can use
-`meson configure build/<profile> -Dffaudio=enabled`. The legacy AAC, WAV and
-`mpg123` inputs are retired; Vorbis remains available pending its own review.
-Selection claims local regular files by content, not by suffix, and local
-metadata stays network-free. `http://` and `https://` playback uses the shared
-bounded network transport. Minimal builds disable ffaudio and the other
-optional inputs and verify that no FFmpeg plugin, provider, helper artifact or
-retired WAV/MPEG input is installed.
+The ffaudio plugin is enabled by default (also explicit with
+`-Dffaudio=enabled`). Standard builds require FFmpeg 6.1 or newer because it
+handles WAV, AAC/ALAC, MPEG audio, Vorbis and the other approved formats;
+disable the plugin explicitly with `-Dffaudio=disabled` only for minimal
+builds or rollback experiments. Packaging passes `-Dffaudio=enabled`
+explicitly, and a profile configured without it can use
+`meson configure build/<profile> -Dffaudio=enabled`. The legacy AAC, WAV,
+mpg123 and Vorbis input plugins are retired; the Vorbis comment editor remains
+behind the optional `-Dvorbis` feature. Selection claims local regular files
+by content, not by suffix, and local metadata stays network-free. `http://`
+and `https://` playback uses the shared bounded network transport. Minimal
+builds disable ffaudio and the other optional inputs and verify that no FFmpeg
+plugin, provider, helper artifact or retired legacy input is installed.
 
 The build requires FFmpeg 6.1 API floors: libavformat >= 60.16.100,
 libavcodec >= 60.31.102, libavutil >= 58.29.100 and libswresample >= 4.12.100.
@@ -29,8 +30,11 @@ CI tests FFmpeg 6.1 on Ubuntu 24.04 and FFmpeg 8.x on Ubuntu 26.04. Offline
 tests also need the `ffmpeg` CLI, `ffprobe` and `glib-networking` for the
 loopback HTTPS transport cases. The plugin links FFmpeg through the input
 module only; the player and installed `libxmms` SDK keep no direct FFmpeg
-linkage. No standalone FLAC, Monkey's Audio, WMA, Opus or other codec library
-is added; Opus decoding uses FFmpeg without a direct libopus dependency.
+linkage. No standalone FLAC, Monkey's Audio, WMA, Opus or other decoder
+library is added; Opus decoding uses FFmpeg without a direct libopus
+dependency. The retained Vorbis comment editor links libogg and libvorbis
+inside the ffaudio plugin when available; libvorbisfile was removed with the
+legacy decoder.
 
 ## License terms
 
@@ -85,7 +89,7 @@ same file.
 | Monkey's Audio (`ape`) | `ape` | 1-2 | Native dB | None | `MAC ` header versions 3.80-3.99; 8/16/24-bit; 256 KiB probe budget; silent fixtures prove counts, duration, seek and controls |
 | ASF/WMA (`asf`) | `wma1` | 1-2 | Native dB | None | 4 MiB probe budget; validated ASF header tree; 1024-frame shortfall, 50 ms duration slack, 8192-frame seek alignment |
 | ASF/WMA (`asf`) | `wma2` | 1-2 | Native dB | None | Same ASF limits as WMA v1; encryption, video and unsupported WMA variants rejected |
-| Ogg (`ogg`) | `vorbis` | 1-2 | Native dB | None | 256 KiB probe budget; up to 1024 decoded frames shortfall from final-block dropping; trailing garbage rejected or bounded |
+| Ogg (`ogg`) | `vorbis` | 1-2 | Native dB | Retired (had no EQ) | 256 KiB probe budget; up to 1024 decoded frames shortfall from final-block dropping; trailing garbage rejected or bounded; local File Info keeps the comment editor; HTTP startup reuses buffered response data |
 | Ogg (`ogg`) | `opus` | 1-2 | Native dB | None | 256 KiB probe budget; `.opus`/`.ogg`/`.oga` selected by content; pre-skip and end trim yield exact 48 kHz samples; reported duration subtracts pre-skip; chained streams concatenate; unknown duration reports unknown; OpusHead output gain and ReplayGain apply once with EQ preamp and bypass; OpusTags metadata; Ogg FLAC rejected |
 | MP4 family (`mov`) | `aac` | 1-2 | Native dB | Legacy AAC retired; had no EQ | Validated box tree and brands; 2 LSB clean, up to 128 S16 LSB on seek flush; DRM/video rejected |
 | MP4 family (`mov`) | `alac` | 1-2 | Native dB | Legacy AAC retired; had no ALAC EQ | Lossless exact PCM; same MP4 structural and video limits as AAC |
@@ -112,8 +116,7 @@ signatures remain in legacy units.
 | Decoder or plugin | Claims | Native dB extension | Legacy fallback | Equalizer behavior and limits |
 | --- | --- | --- | --- | --- |
 | ffaudio (FFmpeg input, `libffaudio.so`) | Every approved pair above plus HTTP/HTTPS streams | Yes | Yes, converts legacy units and preserves parity | Preamp amplitude plus ten Q=1 peaking filters at 31.25, 62.5, 125, 250, 500, 1k, 2k, 4k, 8k and 16k Hz; bands at or above half the source rate bypass; independent filter history per stereo channel; ReplayGain applies before visualization and EQ; nominal frequencies only |
-
-| vorbis (legacy Vorbis input) | Ogg Vorbis when ffaudio does not claim it | No | Not present | Has legacy ReplayGain but no equalizer callback; enable ffaudio for Vorbis EQ |
+| vorbis (legacy Vorbis input) | Retired; ffaudio claims Ogg Vorbis | No | Not present | Legacy plugin had ReplayGain but no equalizer callback; ffaudio adds native dB EQ while keeping ReplayGain and booster distinct from the EQ preamp |
 | cdaudio, mikmod, tonegen | CD, tracker and synthetic inputs | No | Not present | No equalizer callback; reports `EQ UNAVAILABLE:` |
 
 The legacy AAC input plugin has been retired. AAC in MP4, ALAC and ADTS AAC
@@ -139,12 +142,15 @@ The shared FFmpeg output path runs decoded samples through ReplayGain, then
 the visualization tap, then the ten-band equalizer, and quantizes to S16 once
 before `write_audio`. ReplayGain defaults to off. Offline tests cover native dB
 gains, clipping, per-channel stereo isolation, bypass, mono, visualization
-before effects, legacy callback parity, all Winamp presets, legacy Vorbis
-ReplayGain parity, Vorbis equalizer with ReplayGain and Opus header gain with
-ReplayGain and nonzero EQ preamp, including bypass preservation. The
-pre-retirement MPEG comparison at matching physical frequencies and several
-sample rates is recorded in
-[the mpg123 equalizer parity report](measurements/2026-12-31-mpg123-eq-parity.md);
+before effects, legacy callback parity, all Winamp presets, recorded legacy
+Vorbis ReplayGain/booster ratios, Vorbis equalizer with ReplayGain, Vorbis
+equalizer bypass and nonzero preamp distinct from ReplayGain and booster, and
+Opus header gain with ReplayGain and nonzero EQ preamp, including bypass
+preservation. The coverage change for Vorbis is that the retired legacy
+plugin had no equalizer callback; ffaudio adds the shared native dB equalizer
+and preamp without changing ReplayGain or booster math. The pre-retirement
+MPEG comparison at matching physical frequencies and several sample rates is
+recorded in [the mpg123 equalizer parity report](measurements/2026-12-31-mpg123-eq-parity.md);
 the changed preset responses still need explicit human approval.
 
 ## Tested limits and tolerances
@@ -165,7 +171,10 @@ WAV coverage includes known 12-bit left-aligned samples, extensible PCM and
 float, float32/64 rounding, standard A-law/mu-law decode values, malformed
 header rejection or bounded metadata and EQ bypass/migrated-curve playback.
 Vorbis decoding stays bounded within the final-block shortfall, rejects
-trailing garbage or truncated pages, and keeps the exact container duration.
+trailing garbage or truncated pages, keeps the exact container duration, and
+opens loopback HTTP with one delayed response request. Local Vorbis File Info
+uses the retained comment editor; replaying the same tag round trips and
+ReplayGain validation is covered offline.
 Opus decodes exact one-second mono and stereo samples after pre-skip and end
 trim, reports 1000 ms after subtracting pre-skip, concatenates chained streams
 (a two-chain fixture decodes 96000 frames while reported duration stays the
@@ -183,14 +192,15 @@ missing required cases, duplicate TAP identities, unlisted exact cases and
 every unexpected test or TAP skip, then install to a temporary stage with
 `meson install`. Staging verifies the installed player and SDK,
 `libffaudio.so` equalizer exports, the legacy `get_iplugin_info` exports, the
-retired WAV and mpg123 input absence, the audio tag provider, the installed
-`get_iplugin_eq_db_v1` header declaration, and no FFmpeg linkage in the
-player
-or `libxmms` SDK. Minimal jobs disable the optional plugins, accept only their
-documented unavailable-feature skips, and verify the staged install omits the
-FFmpeg plugins, provider, helper artifacts and MPEG decoder. The pinned
-`ci-noble` image build runs the same enabled and minimal checks. Offline
-source archive verification enables the plugin, checks the source archive
-includes the ffaudio policy and format documentation, stages the plugin,
-verifies its exports and linkage, and checks the player and SDK remain free of
-FFmpeg.
+absence of the retired `libwav.so`, `libmpg123.so` and `libvorbis.so`
+plugins, the audio tag provider, the installed `get_iplugin_eq_db_v1` header
+declaration, and no FFmpeg linkage in the player or `libxmms` SDK. The staged
+ffaudio plugin keeps Vorbis comment editing private to the input module when
+the editor is built. Minimal jobs disable the optional plugins, accept only
+their documented unavailable-feature skips, and verify the staged install
+omits the FFmpeg plugins, provider, helper artifacts and retired legacy
+inputs. The pinned `ci-noble` image build runs the same enabled and minimal
+checks. Offline source archive verification enables the plugin, checks the
+source archive includes the ffaudio policy and format documentation, stages
+the plugin, verifies its exports and linkage, and checks the player and SDK
+remain free of FFmpeg.

@@ -107,7 +107,8 @@ For the OpenGL plugin you'll need Mesa 3.0 or better:
 
 - <http://www.mesa3d.org/>
 
-To compile the Ogg Vorbis plugin you'll need libvorbis from:
+Ogg Vorbis playback uses the FFmpeg Audio Player. The retained Vorbis comment
+editor needs libogg and libvorbis from:
 
 - <https://www.xiph.org/> *(the original `vorbis.com` download page has moved to xiph.org)*
 
@@ -905,8 +906,9 @@ dog.
 
 ##### 3.6.1.5 Ogg Vorbis Player
 
-Plays OGG Vorbis encoded files. See <https://www.xiph.org/> for more
-information.
+Ogg Vorbis playback is provided by the FFmpeg Audio Player. The legacy Vorbis
+input plugin is retired; its editable File Info dialog remains available for
+local Ogg Vorbis files. See <https://www.xiph.org/> for format information.
 
 ##### 3.6.1.6 FFmpeg Audio Player
 
@@ -924,8 +926,8 @@ the network. Its configuration window has three tabs:
 - **Streaming.** Buffer size and pre-buffer, proxy host, port and optional
   authentication, and stream-to-disk saving settings.
 - **Title.** **Override generic titles** and the **Title format** used for
-  playlist and playback titles. File Info remains a read-only view of the
-  file's tags.
+  playlist and playback titles. File Info remains a read-only view for most
+  formats; local Ogg Vorbis uses the retained editable comment dialog.
 - **ReplayGain.** Clipping prevention, ReplayGain enable and track/album
   mode, and the 6 dB booster with limiting.
 
@@ -934,10 +936,10 @@ channel and nominal octave frequency labels. The equalizer sliders and preamp
 stay in the classic Equalizer window; the plugin dialog does not replace them.
 Settings are saved in the `ffaudio` section of `~/.xmms/config`. Existing
 `vorbis` and `MPG123` plugin settings are copied into that section when keys
-are missing and are left untouched, so the remaining legacy plugins and their
-settings remain available for rollback. Disabling this plugin in the Audio I/O
-preferences lets another enabled input plugin claim the file; after WAV and
-mpg123 retirement no legacy WAV or MPEG fallback plugin exists.
+are missing and are left untouched, preserving rollback settings. Disabling
+this plugin in the Audio I/O preferences lets another enabled input plugin
+claim the file; after AAC, WAV, mpg123 and Vorbis retirement no legacy fallback
+plugin exists for those formats.
 
 #### 3.6.2 Output plugins
 

@@ -10,7 +10,6 @@
 #include <libavutil/error.h>
 
 #include "audio-fixture.h"
-#include "ffaudio-network-internal.h"
 
 
 static void put_le16(guint8 *p, guint16 v)
@@ -232,11 +231,58 @@ static void test_local_only(void)
 	g_byte_array_unref(wav);
 }
 
+
+static void test_ogg_open_single_request(void)
+{
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffaudio-network-ogg");
+	AudioFixturePcm spec = audio_fixture_tone_clip(48000, 3 * 48000, 2,
+						       440.0);
+	GError *error = NULL;
+
+	audio_fixture_begin_case(ctx, "ogg-open");
+	g_autofree gchar *path = audio_fixture_encode_custom(
+		ctx, &spec, "tone.ogg", "libvorbis",
+		"-c:a libvorbis -f ogg", NULL, &error);
+
+	g_assert_no_error(error);
+	g_assert_nonnull(path);
+	g_autofree gchar *data = NULL;
+	gsize length = 0;
+	gboolean read = g_file_get_contents(path, &data, &length, &error);
+
+	g_assert_no_error(error);
+	g_assert_true(read);
+	g_assert_cmpuint(length, >, 0);
+	FfHttpServerOptions server_options = {
+		.body = (const guint8 *)data,
+		.body_len = length,
+	};
+	FfHttpServer *server = server_start(&server_options);
+	gchar *url = g_strdup_printf("http://127.0.0.1:%u/tone.ogg",
+				     ff_http_server_port(server));
+	FfHttpOptions http = default_options();
+
+	http.buffer_kb = 128;
+	http.prebuffer_percent = 25;
+	FfInput *input = NULL;
+	int ret = ff_input_open_url(url, &ffaudio_policy, &http,
+				    NULL, &input);
+
+	check_result_success(ret);
+	g_assert_cmpuint(ff_http_server_requests(server), ==, 1);
+	ff_input_close(input);
+	ff_http_server_stop(server);
+	g_free(url);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, G_TEST_OPTION_ISOLATE_DIRS, NULL);
 	g_test_add_func("/ffaudio/network/retry", test_retry);
 	g_test_add_func("/ffaudio/network/avio/eof", test_avio_eof);
+	g_test_add_func("/ffaudio/network/ogg-single-request",
+			test_ogg_open_single_request);
 	g_test_add_func("/ffaudio/network/local-only", test_local_only);
 	ffaudio_register_network_tls_tests();
 	ffaudio_register_network_stall_tests();
