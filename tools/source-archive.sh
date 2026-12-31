@@ -104,6 +104,31 @@ show_log()
 	tail -n 80 "$1" >&2 || :
 }
 
+check_no_ffmpeg()
+{
+	_ff_file=$1
+	_ff_label=$2
+	[ -f "$_ff_file" ] || die "missing $_ff_label at $_ff_file"
+	_ff_dynamic=$(readelf -d "$_ff_file" 2>/dev/null) ||
+		die "cannot inspect $_ff_label at $_ff_file"
+	if printf '%s\n' "$_ff_dynamic" | grep -Eq \
+		'NEEDED.*lib(avformat|avcodec|avutil|swresample|avfilter|swscale|avdevice|postproc)\.so'; then
+		die "$_ff_label links directly to FFmpeg: $_ff_file"
+	fi
+}
+
+check_plugin_exports()
+{
+	_export_file=$1
+	_export_label=$2
+	shift 2
+	_export_actual=$(nm -D --defined-only "$_export_file" 2>/dev/null |
+		awk 'NF >= 3 { print $3 }' | LC_ALL=C sort -u)
+	_export_expected=$(printf '%s\n' "$@" | LC_ALL=C sort -u)
+	[ "$_export_actual" = "$_export_expected" ] ||
+		die "$_export_label exports '$_export_actual', expected '$_export_expected'"
+}
+
 # resolve_epoch FILE_LIST sets epoch from SOURCE_DATE_EPOCH when set, then
 # the Git commit time, then the newest mtime of the listed source files.
 # The mtime fallback keeps gitless trees working. The pinned ci-noble
@@ -306,6 +331,11 @@ verify_archive()
 	[ ! -e "$verify_src/.git" ] || die "archive contains .git metadata"
 
 	for verify_file in meson.build meson_options.txt VERSION Justfile \
+		Input/meson.build Input/ffaudio/policy.c \
+		Input/ffmpeg/decoder.c \
+		tests/expected-inventory.json \
+		docs/ffaudio-migration.md docs/ffaudio-formats.md \
+		docs/TESTING.md \
 		tools/source-archive.sh tools/meson-test-selection.sh \
 		tools/test-report.py \
 		tools/run-c-lint.sh tools/check-cppcheck-suppressions.py \
@@ -348,7 +378,8 @@ verify_archive()
 	(
 		cd "$verify_src" || exit 1
 		meson setup build --prefix=/usr --libdir=lib --buildtype=debugoptimized \
-			-Dgtk-mcp=disabled --wrap-mode=nodownload
+			-Dgtk-mcp=disabled -Daac=enabled -Dffaudio=enabled \
+			--wrap-mode=nodownload
 	) > "$verify_tmp/configure.log" 2>&1 || {
 		show_log "$verify_tmp/configure.log"
 		die "offline Meson setup failed"
@@ -391,6 +422,8 @@ verify_archive()
 	print_binary_hash xmms-prefs "$verify_src/build/prefs/xmms-prefs"
 	print_binary_hash xmms-vis "$verify_src/build/vis/xmms-vis"
 	print_binary_hash libxmms "$verify_src/build/libxmms/libxmms.so.1.3.1"
+	check_no_ffmpeg "$verify_src/build/xmms/xmms-classic" "player"
+	check_no_ffmpeg "$verify_src/build/libxmms/libxmms.so.1.3.1" "SDK libxmms"
 
 	verify_stage=$verify_tmp/stage
 	(
@@ -437,6 +470,41 @@ verify_archive()
 	elif [ -e "$verify_aac" ]; then
 		die "unexpected libaac.so in staged install"
 	fi
+	verify_ffaudio=$verify_stage/usr/lib/xmms/Input/libffaudio.so
+	if [ -f "$verify_src/build/plugins/Input/libffaudio.so" ]; then
+		[ -f "$verify_ffaudio" ] || \
+			die "staged install is missing libffaudio.so"
+		nm -D --defined-only "$verify_src/build/plugins/Input/libffaudio.so" |
+			awk 'NF >= 3 { print $3 }' | LC_ALL=C sort > "$verify_tmp/ffaudio-built.syms"
+		nm -D --defined-only "$verify_ffaudio" |
+			awk 'NF >= 3 { print $3 }' | LC_ALL=C sort > "$verify_tmp/ffaudio-installed.syms"
+		cmp -s "$verify_tmp/ffaudio-built.syms" "$verify_tmp/ffaudio-installed.syms" ||
+			die "installed libffaudio.so exports differ from the ABI-tested module"
+		check_plugin_exports "$verify_ffaudio" "installed libffaudio.so" \
+			get_iplugin_info get_iplugin_eq_db_v1
+		verify_ffaudio_dynamic=$(readelf -d "$verify_ffaudio" 2>/dev/null) ||
+			die "cannot inspect installed libffaudio.so"
+		printf '%s\n' "$verify_ffaudio_dynamic" |
+			grep -Eq 'NEEDED.*libavcodec\.so' ||
+			die "installed libffaudio.so does not link libavcodec"
+		if printf '%s\n' "$verify_ffaudio_dynamic" |
+			grep -Eq 'NEEDED.*libFLAC\.so'; then
+			die "installed libffaudio.so links libFLAC"
+		fi
+	elif [ -e "$verify_ffaudio" ]; then
+		die "unexpected libffaudio.so in staged install"
+	fi
+	verify_provider=$verify_stage/usr/lib/xmms/libxmms-audio-tags.so
+	if [ -f "$verify_src/build/Input/libxmms-audio-tags.so" ]; then
+		[ -f "$verify_provider" ] || \
+			die "staged install is missing libxmms-audio-tags.so"
+		check_plugin_exports "$verify_provider" "installed audio tag provider" \
+			xmms_audio_artwork_provider_read xmms_audio_tags_provider_read
+	elif [ -e "$verify_provider" ]; then
+		die "unexpected libxmms-audio-tags.so in staged install"
+	fi
+	grep -q 'get_iplugin_eq_db_v1' "$verify_stage/usr/include/xmms/plugin.h" ||
+		die "staged install plugin.h omits get_iplugin_eq_db_v1"
 	for verify_exec in xmms-classic xmms-config wmxmms xmms-prefs xmms-vis; do
 		[ -x "$verify_stage/usr/bin/$verify_exec" ] || \
 			die "staged install is not executable: usr/bin/$verify_exec"
@@ -454,6 +522,9 @@ verify_archive()
 		die "staged xmms-config --version failed"
 	[ "$verify_config_version_output" = "$verify_version" ] || \
 		die "staged xmms-config reported '$verify_config_version_output'"
+	check_no_ffmpeg "$verify_stage/usr/bin/xmms-classic" "installed player"
+	check_no_ffmpeg "$verify_stage/usr/lib/libxmms.so.1.3.1" \
+		"installed SDK libxmms"
 	printf 'source-archive: staged install verified\n'
 	phase_done install
 

@@ -101,6 +101,14 @@ require_text tools/source-archive.sh 'XMMS_ARCHIVE_TEST_SELECTION' \
 	'accepts the event-dependent archive test selection'
 require_text tools/source-archive.sh 'meson install' \
 	'verifies a staged install'
+require_text tools/source-archive.sh 'libffaudio.so' \
+	'verifies the staged ffaudio plugin'
+require_text tools/source-archive.sh 'get_iplugin_eq_db_v1' \
+	'verifies the staged equalizer plugin export'
+require_text tools/source-archive.sh 'check_no_ffmpeg' \
+	'checks player and SDK linkage in the offline archive'
+require_text tools/source-archive.sh 'Input/ffaudio/policy.c' \
+	'requires ffaudio sources in the archive'
 require_text tools/source-archive.sh 'staged xmms-classic --version' \
 	'checks the staged player smoke test'
 require_text tools/source-archive.sh 'staged xmms-config --version' \
@@ -162,6 +170,7 @@ if ! command -v tar >/dev/null 2>&1 ||
 	ok "source archive verification rejects changed source contents (skipped: host tools not available)"
 	ok "source archive verification rejects Git metadata (skipped: host tools not available)"
 	ok "source archive verification rejects an incomplete archive (skipped: host tools not available)"
+	ok "source archive verification rejects missing ffaudio sources (skipped: host tools not available)"
 	ok "source archive verification rejects a missing verification tool (skipped: host tools not available)"
 	ok "source archive verification rejects leftover build files (skipped: host tools not available)"
 	exit "$failures"
@@ -176,7 +185,8 @@ write_fixture()
 {
 	root=$1
 	mkdir -p "$root/tests" "$root/tools" "$root/xmms" "$root/wmxmms" \
-		"$root/prefs" "$root/vis" "$root/libxmms"
+		"$root/prefs" "$root/vis" "$root/libxmms" \
+		"$root/Input/ffmpeg" "$root/Input/ffaudio" "$root/docs"
 	mkdir -p "$root/fixture-install/usr/bin" \
 		"$root/fixture-install/usr/include/xmms" \
 		"$root/fixture-install/usr/lib/pkgconfig" \
@@ -190,7 +200,18 @@ write_fixture()
 		"$root/fixture-install/usr/share/xmms/coverviewerxp" \
 		"$root/fixture-install/usr/share/locale/fi/LC_MESSAGES"
 	printf '0.1.0\n' > "$root/VERSION"
-	printf "option('gtk-mcp', type: 'feature', value: 'auto')\n" > "$root/meson_options.txt"
+	cat > "$root/meson_options.txt" <<'EOF'
+option('gtk-mcp', type: 'feature', value: 'auto')
+option('aac', type: 'feature', value: 'auto')
+option('ffaudio', type: 'feature', value: 'disabled')
+EOF
+	printf '# fixture input build\n' > "$root/Input/meson.build"
+	printf '/* fixture ffaudio policy */\n' > "$root/Input/ffaudio/policy.c"
+	printf '/* fixture ffmpeg decoder */\n' > "$root/Input/ffmpeg/decoder.c"
+	printf '{}\n' > "$root/tests/expected-inventory.json"
+	printf '# fixture migration\n' > "$root/docs/ffaudio-migration.md"
+	printf '# fixture format matrix\n' > "$root/docs/ffaudio-formats.md"
+	printf '# fixture testing\n' > "$root/docs/TESTING.md"
 	cat > "$root/meson.build" <<'EOF'
 project(
   'xmms-classic',
@@ -235,11 +256,11 @@ EOF
 	cat > "$root/libxmms/meson.build" <<'EOF'
 shared_library('xmms', 'lib.c', version: '1.3.1', soversion: '1')
 EOF
-	cat > "$root/fixture-install/usr/bin/xmms-classic" <<'EOF'
-#!/bin/sh
-echo "xmms-classic 0.1.0"
+	cat > "$root/player-fixture.c" <<'EOF'
+#include <stdio.h>
+int main(void) { puts("xmms-classic 0.1.0"); return 0; }
 EOF
-	chmod +x "$root/fixture-install/usr/bin/xmms-classic"
+	cc -o "$root/fixture-install/usr/bin/xmms-classic" "$root/player-fixture.c"
 	printf '#!/bin/sh\necho "0.1.0"\n' > "$root/fixture-install/usr/bin/xmms-config"
 	chmod +x "$root/fixture-install/usr/bin/xmms-config"
 	for name in wmxmms xmms-prefs xmms-vis; do
@@ -253,9 +274,12 @@ echo 'drag diagnostic marker: stationary-press' >&2
 exit 1
 EOF
 	chmod +x "$root/drag-failure.sh"
-	printf 'header\n' > "$root/fixture-install/usr/include/xmms/plugin.h"
+	printf 'int get_iplugin_eq_db_v1(void);\n' \
+		> "$root/fixture-install/usr/include/xmms/plugin.h"
 	printf 'header\n' > "$root/fixture-install/usr/include/xmms/xmmsctrl.h"
-	printf 'lib\n' > "$root/fixture-install/usr/lib/libxmms.so.1.3.1"
+	cc -shared -fPIC -Wl,-soname,libxmms.so.1 \
+		-o "$root/fixture-install/usr/lib/libxmms.so.1.3.1" \
+		"$root/libxmms/lib.c"
 	ln -s libxmms.so.1.3.1 "$root/fixture-install/usr/lib/libxmms.so.1"
 	printf 'Name: xmms-classic\n' > "$root/fixture-install/usr/lib/pkgconfig/xmms-classic.pc"
 	printf 'm4\n' > "$root/fixture-install/usr/share/aclocal/xmms.m4"
@@ -497,6 +521,22 @@ if [ "$rc" -ne 0 ] &&
 	ok "source archive verification rejects an incomplete archive in the extraction phase"
 else
 	not_ok "source archive verification rejects an incomplete archive (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+missing_ffaudio=$dir/missing-ffaudio
+write_fixture "$missing_ffaudio/xmms-0.1.0"
+rm "$missing_ffaudio/xmms-0.1.0/Input/ffaudio/policy.c"
+missing_ffaudio_archive=$dir/missing-ffaudio.tar.gz
+archive_fixture "$missing_ffaudio/xmms-0.1.0" "$missing_ffaudio_archive"
+rc=0
+out=$(sh "$tools/source-archive.sh" verify "$missing_ffaudio_archive" 2>&1) || rc=$?
+if [ "$rc" -ne 0 ] &&
+	printf '%s\n' "$out" | grep -q 'missing Input/ffaudio/policy.c' &&
+	printf '%s\n' "$out" | grep -q 'FAILURE: phase=extraction'; then
+	ok "source archive verification rejects missing ffaudio sources"
+else
+	not_ok "source archive verification rejects missing ffaudio sources (rc $rc)"
 	printf '%s\n' "$out" >&2
 fi
 

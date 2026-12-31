@@ -30,7 +30,11 @@ installs them with `libavformat-dev`, `libavcodec-dev`, `libavutil-dev` and
 libavformat >= 60.16.100, libavcodec >= 60.31.102, libavutil >= 58.29.100
 and libswresample >= 4.12.100. CI exercises FFmpeg 6.1 on Ubuntu 24.04 and
 8.x on Ubuntu 26.04. Tests generate their own short PCM fixtures at runtime;
-no binary fixtures are checked in.
+no binary fixtures are checked in. The ffaudio input plugin is opt-in with
+`-Dffaudio=enabled` (disabled by default; the legacy inputs stay available).
+The supported format matrix, equalizer availability by decoder, dependencies,
+license terms and tested limits are published in
+[ffaudio-formats.md](ffaudio-formats.md).
 
 ## Just workflows
 
@@ -91,6 +95,7 @@ build` lists current values. Feature options are `auto`, `enabled` or
 | --- | --- |
 | `--prefix=PATH`, `--libdir=DIR` | Install prefix and library directory |
 | `-Dvorbis=disabled`, `-Dmikmod=disabled`, `-Dopengl=disabled`, `-Dalsa=disabled` | Skip optional plugins |
+| `-Daac=auto\|enabled\|disabled`, `-Dffaudio=disabled\|enabled` | Optional FFmpeg AAC/ALAC and ffaudio input plugins; ffaudio defaults to disabled and explicit enables require the FFmpeg 6.1 floors |
 | `-Done-plugin-dir=true` | Put all plugins in one directory |
 | `-Duser-plugin-dir=false` | Ignore `~/.xmms/Plugins` |
 | `-Dcdda-device=PATH`, `-Dcdda-dir=PATH` | CD audio defaults |

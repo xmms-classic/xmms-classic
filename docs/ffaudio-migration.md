@@ -82,7 +82,10 @@ seeking where supported and safe rejection tests.
 
 The opt-in plugin claims local regular files by content, not by suffix. The
 production allowlist in `Input/ffaudio/policy.c` currently contains these
-pairs:
+pairs. The published per-pair matrix, equalizer availability by decoder,
+dependencies, license terms and tested limits are in
+[ffaudio-formats.md](ffaudio-formats.md). Every approved pair uses ffaudio's
+native decibel equalizer; the legacy decoder exceptions are listed there.
 
 | Container | Approved codecs | Identification and structural limits |
 | --- | --- | --- |
