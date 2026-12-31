@@ -18,3 +18,13 @@ License: GPL-2+
  .
  On Debian systems, the complete text of version 2 of the GNU General Public
  License is available in /usr/share/common-licenses/GPL-2.
+
+Files: Input/ffaudio/third_party/audacious/*
+Copyright: 2009 William Pitcock
+           2009 Matti Hämäläinen
+           2011 John Lindgren
+License: GPL-2+
+ These unmodified ffaudio core and header files come from Audacious Plugins
+ 3.2.4, revision 89f8f505de72c0797879720e9c810459a923c0c4
+ (https://github.com/audacious-media-player/audacious-plugins/tree/89f8f505de72c0797879720e9c810459a923c0c4/src/ffaudio)
+ and are distributed under the GNU General Public License version 2 or later.

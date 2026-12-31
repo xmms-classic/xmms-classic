@@ -195,7 +195,8 @@ deb_missing=$dir/deb-missing
 make_restricted_bin "$deb_missing"
 add_install_stubs "$deb_missing"
 for tool in cc dpkg dpkg-architecture dpkg-buildpackage dpkg-deb \
-	dpkg-query ldd meson ninja pkg-config readelf tar timeout xvfb-run; do
+	dpkg-query ldd meson ninja pkg-config python3 readelf tar timeout unzip \
+	xvfb-run; do
 	stub_tool "$deb_missing" "$tool"
 done
 
@@ -223,7 +224,8 @@ fi
 appimage_missing=$dir/appimage-missing
 make_restricted_bin "$appimage_missing"
 add_install_stubs "$appimage_missing"
-for tool in file ldd meson ninja pkg-config sha256sum tar curl xvfb-run; do
+for tool in file ldd meson ninja pkg-config python3 readelf sha256sum tar curl \
+	xvfb-run; do
 	stub_tool "$appimage_missing" "$tool"
 done
 rc=0
@@ -244,7 +246,8 @@ fi
 appimage_no_display=$dir/appimage-no-display
 make_restricted_bin "$appimage_no_display"
 add_install_stubs "$appimage_no_display"
-for tool in file ldd meson ninja pkg-config sha256sum tar curl unzip; do
+for tool in file ldd meson ninja pkg-config python3 readelf sha256sum tar curl \
+	unzip; do
 	stub_tool "$appimage_no_display" "$tool"
 done
 rc=0
@@ -265,6 +268,9 @@ fi
 snap_missing=$dir/snap-missing
 make_restricted_bin "$snap_missing"
 add_install_stubs "$snap_missing"
+for tool in python3 readelf unzip; do
+	stub_tool "$snap_missing" "$tool"
+done
 stub_tool "$snap_missing" unsquashfs
 rc=0
 out=$(env -u DISPLAY PATH="$snap_missing" XMMS_PACKAGE_ROOT="$fixture_repo" \
@@ -283,9 +289,10 @@ fi
 snap_no_display=$dir/snap-no-display
 make_restricted_bin "$snap_no_display"
 add_install_stubs "$snap_no_display"
-for tool in snapcraft sha256sum unsquashfs; do
+for tool in python3 readelf snapcraft unsquashfs unzip; do
 	stub_tool "$snap_no_display" "$tool"
 done
+stub_tool "$snap_no_display" sha256sum
 rc=0
 out=$(DISPLAY=:fixture PATH="$snap_no_display" XMMS_PACKAGE_ROOT="$fixture_repo" \
 	/bin/sh "$tools/package.sh" check snap 2>&1) || rc=$?
@@ -304,7 +311,8 @@ deb_ready=$dir/deb-ready
 make_restricted_bin "$deb_ready"
 add_install_stubs "$deb_ready"
 for tool in cc dpkg dpkg-architecture dpkg-buildpackage dpkg-deb \
-	dpkg-query ldd lintian meson ninja pkg-config readelf tar timeout xvfb-run; do
+	dpkg-query ldd lintian meson ninja pkg-config python3 readelf tar timeout \
+	unzip xvfb-run; do
 	stub_tool "$deb_ready" "$tool"
 done
 rc=0
@@ -334,7 +342,8 @@ fi
 appimage_ready=$dir/appimage-ready
 make_restricted_bin "$appimage_ready"
 add_install_stubs "$appimage_ready"
-for tool in file ldd meson ninja pkg-config tar unzip curl xvfb-run; do
+for tool in file ldd meson ninja pkg-config python3 readelf tar unzip curl \
+	xvfb-run; do
 	stub_tool "$appimage_ready" "$tool"
 done
 for tool in cat dirname mktemp sed sha256sum tr; do
@@ -401,7 +410,7 @@ fi
 snap_ready=$dir/snap-ready
 make_restricted_bin "$snap_ready"
 add_install_stubs "$snap_ready"
-for tool in snapcraft unsquashfs xvfb-run; do
+for tool in python3 readelf snapcraft unsquashfs unzip xvfb-run; do
 	stub_tool "$snap_ready" "$tool"
 done
 for tool in cat sed sha256sum tr; do

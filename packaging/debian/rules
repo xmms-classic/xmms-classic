@@ -12,7 +12,9 @@ override_dh_auto_configure:
 		--libdir=/usr/lib/$$(dpkg-architecture -qDEB_HOST_MULTIARCH) \
 		--buildtype=plain \
 		--wrap-mode=nodownload \
-		-Dgtk-mcp=disabled
+		-Dgtk-mcp=disabled \
+		-Daac=enabled \
+		-Dffaudio=enabled
 
 override_dh_auto_build:
 	ninja -C build

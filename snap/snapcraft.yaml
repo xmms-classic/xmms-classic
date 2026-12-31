@@ -48,15 +48,20 @@ parts:
     source: .
     build-packages:
       - build-essential
+      - ffmpeg
       - gettext
       - libasound2-dev
       - libasound2-plugins
+      - libavcodec-dev
+      - libavformat-dev
+      - libavutil-dev
       - libegl-dev
       - libgl-dev
       - libglib2.0-bin
       - libgtk-4-dev
       - libmikmod-dev
       - libsm-dev
+      - libswresample-dev
       - libvorbis-dev
       - libwayland-dev
       - libx11-dev
@@ -81,6 +86,10 @@ parts:
       - libgtk-4-1
       - libmikmod3
       - libsm6
+      - libswresample4
+      - libavcodec60
+      - libavformat60
+      - libavutil58
       - libvorbisfile3
       - libwayland-client0
       - libx11-6
@@ -100,7 +109,8 @@ parts:
       rm -rf build
       meson setup build --prefix=/usr --libdir=lib \
         --buildtype=debugoptimized --wrap-mode=nodownload \
-        -Dgtk-mcp=disabled -Dportable=true
+        -Dgtk-mcp=disabled -Dportable=true \
+        -Daac=enabled -Dffaudio=enabled
       meson compile -C build -j"$(nproc)"
       DESTDIR="$CRAFT_PART_INSTALL" meson install -C build --no-rebuild
 
