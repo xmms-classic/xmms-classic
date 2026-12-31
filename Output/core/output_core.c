@@ -21,6 +21,7 @@
 #include "output_core_internal.h"
 
 void (*output_core_fail_probe)(void);
+void (*output_core_stop_probe)(void);
 
 static gboolean format_equal(const OutputCoreFormat *a,
 			     const OutputCoreFormat *b)
@@ -113,6 +114,7 @@ gboolean output_core_start(output_core *core, int buffer_size,
 	core->rd_index = 0;
 	core->wr_index = 0;
 	core->output_time_offset = 0;
+	core->published_time = 0;
 	core->written = 0;
 	core->output_bytes = 0;
 	core->prebuffer = TRUE;
@@ -148,8 +150,11 @@ void output_core_stop(output_core *core)
 	if (!core)
 		return;
 
-	if (!output_core_failed(core))
-		g_atomic_int_set(&core->status, OUTPUT_CORE_STOPPED);
+	if (!output_core_failed(core) && output_core_stop_probe)
+		output_core_stop_probe();
+	g_atomic_int_compare_and_exchange(&core->status,
+					  OUTPUT_CORE_GOING,
+					  OUTPUT_CORE_STOPPED);
 	pthread_mutex_lock(&core->state_lock);
 	gboolean started = core->thread_started;
 	pthread_mutex_unlock(&core->state_lock);
@@ -216,16 +221,6 @@ void output_core_fail(output_core *core)
 	pthread_mutex_lock(&core->state_lock);
 	core->flush = -1;
 	pthread_mutex_unlock(&core->state_lock);
-}
-
-int output_core_bytes_per_second(OutputSampleKind kind, int rate, int channels)
-{
-	int bytes = 1;
-
-	if (kind == OUTPUT_SAMPLE_S16 || kind == OUTPUT_SAMPLE_U16)
-		bytes = 2;
-
-	return rate * channels * bytes;
 }
 
 void output_core_ring_write(output_core *core, const void *data, int len)
@@ -407,6 +402,7 @@ void output_core_flush_apply(output_core *core, int time, guint64 written,
 
 	pthread_mutex_lock(&core->state_lock);
 	core->output_time_offset = time;
+	core->published_time = time;
 	core->written = written;
 	core->output_bytes = 0;
 	if (reset_ring)
