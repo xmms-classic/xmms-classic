@@ -34,6 +34,7 @@ typedef struct
 	gsize fail_at;
 	gboolean failed_once;
 	int *freed;
+	int *fired;
 } MemIo;
 
 static guint32 stress_seed(void)
@@ -70,21 +71,25 @@ static int mem_io_read(void *opaque, uint8_t *buffer, int size)
 		return AVERROR_EOF;
 	if (io->base.remaining > 0)
 		size = MIN(size, (int) io->base.remaining);
-	if (!io->failed_once && io->position == io->fail_at)
-	{
-		io->failed_once = TRUE;
-		if (io->fault == MEM_IO_EAGAIN_ONCE)
-			return AVERROR(EAGAIN);
-		if (io->fault == MEM_IO_EIO)
-			return AVERROR(EIO);
-		if (io->fault == MEM_IO_ENOMEM)
-			return AVERROR(ENOMEM);
-	}
 	if (io->position >= io->length)
 		return AVERROR_EOF;
 	gsize available = io->length - io->position;
 	gsize count = MIN((gsize) size, available);
+	gboolean injectable = io->fault == MEM_IO_EAGAIN_ONCE ||
+		io->fault == MEM_IO_EIO || io->fault == MEM_IO_ENOMEM;
 
+	if (!io->failed_once && injectable && count > 0 &&
+	    io->fail_at < io->position + count)
+	{
+		io->failed_once = TRUE;
+		if (io->fired)
+			(*io->fired)++;
+		if (io->fault == MEM_IO_EAGAIN_ONCE)
+			return AVERROR(EAGAIN);
+		if (io->fault == MEM_IO_EIO)
+			return AVERROR(EIO);
+		return AVERROR(ENOMEM);
+	}
 	if (io->fault == MEM_IO_SHORT_READS)
 		count = MIN(count, io->chunk ? io->chunk : 7);
 	memcpy(buffer, io->data + io->position, count);
@@ -126,7 +131,8 @@ static int64_t mem_io_seek(void *opaque, int64_t offset, int whence)
 
 static AVIOContext *mem_io_new(const GByteArray *data, gsize length,
 			       MemIoFault fault, gsize fail_at,
-			       gsize chunk, FfCancel *cancel, int *freed)
+			       gsize chunk, FfCancel *cancel, int *freed,
+			       int *fired)
 {
 	MemIo *io = g_new0(MemIo, 1);
 	uint8_t *buffer = av_malloc(FF_IO_BUFFER);
@@ -139,6 +145,7 @@ static AVIOContext *mem_io_new(const GByteArray *data, gsize length,
 	io->fault = fault;
 	io->fail_at = fail_at;
 	io->freed = freed;
+	io->fired = fired;
 	AVIOContext *avio = buffer ? avio_alloc_context(
 		buffer, FF_IO_BUFFER, 0, io, mem_io_read, NULL,
 		mem_io_seek) : NULL;
@@ -162,8 +169,9 @@ static void open_memory_case(const GByteArray *data, gsize length,
 			     FfCancel *cancel)
 {
 	int freed = 0;
+	int fired = 0;
 	AVIOContext *io = mem_io_new(data, length, fault, fail_at, chunk,
-				     cancel, &freed);
+				     cancel, &freed, &fired);
 	FfInput *input = NULL;
 	int ret = ff_input_open_io(io, &ffaudio_policy, cancel, mem_io_close,
 				   &input);
@@ -180,6 +188,10 @@ static void open_memory_case(const GByteArray *data, gsize length,
 		g_assert_cmpint(freed, ==, 1);
 	}
 	g_assert_cmpint(freed, ==, 1);
+	gboolean injectable = fault == MEM_IO_EAGAIN_ONCE ||
+		fault == MEM_IO_EIO || fault == MEM_IO_ENOMEM;
+
+	g_assert_cmpint(fired, ==, injectable ? 1 : 0);
 }
 
 static GByteArray *fixture_bytes(AudioFixtureContext *ctx, const char *path)
@@ -295,7 +307,7 @@ static void test_injected_io_and_partial_init(void)
 		int freed = 0;
 		AVIOContext *io = mem_io_new(bytes, bytes->len,
 					     MEM_IO_NONE, 0, 0, NULL,
-					     &freed);
+					     &freed, NULL);
 		int ret = ff_input_open_io(io, &ffaudio_policy, NULL,
 					   mem_io_close, &input);
 		g_assert_cmpint(ret, ==, 0);
@@ -308,7 +320,7 @@ static void test_injected_io_and_partial_init(void)
 		int freed = 0;
 		AVIOContext *io = mem_io_new(bytes, bytes->len,
 					     MEM_IO_NONE, 0, 0, NULL,
-					     &freed);
+					     &freed, NULL);
 		int ret = ff_input_open_io(io, NULL, NULL, mem_io_close,
 					   &input);
 		g_assert_cmpint(ret, ==, AVERROR(EINVAL));
@@ -336,7 +348,7 @@ static void test_injected_io_and_partial_init(void)
 			int freed = 0;
 			AVIOContext *io = mem_io_new(bytes, bytes->len,
 						     MEM_IO_NONE, 0, 0,
-						     &cancel, &freed);
+						     &cancel, &freed, NULL);
 			ff_cancel_request(&cancel);
 			int ret = ff_input_open_io(io, &ffaudio_policy, &cancel,
 						   mem_io_close, &input);

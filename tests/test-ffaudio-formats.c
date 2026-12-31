@@ -23,7 +23,7 @@ static void build_case(const ExpectedFormat *expected,
 static void assert_samples_close(const guint8 *actual, gsize actual_length,
 				 const guint8 *expected, gsize expected_length)
 {
-	g_assert_cmpuint(actual_length, <=, expected_length);
+	g_assert_cmpuint(actual_length, ==, expected_length);
 	g_assert_cmpuint(actual_length % sizeof(gint16), ==, 0);
 	const gint16 *a = (const gint16 *) actual;
 	const gint16 *b = (const gint16 *) expected;
@@ -251,6 +251,49 @@ static void test_musepack_truncated(gconstpointer data)
 	check_truncated(path, expected->channels ? expected->channels : 1);
 }
 
+static void test_musepack_single_frame(void)
+{
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffaudio-musepack-single-frame");
+	GByteArray *bytes = ffaudio_fixture_build_mpc8(1, 1);
+
+	audio_fixture_begin_case(ctx, "mpc8-single-frame");
+	g_assert_nonnull(bytes);
+	g_assert_cmpuint(bytes->len, >, 4);
+	g_autofree gchar *path = g_build_filename(
+		audio_fixture_case_dir(ctx), "single.mpc8", NULL);
+
+	gboolean written = g_file_set_contents(path,
+					       (const gchar *) bytes->data,
+					       bytes->len, NULL);
+
+	g_assert_true(written);
+	g_byte_array_unref(bytes);
+	FfInput *input = NULL;
+
+	g_assert_cmpint(ff_input_open(path, &ffaudio_policy, NULL, &input), ==, 0);
+	g_assert_nonnull(input);
+	g_assert_cmpint(input->sample_rate, ==, 48000);
+	g_assert_cmpint(input->channels, ==, 1);
+	g_assert_cmpint(input->duration_ms, ==, 24);
+	FfDecoder *decoder = NULL;
+
+	g_assert_cmpint(ff_decoder_open(input->format, input->stream_index, NULL,
+					&decoder), ==, 0);
+	FfPcm pcm;
+	int ret = ff_decoder_read(decoder, &pcm);
+
+	if (ret == 0)
+	{
+		g_assert_cmpint(pcm.channels, ==, 1);
+		g_assert_cmpint(pcm.sample_rate, ==, 48000);
+	}
+	else
+		g_assert_cmpint(ret, ==, AVERROR_EOF);
+	ff_decoder_close(decoder);
+	ff_input_close(input);
+}
+
 static void add_musepack_case(const char *path, GTestDataFunc func,
 			      const ExpectedFormat *expected)
 {
@@ -329,4 +372,6 @@ void ffaudio_register_format_tests(void)
 			  test_musepack_malformed, sv8);
 	add_musepack_case("/ffaudio/musepack/sv8-truncated",
 			  test_musepack_truncated, sv8);
+	g_test_add_func("/ffaudio/musepack/sv8-single-frame",
+			test_musepack_single_frame);
 }

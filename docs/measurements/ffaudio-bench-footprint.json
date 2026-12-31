@@ -23,7 +23,7 @@
       "system": "meson",
       "profile": "debugoptimized",
       "sample_file": "../../Input/ffaudio/plugin.c",
-      "sample_command": "cc -IInput/libffaudio.so.p -IInput -I../../Input -I. -I../.. -I/usr/include/gtk-4.0 -I/usr/include/pango-1.0 -I/usr/include/fribidi -I/usr/include/harfbuzz -I/usr/include/gdk-pixbuf-2.0 -I/usr/include/glycin-2 -I/usr/include/cairo -I/usr/include/freetype2 -I/usr/include/libpng16 -I/usr/include/pixman-1 -I/usr/include/graphene-1.0 -I/usr/lib/x86_64-linux-gnu/graphene-1.0/include -I/usr/include/glib-2.0 -I/usr/lib/x86_64-linux-gnu/glib-2.0/include -I/usr/include/libmount -I/usr/include/blkid -I/usr/include/sysprof-6 -I/usr/include/x86_64-linux-gnu -I/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/debugoptimized/xmms -fdiagnostics-color=always -D_FILE_OFFSET_BITS=64 -Wall -Winvalid-pch -std=gnu17 -O2 -g -D_GNU_SOURCE -Wpointer-arith -DGLIB_DISABLE_DEPRECATION_WARNINGS -Wno-deprecated-declarations -Wno-pointer-sign -Wno-unused-result -Wno-unused-but-set-variable -Wno-unused-variable -Wno-unused-function -Wno-unused-value -Wno-format-overflow -Wno-discarded-qualifiers -Wno-restrict -fPIC -pthread -mfpmath=sse -msse -msse2 -DHAVE_CONFIG_H -MD -MQ Input/libffaudio.so.p/ffaudio_plugin.c.o -MF Input/libffaudio.so.p/ffaudio_plugin.c.o.d -o Input/libffaudio.so.p/ffaudio_plugin.c.o -c ../../Input/ffaudio/plugin.c"
+      "sample_command": "cc -IInput/libffaudio.so.p -IInput -I../../Input -I. -I../.. -I/usr/include/gtk-4.0 -I/usr/include/pango-1.0 -I/usr/include/fribidi -I/usr/include/harfbuzz -I/usr/include/gdk-pixbuf-2.0 -I/usr/include/glycin-2 -I/usr/include/cairo -I/usr/include/freetype2 -I/usr/include/libpng16 -I/usr/include/pixman-1 -I/usr/include/graphene-1.0 -I/usr/lib/x86_64-linux-gnu/graphene-1.0/include -I/usr/include/glib-2.0 -I/usr/lib/x86_64-linux-gnu/glib-2.0/include -I/usr/include/libmount -I/usr/include/blkid -I/usr/include/sysprof-6 -I/usr/include/x86_64-linux-gnu -I<checkout>/build/debugoptimized/xmms -fdiagnostics-color=always -D_FILE_OFFSET_BITS=64 -Wall -Winvalid-pch -std=gnu17 -O2 -g -D_GNU_SOURCE -Wpointer-arith -DGLIB_DISABLE_DEPRECATION_WARNINGS -Wno-deprecated-declarations -Wno-pointer-sign -Wno-unused-result -Wno-unused-but-set-variable -Wno-unused-variable -Wno-unused-function -Wno-unused-value -Wno-format-overflow -Wno-discarded-qualifiers -Wno-restrict -fPIC -pthread -mfpmath=sse -msse -msse2 -DHAVE_CONFIG_H -MD -MQ Input/libffaudio.so.p/ffaudio_plugin.c.o -MF Input/libffaudio.so.p/ffaudio_plugin.c.o.d -o Input/libffaudio.so.p/ffaudio_plugin.c.o -c ../../Input/ffaudio/plugin.c"
     },
     "ffmpeg": "ffmpeg version 8.1.2-2ubuntu2 Copyright (c) 2000-2026 the FFmpeg developers",
     "packages": {
@@ -62,13 +62,13 @@
   "modules": {
     "aac": {
       "modules": {
-        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/debugoptimized/plugins/Input/libaac.so": {
+        "<checkout>/build/debugoptimized/plugins/Input/libaac.so": {
           "sha256": "247431d3b0aa4be0fa900a6ae08e4ae17c8c0570eb7a53c24d62918c605be32a",
           "bytes": 277456
         }
       },
       "base_libraries": [
-        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/debugoptimized/libxmms/libxmms.so.1.3.1"
+        "<checkout>/build/debugoptimized/libxmms/libxmms.so.1.3.1"
       ],
       "module_bytes": 277456,
       "dependency_closure": [
@@ -76,7 +76,7 @@
           "names": [
             "libxmms.so.1"
           ],
-          "path": "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/debugoptimized/libxmms/libxmms.so.1.3.1",
+          "path": "<checkout>/build/debugoptimized/libxmms/libxmms.so.1.3.1",
           "bytes": 491768,
           "package": null,
           "package_version": null,
@@ -2597,20 +2597,20 @@
       },
       "dependency_package_installed_bytes": 207628288,
       "tree": {
-        "path": "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/stage",
+        "path": "<checkout>/build/input-bench/stage",
         "files": 134,
         "bytes": 18993497
       }
     },
     "ffaudio": {
       "modules": {
-        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/debugoptimized/plugins/Input/libffaudio.so": {
+        "<checkout>/build/debugoptimized/plugins/Input/libffaudio.so": {
           "sha256": "ee735c70234eca554811a276f2b6c4b77846217f4c1b2c82ba7de60a608449df",
           "bytes": 672536
         }
       },
       "base_libraries": [
-        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/debugoptimized/libxmms/libxmms.so.1.3.1"
+        "<checkout>/build/debugoptimized/libxmms/libxmms.so.1.3.1"
       ],
       "module_bytes": 672536,
       "dependency_closure": [
@@ -2618,7 +2618,7 @@
           "names": [
             "libxmms.so.1"
           ],
-          "path": "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/debugoptimized/libxmms/libxmms.so.1.3.1",
+          "path": "<checkout>/build/debugoptimized/libxmms/libxmms.so.1.3.1",
           "bytes": 491768,
           "package": null,
           "package_version": null,
@@ -5139,20 +5139,20 @@
       },
       "dependency_package_installed_bytes": 207628288,
       "tree": {
-        "path": "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/stage",
+        "path": "<checkout>/build/input-bench/stage",
         "files": 134,
         "bytes": 18993497
       }
     },
     "mpg123": {
       "modules": {
-        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/debugoptimized/plugins/Input/libmpg123.so": {
+        "<checkout>/build/debugoptimized/plugins/Input/libmpg123.so": {
           "sha256": "4f17f733e5a7c52ff72edff3322106a089f29f2311d6379c11fcc9246940cabd",
           "bytes": 615656
         }
       },
       "base_libraries": [
-        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/debugoptimized/libxmms/libxmms.so.1.3.1"
+        "<checkout>/build/debugoptimized/libxmms/libxmms.so.1.3.1"
       ],
       "module_bytes": 615656,
       "dependency_closure": [
@@ -5160,7 +5160,7 @@
           "names": [
             "libxmms.so.1"
           ],
-          "path": "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/debugoptimized/libxmms/libxmms.so.1.3.1",
+          "path": "<checkout>/build/debugoptimized/libxmms/libxmms.so.1.3.1",
           "bytes": 491768,
           "package": null,
           "package_version": null,
@@ -6693,20 +6693,20 @@
       },
       "dependency_package_installed_bytes": 80770048,
       "tree": {
-        "path": "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/stage",
+        "path": "<checkout>/build/input-bench/stage",
         "files": 134,
         "bytes": 18993497
       }
     },
     "vorbis": {
       "modules": {
-        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/debugoptimized/plugins/Input/libvorbis.so": {
+        "<checkout>/build/debugoptimized/plugins/Input/libvorbis.so": {
           "sha256": "1f5fc06deae7cf4e4bdd8afab162519623b018ef138c350767ad8677e7eb7238",
           "bytes": 275184
         }
       },
       "base_libraries": [
-        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/debugoptimized/libxmms/libxmms.so.1.3.1"
+        "<checkout>/build/debugoptimized/libxmms/libxmms.so.1.3.1"
       ],
       "module_bytes": 275184,
       "dependency_closure": [
@@ -6714,7 +6714,7 @@
           "names": [
             "libxmms.so.1"
           ],
-          "path": "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/debugoptimized/libxmms/libxmms.so.1.3.1",
+          "path": "<checkout>/build/debugoptimized/libxmms/libxmms.so.1.3.1",
           "bytes": 491768,
           "package": null,
           "package_version": null,
@@ -8299,20 +8299,20 @@
       },
       "dependency_package_installed_bytes": 81103872,
       "tree": {
-        "path": "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/stage",
+        "path": "<checkout>/build/input-bench/stage",
         "files": 134,
         "bytes": 18993497
       }
     },
     "wav": {
       "modules": {
-        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/debugoptimized/plugins/Input/libwav.so": {
+        "<checkout>/build/debugoptimized/plugins/Input/libwav.so": {
           "sha256": "a600e29743e755687d5f3bbe74c8b5196a444d180f338962eb5173e8e909fb02",
           "bytes": 48152
         }
       },
       "base_libraries": [
-        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/debugoptimized/libxmms/libxmms.so.1.3.1"
+        "<checkout>/build/debugoptimized/libxmms/libxmms.so.1.3.1"
       ],
       "module_bytes": 48152,
       "dependency_closure": [
@@ -9843,7 +9843,7 @@
       },
       "dependency_package_installed_bytes": 80770048,
       "tree": {
-        "path": "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/stage",
+        "path": "<checkout>/build/input-bench/stage",
         "files": 134,
         "bytes": 18993497
       }
