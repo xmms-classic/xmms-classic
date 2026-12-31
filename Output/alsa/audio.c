@@ -394,8 +394,8 @@ static void alsa_unpause(void *ctx)
 /* The ring emptied with a prepared device holding audio below its start
    threshold, so starting is the intended action: a transient delay
    failure must not strand the track, and the bounded start path contains
-   a start that cannot succeed. A successful non-positive delay keeps a
-   genuinely empty device unstarted. */
+   a start that cannot succeed. Only a successful zero delay keeps a
+   genuinely empty device unstarted; negative delays follow that path. */
 static void alsa_after_drain(void *ctx)
 {
 	snd_pcm_sframes_t delay = 0;
