@@ -105,6 +105,7 @@ void http_save_audio(FfHttpStream *stream, const guint8 *src, gsize length);
 void http_save_close(FfHttpStream *stream, gboolean remove);
 void http_icy_reset(FfHttpStream *stream);
 void http_icy_set_title(FfHttpStream *stream, const gchar *title);
+gchar *http_icy_clean_text(const gchar *src, gsize length);
 gsize http_icy_append(FfHttpStream *stream, const guint8 *src,
 		      gsize length);
 

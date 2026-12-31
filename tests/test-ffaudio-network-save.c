@@ -278,6 +278,50 @@ static void test_save_stream_range_seek(void)
 	ff_http_server_stop(server);
 	g_free(url);
 	g_byte_array_unref(body);
+
+	GByteArray *ignored = pattern_body(12000);
+	FfHttpServerOptions ignore_options = {
+		.body = ignored->data,
+		.body_len = ignored->len,
+		.ignore_range = TRUE,
+	};
+	FfHttpServer *ignore_server = server_start(&ignore_options);
+	gchar *ignore_url = g_strdup_printf(
+		"http://127.0.0.1:%u/ignore-range.wav",
+		ff_http_server_port(ignore_server));
+	FfHttpOptions ignore_http = default_options();
+	FfHttpStream *ignore_stream = NULL;
+
+	g_assert_cmpint(ff_http_stream_open(ignore_url, &ignore_http, NULL,
+					    &ignore_stream), ==, 0);
+	GByteArray *prefix = g_byte_array_new();
+	read_exact(ignore_stream, prefix, 1000);
+	g_assert_cmpmem(prefix->data, prefix->len, ignored->data, 1000);
+	g_assert_cmpint(ff_http_stream_seek(ignore_stream, 8000, SEEK_SET),
+			==, 8000);
+	GByteArray *mid2 = g_byte_array_new();
+	read_exact(ignore_stream, mid2, 500);
+	g_assert_cmpmem(mid2->data, mid2->len, ignored->data + 8000,
+			500);
+	g_assert_cmpint(ff_http_stream_seek(ignore_stream, 8200, SEEK_SET),
+			==, 8200);
+	GByteArray *back = g_byte_array_new();
+	read_exact(ignore_stream, back, 100);
+	g_assert_cmpmem(back->data, back->len, ignored->data + 8200, 100);
+	g_assert_cmpint(ff_http_stream_seek(ignore_stream, 9000, SEEK_SET),
+			==, 9000);
+	GByteArray *forward = g_byte_array_new();
+	read_exact(ignore_stream, forward, 300);
+	g_assert_cmpmem(forward->data, forward->len, ignored->data + 9000,
+			300);
+	ff_http_stream_destroy(ignore_stream);
+	ff_http_server_stop(ignore_server);
+	g_byte_array_unref(forward);
+	g_byte_array_unref(back);
+	g_byte_array_unref(mid2);
+	g_byte_array_unref(prefix);
+	g_free(ignore_url);
+	g_byte_array_unref(ignored);
 }
 
 static void test_save_stream_reconnect(void)

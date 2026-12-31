@@ -21,7 +21,7 @@ void http_icy_set_title(FfHttpStream *stream, const gchar *title)
 			stream->options.metadata_userdata, stream->icy_title);
 }
 
-static gchar *clean_title(const gchar *src, gsize length)
+gchar *http_icy_clean_text(const gchar *src, gsize length)
 {
 	gchar *raw = g_strndup(src, length);
 
@@ -33,18 +33,13 @@ static gchar *clean_title(const gchar *src, gsize length)
 
 	g_free(raw);
 	g_strstrip(valid);
-	gsize len = strlen(valid);
-
-	if (len > ICY_TITLE_MAX)
+	if (strlen(valid) > ICY_TITLE_MAX)
 	{
 		gsize cut = ICY_TITLE_MAX;
 
 		while (cut > 0 && ((guchar)valid[cut] & 0xc0) == 0x80)
 			cut--;
-		if (cut == 0 || ((guchar)valid[cut] & 0xc0) == 0xc0)
-			valid[cut] = '\0';
-		else
-			valid[ICY_TITLE_MAX] = '\0';
+		valid[cut] = '\0';
 	}
 	return valid;
 }
@@ -55,29 +50,48 @@ static void parse_metadata(FfHttpStream *stream)
 
 	stream->icy_meta[length] = '\0';
 	gchar *text = (gchar *)stream->icy_meta;
+	gchar *end = text + length;
 	gchar *cursor = text;
 
-	while (cursor && *cursor)
+	while (cursor < end && *cursor)
 	{
-		while (*cursor == ';' || g_ascii_isspace(*cursor))
+		while (cursor < end && (*cursor == ';' ||
+					g_ascii_isspace(*cursor)))
 			cursor++;
+		if (cursor >= end || !*cursor)
+			break;
 		if (g_ascii_strncasecmp(cursor, "StreamTitle=", 12) == 0)
 		{
 			gchar *value = cursor + 12;
 
-			if (*value == '\'')
+			if (value < end && *value == '\'')
 			{
 				value++;
-				gchar *end = strchr(value, '\'');
+				GString *raw = g_string_new(NULL);
 
-				if (!end)
-					end = text + length;
-				gchar *title = clean_title(value,
-							 (gsize)(end - value));
+				while (value < end && *value)
+				{
+					if (*value == '\\' && value + 1 < end &&
+					    *value && (value[1] == '\'' ||
+						       value[1] == '\\'))
+					{
+						g_string_append_c(raw, value[1]);
+						value += 2;
+						continue;
+					}
+					if (*value == '\'' &&
+					    (value + 1 >= end || !value[1] ||
+					     value[1] == ';'))
+						break;
+					g_string_append_c(raw, *value++);
+				}
+				gchar *title = http_icy_clean_text(raw->str,
+								    raw->len);
 
 				if (*title)
 					http_icy_set_title(stream, title);
 				g_free(title);
+				g_string_free(raw, TRUE);
 			}
 			break;
 		}

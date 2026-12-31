@@ -58,7 +58,8 @@ static int parse_response_header(FfHttpStream *stream, ResponseInfo *info)
 	if (!end)
 		return AVERROR(EINVAL);
 	*end = '\0';
-	if (g_ascii_strncasecmp(line, "HTTP/", 5) != 0)
+	if (g_ascii_strncasecmp(line, "HTTP/", 5) != 0 &&
+	    g_ascii_strncasecmp(line, "ICY ", 4) != 0)
 		return AVERROR(EINVAL);
 	gchar *space = strchr(line, ' ');
 
@@ -392,7 +393,8 @@ int http_open_request(FfHttpStream *stream, GUri *uri, gint64 deadline,
 	append_host_header(request, uri);
 	g_string_append(request, "User-Agent: XMMS Classic\r\n");
 	g_string_append(request, "Accept: */*\r\n");
-	g_string_append(request, "Icy-MetaData: 1\r\n");
+	if (!stream->options.disable_icy_metadata)
+		g_string_append(request, "Icy-MetaData: 1\r\n");
 	g_string_append(request, "Connection: close\r\n");
 	if (range_start > 0)
 		g_string_append_printf(request,

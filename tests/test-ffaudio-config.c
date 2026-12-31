@@ -47,6 +47,7 @@ static void assert_defaults(const FfAudioConfig *cfg)
 	g_assert_false(cfg->use_booster);
 	g_assert_cmpint(cfg->http_buffer_size, ==, 128);
 	g_assert_cmpint(cfg->http_prebuffer, ==, 25);
+	g_assert_true(cfg->cast_title_streaming);
 	g_assert_false(cfg->use_proxy);
 	g_assert_cmpstr(cfg->proxy_host, ==, "localhost");
 	g_assert_cmpint(cfg->proxy_port, ==, 8080);
@@ -250,13 +251,14 @@ static void test_mpg123_upgrade_and_save_preserves_legacy(void)
 	xmms_cfg_write_string(cfg, "MPG123", "save_http_path", "/tmp/mpg");
 	xmms_cfg_write_boolean(cfg, "MPG123", "title_override", TRUE);
 	xmms_cfg_write_string(cfg, "MPG123", "id3_format", "%n %t");
-	xmms_cfg_write_boolean(cfg, "MPG123", "cast_title_streaming", TRUE);
+	xmms_cfg_write_boolean(cfg, "MPG123", "cast_title_streaming", FALSE);
 	g_assert_true(write_config(cfg));
 
 	ff_audio_config_migrate();
 	ff_audio_config_load(&config);
 	g_assert_cmpint(config.http_buffer_size, ==, 64);
 	g_assert_cmpint(config.http_prebuffer, ==, 10);
+	g_assert_false(config.cast_title_streaming);
 	g_assert_true(config.use_proxy);
 	g_assert_cmpstr(config.proxy_host, ==, "mpg-proxy");
 	g_assert_cmpint(config.proxy_port, ==, 8888);
@@ -280,7 +282,8 @@ static void test_mpg123_upgrade_and_save_preserves_legacy(void)
 	read_legacy(saved, "MPG123", "proxy_host", "mpg-proxy");
 	read_legacy(saved, "MPG123", "title_override", "TRUE");
 	read_legacy(saved, "MPG123", "id3_format", "%n %t");
-	read_legacy(saved, "MPG123", "cast_title_streaming", "TRUE");
+	read_legacy(saved, "MPG123", "cast_title_streaming", "FALSE");
+	read_legacy(saved, "ffaudio", "cast_title_streaming", "FALSE");
 	read_legacy(saved, "ffaudio", "tag_format", "%t");
 	read_legacy(saved, "ffaudio", "proxy_host", "saved-proxy");
 	xmms_cfg_free(saved);
@@ -288,6 +291,7 @@ static void test_mpg123_upgrade_and_save_preserves_legacy(void)
 	ff_audio_config_load(&config);
 	g_assert_cmpstr(config.tag_format, ==, "%t");
 	g_assert_cmpstr(config.proxy_host, ==, "saved-proxy");
+	g_assert_false(config.cast_title_streaming);
 	ff_audio_config_clear(&config);
 	g_unlink(path);
 }

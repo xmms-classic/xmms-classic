@@ -410,6 +410,9 @@ int64_t ff_http_stream_seek(FfHttpStream *stream, int64_t offset, int whence)
 		return AVERROR(EINVAL);
 	if (target == stream->position)
 		return target;
+	if ((stream->icy_seen || stream->total_length < 0) &&
+	    target != 0 && target >= stream->position)
+		return AVERROR(ENOSYS);
 	if (target >= stream->buffer_offset &&
 	    target <= stream->buffer_offset + (gint64) stream->end)
 	{
@@ -418,9 +421,6 @@ int64_t ff_http_stream_seek(FfHttpStream *stream, int64_t offset, int whence)
 		stream->error = 0;
 		return target;
 	}
-	if ((stream->icy_seen || stream->total_length < 0) &&
-	    target != 0 && target >= stream->position)
-		return AVERROR(ENOSYS);
 	gint64 deadline = g_get_monotonic_time() + http_timeout_us(stream);
 
 	http_reset_response(stream);

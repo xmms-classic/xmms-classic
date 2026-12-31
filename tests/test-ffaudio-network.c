@@ -77,6 +77,45 @@ GByteArray *ffaudio_network_mp3(guint frames)
 	return g_byte_array_new_take((guint8 *)data, length);
 }
 
+GByteArray *ffaudio_network_mp3_format_change(void)
+{
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffaudio-network-mp3-change");
+	AudioFixturePcm first = audio_fixture_tone_clip(44100, 8 * 44100, 1,
+							440.0);
+	AudioFixturePcm second = audio_fixture_tone_clip(48000, 2 * 48000, 2,
+							 880.0);
+	const char *opts = "-c:a libmp3lame -b:a 64k -write_xing 0 "
+		"-id3v2_version 0 -write_id3v1 0 -f mp3";
+	GError *error = NULL;
+
+	audio_fixture_begin_case(ctx, "station");
+	g_autofree gchar *first_path = audio_fixture_encode_custom(
+		ctx, &first, "first.mp3", "libmp3lame", opts, NULL, &error);
+	g_assert_no_error(error);
+	g_autofree gchar *second_path = audio_fixture_encode_custom(
+		ctx, &second, "second.mp3", "libmp3lame", opts, NULL, &error);
+	g_assert_no_error(error);
+	gchar *first_data = NULL, *second_data = NULL;
+	gsize first_len = 0, second_len = 0;
+
+	gboolean read_first = g_file_get_contents(first_path, &first_data,
+						  &first_len, &error);
+	g_assert_no_error(error);
+	g_assert_true(read_first);
+	gboolean read_second = g_file_get_contents(second_path, &second_data,
+						   &second_len, &error);
+	g_assert_no_error(error);
+	g_assert_true(read_second);
+	GByteArray *out = g_byte_array_new();
+
+	g_byte_array_append(out, (const guint8 *) first_data, first_len);
+	g_byte_array_append(out, (const guint8 *) second_data, second_len);
+	g_free(first_data);
+	g_free(second_data);
+	return out;
+}
+
 FfHttpOptions default_options(void)
 {
 	FfHttpOptions options = {
@@ -199,12 +238,19 @@ static void test_avio_eof(void)
 	g_assert_cmpint(ret, ==, AVERROR_EOF);
 	ff_decoder_close(decoder);
 	ff_input_close(input);
+	http.disable_icy_metadata = TRUE;
+	ret = ff_input_open_url(url, &ffaudio_policy, &http, NULL, &input);
+	check_result_success(ret);
+	gchar *last = ff_http_server_last_request(server);
+
+	g_assert_nonnull(last);
+	g_assert_null(strstr(last, "Icy-MetaData"));
+	g_free(last);
+	ff_input_close(input);
 	ff_http_server_stop(server);
 	g_free(url);
 	g_byte_array_unref(wav);
 }
-
-
 
 static void test_save_stream(void)
 {

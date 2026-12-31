@@ -18,6 +18,8 @@ typedef struct
 	gboolean tls;
 	FfHttpServerMode mode;
 	gboolean proxy_auth;
+	gboolean ignore_range;
+	gboolean icy_status;
 	const char *proxy_user;
 	const char *proxy_pass;
 	const char *tunnel_host;
