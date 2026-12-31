@@ -661,6 +661,7 @@
         "/alsa-volume/failure-spanning-query-reports-failure",
         "/alsa-volume/fallback-resume-keeps-queued-audio",
         "/alsa-volume/falls-back-without-mixer",
+        "/alsa-volume/negative-delay-stays-unknown",
         "/alsa-volume/paused-drain-reports-playing",
         "/alsa-volume/paused-output-time-freezes",
         "/alsa-volume/paused-tail-holds-position",
@@ -670,6 +671,7 @@
         "/alsa-volume/soft-volume-at-device-write",
         "/alsa-volume/stale-fallback-holds-position",
         "/alsa-volume/temporary-unavailable-still-freezes",
+        "/alsa-volume/terminal-error-writes-fail-promptly",
         "/alsa-volume/threaded-playing-pause-snapshot",
         "/alsa-volume/threshold-concurrent-flush-failure",
         "/alsa-volume/threshold-final-transfer-output-time",
@@ -677,6 +679,7 @@
         "/alsa-volume/threshold-short-track-eof",
         "/alsa-volume/threshold-start-failure",
         "/alsa-volume/threshold-transfer-mid-query-time",
+        "/alsa-volume/threshold-transient-delay-start",
         "/alsa-volume/threshold-transition"
       ]
     },
@@ -3435,7 +3438,8 @@
       "policy": "required",
       "required_cases": [
         "/output-drain/reports-success",
-        "/output-drain/returns-on-failed-write"
+        "/output-drain/returns-on-failed-write",
+        "/output-drain/stale-final-sample-clamps"
       ]
     },
     "test-output-pacing": {

@@ -33,6 +33,7 @@
 #endif
 
 static gboolean paused;
+static gboolean alsa_gone;
 static output_core *core;
 static struct xmms_convert_buffers *convertb;
 
@@ -63,25 +64,11 @@ int alsa_playing(void)
 	}
 }
 
-static OutputSampleKind alsa_sample_kind(snd_pcm_format_t format)
+static void alsa_fill_format(struct snd_format *f, OutputCoreFormat *out)
 {
-	if (format == SND_PCM_FORMAT_U8)
-		return OUTPUT_SAMPLE_U8;
-	if (format == SND_PCM_FORMAT_S8)
-		return OUTPUT_SAMPLE_S8;
-	if (format == SND_PCM_FORMAT_U16_LE || format == SND_PCM_FORMAT_U16_BE ||
-	    format == SND_PCM_FORMAT_U16)
-		return OUTPUT_SAMPLE_U16;
-	return OUTPUT_SAMPLE_S16;
-}
-
-static gboolean alsa_native_endian(snd_pcm_format_t format)
-{
-	if (format == SND_PCM_FORMAT_S16_LE || format == SND_PCM_FORMAT_U16_LE)
-		return !IS_BIG_ENDIAN;
-	if (format == SND_PCM_FORMAT_S16_BE || format == SND_PCM_FORMAT_U16_BE)
-		return IS_BIG_ENDIAN;
-	return TRUE;
+	output_core_format_set(out, f->format, f->rate, f->channels,
+			       f->bps, alsa_sample_kind(f->format),
+			       alsa_native_endian(f->format));
 }
 
 static void alsa_sync_core_formats(void)
@@ -89,27 +76,16 @@ static void alsa_sync_core_formats(void)
 	OutputCoreFormat in, eff, out;
 	if (!core || !alsa_inputf || !alsa_effectf || !alsa_outputf)
 		return;
-	output_core_format_set(&in, alsa_inputf->format, alsa_inputf->rate,
-			       alsa_inputf->channels, alsa_inputf->bps,
-			       alsa_sample_kind(alsa_inputf->format),
-			       alsa_native_endian(alsa_inputf->format));
-	output_core_format_set(&eff, alsa_effectf->format, alsa_effectf->rate,
-			       alsa_effectf->channels, alsa_effectf->bps,
-			       alsa_sample_kind(alsa_effectf->format),
-			       alsa_native_endian(alsa_effectf->format));
-	output_core_format_set(&out, alsa_outputf->format, alsa_outputf->rate,
-			       alsa_outputf->channels, alsa_outputf->bps,
-			       alsa_sample_kind(alsa_outputf->format),
-			       alsa_native_endian(alsa_outputf->format));
+	alsa_fill_format(alsa_inputf, &in);
+	alsa_fill_format(alsa_effectf, &eff);
+	alsa_fill_format(alsa_outputf, &out);
 	output_core_set_formats(core, &in, &eff, &out);
 	output_core_set_written_bps(core, alsa_inputf->bps);
 }
 
 int alsa_free(void)
 {
-	if (!core)
-		return 0;
-	return output_core_free(core);
+	return core ? output_core_free(core) : 0;
 }
 
 static void alsa_do_pause(gboolean p)
@@ -167,6 +143,7 @@ static gboolean alsa_reopen(void *ctx)
 		pthread_mutex_unlock(&alsa_mutex);
 		return FALSE;
 	}
+	alsa_gone = FALSE;
 	alsa_sync_core_formats();
 	pthread_mutex_unlock(&alsa_mutex);
 	return TRUE;
@@ -206,9 +183,22 @@ static int alsa_device_buffer_used(void *ctx)
 		if (err == -ENODEV || err == -EBADFD ||
 		    snd_pcm_state(alsa_pcm) == SND_PCM_STATE_SETUP ||
 		    snd_pcm_state(alsa_pcm) == SND_PCM_STATE_DISCONNECTED)
+		{
+			/* The worker may be waiting on a device that will
+			   never be writable again; remember the terminal
+			   error so the wait lets the failing write publish
+			   the failure. */
+			if (err == -ENODEV || err == -EBADFD)
+				alsa_gone = TRUE;
 			used = OUTPUT_CORE_DEVICE_GONE;
-		else if (!err)
+		}
+		else if (!err && delay >= 0)
+		{
+			/* A successful negative delay is an unusable
+			   measurement, not an empty device: keep it unknown
+			   so it cannot reach the gone-byte sentinel. */
 			used = snd_pcm_frames_to_bytes(alsa_pcm, delay);
+		}
 	}
 	pthread_mutex_unlock(&alsa_mutex);
 	return used;
@@ -216,18 +206,14 @@ static int alsa_device_buffer_used(void *ctx)
 
 int alsa_get_output_time(void)
 {
-	if (!core)
-		return 0;
 	if (!output_core_is_going(core) || output_core_failed(core))
 		return output_core_failed(core) ? -2 : 0;
-	return alsa_pcm ? output_core_output_time(core) : 0;
+	return core && alsa_pcm ? output_core_output_time(core) : 0;
 }
 
 int alsa_get_written_time(void)
 {
-	if (!core)
-		return 0;
-	return output_core_written_time(core);
+	return core ? output_core_written_time(core) : 0;
 }
 
 static void alsa_effect_get_format(void *ctx, OutputCoreFormat *fmt)
@@ -235,7 +221,6 @@ static void alsa_effect_get_format(void *ctx, OutputCoreFormat *fmt)
 	AFormat format;
 	int frequency, channels;
 	EffectPlugin *ep = NULL;
-	struct snd_format *eff;
 	(void) ctx;
 	if (!alsa_inputf || !alsa_effectf)
 		return;
@@ -254,10 +239,7 @@ static void alsa_effect_get_format(void *ctx, OutputCoreFormat *fmt)
 		alsa_effectf = snd_format_from_xmms(format, frequency, channels);
 	}
 
-	eff = alsa_effectf;
-	output_core_format_set(fmt, eff->format, eff->rate, eff->channels,
-			       eff->bps, alsa_sample_kind(eff->format),
-			       alsa_native_endian(eff->format));
+	alsa_fill_format(alsa_effectf, fmt);
 }
 
 static int alsa_effect_process(void *ctx, gpointer *data, int length)
@@ -353,9 +335,11 @@ static gboolean alsa_wait_writable(void *ctx, int timeout_us)
 	pthread_mutex_lock(&alsa_mutex);
 	if (!alsa_pcm)
 		goto out;
-	/* Dropped or disconnected devices never become writable again:
-	   report them ready so the next write publishes the failure. */
-	if (snd_pcm_state(alsa_pcm) == SND_PCM_STATE_PREPARED ||
+	/* Dropped, disconnected or remembered-gone devices never become
+	   writable again: report them ready so the next write publishes
+	   the failure instead of polling forever. */
+	if (alsa_gone ||
+	    snd_pcm_state(alsa_pcm) == SND_PCM_STATE_PREPARED ||
 	    snd_pcm_state(alsa_pcm) == SND_PCM_STATE_SETUP ||
 	    snd_pcm_state(alsa_pcm) == SND_PCM_STATE_DISCONNECTED)
 	{
@@ -407,28 +391,45 @@ static void alsa_unpause(void *ctx)
 	pthread_mutex_unlock(&alsa_mutex);
 }
 
+/* The ring emptied with a prepared device holding audio below its start
+   threshold, so starting is the intended action: a transient delay
+   failure must not strand the track, and the bounded start path contains
+   a start that cannot succeed. A successful non-positive delay keeps a
+   genuinely empty device unstarted. */
 static void alsa_after_drain(void *ctx)
 {
-	snd_pcm_sframes_t delay;
+	snd_pcm_sframes_t delay = 0;
 	int err = 0;
+	int attempt;
 	(void) ctx;
 	pthread_mutex_lock(&alsa_mutex);
-	if (alsa_pcm &&
-	    snd_pcm_state(alsa_pcm) == SND_PCM_STATE_PREPARED &&
-	    !snd_pcm_delay(alsa_pcm, &delay) && delay > 0)
+	if (alsa_pcm && snd_pcm_state(alsa_pcm) == SND_PCM_STATE_PREPARED)
 	{
-		for (int attempt = 0; attempt < 2; attempt++)
+		for (attempt = 0; attempt < 3; attempt++)
 		{
-			err = snd_pcm_start(alsa_pcm);
-			if (err >= 0)
+			if (attempt > 0)
+				g_usleep(200);
+			err = snd_pcm_delay(alsa_pcm, &delay);
+			if (err == 0 && delay < 0)
+				err = -EAGAIN;
+			if (err != -EAGAIN)
 				break;
 		}
-		if (err < 0)
+		if (err != 0 || delay > 0)
 		{
-			g_warning("alsa_after_drain(): snd_pcm_start() failed: %s",
-				  snd_strerror(-err));
-			snd_pcm_drop(alsa_pcm);
-			output_core_fail(core);
+			for (attempt = 0; attempt < 2; attempt++)
+			{
+				err = snd_pcm_start(alsa_pcm);
+				if (err >= 0)
+					break;
+			}
+			if (err < 0)
+			{
+				g_warning("alsa_after_drain(): snd_pcm_start() "
+					  "failed: %s", snd_strerror(-err));
+				snd_pcm_drop(alsa_pcm);
+				output_core_fail(core);
+			}
 		}
 	}
 	pthread_mutex_unlock(&alsa_mutex);
@@ -470,15 +471,14 @@ int alsa_open(AFormat fmt, int rate, int nch)
 		alsa_close();
 		return 0;
 	}
+	alsa_gone = FALSE;
 
 	if (!alsa_mixer_open())
 		alsa_setup_mixer();
 	convertb = xmms_convert_buffers_new();
 	if (!core)
-	{
 		core = output_core_new(&alsa_ops, NULL);
-		output_core_set_effects(core, &alsa_effect_ops, NULL);
-	}
+	output_core_set_effects(core, &alsa_effect_ops, NULL);
 	alsa_sync_core_formats();
 	paused = FALSE;
 	thread_buffer_size = (guint64) alsa_cfg.thread_buffer_time *
