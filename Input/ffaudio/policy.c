@@ -334,7 +334,6 @@ const FfAudioContainerPolicy ffaudio_containers[] = {
 	},
 	{ NULL, NULL, NULL, 0, 0, FALSE, FALSE, FFAUDIO_CHECK_NONE },
 };
-
 const guint ffaudio_container_count = G_N_ELEMENTS(ffaudio_containers) - 1;
 
 const FfFormatPolicy ffaudio_formats[] = {
@@ -367,6 +366,7 @@ const FfFormatPolicy ffaudio_formats[] = {
 	{ FFAUDIO_DEMUXER_EAC3, AV_CODEC_ID_EAC3, 2 },
 	{ FFAUDIO_DEMUXER_APE, AV_CODEC_ID_APE, 2 },
 	{ FFAUDIO_DEMUXER_OGG, AV_CODEC_ID_VORBIS, 2 },
+	{ FFAUDIO_DEMUXER_OGG, AV_CODEC_ID_OPUS, 2 },
 	{ FFAUDIO_DEMUXER_ASF, AV_CODEC_ID_WMAV1, 2 },
 	{ FFAUDIO_DEMUXER_ASF, AV_CODEC_ID_WMAV2, 2 },
 	{ FFAUDIO_DEMUXER_MOV, AV_CODEC_ID_AAC, 2 },

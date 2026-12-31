@@ -161,9 +161,12 @@ static void check_coverage(const FfPolicy *policy,
 	g_assert_false(ff_policy_accepts(policy, mp3, AV_CODEC_ID_PCM_S16LE));
 	g_assert_false(ff_policy_accepts(policy, mp3, AV_CODEC_ID_FLAC));
 	g_assert_false(ff_policy_accepts(policy, flac, AV_CODEC_ID_MP3));
-	g_assert_false(ff_policy_accepts(policy, ogg, AV_CODEC_ID_OPUS));
+	g_assert_true(ff_policy_accepts(policy, ogg, AV_CODEC_ID_OPUS));
 	g_assert_false(ff_policy_accepts(policy, ogg, AV_CODEC_ID_FLAC));
 	g_assert_false(ff_policy_accepts(policy, ogg, AV_CODEC_ID_MP3));
+	g_assert_false(ff_policy_accepts(policy, wav, AV_CODEC_ID_OPUS));
+	g_assert_false(ff_policy_accepts(policy, flac, AV_CODEC_ID_OPUS));
+	g_assert_false(ff_policy_accepts(policy, mp3, AV_CODEC_ID_OPUS));
 	g_assert_false(ff_policy_accepts(policy, flac, AV_CODEC_ID_VORBIS));
 	g_assert_false(ff_policy_accepts(policy, wav, AV_CODEC_ID_VORBIS));
 	g_assert_false(ff_policy_accepts(policy, mp3, AV_CODEC_ID_VORBIS));

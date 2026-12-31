@@ -8,24 +8,24 @@
 #include "Input/ffaudio/equalizer.h"
 #include "xmms/input_eq_db.h"
 
-static void test_opus_rejected(void)
+static void test_ogg_flac_rejected(void)
 {
 	g_autoptr(AudioFixtureContext) ctx =
-		audio_fixture_context_new("ffaudio-vorbis-opus-reject");
+		audio_fixture_context_new("ffaudio-vorbis-ogg-flac-reject");
 	GError *error = NULL;
 	AudioFixturePcm spec = audio_fixture_tone_clip(48000, 48000, 1, 440.0);
 
-	audio_fixture_begin_case(ctx, "opus-reject");
+	audio_fixture_begin_case(ctx, "ogg-flac-reject");
 	InputCapture audio;
 	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
 
-	g_autofree gchar *opus = audio_fixture_encode_custom(
-		ctx, &spec, "opus.ogg", "libopus", "-ac 1 -c:a libopus -f ogg",
-		ffaudio_fixture_tags, &error);
+	g_autofree gchar *ogg_flac = audio_fixture_encode_custom(
+		ctx, &spec, "flac.ogg", "flac",
+		"-ac 1 -c:a flac -f ogg -strict -2", NULL, &error);
 
 	g_assert_no_error(error);
-	g_assert_nonnull(opus);
-	ffaudio_fixture_reject(plugin, opus);
+	g_assert_nonnull(ogg_flac);
+	ffaudio_fixture_reject(plugin, ogg_flac);
 
 	g_autofree gchar *vorbis = ffaudio_fixture_encode_vorbis(
 		ctx, &spec, "vorbis.mp3", NULL, &error);
@@ -357,7 +357,8 @@ static void test_equalizer_mono_and_bypass(void)
 
 void ffaudio_register_vorbis_tests(void)
 {
-	g_test_add_func("/ffaudio/vorbis/opus-rejected", test_opus_rejected);
+	g_test_add_func("/ffaudio/vorbis/ogg-flac-rejected",
+			test_ogg_flac_rejected);
 	g_test_add_func("/ffaudio/vorbis/transport-shutdown",
 			test_transport_and_shutdown);
 	g_test_add_func("/ffaudio/vorbis/equalizer-with-replaygain",

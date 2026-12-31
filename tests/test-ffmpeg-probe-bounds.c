@@ -93,6 +93,20 @@ static const AVInputFormat *webm_identify(AVIOContext *io, gboolean *bounded,
 	return av_find_input_format("matroska");
 }
 
+static const AVInputFormat *ogg_identify(AVIOContext *io, gboolean *bounded,
+					 gint64 *probe_limit)
+{
+	static const guint8 magic[5] = { 'O', 'g', 'g', 'S', 0 };
+	guint8 header[5];
+
+	if (avio_read(io, header, sizeof header) != sizeof header ||
+	    memcmp(header, magic, sizeof magic) != 0)
+		return NULL;
+	*bounded = TRUE;
+	*probe_limit = 256 * 1024;
+	return av_find_input_format("ogg");
+}
+
 static const FfFormatPolicy opus_formats[] = {
 	{ "matroska", AV_CODEC_ID_OPUS, 2 },
 	{ NULL, AV_CODEC_ID_NONE, 0 },
@@ -101,6 +115,22 @@ static const FfFormatPolicy opus_formats[] = {
 static const FfPolicy opus_policy = {
 	.formats = opus_formats,
 	.identify = webm_identify,
+};
+
+static const FfFormatPolicy ogg_opus_formats[] = {
+	{ "ogg", AV_CODEC_ID_OPUS, 2 },
+	{ NULL, AV_CODEC_ID_NONE, 0 },
+};
+
+static gboolean ogg_header_duration(const AVInputFormat *format)
+{
+	return format == av_find_input_format("ogg");
+}
+
+static const FfPolicy ogg_opus_policy = {
+	.formats = ogg_opus_formats,
+	.identify = ogg_identify,
+	.duration_from_header = ogg_header_duration,
 };
 
 static gsize find_box(const char *data, gsize length, const char *type)
@@ -269,17 +299,17 @@ static void test_live_unknown_duration(void)
 	ff_input_close(input);
 }
 
-static void test_opus_probe_timing(void)
+static void check_opus_probe_timing(const char *name, const char *options,
+				    const FfPolicy *policy)
 {
 	g_autoptr(AudioFixtureContext) ctx =
 		audio_fixture_context_new("ffmpeg-probe-opus");
 	AudioFixturePcm spec = audio_fixture_tone_clip(48000, 48000, 1, 440.0);
 	GError *error = NULL;
 
-	audio_fixture_begin_case(ctx, "webm");
+	audio_fixture_begin_case(ctx, name);
 	g_autofree gchar *path = audio_fixture_encode_custom(
-		ctx, &spec, "skip.webm", "libopus",
-		"-ac 1 -c:a libopus -b:a 64k -f webm", NULL, &error);
+		ctx, &spec, name, "libopus", options, NULL, &error);
 	g_assert_no_error(error);
 	LogCapture capture = { .messages = g_string_new(NULL) };
 	guint handler = g_log_set_handler(
@@ -287,18 +317,54 @@ static void test_opus_probe_timing(void)
 		      G_LOG_LEVEL_MESSAGE | G_LOG_LEVEL_INFO,
 		capture_log, &capture);
 	FfInput *input = NULL;
-	int ret = ff_input_open(path, &opus_policy, NULL, &input);
+	int ret = ff_input_open(path, policy, NULL, &input);
 
 	g_log_remove_handler(NULL, handler);
 	g_assert_null(strstr(capture.messages->str,
 			     "Could not update timestamps for skipped samples"));
+	g_string_free(capture.messages, TRUE);
 	g_assert_cmpint(ret, ==, 0);
 	g_assert_cmpint(input->sample_rate, ==, 48000);
 	g_assert_cmpint(input->channels, ==, 1);
-	g_assert_cmpint(input->duration_ms, >, 0);
-	g_assert_cmpint(input->duration_ms, <=, 2000);
+	AVStream *stream = input->format->streams[input->stream_index];
+
+	g_assert_cmpint(stream->codecpar->initial_padding, ==, 312);
+	g_assert_cmpint(input->duration_ms, >=, 998);
+	g_assert_cmpint(input->duration_ms, <=, 1002);
+	FfDecoder *decoder = NULL;
+	FfPcm pcm;
+	int first_frames = 0;
+	guint64 frames = 0;
+
+	g_assert_cmpint(ff_decoder_open(input->format, input->stream_index, NULL,
+					&decoder), ==, 0);
+	while ((ret = ff_decoder_read(decoder, &pcm)) == 0)
+	{
+		if (!frames)
+		{
+			g_assert_cmpint(pcm.position_ms, ==, 0);
+			first_frames = pcm.frames;
+			g_assert_cmpint(first_frames, >, 0);
+			g_assert_cmpint(first_frames, <, 960);
+		}
+		frames += pcm.frames;
+	}
+	g_assert_cmpint(ret, ==, AVERROR_EOF);
+	g_assert_cmpuint(frames, ==, 48000);
+	g_assert_cmpint(input->duration_ms - (gint64) (frames * 1000 / 48000),
+			>=, -2);
+	g_assert_cmpint(input->duration_ms - (gint64) (frames * 1000 / 48000),
+			<=, 2);
+	ff_decoder_close(decoder);
 	ff_input_close(input);
-	g_string_free(capture.messages, TRUE);
+}
+
+static void test_opus_probe_timing(void)
+{
+	check_opus_probe_timing("skip.webm",
+		"-ac 1 -c:a libopus -b:a 64k -f webm", &opus_policy);
+	check_opus_probe_timing("skip.ogg",
+		"-ac 1 -c:a libopus -b:a 64k -f opus", &ogg_opus_policy);
 }
 
 void register_ffmpeg_probe_bounds_tests(void)

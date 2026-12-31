@@ -283,6 +283,24 @@ int ff_metadata_bitrate_int(gint64 bitrate_bps)
 	return bitrate_bps > 0 && bitrate_bps <= G_MAXINT ? (int) bitrate_bps : -1;
 }
 
+static gint64 opus_duration(gint64 duration, const AVStream *audio,
+			    AVRational time_base)
+{
+	const AVCodecParameters *par = audio->codecpar;
+
+	if (duration <= 0 || par->codec_id != AV_CODEC_ID_OPUS ||
+	    par->initial_padding <= 0 || par->sample_rate <= 0 ||
+	    time_base.num <= 0 || time_base.den <= 0)
+		return duration;
+	gint64 pad = av_rescale_q(par->initial_padding,
+				  (AVRational){ 1, par->sample_rate },
+				  time_base);
+
+	if (pad <= 0 || duration <= pad)
+		return 0;
+	return duration - pad;
+}
+
 static void read_metadata(FfInput *input, gboolean bounded)
 {
 	AVFormatContext *ctx = input->format;
@@ -293,10 +311,13 @@ static void read_metadata(FfInput *input, gboolean bounded)
 	if (bounded)
 		return;
 	if (audio->duration > 0)
-		input->duration_ms = ff_metadata_duration_ms(audio->duration,
-							     audio->time_base);
+		input->duration_ms = ff_metadata_duration_ms(
+			opus_duration(audio->duration, audio, audio->time_base),
+			audio->time_base);
 	else if (ctx->duration > 0)
-		input->duration_ms = ff_metadata_format_duration_ms(ctx->duration);
+		input->duration_ms = ff_metadata_format_duration_ms(
+			opus_duration(ctx->duration, audio,
+				      (AVRational){ 1, AV_TIME_BASE }));
 	input->bitrate_bps = ff_metadata_bitrate_bps(audio->codecpar->bit_rate);
 	if (input->bitrate_bps < 0)
 		input->bitrate_bps = ff_metadata_bitrate_bps(ctx->bit_rate);

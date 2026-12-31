@@ -115,14 +115,17 @@ if test -n "$ffaudio"; then
 	elif printf '%s\n' "$dynamic" |
 		grep -Eq 'NEEDED.*libFLAC\.so'; then
 		not_ok "ffaudio input plugin links directly to libFLAC"
+	elif printf '%s\n' "$dynamic" |
+		grep -Eq 'NEEDED.*libopus\.so'; then
+		not_ok "ffaudio input plugin links directly to libopus"
 	elif ! printf '%s\n' "$dynamic" |
 		grep -Eq 'NEEDED.*libavcodec\.so'; then
 		not_ok "ffaudio input plugin does not link libavcodec"
 	else
-		ok "ffaudio input plugin uses FFmpeg without libFLAC"
+		ok "ffaudio input plugin uses FFmpeg without libFLAC or libopus"
 	fi
 else
-	ok "ffaudio input plugin not built; no standalone FLAC decoder added"
+	ok "ffaudio input plugin not built; no standalone decoder added"
 fi
 
 if test "$failures" -ne 0; then
