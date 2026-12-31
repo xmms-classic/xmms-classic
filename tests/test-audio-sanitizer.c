@@ -10,13 +10,121 @@
 #include "Input/ffmpeg/decoder.h"
 #include "Input/ffmpeg/io.h"
 #include "Input/ffmpeg/probe.h"
+#include "Input/ffmpeg/stream.h"
 #include "audio-fixture.h"
+#include "ffaudio-http-fixture.h"
 #include "input-harness.h"
 #include "libxmms/configfile.h"
 
 #ifndef FFAUDIO_MODULE
 #define FFAUDIO_MODULE ""
 #endif
+
+extern AVIOContext *__real_avio_alloc_context(
+	unsigned char *buffer, int buffer_size, int write_flag, void *opaque,
+	int (*read_packet)(void *opaque, uint8_t *buf, int buf_size),
+	int (*write_packet)(void *opaque, uint8_t *buf, int buf_size),
+	int64_t (*seek)(void *opaque, int64_t offset, int whence));
+extern void __real_av_free(void *ptr);
+
+static gboolean fail_avio_context;
+static gboolean avio_context_failed;
+static guint avio_context_calls;
+static void *failed_avio_buffer;
+static gboolean failed_avio_buffer_freed;
+
+static void arm_avio_context_failure(void)
+{
+	fail_avio_context = TRUE;
+	avio_context_failed = FALSE;
+	avio_context_calls = 0;
+	failed_avio_buffer = NULL;
+	failed_avio_buffer_freed = FALSE;
+}
+
+AVIOContext *__wrap_avio_alloc_context(
+	unsigned char *buffer, int buffer_size, int write_flag, void *opaque,
+	int (*read_packet)(void *opaque, uint8_t *buf, int buf_size),
+	int (*write_packet)(void *opaque, uint8_t *buf, int buf_size),
+	int64_t (*seek)(void *opaque, int64_t offset, int whence))
+{
+	avio_context_calls++;
+	if (fail_avio_context)
+	{
+		g_assert_nonnull(buffer);
+		fail_avio_context = FALSE;
+		avio_context_failed = TRUE;
+		failed_avio_buffer = buffer;
+		return NULL;
+	}
+	return __real_avio_alloc_context(buffer, buffer_size, write_flag,
+					 opaque, read_packet, write_packet,
+					 seek);
+}
+
+void __wrap_av_free(void *ptr)
+{
+	if (ptr && ptr == failed_avio_buffer)
+		failed_avio_buffer_freed = TRUE;
+	__real_av_free(ptr);
+}
+
+static void assert_failed_after_buffer(void)
+{
+	g_assert_true(avio_context_failed);
+	g_assert_cmpuint(avio_context_calls, ==, 1);
+	g_assert_nonnull(failed_avio_buffer);
+	g_assert_true(failed_avio_buffer_freed);
+}
+
+static void test_production_avio_partial_init(const char *local_path)
+{
+	for (int round = 0; round < 3; round++)
+	{
+		AVIOContext *io = NULL;
+		void (*free_fn)(void *) = NULL;
+
+		arm_avio_context_failure();
+		g_assert_cmpint(ff_local_open(local_path, NULL, &io, &free_fn),
+				==, AVERROR(ENOMEM));
+		g_assert_null(io);
+		g_assert_null(free_fn);
+		assert_failed_after_buffer();
+	}
+	static const guint8 body[] = { 0 };
+	FfHttpServerOptions server_options = {
+		.body = body,
+		.body_len = sizeof body,
+	};
+	GError *error = NULL;
+	FfHttpServer *server = ff_http_server_start(&server_options, &error);
+
+	g_assert_no_error(error);
+	g_assert_nonnull(server);
+	g_autofree gchar *url = g_strdup_printf(
+		"http://127.0.0.1:%u/avio-failure",
+		ff_http_server_port(server));
+	FfHttpOptions http = {
+		.buffer_kb = 4,
+		.prebuffer_percent = 0,
+		.timeout_ms = 2000,
+	};
+
+	for (int round = 0; round < 3; round++)
+	{
+		FfInput *input = NULL;
+
+		arm_avio_context_failure();
+		g_assert_cmpint(ff_input_open_url(url, &ffaudio_policy, &http,
+						  NULL, &input),
+				==, AVERROR(ENOMEM));
+		g_assert_null(input);
+		assert_failed_after_buffer();
+	}
+	g_assert_cmpuint(ff_http_server_requests(server), ==, 3);
+	g_assert_true(ff_http_server_wait_idle(server, 1000));
+	ff_http_server_stop(server);
+}
 
 typedef struct
 {
@@ -163,6 +271,7 @@ static void test_allocation_failures(void)
 	g_assert_cmpint(ret, ==, AVERROR(ENOMEM));
 	g_assert_null(local_io);
 	g_assert_null(local_free);
+	test_production_avio_partial_init(path);
 
 	int open_failures = 0, open_successes = 0;
 	int buffer_failures = 0, context_failures = 0;

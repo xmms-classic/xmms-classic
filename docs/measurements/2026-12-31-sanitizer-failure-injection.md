@@ -49,6 +49,15 @@ opening and decoder packet/frame/codec/resampler conversion, then repeats
 plugin pause, seek, drain, switching, unload and shutdown. The deterministic
 send `EAGAIN` stress in `test-audio-stress` remained reproducible and passed.
 
+A follow-up review found that the sanitizer's custom memory input forced AVIO
+context allocation failure only inside the test helper. `test-audio-sanitizer`
+now linker-wraps `avio_alloc_context` and `av_free` for the test executable so
+production `ff_local_open` and loopback `ff_input_open_url` complete buffer
+allocation and then fail context allocation. The test asserts `ENOMEM`, null
+outputs, the freed AVIO buffer, loopback server idle cleanup and repeated
+failure rounds under ASan/LSan and UBSan; no production hook or public ABI
+change was needed.
+
 Leak findings fixed in the Vorbis editor/probe path: `vcedit_clear` now frees
 `mainbuf`, `bookbuf` and the initialized `vorbis_info` on normal and partial
 open failures, `_commentheader_out` clears its `oggpack` buffer, File Info frees
