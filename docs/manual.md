@@ -273,7 +273,9 @@ the leading disc number, not the total. Album artist, disc and composer do not
 add title format placeholders; the fields in section 3.5.7 are unchanged.
 Local MP3 files open an editable ID3 tag dialog with Artist, Title, Album,
 Track, Year, Genre and Comment, plus Save and Remove ID3v1 actions; it uses the
-decoder-free ID3v2.3/2.4 writer with ID3v1 fallback. Local Ogg Vorbis files
+decoder-free ID3v2.3/2.4 writer with ID3v1 fallback. When the **Disable ID3v2
+tags** preference is enabled (including a migrated legacy `MPG123`
+`disable_id3v2` setting), Save writes only ID3v1. Local Ogg Vorbis files
 open the editable Vorbis comment dialog. Other FFmpeg formats and network URLs
 use the read-only view.
 
@@ -931,11 +933,14 @@ the network. Its configuration window has three tabs:
 - **Streaming.** Buffer size and pre-buffer, proxy host, port and optional
   authentication, and stream-to-disk saving. When saving is enabled, HTTP and
   HTTPS audio bytes are written under **Path** after chunk decoding and ICY
-  metadata removal. The filename comes from the URL's last path segment, or
-  its host when the path is empty; existing names get a `-1`, `-2` suffix
-  before the extension, and names without an extension get `.stream`.
-- **Title.** **Override generic titles** and the **Title format** used for
-  playlist and playback titles. File Info remains a read-only view for most
+  metadata removal. Saved progress follows the audio body across seeks and
+  reconnects without writing duplicate bytes; a reconnected stream saves its
+  new response from the start. The filename comes from the URL's last path
+  segment, or its host when the path is empty; existing names get a `-1`, `-2`
+  suffix before the extension, and names without an extension get `.stream`.
+- **Title.** **Override generic titles**, **Disable ID3v2 tags** and the
+  **Title format** used for playlist and playback titles. File Info remains a
+  read-only view for most
   formats; local MP3 files open the editable ID3 tag dialog and local Ogg
   Vorbis files use the retained editable comment dialog.
 - **ReplayGain.** Clipping prevention, ReplayGain enable and track/album

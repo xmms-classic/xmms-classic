@@ -40,6 +40,7 @@ static const MigrationSource migration_sources[] = {
 	{ "tag_override", "MPG123", "title_override" },
 	{ "tag_format", "vorbis", "tag_format" },
 	{ "tag_format", "MPG123", "id3_format" },
+	{ "disable_id3v2", "MPG123", "disable_id3v2" },
 };
 
 void ff_audio_config_init(FfAudioConfig *config)
@@ -166,6 +167,8 @@ void ff_audio_config_load(FfAudioConfig *config)
 	xmms_cfg_read_boolean(cfg, FFAUDIO_CONFIG_SECTION, "tag_override",
 			      &config->tag_override);
 	read_string(cfg, "tag_format", &config->tag_format, FALSE);
+	xmms_cfg_read_boolean(cfg, FFAUDIO_CONFIG_SECTION, "disable_id3v2",
+			      &config->disable_id3v2);
 	xmms_cfg_free(cfg);
 }
 
@@ -241,6 +244,8 @@ void ff_audio_config_save(const FfAudioConfig *config)
 				       config->save_http_path : g_get_home_dir());
 	input_config_update_set_bool(&update, FFAUDIO_CONFIG_SECTION,
 				     "tag_override", config->tag_override);
+	input_config_update_set_bool(&update, FFAUDIO_CONFIG_SECTION,
+				     "disable_id3v2", config->disable_id3v2);
 	input_config_update_set_string(&update, FFAUDIO_CONFIG_SECTION,
 				       "tag_format",
 				       config->tag_format ? config->tag_format :

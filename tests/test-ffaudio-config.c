@@ -58,6 +58,7 @@ static void assert_defaults(const FfAudioConfig *cfg)
 
 	g_assert_cmpstr(cfg->save_http_path, ==, home);
 	g_assert_false(cfg->tag_override);
+	g_assert_false(cfg->disable_id3v2);
 	g_assert_cmpstr(cfg->tag_format, ==, "%p - %t");
 }
 
@@ -107,6 +108,7 @@ static void seed_legacy_config(void)
 	xmms_cfg_write_string(cfg, "MPG123", "save_http_path", "/tmp/mpg");
 	xmms_cfg_write_boolean(cfg, "MPG123", "title_override", FALSE);
 	xmms_cfg_write_string(cfg, "MPG123", "id3_format", "%f");
+	xmms_cfg_write_boolean(cfg, "MPG123", "disable_id3v2", TRUE);
 	g_assert_true(write_config(cfg));
 }
 
@@ -147,6 +149,7 @@ static void test_upgrade_and_repeated_migration(void)
 	g_assert_true(config.save_http_stream);
 	g_assert_cmpstr(config.save_http_path, ==, "/tmp/ffaudio-streams");
 	g_assert_true(config.tag_override);
+	g_assert_true(config.disable_id3v2);
 	g_assert_cmpstr(config.tag_format, ==, "%a / %t");
 	ff_audio_config_clear(&config);
 

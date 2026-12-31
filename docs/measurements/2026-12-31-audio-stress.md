@@ -54,3 +54,11 @@ bound and the 60-minute job timeout is the workflow bound. No scheduled nightly
 run had executed this revision at measurement time, so nightly CI evidence
 remains unknown until the workflow runs. Performance benchmarks remain separate
 and optional.
+
+A review follow-up on `fix/tqz-review2` fixed a test-only ASan timing race in
+`test-ffaudio-playlist` by stopping the decoder before comparing captured VIS
+and PCM lengths, and repeated that lifecycle in the test. The same command with
+`--out-dir /tmp/opencode/audio-stress-review2` passed all ten phases in 197.2 s,
+and an ASan repeat of `test-ffaudio-playlist` passed 10/10. This was not a
+30-to-60-minute nightly run; that window remains an upper-bound planning
+window as described above.

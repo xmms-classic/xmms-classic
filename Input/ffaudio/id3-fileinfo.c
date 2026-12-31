@@ -1,4 +1,5 @@
 #include "id3-fileinfo.h"
+#include "config.h"
 #include "id3-genres.h"
 #include "../id3-edit.h"
 #include "../ffmpeg/probe.h"
@@ -103,7 +104,12 @@ static void save_cb(GtkWidget *widget, gpointer data)
 		.track = gtk_editable_get_text(GTK_EDITABLE(track_entry)),
 		.genre = genre,
 	};
-	char *error = id3_edit_save(current_filename, &fields, TRUE);
+	FfAudioConfig config;
+
+	ff_audio_config_load(&config);
+	char *error = id3_edit_save(current_filename, &fields,
+				    !config.disable_id3v2);
+	ff_audio_config_clear(&config);
 
 	if (error)
 	{

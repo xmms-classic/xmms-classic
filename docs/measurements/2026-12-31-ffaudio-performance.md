@@ -351,4 +351,7 @@ and the compressed Snap footprint are recorded by `xmms-classic-tqz.23` in
 predate the legacy plugin retirements, so post-retirement package validation,
 the staged-library pruning follow-up and any package budget sign-off remain
 open. Pinned CI and FFmpeg 6.1 runtime benchmark measurements are not covered
-by this local report.
+by this local report. Functional FFmpeg 6.1.1 decoder and focused ffaudio
+verification on the post-fix tree is recorded separately in
+[the package validation report](2026-12-31-ffaudio-packages.md); FFmpeg 6.1
+benchmark numbers remain outstanding.

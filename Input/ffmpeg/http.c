@@ -202,7 +202,13 @@ static int stream_reconnect(FfHttpStream *stream)
 			http_timeout_us(stream);
 
 		ret = open_response(stream, deadline, 0, FALSE);
-		if (ret == 0 || ret == AVERROR_EXIT)
+		if (ret == 0)
+		{
+			/* A reconnected stream starts a new body at position 0. */
+			stream->save_offset = stream->position;
+			return ret;
+		}
+		if (ret == AVERROR_EXIT)
 			return ret;
 	}
 	return ret;
@@ -339,13 +345,20 @@ int ff_http_stream_read(FfHttpStream *stream, guint8 *buffer, int size)
 		stream->position += count;
 		if (stream->base.remaining > 0)
 			stream->base.remaining -= count;
-		if (stream->save_fd >= 0 && position <= stream->save_offset)
+		if (stream->save_fd >= 0)
 		{
-			gint64 skip = stream->save_offset - position;
+			gint64 end = position + count;
 
-			if (skip < count)
+			if (position > stream->save_offset)
+				stream->save_offset = position;
+			if (end > stream->save_offset)
+			{
+				gint64 skip = stream->save_offset - position;
+
 				http_save_audio(stream, buffer + skip,
-						(gsize)count - (gsize)skip);
+						(gsize)(count - skip));
+				stream->save_offset = end;
+			}
 		}
 		return count;
 	}
