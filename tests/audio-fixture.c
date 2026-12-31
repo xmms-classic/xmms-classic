@@ -82,14 +82,6 @@ gboolean audio_fixture_run_command(gchar **argv, gchar **standard_output,
 		g_free(stdout_text);
 		return FALSE;
 	}
-	if (standard_output)
-	{
-		gsize len = strlen(stdout_text);
-
-		*standard_output = g_strndup(stdout_text, len);
-		if (standard_length)
-			*standard_length = len;
-	}
 	if (!g_spawn_check_wait_status(status, &status_error))
 	{
 		g_autofree gchar *trimmed = g_strstrip(g_strdup(stderr_text ? stderr_text : ""));
@@ -104,6 +96,14 @@ gboolean audio_fixture_run_command(gchar **argv, gchar **standard_output,
 		if (standard_length)
 			*standard_length = 0;
 		return FALSE;
+	}
+	if (standard_output)
+	{
+		gsize len = strlen(stdout_text);
+
+		*standard_output = g_strndup(stdout_text, len);
+		if (standard_length)
+			*standard_length = len;
 	}
 	g_free(stdout_text);
 	return TRUE;

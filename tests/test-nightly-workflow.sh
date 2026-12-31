@@ -50,9 +50,12 @@ for file in \
 	.github/workflows/nightly.yml \
 	tests/expected-inventory.json \
 	docs/TESTING.md \
+	docs/measurements/2026-12-31-audio-stress.md \
 	tools/nightly-report.py \
 	tools/nightly-status.sh \
 	tools/nightly-stress.sh \
+	tools/nightly-audio-stress.py \
+	tests/test-audio-stress.c \
 	tests/test-nightly-report.sh \
 	tests/test-nightly-workflow.sh; do
 	if test -f "$srcdir/$file"; then
@@ -93,7 +96,33 @@ require_text .github/workflows/nightly.yml 'sh tools/nightly-stress.sh' \
 require_text tools/nightly-stress.sh 'asan' 'runs ASan stress smoke nightly'
 require_text tools/nightly-stress.sh 'ubsan' 'runs UBSan stress smoke nightly'
 require_text tools/nightly-stress.sh 'xmms-classic-tqz.34' \
-	'coordinates extended audio stress with xmms-classic-tqz.34'
+	'keeps extended audio stress tracking visible'
+require_text tools/nightly-stress.sh 'nightly-audio-stress.py' \
+	'runs the extended audio stress suite nightly'
+require_text tools/nightly-audio-stress.py '0x240' \
+	'records the default stress seed'
+require_text tools/nightly-audio-stress.py 'fixture_recipe' \
+	'records the generated fixture recipe'
+require_text tools/nightly-audio-stress.py 'tool_versions' \
+	'records tool versions in the stress manifest'
+require_text tools/nightly-audio-stress.py 'local_repro' \
+	'records a local reproduction command'
+require_text tools/nightly-audio-stress.py 'max_log_bytes' \
+	'bounds stress logs'
+require_text tools/nightly-audio-stress.py 'max_output_bytes' \
+	'bounds stress output storage'
+require_text tools/nightly-audio-stress.py 'shutil.rmtree' \
+	'cleans temporary stress state on exit'
+require_text tools/nightly-audio-stress.py 'os.killpg' \
+	'terminates child process groups on timeout or failure'
+require_text tests/test-audio-stress.c 'send-eagain' \
+	'exercises send EAGAIN stress deterministically'
+require_text tests/test-audio-stress.c 'injected-io-and-partial-init' \
+	'exercises injected allocation and partial-init failures'
+require_text tests/test-audio-stress.c 'fixture-corruption' \
+	'exercises seeded malformed header, tag and tail corruption'
+require_text .github/workflows/nightly.yml 'timeout-minutes: 60' \
+	'bounds the nightly stress job runtime'
 require_text .github/workflows/nightly.yml 'python3 tools/nightly-report.py' \
 	'generates the nightly coverage report'
 require_text .github/workflows/nightly.yml 'nightly-coverage-report' \
@@ -169,10 +198,17 @@ for check in checks:
     seen.add(check["id"])
     assert check.get("local_repro"), f"check {check['id']} lacks local reproduction"
 assert required_ids <= seen, f"missing nightly checks: {sorted(required_ids - seen)}"
-assert any(
-    item.get("tracking_issue") == "xmms-classic-tqz.34"
-    for item in night.get("coordinated", [])
-), "extended audio coordination with xmms-classic-tqz.34 missing"
+stress_checks = [item for item in checks if item.get("id") == "stress"]
+assert stress_checks and stress_checks[0].get("tracking_issue") == "xmms-classic-tqz.34", (
+    "stress check must track xmms-classic-tqz.34")
+assert stress_checks[0].get("local_repro") == "sh tools/nightly-stress.sh", (
+    "stress check local_repro changed")
+extra = night.get("extended_audio_stress")
+assert isinstance(extra, dict), "extended audio stress metadata missing"
+for field in ("tool", "local_repro", "seed", "budget_seconds",
+              "target_window_minutes", "measured_local_seconds"):
+    assert extra.get(field) not in (None, ""), (
+        f"extended audio stress metadata missing {field}")
 assert night.get("restore_pr_coverage"), "restore PR coverage pointer missing"
 for rep, spec in data.get("ui_case_sets", {}).get("sets", {}).items():
     assert spec.get("full_cases"), f"ui case set {rep} lacks full cases"
@@ -199,12 +235,51 @@ require_text docs/TESTING.md 'moved cases' \
 require_text docs/TESTING.md 'owner' 'documents nightly failure owners'
 require_text docs/TESTING.md 'tracking path' 'documents nightly tracking paths'
 require_text docs/TESTING.md 'xmms-classic-tqz.34' \
-	'documents coordination with extended audio stress'
+	'documents extended audio stress tracking'
+require_text docs/TESTING.md 'Extended audio stress and sanitizers' \
+	'documents the extended audio stress suite'
+require_text docs/TESTING.md 'XMMS_AUDIO_STRESS_SEED' \
+	'documents the stress seed override'
+require_text docs/TESTING.md 'tools/nightly-audio-stress.py' \
+	'documents the local stress reproduction command'
+require_text docs/TESTING.md 'tests/audio-fixture.h' \
+	'documents the generated fixture recipe source'
+require_text docs/TESTING.md '30 to 60 minutes' \
+	'documents the nightly target window before enforcing'
+require_text docs/TESTING.md 'Performance benchmarks stay separate' \
+	'keeps optional performance benchmarks separate'
 require_text docs/TESTING.md 'restore PR coverage' \
 	'documents restoring PR coverage when nightly execution is missing'
 require_text docs/TESTING.md 'regression escapes' \
 	'documents restoring PR coverage after a regression escapes'
 require_text docs/TESTING.md 'Rollback' 'documents nightly rollback'
+
+python3 - "$srcdir/tools/nightly-audio-stress.py" <<'PY' || failures=$((failures + 1))
+import json
+import subprocess
+import sys
+
+out = subprocess.check_output(
+    [sys.executable, sys.argv[1], "--print-plan", "--seed", "0x1234",
+     "--rounds", "2", "--sanitizers", "asan,ubsan"],
+    text=True,
+)
+plan = json.loads(out)
+assert plan["seed"] == "0x1234"
+assert plan["seeds"] == ["0x1234", "0x9e376b8d"], plan["seeds"]
+assert plan["fixture_recipe"]
+assert plan["local_repro"].find("--seed 0x1234") != -1
+for key in ("ffmpeg", "gcc", "meson", "python", "git"):
+    assert plan["tool_versions"].get(key), key
+for key in ("budget_seconds", "per_command_seconds", "max_log_bytes",
+            "max_output_bytes", "cleanup"):
+    assert plan["limits"].get(key) not in (None, ""), key
+assert "send_eagain" in plan["coverage"]
+assert "allocation_and_partial_init" in plan["coverage"]
+assert "late_corrupt_aac_mp4_tails" in plan["coverage"]
+assert "truncated_transport_responses" in plan["coverage"]
+print("ok - stress plan records seed, recipe, versions, bounds and repro")
+PY
 
 if [ "$failures" -ne 0 ]; then
 	echo "$failures nightly workflow checks failed" >&2

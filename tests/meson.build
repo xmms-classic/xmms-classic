@@ -5925,6 +5925,38 @@ foreach name : ['test-ffmpeg-probe', 'test-ffmpeg-decoder']
   endif
 endforeach
 
+if have_ffmpeg and have_aac
+  exe = executable(
+    'test-audio-stress',
+    files('test-audio-stress.c') + audio_fixture_sources,
+    include_directories: test_include_dirs,
+    dependencies: common_deps + [ffmpeg_network_dep] + dl_deps + m_deps,
+    link_with: [aac_policy, libxmms],
+    c_args: test_common_c_args,
+    install: false,
+  )
+  test(
+    'test-audio-stress',
+    test_runner,
+    args: [tests_build_dir / 'test-audio-stress'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['audio-stress'],
+    depends: [exe],
+    timeout: test_timeout,
+  )
+else
+  test(
+    'test-audio-stress',
+    test_runner,
+    args: ['--skip', 'test-audio-stress: SKIP (AAC policy unavailable)'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['audio-stress'],
+    timeout: test_timeout,
+  )
+endif
+
 exe = executable(
   'test-input-plugin',
   files('test-input-plugin.c', 'input-harness.c'),

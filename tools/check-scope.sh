@@ -150,6 +150,7 @@ map_tooling_path()
 			add_tooling_check "sh tests/test-nightly-report.sh ."
 			;;
 		tools/nightly-status.sh | tools/nightly-stress.sh | \
+			tools/nightly-audio-stress.py | \
 			tests/test-nightly-workflow.sh)
 			add_tooling_check "sh tests/test-nightly-workflow.sh ."
 			;;

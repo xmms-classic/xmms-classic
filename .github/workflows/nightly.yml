@@ -7,8 +7,10 @@ name: Nightly development build
 #   - the Clang full suite with the shared compiler cache;
 #   - FFmpeg 6.1 and 8 enabled compatibility checks and a minimal-dependency
 #     build without optional plugins;
-#   - bounded ASan/UBSan smoke stress checks (extended audio stress remains
-#     coordinated with xmms-classic-tqz.34).
+#   - bounded ASan/UBSan smoke stress checks and the extended audio stress
+#     matrix (seeded corruption, injected allocation/partial-init failures,
+#     malformed headers/tags, late-corrupt AAC/MP4 tails, truncated transport
+#     responses and send EAGAIN stress from xmms-classic-tqz.34).
 # Only a green GCC build with a passing full test suite uploads its staged
 # install tree as one short-lived Actions artifact named
 # `xmms-classic-nightly-<version>-<YYYYMMDD>-g<shortsha>-meson`,
@@ -524,7 +526,7 @@ jobs:
   stress:
     name: Nightly stress and sanitizers (ubuntu-24.04)
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       LC_ALL: C.UTF-8
     steps:
@@ -572,6 +574,7 @@ jobs:
             zlib1g-dev
 
       - name: Run bounded stress and sanitizer checks
+        timeout-minutes: 55
         shell: bash
         run: sh tools/nightly-stress.sh nightly-stress
 

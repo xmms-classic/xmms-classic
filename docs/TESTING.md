@@ -130,7 +130,8 @@ performance thresholds. `test-output-pacing` opens a real ALSA device and has
 wall-clock thresholds, so it belongs to none of these new selections.
 `test-audio-library` uses its generated temporary fixtures; the explicit-root
 `just test-audio-library` command remains separate. Full is the offline local
-suite, not the extended stress suite planned in xmms-classic-tqz.34.
+suite, not the extended stress suite described under
+[Extended audio stress and sanitizers](#extended-audio-stress-and-sanitizers).
 
 ### Required PR and manual selections
 
@@ -776,9 +777,9 @@ becoming release automation:
   optional FFmpeg, ALSA, OpenGL, MikMod or Vorbis plugins
   (`Nightly minimal dependencies`).
 - The offline source archive on Ubuntu 24.04 (`Nightly offline archive`).
-- Bounded ASan and UBSan smoke stress checks (`Nightly stress and
-  sanitizers`). Extended audio corruption, repetition and leak matrices stay
-  coordinated with `xmms-classic-tqz.34` and extend this job when available.
+- Bounded ASan and UBSan smoke stress checks plus the extended audio stress
+  and sanitizer matrix (`Nightly stress and sanitizers`, `xmms-classic-tqz.34`)
+  described below.
 - Package rehearsals continue in their separate nightly workflow.
 
 Every nightly check records a short-lived status artifact named
@@ -820,6 +821,51 @@ a failed compatibility job, a failed test, a missing required case, a missing
 selected test and an unexecuted moved case, and checks that
 `tools/verification-metrics.py` can consume the report as nightly evidence.
 
+<a id="extended-audio-stress-and-sanitizers"></a>
+### Extended audio stress and sanitizers
+
+`tools/nightly-stress.sh` runs the ASan and UBSan smoke suites and then
+`tools/nightly-audio-stress.py`. The stress job in `nightly.yml` calls that
+wrapper with a 60-minute job timeout and uploads the short-lived
+`nightly-stress-logs` artifact. The script uses Meson only: it configures
+throwaway ASan and UBSan build trees with `aac` and `ffaudio` enabled and
+builds the selected test and plugin targets.
+
+Run the same suite locally with a fixed seed and recorded versions:
+
+```sh
+python3 tools/nightly-audio-stress.py \
+  --out-dir nightly-stress/audio --seed 0x240 --rounds 3 --sanitizers asan,ubsan
+sh tools/nightly-stress.sh
+```
+
+The default seed is `0x240`; `--seed` or `XMMS_AUDIO_STRESS_SEED` selects a
+deterministic seed and extra rounds derive further seeds. `manifest.json`
+records the seed list, fixture recipe, tool versions (FFmpeg, GCC, Meson,
+Ninja, Python, Git and kernel), local reproduction command, coverage map,
+phase exit codes and elapsed times. The fixture recipe uses the generated PCM
+and local FFmpeg CLI fixtures from `tests/audio-fixture.h`; seeded edits add
+trailing data, broken optional tags and damaged required structures. No
+personal media, external hosts, publications or binary fixtures are used.
+
+The `audio-stress` Meson test `test-audio-stress` covers seeded fixture
+corruption, repeated decoder open/seek/close cycles, injected AVIO
+allocation-like (`ENOMEM`), `EIO`, `EAGAIN` and truncation failures during
+partial initialization, and deterministic non-blocking send `EAGAIN` timeouts
+and cancellation. The nightly matrix also runs the existing malformed
+header/tag, AAC/MP4 late-corrupt tail, local HTTP truncation/stall and ASan/LSan
+or UBSan tests with the same seed. `send EAGAIN` stress found and covers the
+`ff_net_write` wait error path.
+
+Bounds are explicit: a 2700-second overall budget and 900-second per-command
+deadline (both safety limits, not performance thresholds), 2 MiB tail-capped
+logs, a 64 MiB output budget, private `TMPDIR` and sanitizer build trees
+removed on success or failure, and child process groups terminated on timeout
+or failure. The nightly target window is 30 to 60 minutes; it is recorded in
+[the 2026-12-31 measurement](measurements/2026-12-31-audio-stress.md) and is not
+enforced as a performance gate. Performance benchmarks stay separate and
+optional (`just bench-build`, `tools/bench-input.py`).
+
 <a id="nightly-coverage-and-restoring-pr-coverage"></a>
 ### Restoring PR coverage and rollback
 
@@ -855,9 +901,11 @@ stress checks. Rollback is limited to removing the added jobs and
 `nightly-coverage-report` step from `.github/workflows/nightly.yml`, the
 `nightly` metadata in `tests/expected-inventory.json`, and
 `tools/nightly-report.py`, `tools/nightly-status.sh`,
-`tools/nightly-stress.sh` and `tests/test-nightly-*.sh`; the existing GCC
-full, archive, Clang cache, quarantine and deferred-selection behaviour remain
-intact, and PR selection is unchanged.
+`tools/nightly-stress.sh`, `tools/nightly-audio-stress.py`,
+`tests/test-audio-stress.c`, its Meson registration and inventory entry, and
+`tests/test-nightly-*.sh`; the existing GCC full, archive, Clang cache,
+quarantine and deferred-selection behaviour remain intact, and PR selection is
+unchanged.
 
 ## Real audio hardware and live radio
 
