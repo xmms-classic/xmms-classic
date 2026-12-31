@@ -363,7 +363,7 @@ def ensure_fixtures(directory, force=False, allow_mismatch=False):
                 "ffmpeg_command": ref_cmd,
             },
         }
-    prefixes = redaction_prefixes(None)
+    prefixes = redaction_prefixes(directory)
     (directory / "fixtures.json").write_text(
         json.dumps(redact_value({
             "schema": "xmms-bench-fixtures-v1",
@@ -736,6 +736,7 @@ def run_one(helper, out_dir, trial_id, module_name, module_path, fixture_key,
         "result": result,
         "log_tail": log_path.read_text(errors="replace")[-2000:],
     }
+    raw = redact_value(raw, redaction_prefixes(out_dir))
     (trial_dir / f"{trial_id}.json").write_text(json.dumps(raw, indent=2) + "\n")
     shutil.rmtree(home, ignore_errors=True)
     if result_path.exists():
@@ -1297,7 +1298,8 @@ def cmd_run(args):
     if args.combined:
         Path(args.combined).write_text(json.dumps(combined, indent=2) + "\n")
 
-    print(f"wrote {len(trials)} trials ({len([t for t in trials if t.get('measurement') == 'measured'])}) to {out_dir}")
+    out_label = redact_string(str(out_dir), prefixes)
+    print(f"wrote {len(trials)} trials ({len([t for t in trials if t.get('measurement') == 'measured'])}) to {out_label}")
     for entry in summary["groups"]:
         st = entry["stats"]
         first = st.get("first_pcm_ms", {}).get("median")
