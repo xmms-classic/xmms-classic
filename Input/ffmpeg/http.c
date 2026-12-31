@@ -185,19 +185,27 @@ static int open_response(FfHttpStream *stream, gint64 deadline,
 	}
 }
 
-static int stream_reconnect(FfHttpStream *stream, gint64 deadline)
+static int stream_reconnect(FfHttpStream *stream)
 {
-	if (!stream->icy_seen ||
-	    stream->reconnect_attempts >= HTTP_RECONNECT_LIMIT)
-		return AVERROR(EIO);
-	stream->reconnect_attempts++;
-	http_reset_response(stream);
-	stream->error = 0;
-	if (ff_interrupted(stream->base.cancel))
-		return AVERROR_EXIT;
-	if (g_get_monotonic_time() >= deadline)
-		return AVERROR(ETIMEDOUT);
-	return open_response(stream, deadline, 0, FALSE);
+	int ret = AVERROR(EIO);
+
+	if (!stream->icy_seen)
+		return ret;
+	while (stream->reconnect_attempts < HTTP_RECONNECT_LIMIT)
+	{
+		if (ff_interrupted(stream->base.cancel))
+			return AVERROR_EXIT;
+		stream->reconnect_attempts++;
+		http_reset_response(stream);
+		stream->error = 0;
+		gint64 deadline = g_get_monotonic_time() +
+			http_timeout_us(stream);
+
+		ret = open_response(stream, deadline, 0, FALSE);
+		if (ret == 0 || ret == AVERROR_EXIT)
+			return ret;
+	}
+	return ret;
 }
 
 int ff_http_stream_open(const char *url, const FfHttpOptions *options,
@@ -284,10 +292,13 @@ int ff_http_stream_read(FfHttpStream *stream, guint8 *buffer, int size)
 					    stream->reconnect_attempts <
 						HTTP_RECONNECT_LIMIT)
 					{
-						ret = stream_reconnect(stream,
-								       deadline);
+						ret = stream_reconnect(stream);
 						if (ret == 0)
+						{
+							deadline = g_get_monotonic_time() +
+								http_timeout_us(stream);
 							continue;
+						}
 					}
 					stream->error = ret;
 					return ret;
@@ -302,9 +313,7 @@ int ff_http_stream_read(FfHttpStream *stream, guint8 *buffer, int size)
 			if (stream->icy_seen && stream->clean_eof &&
 			    stream->reconnect_attempts < HTTP_RECONNECT_LIMIT)
 			{
-				gint64 deadline = g_get_monotonic_time() +
-					http_timeout_us(stream);
-				int ret = stream_reconnect(stream, deadline);
+				int ret = stream_reconnect(stream);
 
 				if (ret == 0)
 					continue;
