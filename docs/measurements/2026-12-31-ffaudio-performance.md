@@ -21,14 +21,15 @@ Ninja 1.13.2, GTK 4.24.1, GLib 2.90.0, FFmpeg 8.1.2 (libavformat
 62.12.102, libavcodec 62.28.102, libavutil 60.26.102, libswresample
 6.3.102), libogg 1.3.6, libvorbis 1.3.7. Packages were
 `libgtk-4-1 4.24.1+ds-1`, `libglib2.0-0t64 2.90.0-12.90.0-1`,
-`libavformat62 7:8.1.2-2ubuntu2`, `libavcodec62`, `libavutil60`,
-`libswresample6` `7:8.1.2-2ubuntu27:8.1.2-2ubuntu2`, `ffmpeg
-7:8.1.2-2ubuntu2`, `libvorbisfile3 1.3.7-3build2`, `libvorbis0a 1.3.7-3build2`,
-`libogg0 1.3.6-2`, `libasound2t64 1.2.16.1-1ubuntu0.11.2.16.1-1ubuntu0.1`
-and `libmikmod3 3.3.13-1build1`.
+`libavformat62 7:8.1.2-2ubuntu2`, `libavcodec62 7:8.1.2-2ubuntu2`,
+`libavutil60 7:8.1.2-2ubuntu2`, `libswresample6 7:8.1.2-2ubuntu2`,
+`ffmpeg 7:8.1.2-2ubuntu2`, `libvorbisfile3 1.3.7-3build2`,
+`libvorbis0a 1.3.7-3build2`, `libogg0 1.3.6-2`,
+`libasound2t64 1.2.16.1-1ubuntu0.1` and `libmikmod3 3.3.13-1build1`.
 
 The build was the Meson `debugoptimized` profile with AAC, ffaudio and Vorbis
-enabled (`-Daac=enabled -Dffaudio=enabled -Dvorbis=enabled`). The sample
+enabled (`-Daac=enabled -Dffaudio=enabled -Dvorbis=enabled`; `-Daac` is now a
+deprecated compatibility no-op). The sample
 ffaudio compile command was
 `cc -O2 -g -std=gnu17 -Wall -Wpointer-arith ... -fPIC -pthread`; the full
 command is in each JSON environment. Measurements used the
@@ -197,11 +198,13 @@ trials and held connections open without headers for stalled trials.
 `play_file` returns immediately on the worker path for every network trial,
 including stalled connections. ffaudio stops near 11 ms during a stalled
 response. The ffaudio Ogg startup median is about 1.81 s under the 300 ms
-fixed response delay, versus 302 ms for legacy Vorbis. The cause is not
-diagnosed in this run; repeated HTTP range/probe requests are one possible
-source because every response is delayed. This is a radio-startup regression
-for Ogg HTTP sources that needs review before Vorbis retirement or a radio
-budget exception. The startup measurements use five trials after one
+fixed response delay, versus 302 ms for legacy Vorbis, because this pre-fix
+run repeatedly reopened the stream for Ogg probe seeks. The regression was
+diagnosed and fixed in `xmms-classic-tqz.26` by retaining consumed response
+data for seeks; the [Vorbis retirement
+report](2026-12-31-vorbis-retirement.md#loopback-http-startup) records one
+request and about 303 ms under the same delay. The historical 1.81 s result
+remains in this table; the startup measurements use five trials after one
 warm-up.
 
 ## Package footprint
@@ -261,9 +264,15 @@ mpg123 `19.140625, 153.125, 306.25, 612.5, 995.3125, 2985.9375,
 6010.15625, 11982.03125, 14010.9375, 16001.5625 Hz` (fixed spectral bins
 interpolated by the decoder, not measured center frequencies). The legacy
 runs record no band-frequency query because the callback is the legacy
-interface. Legacy and native PCM hashes are byte-identical for all three
-curves on both modules in this run (all `eq_pcm_comparisons` `identical:
-true` for legacy versus native).
+interface. In [`ffaudio-bench-eq.json`](ffaudio-bench-eq.json),
+`eq_pcm_comparisons` contains both cross-decoder entries (ffaudio versus
+mpg123, all non-identical as expected) and same-module legacy-versus-native
+entries (18 comparisons, 11 identical). For same-module comparisons all six
+unpaced outputs are identical; ffaudio's three seek outputs are identical and
+its three paced outputs differ; mpg123's three seek outputs differ, and its
+paced `endpoints` and `rock` outputs are identical while paced `benchmark`
+differs. The unpaced equivalence is the equalizer-curve parity result; the
+seek and paced differences remain explicitly recorded in the raw report.
 
 ### Equalizer performance (30 s MP3, five unpaced / three paced / three seek trials)
 
@@ -327,17 +336,19 @@ return ≤250 ms.
 | ffaudio unpaced RSS | ≤65,536 KiB warm process | Max 59,936 KiB. |
 | ffaudio paced RSS | ≤49,152 KiB warm process | Max 46,748 KiB. |
 | ffaudio EQ throughput | ≥100× realtime unpaced; paced CPU/wall ≤0.05 | 263-267×; 0.024-0.029. |
-| Equalizer legacy/native PCM | Byte-identical for equivalent curves | Identical for all three curves on both modules. |
+| Equalizer legacy/native PCM | Byte-identical unpaced outputs for equivalent curves | All six unpaced same-module comparisons identical; seek/paced differences are listed in `eq_pcm_comparisons`. |
 | Package footprint | No dependency closure beyond the FFmpeg closure already used by AAC; module ≤700,000 bytes; compressed Snap review follows package evidence | 672,536 bytes; 185 entries, 167 packages, 207,628,288 installed package bytes, same as AAC. Package evidence: compressed Snap 200,548,352 bytes with staged-library pruning follow-up. |
-| Loopback radio startup | Delay + ≤150 ms for single-request streams; define a separate Ogg HTTP decision | MP3/legacy ~302-303 ms; ffaudio Ogg 1807 ms **fails this proposal** pending review. |
+| Loopback radio startup | Delay + ≤150 ms for single-request streams; define a separate Ogg HTTP decision | MP3/legacy ~302-303 ms; pre-fix ffaudio Ogg 1807 ms **failed this proposal** and is fixed in `xmms-classic-tqz.26` (~303 ms, one request); human sign-off remains open. |
 | Stereo channel isolation | Silent channel peak and RMS exactly zero after EQ | Fixed module 0/0; before 546/308.25. |
 
 Human retirement review still needs to approve or revise these budgets; this
-measurement ticket does not sign them off. The ffaudio Ogg HTTP startup
-latency needs diagnosis and either a fix or an explicit retirement exception
-before Vorbis/ffaudio radio can claim parity. Package manifest validation and
-the compressed Snap footprint are recorded by `xmms-classic-tqz.23` in
-[ffaudio package validation](2026-12-31-ffaudio-packages.md); its
-staged-library pruning follow-up and any package budget sign-off remain with
-that review. Pinned CI and FFmpeg 6.1 runtime benchmark measurements are not
-covered by this local report.
+measurement ticket does not sign them off. The pre-fix ffaudio Ogg HTTP startup
+latency was diagnosed and fixed in `xmms-classic-tqz.26` as recorded in
+[the Vorbis retirement report](2026-12-31-vorbis-retirement.md#loopback-http-startup);
+the fixed rerun still needs human budget review. Package manifest validation
+and the compressed Snap footprint are recorded by `xmms-classic-tqz.23` in
+[ffaudio package validation](2026-12-31-ffaudio-packages.md); those artifacts
+predate the legacy plugin retirements, so post-retirement package validation,
+the staged-library pruning follow-up and any package budget sign-off remain
+open. Pinned CI and FFmpeg 6.1 runtime benchmark measurements are not covered
+by this local report.

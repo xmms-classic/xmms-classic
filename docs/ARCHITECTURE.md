@@ -66,7 +66,7 @@ flowchart LR
 | X11 server | Owns the windows, input events, and the screen; XMMS uses Xlib for docking, raising, and iconifying |
 | ALSA | The only shipped device backend; on modern desktops it usually reaches PipeWire or PulseAudio through their ALSA plugins |
 | Filesystem | Music, skin archives, plugin `.so` files, and the `~/.xmms` state directory |
-| Network | Only Input plugins that implement streaming (ffaudio, legacy Vorbis); there is no HTTP stack in the core |
+| Network | Only Input plugins that implement streaming (`ffaudio`; legacy Vorbis is retired); there is no HTTP stack in the core |
 
 ---
 

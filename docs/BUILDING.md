@@ -100,6 +100,7 @@ build` lists current values. Feature options are `auto`, `enabled` or
 | `--prefix=PATH`, `--libdir=DIR` | Install prefix and library directory |
 | `-Dvorbis=disabled`, `-Dmikmod=disabled`, `-Dopengl=disabled`, `-Dalsa=disabled` | Skip optional features such as the Vorbis comment editor |
 | `-Dffaudio=enabled\|disabled` | Default-enabled FFmpeg ffaudio input plugin for WAV, AAC/ALAC, Vorbis and other approved formats; standard builds require the FFmpeg 6.1 floors, and `-Dffaudio=disabled` leaves a minimal tree without FFmpeg linkage |
+| `-Daac=...` | Deprecated compatibility no-op accepted with a Meson deprecation warning; the legacy AAC input is retired and AAC/ALAC uses ffaudio |
 | `-Done-plugin-dir=true` | Put all plugins in one directory |
 | `-Duser-plugin-dir=false` | Ignore `~/.xmms/Plugins` |
 | `-Dcdda-device=PATH`, `-Dcdda-dir=PATH` | CD audio defaults |

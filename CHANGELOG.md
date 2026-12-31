@@ -20,12 +20,21 @@ for XMMS Classic.
 ## [Unreleased]
 
 ### Changed
-- The legacy AAC and WAV input plugins are retired. Standard builds now require
-  FFmpeg and enable `ffaudio` for AAC/ALAC/ADTS and WAV playback, including the
-  shared decibel equalizer; A-law and μ-law decoding now follows the G.711
-  sign convention. Legacy settings and the rollback revisions are recorded in
-  [the WAV retirement report](docs/measurements/2026-12-31-ffaudio-wav-retirement.md)
-  and [the migration evidence](docs/ffaudio-migration.md#aac-retirement-evidence).
+- The legacy AAC, WAV, mpg123 and Vorbis input plugins are retired. Standard
+  builds now require FFmpeg and enable `ffaudio` for WAV, AAC/ALAC/ADTS, MPEG
+  audio (Layers I-III), FLAC, Ogg Vorbis/Opus, AIFF/AIFC, WavPack, Musepack
+  SV7/SV8, AC-3/E-AC-3, Monkey's Audio (APE) and ASF/WMA v1/v2 playback. The
+  approved format matrix and per-decoder equalizer availability replace the
+  legacy allowlists; A-law and μ-law decoding follows the G.711 sign
+  convention and 12-bit WAV input matches the legacy left-aligned expansion.
+  The Vorbis comment editor remains in the ffaudio File Info dialog, while the
+  legacy mpg123 File Info dialog and the legacy decoders are removed. Legacy
+  settings and rollback revisions are recorded in
+  [the WAV retirement report](docs/measurements/2026-12-31-ffaudio-wav-retirement.md),
+  [the Vorbis retirement report](docs/measurements/2026-12-31-vorbis-retirement.md)
+  and [the migration evidence](docs/ffaudio-migration.md#aac-retirement-evidence);
+  approval of the proposed benchmark budgets, changed MPEG preset responses and
+  post-retirement package validation remains open.
 - Equalizer preamp and band gain now use native decibels (−12 to +12 dB, with
   zero at unity) instead of legacy XMMS units, and the default skin markings and
   slider feedback show dB and frequency labels. Existing `config`, `eq.preset`
@@ -37,7 +46,7 @@ for XMMS Classic.
   [the migration record](docs/architecture/equalizer-migration.md).
 - The control socket and `InputPlugin.set_eq` stay in legacy units, while the
   installed `xmms/plugin.h` declares the optional `get_iplugin_eq_db_v1` native
-  extension used by the bundled MP3 and FFmpeg inputs. A conflicting edit keeps
+  extension used by ffaudio. A conflicting edit keeps
   the saved curve, damaged preset stores recover valid entries, and explicit
   standalone preset exports run off the GTK thread.
 

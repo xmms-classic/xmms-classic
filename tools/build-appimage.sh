@@ -133,6 +133,20 @@ for module in libasound_module_pcm_pulse.so libasound_module_ctl_pulse.so; do
 done
 unzip_bin=$(command -v unzip)
 
+copy_package_copyright()
+{
+	_src=$1
+	if ! command -v dpkg-query >/dev/null 2>&1; then
+		return 0
+	fi
+	_package=$(dpkg-query -S "$_src" 2>/dev/null | sed -n '1s/: .*//p')
+	_package=${_package%%:*}
+	if [ -n "$_package" ] && [ -f "/usr/share/doc/$_package/copyright" ]; then
+		install -D -m 644 "/usr/share/doc/$_package/copyright" \
+			"$appdir/usr/share/doc/$_package/copyright"
+	fi
+}
+
 build_root=$(mktemp -d "${TMPDIR:-/tmp}/xmms-appimage.XXXXXX")
 trap 'rm -rf "$build_root"' EXIT HUP INT TERM
 
@@ -174,6 +188,12 @@ mkdir -p "$appdir"
 	meson compile -C build -j"$(nproc)"
 	DESTDIR="$appdir" meson install -C build --no-rebuild
 )
+
+install -d -m 755 "$appdir/usr/share/doc/xmms-classic"
+install -m 644 "$project_root/COPYING" \
+	"$appdir/usr/share/doc/xmms-classic/COPYING"
+install -m 644 "$project_root/packaging/debian/copyright" \
+	"$appdir/usr/share/doc/xmms-classic/copyright"
 
 rm -rf "$appdir/usr/include" \
 	"$appdir/usr/lib/pkgconfig" \
@@ -221,6 +241,10 @@ loaders_cache_rel=usr/lib/x86_64-linux-gnu/gdk-pixbuf-2.0/2.10.0/loaders.cache.t
 if [ -d "/$loaders_rel" ]; then
 	mkdir -p "$appdir/$(dirname "$loaders_rel")"
 	cp -a "/$loaders_rel" "$appdir/$(dirname "$loaders_rel")/"
+	for loader in "/$loaders_rel"/*; do
+		[ -f "$loader" ] || continue
+		copy_package_copyright "$loader"
+	done
 	if [ -x /usr/lib/x86_64-linux-gnu/gdk-pixbuf-2.0/gdk-pixbuf-query-loaders ]; then
 		query=/usr/lib/x86_64-linux-gnu/gdk-pixbuf-2.0/gdk-pixbuf-query-loaders
 	else
@@ -291,7 +315,9 @@ alsa_plugin_dst="$appdir/usr/lib/x86_64-linux-gnu/alsa-lib"
 install -d -m 755 "$alsa_plugin_dst"
 install -m 644 "$alsa_plugin_dir/libasound_module_pcm_pulse.so" \
 	"$alsa_plugin_dir/libasound_module_ctl_pulse.so" "$alsa_plugin_dst/"
+copy_package_copyright "$alsa_plugin_dir/libasound_module_pcm_pulse.so"
 install -m 755 "$unzip_bin" "$appdir/usr/bin/unzip"
+copy_package_copyright "$unzip_bin"
 
 find "$appdir/usr" -type f \
 	\( -perm -111 -o -name '*.so' -o -name '*.so.*' \) \
@@ -343,6 +369,13 @@ while IFS="$(printf '\t')" read -r name path; do
 		cp -L "$path" "$dest"
 		chmod 644 "$dest"
 	fi
+done < "$build_root/deps"
+
+while IFS="$(printf '\t')" read -r name path; do
+	case "$path" in
+		"$appdir"/*) continue ;;
+	esac
+	copy_package_copyright "$path"
 done < "$build_root/deps"
 
 install -d -m 755 "$appdir/usr/bin"

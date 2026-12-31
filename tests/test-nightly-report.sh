@@ -50,6 +50,15 @@ ok "includes tools/nightly-report.py"
 
 dir=$(mktemp -d "${TMPDIR:-/tmp}/xmms-nightly-report.XXXXXX")
 trap 'rm -rf "$dir"' EXIT HUP INT TERM
+expected_tests=$(python3 - "$inventory" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+inventory = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+print(len(inventory["tests"]))
+PY
+)
 
 write_fixture()
 {
@@ -188,8 +197,8 @@ if [ "$rc" -eq 0 ] &&
 	require_out "$out" 'status: PASS' 'reports a green nightly run' &&
 	require_out "$out" 'revision: 1111111111111111111111111111111111111111' 'shows tested revision' &&
 	require_out "$out" 'last good revision: 2222222222222222222222222222222222222222' 'shows last good revision' &&
-	require_out "$out" 'selected tests: 223' 'shows selected test count' &&
-	require_out "$out" 'executed tests: 223' 'shows executed test count' &&
+	require_out "$out" "selected tests: $expected_tests" 'shows selected test count' &&
+	require_out "$out" "executed tests: $expected_tests" 'shows executed test count' &&
 	require_out "$out" 'selected cases:' 'shows selected case count' &&
 	require_out "$out" 'executed cases:' 'shows executed case count' &&
 	require_out "$out" 'moved cases verified:' 'shows moved case verification' &&

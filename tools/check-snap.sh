@@ -75,6 +75,8 @@ for entry in \
 	usr/share/icons/breeze_cursors/index.theme \
 	usr/share/icons/Breeze_Light/cursors/default \
 	usr/share/icons/Breeze_Light/index.theme \
+	usr/share/doc/xmms-classic/copyright \
+	usr/share/doc/xmms-classic/COPYING \
 	usr/share/fonts/X11/misc/fonts.dir \
 	usr/share/fonts/X11/misc/fonts.alias \
 	meta/gui/xmms-classic.desktop \
@@ -82,6 +84,9 @@ for entry in \
 	grep -q " squashfs-root/$entry\$" <<<"$listing" || fail "expected payload entry missing: $entry"
 done
 
+if grep -Eq ' squashfs-root/usr/lib/xmms/Input/libaac\.so$' <<<"$listing"; then
+	fail "retired AAC input plugin is present in the snap payload"
+fi
 if grep -Eq ' squashfs-root/usr/lib/xmms/Input/libwav\.so$' <<<"$listing"; then
 	fail "retired WAV input plugin is present in the snap payload"
 fi

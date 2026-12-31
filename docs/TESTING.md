@@ -6,10 +6,12 @@ current implementation.
 
 Tests are registered in [`tests/meson.build`](../tests/meson.build) with the
 expected inventory in [`tests/expected-inventory.json`](../tests/expected-inventory.json).
-Suites are `unit`, `integration`, `plugins`, `audio`, `ui`, `pixel`, `smoke`,
-`packaging`, and `portability`; a test can belong to several suites. The named
-`audio-fast`, `audio-standard`, `audio-full`, `audio-corrupt`, and
-`audio-output` selections are described below. Build prerequisites and options
+Suites are `unit`, `integration`, `plugins`, `audio`, `audio-stress`, `ui`,
+`pixel`, `smoke`, `packaging`, and `portability`; a test can belong to several
+suites. The named `audio-fast`, `audio-standard`, `audio-full`,
+`audio-corrupt`, and `audio-output` selections are described below, and
+`audio-stress` is the extended sanitizer/failure-injection suite described
+under [Extended audio stress and sanitizers](#extended-audio-stress-and-sanitizers). Build prerequisites and options
 are in [BUILDING.md](BUILDING.md); package builds and smoke checks are in
 [PACKAGING.md](PACKAGING.md).
 
@@ -703,14 +705,15 @@ intentional extra cases. Duplicate TAP identities and duplicate test results
 are errors. The full inventory validator honors the same exact-case flag.
 
 The enabled mode then stages the plugin with `meson install` and verifies the
-installed player, `libxmms` SDK, ffaudio plugin, retired WAV and mpg123 input absence,
-audio tag provider, `get_iplugin_eq_db_v1` header declaration and expected
+installed player, `libxmms` SDK, ffaudio plugin, retired AAC, WAV, mpg123 and
+Vorbis input absence, audio tag provider, `get_iplugin_eq_db_v1` header
+declaration and expected
 plugin exports. It checks `readelf -d` to keep FFmpeg out of the installed
 player and SDK, checks ffaudio links libavcodec without libFLAC, and runs the
 staged `xmms-classic --version` and `xmms-config --version` smoke checks. The
 `minimal` mode disables ffaudio and the other optional plugins, verifies the
 build and staged install contain no FFmpeg plugin, provider, helper artifact or
-retired WAV/mpg123 input artifacts, checks the installed player and SDK still
+retired AAC/WAV/mpg123/Vorbis input artifacts, checks the installed player and SDK still
 have no FFmpeg linkage, and accepts only the documented unavailable-feature
 skips while the ABI and linkage checks still pass.
 

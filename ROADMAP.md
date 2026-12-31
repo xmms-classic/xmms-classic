@@ -16,11 +16,13 @@ Snap packages, embedded cover art support and the opt-in FFmpeg input plugin
 **On `main`, awaiting release:**
 
 - **Equalizer.** The preamp and ten bands now use −12 to +12 dB throughout
-  the player and `ffaudio` (the legacy AAC and `mpg123` decoders are
-  retired). The default skin shows the corrected
-  scale. Importing and exporting Winamp EQF files preserves all 64 gain
-  levels. FFmpeg filters the two stereo channels independently. Older
-  plugins and remote controls keep their historical units.
+  the player and `ffaudio`; the legacy AAC and `mpg123` decoder removal
+  changes are integrated on the current integration branch. The default skin
+  shows the corrected scale. Importing and exporting Winamp EQF files
+  preserves all 64 gain levels. FFmpeg filters the two stereo channels
+  independently. Older plugins and remote controls keep their historical
+  units. Human approval of the changed mpg123 preset equalizer response
+  remains open.
 - **Preferences and cover art.** The player saves preference changes in
   the background and offers a retry on failure. CoverViewerXP loads
   artwork and lyrics without blocking the player.
@@ -56,9 +58,11 @@ move past the usual limits.
 ### Expand playback through `ffaudio`
 
 `ffaudio` is enabled by default in standard builds, which require FFmpeg.
-The legacy AAC, WAV, mpg123 and Vorbis plugins are retired after their parity
-reviews (rollback revision `669e4b29`). MikMod, CD audio and tone generation
-keep their own plugins.
+The legacy AAC, WAV, mpg123 and Vorbis plugin removal changes are integrated
+on the current integration branch with rollback revision `669e4b29`; release
+approval is still pending the open budget, equalizer-response and
+post-retirement package gates listed below. MikMod, CD audio and tone
+generation keep their own plugins.
 
 | Status in `ffaudio` | Audio formats |
 | --- | --- |
@@ -71,18 +75,25 @@ establish playback support.
 #### Decoder retirement reviews
 
 Each [decoder replacement](docs/adr/0012-unified-ffaudio-input.md) needs a
-separate review and a way to switch back. AAC, WAV, mpg123 and Vorbis are
-retired with rollback revision `669e4b29`; the remaining checks include:
+separate review and a way to switch back. The AAC, WAV, mpg123 and Vorbis
+retirement changes are integrated on the current branch with rollback revision
+`669e4b29`; they are not yet approved for release. Open gates remain explicit:
 
 1. Compare sound quality, seeking, controls, saved settings and tag editing
-   with each existing plugin. For MP3, compare the equalizers at the same
-   frequencies and sample rates. The two decoders still use different filters.
+   with each existing plugin. For MP3, the decoders use different filters;
+   the recorded mpg123 equalizer response and preset changes still require
+   explicit human approval.
 2. Complete the [decoder benchmarks](docs/ffaudio-benchmarks.md) and agree
-   on limits for startup, seeking, CPU, memory and radio latency.
+   on limits for startup, seeking, CPU, memory and radio latency. The
+   proposed retirement budgets are not signed off, and the `xmms-classic-tqz.26`
+   Ogg HTTP startup fix needs review against the proposed radio budget.
 3. Verify Icecast and Shoutcast over HTTP and HTTPS, including title
-   changes, reconnects and stopping a stalled stream.
+   changes, reconnects and stopping a stalled stream; live station validation
+   remains `xmms-classic-tqz.14`.
 4. Test malformed files and interrupted playback. Check codec availability,
    licensing and playback in native builds, Debian packages, Snap and AppImage.
+   The recorded package evidence in `xmms-classic-tqz.23` predates these
+   retirements, so post-retirement package validation is still open.
 
 Standard builds now require system FFmpeg because ffaudio provides primary
 playback; explicit FFmpeg-minimal builds remain covered.
