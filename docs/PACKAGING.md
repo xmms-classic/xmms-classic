@@ -36,13 +36,17 @@ builds require FFmpeg by default) so Debian's compiler flags and multiarch
 library paths apply. The package links the distribution FFmpeg shared libraries from
 `libavformat`, `libavcodec`, `libavutil` and `libswresample` (declared in
 `Build-Depends`, recorded in the runtime `Depends` through `dpkg-shlibdeps`);
-the player and CoverViewerXP still do not link FFmpeg directly. The package
-build keeps the Debian multiarch library paths (`/usr/lib/x86_64-linux-gnu` on
-amd64), runs `lintian`, and checks the package payload with `dpkg-deb -c`. It
+the player and CoverViewerXP still do not link FFmpeg directly. Debian builds
+declare and check `glib-networking` so the full `dh_auto_test` run has the GIO
+TLS backend required by the loopback HTTPS tests instead of failing with
+`GDummyTlsBackend`. The package build keeps the Debian multiarch library paths
+(`/usr/lib/x86_64-linux-gnu` on amd64), runs `lintian`, and checks the package
+payload with `dpkg-deb -c`. It
 installs both packages into an isolated `dpkg` root, runs
 `tools/package-smoke.sh` checks for playback, discovery, helpers, `cvr-default`,
-`ffaudio`, `eq` and `legacy-plugin` headless under `xvfb-run` with a null ALSA
-default output, builds a small external plugin against the installed headers,
+`ffaudio`, `eq` and `legacy-plugin` headless under `xvfb-run` with a
+file-backed ALSA output and null slave, builds a small external plugin against
+the installed headers,
 `xmms-config`, `xmms-classic.pc`, and `libxmms`, then verifies removal while
 preserving an unrelated file.
 
@@ -157,11 +161,12 @@ with isolated `HOME`, `TMPDIR`, `XDG_RUNTIME_DIR`, and `XMMS_USER_DIR`, and
 points `XMMS_PLUGIN_DIR`, `XMMS_DATA_DIR`, and `XMMS_LOCALE_DIR` at the staged
 paths when present. GUI checks prefer `xvfb-run -a` over an ambient display.
 
-- `playback` generates a small WAV fixture and starts the staged launcher with
-  it on a fresh `xvfb-run -a` display and a null ALSA default output, for a
-  bounded window. It never uses the caller's display or sound card. The
-  launcher must stay alive for that window. Set `XMMS_SMOKE_PLAYBACK_SECS` to
-  change the default two-second window.
+- `playback` generates a small non-silent WAV fixture and starts the staged
+  launcher with it on a fresh `xvfb-run -a` display and a file-backed ALSA
+  default output with a null slave, for a bounded window. It never uses the
+  caller's display or sound card. The launcher must stay alive for that window
+  and write non-empty decoded PCM to the capture file. Set
+  `XMMS_SMOKE_PLAYBACK_SECS` to change the default two-second window.
 - `discovery` checks the staged `libxmms.so.1`, plugin categories (including
   `Input/libffaudio.so` and `General/libcoverviewerxp.so`), CoverViewerXP data (`empty_cover.jpg`,
   `lyrics_yes.png`, and `lyrics_no.png`), and translation catalog layout.
@@ -181,12 +186,15 @@ paths when present. GUI checks prefer `xvfb-run -a` over an ambient display.
   environment.
 - `eq` runs the staged launcher offline against a generated WAV fixture with
   `equalizer_active=FALSE` (bypassed) and `equalizer_active=TRUE` with a
-  nonzero preamp and bands (`equalizer_gain_format=db-v1`), requiring the
-  bounded playback window to stay alive in both modes.
+  nonzero preamp and bands (`equalizer_gain_format=db-v1`). Each mode gets a
+  separate `XMMS_USER_DIR`, `XDG_CONFIG_HOME`, and Snap profile tree and its
+  own PCM capture; playback must stay alive, write decoded PCM, and produce
+  different bypassed and enabled output.
 - `legacy-plugin` extracts the preserved `docs/inventory/legacy-plugin/`
   `libtonegen.so` into a temporary plugin tree, verifies its
   `get_iplugin_info` export, and launches the staged player with `tone://440`
-  so the legacy input plugin must load beside the current modules.
+  against a file-backed ALSA output so the legacy input plugin must initialize
+  and write decoded tone PCM beside the current modules.
 - `helpers` checks `xmms-classic --version`, `wmxmms --version`, the
   `xmms-prefs` and `xmms-vis` help exits, and `xmms-config --version` when that
   development helper is present.
@@ -209,7 +217,12 @@ drops staged glibc only in the throwaway extraction, runs the smoke checks
 (including `cvr-default`, `eq`, and `legacy-plugin` when `xvfb-run` is
 available) under `xvfb-run` with the host display unset, and verifies staged
 removal. The smoke helper prints `ok -`/`not ok -` lines and exits nonzero on
-failures.
+failures. The Snap launcher defaults `ALSA_CONFIG_PATH`, `XMMS_USER_DIR`, and
+`XDG_CONFIG_HOME` to its confined paths but preserves caller overrides, so the
+staged smoke checks keep their isolated profile and PCM capture instead of
+sharing Snap state. `tools/verify-staged-radio.py` likewise requires loopback
+stations to return decoded non-empty PCM through its file-backed ALSA output,
+not only request count and process survival.
 
 ## ffaudio package audit
 
@@ -228,9 +241,10 @@ bundled runtime packages. The audit resolves license files from the staged or
 extracted root by default; `--copyright-root` explicitly overrides that for
 special audits. It requires the staged `usr/share/doc/xmms-classic/copyright`
 notice and a staged copyright file for each bundled package with staged
-metadata, and fails on missing staged notices, license gaps, or an FFmpeg
-build with `--enable-nonfree`. It never reports a pass with a null codec
-matrix: an unresolved codec probe fails the audit, or with
+metadata, and fails on missing staged notices, license gaps, a missing or
+unparseable embedded FFmpeg configure configuration, or an FFmpeg build with
+`--enable-nonfree` anywhere in that full configuration. It never reports a
+pass with a null codec matrix: an unresolved codec probe fails the audit, or with
 `--allow-unavailable-codec-probe` records a top-level `partial` status with
 the reason and exits nonzero. `just package deb` runs the DEB audit in the
 matching Ubuntu 24.04 amd64 environment (and fails with an actionable message

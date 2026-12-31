@@ -2,9 +2,10 @@
 """Verify HTTP and HTTPS loopback radio playback with a staged player.
 
 The check starts local loopback ICY stations, launches the staged launcher
-with isolated settings under Xvfb and a null ALSA output, and verifies that
-both schemes produce requests while the player stays alive. It never contacts
-a non-loopback station and is not part of normal offline CI tests.
+with isolated settings under Xvfb and a file-backed ALSA output, and verifies
+that both schemes produce requests, stay alive, and write non-empty decoded
+PCM output. It never contacts a non-loopback station and is not part of normal
+offline CI tests.
 """
 from __future__ import annotations
 
@@ -131,16 +132,25 @@ def find_launcher(stage: Path, explicit: str | None) -> Path:
     raise SystemExit(f"no executable launcher found under {stage}")
 
 
-def player_env(stage: Path, work: Path) -> dict[str, str]:
+def player_env(stage: Path, work: Path) -> tuple[dict[str, str], Path]:
     home = work / "home"
     settings = home / ".xmms"
     temp = work / "tmp"
     runtime = work / "runtime"
     for directory in (settings, temp, runtime):
         directory.mkdir(parents=True, exist_ok=True)
+    pcm = work / "pcm.raw"
     alsa = work / "alsa.conf"
     alsa.write_text(
-        "pcm.!default {\n type null\n}\nctl.!default {\n type null\n}\n",
+        "pcm.!default {\n"
+        " type file\n"
+        f' file "{pcm}"\n'
+        ' format "raw"\n'
+        " slave.pcm {\n"
+        "  type null\n"
+        " }\n"
+        "}\n"
+        "ctl.!default {\n type null\n}\n",
         encoding="utf-8",
     )
     env = os.environ.copy()
@@ -148,6 +158,7 @@ def player_env(stage: Path, work: Path) -> dict[str, str]:
         "HOME": str(home),
         "TMPDIR": str(temp),
         "XDG_RUNTIME_DIR": str(runtime),
+        "XDG_CONFIG_HOME": str(work / "config"),
         "XMMS_USER_DIR": str(settings),
         "ALSA_CONFIG_PATH": str(alsa),
         "GSK_RENDERER": "cairo",
@@ -156,7 +167,7 @@ def player_env(stage: Path, work: Path) -> dict[str, str]:
         "SNAP_USER_DATA": str(work / "data"),
         "SNAP_REAL_HOME": str(work / "real"),
     })
-    for name in ("common", "data", "real"):
+    for name in ("common", "data", "real", "config"):
         (work / name).mkdir(parents=True, exist_ok=True)
     env.pop("WAYLAND_DISPLAY", None)
     env.pop("XMMS_PLUGIN_DIR", None)
@@ -186,11 +197,12 @@ def player_env(stage: Path, work: Path) -> dict[str, str]:
         libs.append(env["LD_LIBRARY_PATH"])
     if libs:
         env["LD_LIBRARY_PATH"] = ":".join(libs)
-    return env
+    return env, pcm
 
 
 def run_station(launcher: Path, env: dict[str, str], url: str,
-                server: RadioServer, seconds: float) -> tuple[bool, str]:
+                server: RadioServer, seconds: float,
+                pcm: Path) -> tuple[bool, str]:
     command = [str(launcher), url]
     if not env.get("DISPLAY") and shutil.which("xvfb-run"):
         command = ["xvfb-run", "-a"] + command
@@ -219,7 +231,17 @@ def run_station(launcher: Path, env: dict[str, str], url: str,
         requests = server.requests
     if requests < 1:
         return False, "loopback station received no GET request"
-    return True, f"{requests} request(s)"
+    try:
+        pcm_bytes = pcm.read_bytes()
+    except OSError as exc:
+        return False, f"decoded PCM output was not written: {exc}"
+    if len(pcm_bytes) < 1024 or not any(pcm_bytes):
+        return False, (
+            f"station produced {len(pcm_bytes)} byte(s) of empty PCM output"
+        )
+    return True, (
+        f"{requests} request(s), {len(pcm_bytes)} decoded PCM byte(s)"
+    )
 
 
 def main() -> int:
@@ -238,7 +260,7 @@ def main() -> int:
         print("staged-radio: SKIP no DISPLAY and xvfb-run unavailable")
         return 77
     global CERT_FILE, KEY_FILE
-    audio = write_wav()
+    audio = write_wav(max(4.0, args.seconds + 2.0))
     failures = 0
     with tempfile.TemporaryDirectory(prefix="xmms-staged-radio.") as tmp:
         work = Path(tmp)
@@ -258,11 +280,11 @@ def main() -> int:
             thread.start()
             host = "localhost" if scheme == "https" else "127.0.0.1"
             url = f"{scheme}://{host}:{server.server_address[1]}/radio"
-            env = player_env(stage, work / scheme)
+            env, pcm = player_env(stage, work / scheme)
             if scheme == "https":
                 env["SSL_CERT_FILE"] = str(cafile)
             ok, detail = run_station(launcher, env, url, server,
-                                     args.seconds)
+                                     args.seconds, pcm)
             server.shutdown()
             server.server_close()
             thread.join(timeout=5)

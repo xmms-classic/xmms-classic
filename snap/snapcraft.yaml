@@ -186,9 +186,9 @@ parts:
       cat > "$CRAFT_PART_INSTALL/bin/xmms-launcher" <<'EOF'
       #!/bin/sh
       export LD_LIBRARY_PATH="$SNAP/usr/lib/x86_64-linux-gnu/pulseaudio${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-      export ALSA_CONFIG_PATH="$SNAP/usr/share/alsa/alsa.conf"
-      export ALSA_CONFIG_DIR="$SNAP/usr/share/alsa"
-      export ALSA_PLUGIN_DIR="$SNAP/usr/lib/x86_64-linux-gnu/alsa-lib"
+      export ALSA_CONFIG_PATH="${ALSA_CONFIG_PATH:-$SNAP/usr/share/alsa/alsa.conf}"
+      export ALSA_CONFIG_DIR="${ALSA_CONFIG_DIR:-$SNAP/usr/share/alsa}"
+      export ALSA_PLUGIN_DIR="${ALSA_PLUGIN_DIR:-$SNAP/usr/lib/x86_64-linux-gnu/alsa-lib}"
       pulse_socket="/run/user/$(id -u)/pulse/native"
       if [ -S "$pulse_socket" ]; then
         export PULSE_SERVER="${PULSE_SERVER:-unix:$pulse_socket}"
@@ -204,7 +204,7 @@ parts:
       export XCURSOR_THEME="${XCURSOR_THEME:-Adwaita}"
       export XDG_DATA_DIRS="$SNAP/usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
       export GSETTINGS_SCHEMA_DIR="$SNAP/usr/share/glib-2.0/schemas"
-      export XDG_CONFIG_HOME="$SNAP_USER_DATA/.config"
+      export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$SNAP_USER_DATA/.config}"
       mkdir -p "$XDG_CONFIG_HOME"
       if [ -n "${SNAP_REAL_HOME:-}" ]; then
         if [ ! -e "$XDG_CONFIG_HOME/dconf/user" ] && [ ! -L "$XDG_CONFIG_HOME/dconf/user" ] &&
@@ -218,7 +218,7 @@ parts:
           ln -s "$SNAP_REAL_HOME/.config/gtk-4.0/settings.ini" "$XDG_CONFIG_HOME/gtk-4.0/settings.ini"
         fi
       fi
-      export XMMS_USER_DIR="$SNAP_USER_COMMON/.xmms"
+      export XMMS_USER_DIR="${XMMS_USER_DIR:-$SNAP_USER_COMMON/.xmms}"
       mkdir -p "$XMMS_USER_DIR"
       if [ -f "$SNAP/etc/fonts/fonts.conf" ]; then
         export FONTCONFIG_FILE="$SNAP/etc/fonts/fonts.conf"

@@ -151,10 +151,12 @@ grep -q 'XMMS_FONT_PATH=' "$launcher" ||
 	fail "the launcher lost the XMMS_FONT_PATH export"
 grep -q 'LD_LIBRARY_PATH=.*pulseaudio' "$launcher" ||
 	fail "the launcher lost the staged PulseAudio library path"
-grep -q 'ALSA_CONFIG_PATH=' "$launcher" ||
-	fail "the launcher lost the staged ALSA configuration path"
-grep -q 'ALSA_PLUGIN_DIR=' "$launcher" ||
-	fail "the launcher lost the staged ALSA plugin directory"
+grep -Fq 'ALSA_CONFIG_PATH="${ALSA_CONFIG_PATH:-$SNAP/usr/share/alsa/alsa.conf}"' \
+	"$launcher" ||
+	fail "the launcher does not default or preserve the staged ALSA configuration path"
+grep -Fq 'ALSA_PLUGIN_DIR="${ALSA_PLUGIN_DIR:-$SNAP/usr/lib/x86_64-linux-gnu/alsa-lib}"' \
+	"$launcher" ||
+	fail "the launcher does not default or preserve the staged ALSA plugin directory"
 grep -q 'PULSE_SERVER=' "$launcher" ||
 	fail "the launcher lost the PulseAudio socket export"
 grep -q 'GDK_PIXBUF_MODULE_FILE=' "$launcher" ||
@@ -163,13 +165,15 @@ grep -Fq 'export GSK_RENDERER=cairo' "$launcher" ||
 	fail "the launcher does not force the Cairo renderer"
 grep -Fq 'export XMMS_VIS_GSK_RENDERER="${XMMS_VIS_GSK_RENDERER:-gl}"' "$launcher" ||
 	fail "the launcher does not default visualization windows to GL"
-grep -Fq 'XMMS_USER_DIR="$SNAP_USER_COMMON/.xmms"' "$launcher" ||
-	fail "the launcher does not point XMMS at the snap common state directory"
+grep -Fq 'XMMS_USER_DIR="${XMMS_USER_DIR:-$SNAP_USER_COMMON/.xmms}"' \
+	"$launcher" ||
+	fail "the launcher does not default or preserve the snap common state directory"
 if grep -Eq 'SNAP_REAL_HOME.*\.xmms|\$HOME/\.xmms' "$launcher"; then
 	fail "the launcher accesses host ~/.xmms"
 fi
-grep -Fq 'export XDG_CONFIG_HOME="$SNAP_USER_DATA/.config"' "$launcher" ||
-	fail "the launcher does not point XDG_CONFIG_HOME at the snap user config"
+grep -Fq 'export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$SNAP_USER_DATA/.config}"' \
+	"$launcher" ||
+	fail "the launcher does not default or preserve the snap user config"
 grep -Fq 'ln -s "$SNAP_REAL_HOME/.config/dconf/user" "$XDG_CONFIG_HOME/dconf/user"' "$launcher" ||
 	fail "the launcher does not mirror host GSettings for cursor settings"
 grep -Fq 'ln -s "$SNAP_REAL_HOME/.config/gtk-4.0/settings.ini" "$XDG_CONFIG_HOME/gtk-4.0/settings.ini"' "$launcher" ||

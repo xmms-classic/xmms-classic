@@ -551,6 +551,276 @@ else
 	printf '%s\n' "$out" >&2
 fi
 
+if ! command -v cc >/dev/null 2>&1 ||
+	! command -v readelf >/dev/null 2>&1 ||
+	! command -v nm >/dev/null 2>&1; then
+	ok "ffmpeg-build-check rejects staged ABI and linkage failures (skipped: cc, readelf or nm unavailable)"
+else
+	check_root=$dir/ffmpeg-check
+	mkdir -p "$check_root/stub-lib"
+	declared_version=$(tr -d '\r\n' < "$srcdir/VERSION")
+	good_stage=$check_root/good-stage
+	mkdir -p \
+		"$good_stage/usr/bin" \
+		"$good_stage/usr/include/xmms" \
+		"$good_stage/usr/lib/pkgconfig" \
+		"$good_stage/usr/lib/xmms/Input" \
+		"$good_stage/usr/lib/xmms/General" \
+		"$good_stage/usr/share/xmms/coverviewerxp"
+
+	cat > "$check_root/player.c" <<EOF
+#include <stdio.h>
+#include <string.h>
+
+int main(int argc, char **argv)
+{
+	if (argc > 1 && strcmp(argv[1], "--version") == 0)
+		puts("xmms-classic $declared_version");
+	return 0;
+}
+EOF
+	cc "$check_root/player.c" -o "$good_stage/usr/bin/xmms-classic" ||
+		exit 1
+	cat > "$good_stage/usr/bin/xmms-config" <<EOF
+#!/bin/sh
+case \${1:-} in
+	--version) printf '$declared_version\n' ;;
+	*) exit 0 ;;
+esac
+EOF
+	chmod +x "$good_stage/usr/bin/xmms-config"
+	: > "$good_stage/usr/bin/xmms-prefs"
+	: > "$good_stage/usr/bin/xmms-vis"
+	: > "$good_stage/usr/bin/wmxmms"
+	printf '#define XMMS_PLUGIN_VERSION 1\nget_iplugin_eq_db_v1\n' \
+		> "$good_stage/usr/include/xmms/plugin.h"
+	printf 'Name: xmms-classic\nVersion: %s\n' "$declared_version" \
+		> "$good_stage/usr/lib/pkgconfig/xmms-classic.pc"
+	: > "$good_stage/usr/include/xmms/xmmsctrl.h"
+	: > "$good_stage/usr/lib/xmms/General/libcoverviewerxp.so"
+	: > "$good_stage/usr/share/xmms/coverviewerxp/empty_cover.jpg"
+
+	cat > "$check_root/marker.c" <<'EOF'
+int xmms_marker(void) { return 0; }
+EOF
+	cat > "$check_root/avcodec.c" <<'EOF'
+int avcodec_marker(void) { return 0; }
+EOF
+	cc -shared -fPIC -Wl,-soname,libxmms.so.1 \
+		"$check_root/marker.c" \
+		-o "$good_stage/usr/lib/libxmms.so.1" || exit 1
+	cc -shared -fPIC -Wl,-soname,libavcodec.so.60 \
+		"$check_root/avcodec.c" \
+		-o "$check_root/stub-lib/libavcodec.so.60" || exit 1
+
+	cat > "$check_root/tonegen.c" <<'EOF'
+void *get_iplugin_info(void) { return (void *)0; }
+EOF
+	cc -shared -fPIC -Wl,-soname,libtonegen.so \
+		"$check_root/tonegen.c" \
+		-o "$good_stage/usr/lib/xmms/Input/libtonegen.so" || exit 1
+	cat > "$check_root/ffaudio.c" <<'EOF'
+void *get_iplugin_info(void) { return (void *)0; }
+void *get_iplugin_eq_db_v1(void *plugin) { return plugin; }
+EOF
+	cc -shared -fPIC -Wl,-soname,libffaudio.so \
+		-L"$check_root/stub-lib" -Wl,--no-as-needed \
+		-l:libavcodec.so.60 "$check_root/ffaudio.c" \
+		-o "$good_stage/usr/lib/xmms/Input/libffaudio.so" || exit 1
+	cat > "$check_root/audio-tags.c" <<'EOF'
+void *xmms_audio_artwork_provider_read(void) { return (void *)0; }
+void *xmms_audio_tags_provider_read(void) { return (void *)0; }
+EOF
+	cc -shared -fPIC -Wl,-soname,libxmms-audio-tags.so \
+		"$check_root/audio-tags.c" \
+		-o "$good_stage/usr/lib/xmms/libxmms-audio-tags.so" || exit 1
+
+	minimal_stage=$check_root/minimal-stage
+	cp -a "$good_stage" "$minimal_stage"
+	rm -f "$minimal_stage/usr/lib/xmms/Input/libffaudio.so" \
+		"$minimal_stage/usr/lib/xmms/libxmms-audio-tags.so"
+
+	fake_bin=$check_root/bin
+	mkdir -p "$fake_bin"
+	cat > "$fake_bin/ffmpeg" <<'EOF'
+#!/bin/sh
+printf 'ffmpeg version 6.1.1 Copyright\n'
+EOF
+	cat > "$fake_bin/ffprobe" <<'EOF'
+#!/bin/sh
+exit 0
+EOF
+	cat > "$fake_bin/pkg-config" <<'EOF'
+#!/bin/sh
+case ${1:-} in
+	--modversion) printf '60.16.100\n' ;;
+	--atleast-version=*) exit 0 ;;
+	*) exit 1 ;;
+esac
+EOF
+	cat > "$fake_bin/python3" <<'EOF'
+#!/bin/sh
+exit 0
+EOF
+	cat > "$fake_bin/meson" <<'EOF'
+#!/bin/sh
+sub=${1:-}
+shift || true
+build_dir=
+logbase=
+while [ "$#" -gt 0 ]; do
+	case $1 in
+		-C|--logbase)
+			if [ "$1" = -C ]; then
+				build_dir=$2
+			else
+				logbase=$2
+			fi
+			shift 2
+			;;
+		*) shift ;;
+	esac
+done
+case $sub in
+	setup) exit 0 ;;
+	compile)
+		if [ -n "${FAKE_ARTIFACT:-}" ] && [ -n "$build_dir" ]; then
+			mkdir -p "$build_dir/$(dirname "$FAKE_ARTIFACT")"
+			: > "$build_dir/$FAKE_ARTIFACT"
+		fi
+		exit 0
+		;;
+	test)
+		mkdir -p "$build_dir/meson-logs"
+		: > "$build_dir/meson-logs/$logbase.json"
+		exit 0
+		;;
+	install)
+		mkdir -p "${DESTDIR:?}"
+		cp -a "$FAKE_STAGE/." "$DESTDIR/"
+		exit 0
+		;;
+	*) exit 0 ;;
+esac
+EOF
+	chmod +x "$fake_bin/ffmpeg" "$fake_bin/ffprobe" \
+		"$fake_bin/pkg-config" "$fake_bin/python3" "$fake_bin/meson"
+
+	run_ffmpeg_check()
+	{
+		label=$1
+		mode=$2
+		stage_dir=$3
+		expect=$4
+		artifact=${5:-}
+		build_dir=$check_root/build-$(printf '%s' "$label" | tr ' /' '--')
+		rc=0
+		if [ "$mode" = enabled ]; then
+			PATH="$fake_bin:$PATH" FAKE_STAGE="$stage_dir" \
+				FAKE_ARTIFACT="$artifact" XMMS_CI_JOBS=1 \
+				sh "$tools/ffmpeg-build-check.sh" enabled \
+				"$build_dir" 6.1 > "$check_root/last.out" 2>&1 || rc=$?
+		else
+			PATH="$fake_bin:$PATH" FAKE_STAGE="$stage_dir" \
+				FAKE_ARTIFACT="$artifact" XMMS_CI_JOBS=1 \
+				sh "$tools/ffmpeg-build-check.sh" minimal \
+				"$build_dir" > "$check_root/last.out" 2>&1 || rc=$?
+		fi
+		if [ "$expect" = pass ]; then
+			if [ "$rc" -eq 0 ]; then
+				ok "$label"
+			else
+				not_ok "$label (rc $rc)"
+				sed -n '1,40p' "$check_root/last.out" >&2
+			fi
+		elif [ "$rc" -ne 0 ]; then
+			ok "$label"
+		else
+			not_ok "$label unexpectedly passed"
+			sed -n '1,40p' "$check_root/last.out" >&2
+		fi
+	}
+
+	run_ffmpeg_check "ffmpeg-build-check accepts a valid enabled stage" \
+		enabled "$good_stage" pass
+
+	case_export=$check_root/case-export
+	cp -a "$good_stage" "$case_export"
+	cat > "$check_root/noeq.c" <<'EOF'
+void *get_iplugin_info(void) { return (void *)0; }
+EOF
+	cc -shared -fPIC -Wl,-soname,libffaudio.so \
+		-L"$check_root/stub-lib" -Wl,--no-as-needed \
+		-l:libavcodec.so.60 "$check_root/noeq.c" \
+		-o "$case_export/usr/lib/xmms/Input/libffaudio.so" || exit 1
+	run_ffmpeg_check "ffmpeg-build-check rejects a missing ffaudio export" \
+		enabled "$case_export" fail
+
+	case_soname=$check_root/case-soname
+	cp -a "$good_stage" "$case_soname"
+	cc -shared -fPIC -Wl,-soname,wrong.so \
+		-L"$check_root/stub-lib" -Wl,--no-as-needed \
+		-l:libavcodec.so.60 "$check_root/ffaudio.c" \
+		-o "$case_soname/usr/lib/xmms/Input/libffaudio.so" || exit 1
+	run_ffmpeg_check "ffmpeg-build-check rejects a wrong plugin SONAME" \
+		enabled "$case_soname" fail
+
+	case_linkage=$check_root/case-linkage
+	cp -a "$good_stage" "$case_linkage"
+	cc -shared -fPIC -Wl,-soname,libffaudio.so \
+		"$check_root/ffaudio.c" \
+		-o "$case_linkage/usr/lib/xmms/Input/libffaudio.so" || exit 1
+	run_ffmpeg_check "ffmpeg-build-check rejects missing FFmpeg linkage" \
+		enabled "$case_linkage" fail
+
+	case_retired=$check_root/case-retired
+	cp -a "$good_stage" "$case_retired"
+	: > "$case_retired/usr/lib/xmms/Input/libwav.so"
+	run_ffmpeg_check "ffmpeg-build-check rejects a retired staged plugin" \
+		enabled "$case_retired" fail
+
+	case_tags=$check_root/case-tags
+	cp -a "$good_stage" "$case_tags"
+	cat > "$check_root/noart.c" <<'EOF'
+void *xmms_audio_tags_provider_read(void) { return (void *)0; }
+EOF
+	cc -shared -fPIC -Wl,-soname,libxmms-audio-tags.so \
+		"$check_root/noart.c" \
+		-o "$case_tags/usr/lib/xmms/libxmms-audio-tags.so" || exit 1
+	run_ffmpeg_check "ffmpeg-build-check rejects a missing audio-tags export" \
+		enabled "$case_tags" fail
+
+	case_missing=$check_root/case-missing
+	cp -a "$good_stage" "$case_missing"
+	rm -f "$case_missing/usr/lib/xmms/General/libcoverviewerxp.so"
+	run_ffmpeg_check "ffmpeg-build-check rejects a missing staged file" \
+		enabled "$case_missing" fail
+
+	run_ffmpeg_check "ffmpeg-build-check accepts a valid minimal stage" \
+		minimal "$minimal_stage" pass
+
+	case_minimal_aac=$check_root/case-minimal-aac
+	cp -a "$minimal_stage" "$case_minimal_aac"
+	: > "$case_minimal_aac/usr/lib/xmms/Input/libaac.so"
+	run_ffmpeg_check "ffmpeg-build-check rejects a retired minimal plugin" \
+		minimal "$case_minimal_aac" fail
+
+	case_minimal_ff=$check_root/case-minimal-ff
+	cp -a "$minimal_stage" "$case_minimal_ff"
+	: > "$case_minimal_ff/usr/lib/xmms/Input/libffaudio.so"
+	run_ffmpeg_check "ffmpeg-build-check rejects ffaudio in a minimal stage" \
+		minimal "$case_minimal_ff" fail
+
+	run_ffmpeg_check "ffmpeg-build-check rejects an unexpected minimal artifact" \
+		minimal "$minimal_stage" fail Input/libffaudio.so
+
+	case_minimal_missing=$check_root/case-minimal-missing
+	cp -a "$minimal_stage" "$case_minimal_missing"
+	rm -f "$case_minimal_missing/usr/lib/xmms/Input/libtonegen.so"
+	run_ffmpeg_check "ffmpeg-build-check rejects a missing minimal stage binary" \
+		minimal "$case_minimal_missing" fail
+fi
+
 if [ "$failures" -ne 0 ]; then
 	echo "$failures FFmpeg build checks failed" >&2
 	exit 1

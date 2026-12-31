@@ -8,6 +8,7 @@ Build-Depends:
  debhelper-compat (= 13),
  ffmpeg,
  gettext,
+ glib-networking,
  libasound2-dev [linux-any],
  libavcodec-dev,
  libavformat-dev,
