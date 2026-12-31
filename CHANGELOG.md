@@ -20,6 +20,12 @@ for XMMS Classic.
 ## [Unreleased]
 
 ### Changed
+- The legacy AAC and WAV input plugins are retired. Standard builds now require
+  FFmpeg and enable `ffaudio` for AAC/ALAC/ADTS and WAV playback, including the
+  shared decibel equalizer; A-law and μ-law decoding now follows the G.711
+  sign convention. Legacy settings and the rollback revisions are recorded in
+  [the WAV retirement report](docs/measurements/2026-12-31-ffaudio-wav-retirement.md)
+  and [the migration evidence](docs/ffaudio-migration.md#aac-retirement-evidence).
 - Equalizer preamp and band gain now use native decibels (−12 to +12 dB, with
   zero at unity) instead of legacy XMMS units, and the default skin markings and
   slider feedback show dB and frequency labels. Existing `config`, `eq.preset`

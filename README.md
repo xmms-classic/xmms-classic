@@ -72,8 +72,10 @@ Autotools-to-Meson migration history.
 ### Requirements
 
 To build the player you need a C compiler, Meson ≥ 1.3.2, Ninja, `pkg-config`,
-GTK 4 ≥ 4.10 with GLib ≥ 2.0, zlib, the X11 development libraries and the
-FFmpeg development libraries used by the ffaudio input plugin.
+GTK 4 ≥ 4.10 with GLib ≥ 2.0, zlib, FFmpeg ≥ 6.1 development libraries and the
+X11 development libraries. FFmpeg powers the standard ffaudio input, including
+WAV, AAC/ALAC and Vorbis playback after the legacy plugin retirements; explicit
+FFmpeg-minimal builds remain possible without it.
 
 Several features are optional at build time, and Meson skips each one when its
 dependency is missing unless it was explicitly requested:
@@ -94,7 +96,7 @@ On Debian, Ubuntu and Linux Mint this installs all of it:
 ```sh
 sudo apt install build-essential meson ninja-build pkg-config gettext \
   libgtk-4-dev zlib1g-dev libsm-dev libxxf86vm-dev libasound2-dev \
-  libavformat-dev libavcodec-dev libavutil-dev libswresample-dev \
+  libavformat-dev libavcodec-dev libavutil-dev libswresample-dev ffmpeg \
   libvorbis-dev libmikmod-dev libgl-dev xfonts-base
 ```
 
@@ -239,7 +241,7 @@ contain.
 
 | Type | Plugins |
 | --- | --- |
-| [Input](docs/manual.md#361-input-plugins) | MPEG layer 1/2/3, WAV, tone generator, CD audio (needs CD-ROM headers), Ogg Vorbis via ffaudio, tracker modules (libmikmod) |
+| [Input](docs/manual.md#361-input-plugins) | FFmpeg Audio Player (FFmpeg, including WAV, AAC/ALAC and Vorbis), MPEG layer 1/2/3, tone generator, CD audio (needs CD-ROM headers), tracker modules (libmikmod) |
 | [Output](docs/manual.md#362-output-plugins) | ALSA (libasound), Disk Writer |
 | [Effect](docs/manual.md#363-effect-plugins) | Echo, Extra Stereo, Voice Removal |
 | [General](docs/manual.md#364-general-plugins) | IRman Control, Joystick Control (needs Linux joystick headers), Song Change |

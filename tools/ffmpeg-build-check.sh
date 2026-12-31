@@ -156,7 +156,6 @@ check_staged_common()
 		usr/lib/libxmms.so.1 \
 		usr/lib/pkgconfig/xmms-classic.pc \
 		usr/lib/xmms/Input/libmpg123.so \
-		usr/lib/xmms/Input/libwav.so \
 		usr/lib/xmms/General/libcoverviewerxp.so \
 		usr/share/xmms/coverviewerxp/empty_cover.jpg; do
 		[ -e "$_stage/$_relative" ] || {
@@ -168,8 +167,10 @@ check_staged_common()
 	check_no_ffmpeg "$_stage/usr/lib/libxmms.so.1" "installed SDK libxmms"
 	check_plugin "$_stage/usr/lib/xmms/Input/libmpg123.so" \
 		"installed mpg123 input" get_iplugin_info get_iplugin_eq_db_v1
-	check_plugin "$_stage/usr/lib/xmms/Input/libwav.so" \
-		"installed WAV input" get_iplugin_info
+	if [ -e "$_stage/usr/lib/xmms/Input/libwav.so" ]; then
+		echo "ffmpeg-build-check: retired WAV input is present in the stage" >&2
+		return 1
+	fi
 	check_plugin "$_stage/usr/lib/xmms/Input/libtonegen.so" \
 		"installed tonegen input" get_iplugin_info
 	if [ -e "$_stage/usr/lib/xmms/Input/libvorbis.so" ]; then

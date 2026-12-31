@@ -2,10 +2,11 @@
 
 Phase 0 design for `xmms-classic-tqz`, audited at `7dbbe5c`.
 See [ADR 0012](adr/0012-unified-ffaudio-input.md). The tables describe
-current behavior and what a replacement must demonstrate. The legacy AAC and
-Vorbis input plugins have been retired after parity checks; see the AAC
-evidence below and [the Vorbis retirement report](measurements/2026-12-31-vorbis-retirement.md).
-The other legacy decoders remain under separate review.
+current behavior and what a replacement must demonstrate. The legacy AAC, WAV
+and Vorbis input plugins have been retired after parity checks; see the AAC
+and WAV evidence below and [the Vorbis retirement report](measurements/2026-12-31-vorbis-retirement.md).
+The remaining legacy decoders and the benchmark budget sign-off are tracked in
+[the performance report](measurements/2026-12-31-ffaudio-performance.md).
 
 ## Source record
 
@@ -67,7 +68,7 @@ to that revision. Neither upstream version uses libswresample.
 | Input | Decoder dependencies beyond the base stack | Behaviors to verify or retain |
 | --- | --- | --- |
 | mpg123 | In-tree decoder, libm, optional zlib | MPEG I/II/III, MPEG in WAV, configurable detection, VBR/Xing seek, Layer III EQ, HTTP/ICY and proxy settings. Preserve ID3v2.3/2.4 writes, ID3v1 fallback and ID3v1 removal. |
-| wav | None | RIFF and extensible WAV, 8/12/16/24/32-bit PCM, float32/64, A-law, μ-law, duration, filename title and seeking. |
+| wav (retired in `.25`) | None | RIFF and extensible WAV, 8/12/16/24/32-bit PCM, float32/64, A-law, μ-law, duration, filename title and seeking. Replaced by ffaudio after the parity evidence below. |
 | vorbis (retired) | libogg, libvorbis for the retained comment editor | Local and HTTP Ogg Vorbis through ffaudio, seeking, comment editing/removal, track/album gain, anticlip and optional booster. |
 | aac (retired) | libavformat, libavcodec, libavutil, libswresample | Retired in favor of ffaudio. Local ADTS AAC and MP4-family AAC/ALAC, mono/stereo, seek, cancellation and read-only File Info remain supported by ffaudio; video, DRM and multichannel remain rejected. |
 | mikmod | libmikmod ≥3.1.5 | Retain tracker recognition, mixing settings and titles. Unknown duration and no effective seek. |
@@ -83,7 +84,8 @@ seeking where supported and safe rejection tests.
 ## Current ffaudio format limits
 
 The default-enabled plugin claims local regular files by content, not by
-suffix. The production allowlist in `Input/ffaudio/policy.c` currently contains these
+suffix; explicit `-Dffaudio=disabled` remains for FFmpeg-minimal builds. The
+production allowlist in `Input/ffaudio/policy.c` currently contains these
 pairs. The published per-pair matrix, equalizer availability by decoder,
 dependencies, license terms and tested limits are in
 [ffaudio-formats.md](ffaudio-formats.md). Every approved pair uses ffaudio's
@@ -317,10 +319,10 @@ size, pre-buffer, proxy host/port/authentication and stream saving), Title
 override/format, and ReplayGain controls. The classic equalizer and volume
 controls remain in their existing windows. The `test-ffaudio-configure` and
 `test-ffaudio-config` cases cover defaults, legacy upgrade, repeated migration,
-rollback and cancel behavior; `test-ffaudio-ownership` loads ffaudio beside
-the legacy WAV plugin through the real plugin loader and checks playback,
-title and File Info ownership when enabled, disabled by `disabled_iplugins`,
-and re-enabled.
+rollback and cancel behavior; `test-ffaudio-ownership` loads ffaudio through
+the real plugin loader and checks playback, title and File Info ownership when
+enabled and disabled by `disabled_iplugins`, including that disabling ffaudio
+leaves no legacy WAV or Vorbis fallback claimant.
 
 The Vorbis comment writer lives in `Input/vorbis/vcedit.c`, built as the
 `vorbis-comments-edit` static library with the editor files and linked into
@@ -416,9 +418,31 @@ confirmed unsigned 8-bit and little-endian selection. We removed those six
 unreachable codec IDs from the RIFF policy. A complete RIFX file exercises
 the separate signature rejection.
 
-Legacy WAV accepts a 12-bit header. FFmpeg can report that input as
-`pcm_s16le`; the codec ID alone says nothing about sample alignment.
-`xmms-classic-tqz.25` must verify sample values before WAV retirement.
+Legacy WAV accepted a 12-bit header. FFmpeg labels that input `pcm_s16le`;
+the codec ID alone says nothing about sample alignment. The retirement check
+compared both decoders against independently known left-aligned 12-bit words
+in a 16-bit container: signed extremes `-2048` and `+2047` map to
+`-32768` and `32752`, and mono and stereo outputs matched the expected
+little-endian words exactly, including low-nibble alignment. The new
+`test-ffaudio-wav` cases keep those known values and also compare extensible
+PCM, float32/64 and A-law/mu-law WAV with independent references. Extensible
+PCM matched legacy exactly. Float conversion matches FFmpeg's saturation and
+rounding (`-1.0` becomes `-32768`, `0.5` becomes `16384`); legacy truncated
+toward zero and differed by one LSB. Legacy companded decoding inverted the
+sign bit relative to the G.711 standard and the FFmpeg CLI; ffaudio decodes
+the standard values, so this retirement intentionally corrects that defect.
+
+Malformed WAV headers were compared as well. Legacy accepted a huge declared
+data length with an unbounded duration and failed or hung on absurd or zero
+sample rates; ffaudio rejects those files, reports unknown title length and
+File Info values, and bounds any readable bitrate from malformed average-byte
+fields. The complete RIFX rejection test remains in `/ffaudio/reject`.
+The legacy WAV plugin had no configuration section; ReplayGain migration and
+the `ffaudio`/legacy keys remain untouched for rollback. The last revision
+with the legacy WAV plugin is `669e4b298ad1d0599a8e0f7c76f03fe2ff3a94d9`;
+reverting the retirement commit restores `Input/wav` and its build target.
+The full workflow and evidence are recorded in
+[the WAV retirement report](measurements/2026-12-31-ffaudio-wav-retirement.md).
 See [ADR 0013](adr/0013-ffaudio-format-support.md).
 
 ## Playback contract
@@ -426,7 +450,8 @@ See [ADR 0013](adr/0013-ffaudio-format-support.md).
 `xmms/pluginenum.c` loads `get_iplugin_info` and sorts by description.
 `xmms/input.c` takes the first enabled claimant. A failed open does not
 retry the next plugin. Selection repeats for playlist and File Info.
-Use explicit ownership and isolated profiles during opt-in testing.
+Use explicit ownership and isolated profiles when testing enabled and
+disabled plugins.
 Do not rely on translated names. Test misleading suffixes, playlists,
 specialized inputs, DRM, video-only files and multiple audio streams.
 Reject ordinary video streams in approved containers; distinguish attached
@@ -529,10 +554,12 @@ fast offline FFmpeg-enabled checks with 6.1 on Ubuntu 24.04 and 8.x on
 Ubuntu 26.04, plus an FFmpeg-minimal build without FFmpeg development
 packages, fails unexpected skips, and keeps the public ABI free of FFmpeg.
 The active build is Meson only; keep staged installs, ABI checks and offline
-archives covered there. Packaging enables `-Dffaudio=enabled` in the Debian,
-AppImage and strict core24 Snap recipes; the Snap stages `libogg0` and
-`libvorbis0a` for the Vorbis comment editor instead of `libvorbisfile3`.
-Debian `Build-Depends` include
+archives covered there. Standard builds require FFmpeg because ffaudio
+provides primary WAV, AAC/ALAC and Vorbis playback; explicit
+`-Dffaudio=disabled` minimal builds retain no-FFmpeg coverage. Packaging
+enables `-Dffaudio=enabled` in the Debian, AppImage and strict core24 Snap
+recipes; the Snap stages `libogg0` and `libvorbis0a` for the Vorbis comment
+editor instead of `libvorbisfile3`. Debian `Build-Depends` include
 `libavcodec-dev`, `libavformat-dev`, `libavutil-dev` and `libswresample-dev`
 and the runtime package takes FFmpeg through distribution `Depends`; the
 AppImage builder installs the same Ubuntu 24.04 development packages and
@@ -649,8 +676,8 @@ The following groups refer to children of `xmms-classic-tqz` in Beads:
 | `.9`, `.23` | CI format matrix, documentation and staged packages |
 | `.24` to `.27`, `.28` | Independent retirement reviews and release verification |
 
-AAC and Vorbis were retired after their parity and measurement evidence.
-WAV and mpg123 retirement reviews remain open. Each needs a last known good
+AAC, WAV and Vorbis were retired after their parity and measurement evidence.
+The mpg123 retirement review remains open. Each needs a last known good
 revision, reversible change, settings rollback and measured performance. Keep
 relevant tag writers. The GTK4 plugin dialog covers gain, buffering, proxy and
 playback preferences. Leave equalizer and volume controls in their existing
@@ -689,6 +716,20 @@ EQ availability for AAC, ALAC and ADTS from `EQ UNAVAILABLE:` to ffaudio's
 native decibel equalizer. The AAC equalizer test compares bypass with
 unprocessed playback and checks an enabled migrated decibel curve at unchanged
 length.
+
+### WAV retirement evidence
+
+The WAV retirement base revision for rollback is
+`669e4b298ad1d0599a8e0f7c76f03fe2ff3a94d9`. Reverting the retirement commit,
+or restoring `Input/wav`, the legacy WAV tests and the `libwav.so` build target
+from that revision, restores the legacy plugin. Legacy WAV had no
+configuration keys: the existing `[ffaudio]` section and ReplayGain migration
+from preserved legacy keys remain unchanged, together with `disabled_iplugins`.
+The sample, extensible/float/companded, malformed-header, EQ and staged-package
+evidence is recorded in
+[the WAV retirement report](measurements/2026-12-31-ffaudio-wav-retirement.md).
+The same unsigned retirement-budget sign-off applies: the proposed budgets in
+the performance report are not human-approved and remain a release gate.
 
 ### Vorbis retirement evidence
 

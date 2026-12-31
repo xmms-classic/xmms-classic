@@ -28,7 +28,6 @@ SCHEMA = "xmms-package-audit-v1"
 EXPECTED_PLUGIN_EXPORTS = {
     "Input/libffaudio.so": ["get_iplugin_eq_db_v1", "get_iplugin_info"],
     "Input/libmpg123.so": ["get_iplugin_eq_db_v1", "get_iplugin_info"],
-    "Input/libwav.so": ["get_iplugin_info"],
 }
 FFMPEG_NEEDED = [
     "libavcodec",
@@ -626,6 +625,9 @@ def audit(stage: Path, format_name: str, artifact: Path | None,
         for symbol in expected:
             if symbol not in exports:
                 errors.append(f"{relative} does not export {symbol}")
+    for retired in ("Input/libwav.so", "Input/libvorbis.so"):
+        if (plugin_dir / retired).is_file():
+            errors.append(f"retired staged plugin is present: {retired}")
 
     ffaudio_path = plugin_dir / "Input/libffaudio.so"
     linked_ffmpeg = False

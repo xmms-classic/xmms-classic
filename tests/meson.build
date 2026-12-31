@@ -4674,7 +4674,9 @@ test(
   env: test_env,
   workdir: tests_build_dir,
   suite: ['ui', 'pixel', 'integration'],
-  depends: [exe, xmms_classic, wav_stage, disk_writer_plugin],
+  depends: [exe, xmms_classic, disk_writer_plugin] + (
+    have_ffaudio ? [ffaudio_stage] : []
+  ),
   timeout: test_timeout,
   is_parallel: false,
 )
@@ -5220,7 +5222,9 @@ test(
   env: test_env,
   workdir: tests_build_dir,
   suite: audio_standard_suites + ['unit'],
-  depends: [exe, audio_library_fixture_stage, wav_stage],
+  depends: [exe, audio_library_fixture_stage] + (
+    have_ffaudio ? [ffaudio_stage] : []
+  ),
   timeout: test_timeout,
 )
 
@@ -5241,6 +5245,7 @@ if have_ffaudio
       'test-ffaudio-wma-cases.c',
       'test-ffaudio-aac.c',
       'test-ffaudio-aac-cases.c',
+      'test-ffaudio-wav.c',
       'test-ffaudio-replaygain.c',
       'test-ffaudio-replaygain-legacy.c',
       'test-ffaudio-eq.c',
@@ -5541,39 +5546,42 @@ else
   )
 endif
 
-audio_output_c_args = test_common_c_args + [
-  '-DWAV_MODULE="' + wav_plugin.full_path() + '"',
-]
 if have_ffaudio
-  audio_output_c_args += [
+  audio_output_c_args = test_common_c_args + [
     '-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"',
   ]
+  exe = executable(
+    'test-audio-output',
+    files('test-audio-output.c', 'input-harness.c'),
+    include_directories: test_include_dirs,
+    dependencies: common_deps + dl_deps,
+    link_with: libxmms,
+    export_dynamic: true,
+    link_args: ['-Wl,--no-as-needed'],
+    c_args: audio_output_c_args,
+    install: false,
+  )
+  test(
+    'test-audio-output',
+    test_runner,
+    args: [tests_build_dir / 'test-audio-output'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: audio_fast_suites + ['audio-output', 'integration'],
+    depends: [exe, ffaudio_stage],
+    timeout: test_timeout,
+  )
 else
-  audio_output_c_args += ['-DFFAUDIO_MODULE=""']
+  test(
+    'test-audio-output',
+    test_runner,
+    args: ['--skip', 'test-audio-output: SKIP (ffaudio plugin omitted)'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: audio_fast_suites + ['audio-output', 'integration'],
+    timeout: test_timeout,
+  )
 endif
-exe = executable(
-  'test-audio-output',
-  files('test-audio-output.c', 'input-harness.c'),
-  include_directories: test_include_dirs,
-  dependencies: common_deps + dl_deps,
-  link_with: libxmms,
-  export_dynamic: true,
-  link_args: ['-Wl,--no-as-needed'],
-  c_args: audio_output_c_args,
-  install: false,
-)
-test(
-  'test-audio-output',
-  test_runner,
-  args: [tests_build_dir / 'test-audio-output'],
-  env: test_env,
-  workdir: tests_build_dir,
-  suite: audio_fast_suites + ['audio-output', 'integration'],
-  depends: [exe, wav_plugin] + (
-    have_ffaudio ? [ffaudio_stage] : []
-  ),
-  timeout: test_timeout,
-)
 if have_ffmpeg
   exe = executable(
     'test-audio-fixtures',
@@ -5794,7 +5802,6 @@ if have_ffaudio
     export_dynamic: true,
     c_args: test_common_c_args + ffs_args + [
       '-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"',
-      '-DWAV_MODULE="' + wav_plugin.full_path() + '"',
       '-DPLUGIN_DIR="/nonexistent"',
       '-DDEV_PLUGIN_DIR="/nonexistent-dev"',
       '-DPLUGINSUBS="Output","Input"',
@@ -5811,7 +5818,7 @@ if have_ffaudio
     env: test_env,
     workdir: tests_build_dir,
     suite: audio_fast_suites + ['integration', 'ui'],
-    depends: [exe, ffaudio_stage, wav_stage],
+    depends: [exe, ffaudio_stage],
     timeout: test_timeout,
   )
 else
@@ -6026,7 +6033,7 @@ exe = executable(
   dependencies: common_deps + dl_deps,
   link_with: libxmms,
   export_dynamic: true,
-  c_args: test_common_c_args + ['-DWAV_MODULE="' + wav_plugin.full_path() + '"'],
+  c_args: test_common_c_args,
   install: false,
 )
 test(
@@ -6035,7 +6042,7 @@ test(
   env: test_env,
   workdir: tests_build_dir,
   suite: audio_fast_suites + ['integration'],
-  depends: [exe, wav_plugin],
+  depends: [exe],
   timeout: test_timeout,
 )
 

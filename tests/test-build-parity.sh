@@ -141,8 +141,8 @@ cat > "$dir/expected.txt" <<'EOF'
 ./usr/local/include/xmms/plugin.h
 ./usr/local/lib/libxmms.a
 ./usr/local/lib/libxmms.so.1
-./usr/local/lib/xmms/Input/libwav.la
-./usr/local/lib/xmms/Input/libwav.so
+./usr/local/lib/xmms/Input/libtonegen.la
+./usr/local/lib/xmms/Input/libtonegen.so
 EOF
 
 mkdir -p \
@@ -157,7 +157,7 @@ touch \
 	"$dir/stage/usr/local/include/xmms/xentry.h" \
 	"$dir/stage/usr/local/lib/libxmms.so.1" \
 	"$dir/stage/usr/local/lib/pkgconfig/xmms-classic.pc" \
-	"$dir/stage/usr/local/lib/xmms/Input/libwav.so" \
+	"$dir/stage/usr/local/lib/xmms/Input/libtonegen.so" \
 	"$dir/stage/usr/local/share/applications/xmms.desktop"
 
 rc=0

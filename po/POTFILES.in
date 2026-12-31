@@ -29,7 +29,6 @@ Input/mpg123/id3_frame_content.c
 Input/mpg123/mpg123.c
 Input/tonegen/tonegen.c
 Input/vorbis/fileinfo.c
-Input/wav/wav.c
 Output/disk_writer/disk_writer.c
 Output/alsa/about.c
 Output/alsa/alsa.c

@@ -81,6 +81,7 @@ void ffaudio_register_opus_tests(void);
 void ffaudio_register_opus_case_tests(void);
 void ffaudio_register_opus_effect_tests(void);
 void ffaudio_register_aac_tests(void);
+void ffaudio_register_wav_tests(void);
 void ffaudio_register_replaygain_tests(void);
 void ffaudio_register_replaygain_legacy_tests(void);
 /* Call before any plugin loads; the config path is resolved once. */

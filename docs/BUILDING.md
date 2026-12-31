@@ -27,17 +27,18 @@ sudo apt install build-essential meson ninja-build pkg-config gettext \
 ```
 
 FFmpeg is required by standard builds because ffaudio is the primary decoder
-for AAC/ALAC, Vorbis and the other approved formats; `-Dffaudio=disabled`
+for WAV, AAC/ALAC, Vorbis and the other approved formats; `-Dffaudio=disabled`
 builds a minimal tree without FFmpeg linkage. Tests also need the `ffmpeg`
 CLI and `ffprobe`. The build enforces the FFmpeg 6.1 API floors:
 libavformat >= 60.16.100, libavcodec >= 60.31.102, libavutil >= 58.29.100
 and libswresample >= 4.12.100. CI exercises FFmpeg 6.1 on Ubuntu 24.04 and
-8.x on Ubuntu 26.04. Tests generate their own short PCM fixtures at runtime;
-no binary fixtures are checked in. The legacy AAC and Vorbis input plugins
-are retired; `-Dvorbis=disabled` skips the retained comment editor, and the
-legacy WAV and mpg123 inputs stay available until their own retirement
-reviews. The supported format matrix, equalizer availability by decoder,
-dependencies, license terms and tested limits are published in
+8.x on Ubuntu 26.04, and keeps an explicit FFmpeg-minimal build without those
+packages. Tests generate their own short PCM fixtures at runtime; no binary
+fixtures are checked in. The legacy AAC, WAV and Vorbis inputs are retired;
+`-Dvorbis=disabled` skips the retained Vorbis comment editor, and the mpg123
+input remains available until its own retirement review. The supported format
+matrix, equalizer availability by decoder, dependencies, license terms and
+tested limits are published in
 [ffaudio-formats.md](ffaudio-formats.md).
 
 ## Just workflows
@@ -99,7 +100,7 @@ build` lists current values. Feature options are `auto`, `enabled` or
 | --- | --- |
 | `--prefix=PATH`, `--libdir=DIR` | Install prefix and library directory |
 | `-Dvorbis=disabled`, `-Dmikmod=disabled`, `-Dopengl=disabled`, `-Dalsa=disabled` | Skip optional features such as the Vorbis comment editor |
-| `-Dffaudio=enabled\|disabled` | Default-enabled FFmpeg ffaudio input plugin; standard builds require the FFmpeg 6.1 floors, and `-Dffaudio=disabled` leaves a minimal tree without FFmpeg linkage |
+| `-Dffaudio=enabled\|disabled` | Default-enabled FFmpeg ffaudio input plugin for WAV, AAC/ALAC, Vorbis and other approved formats; standard builds require the FFmpeg 6.1 floors, and `-Dffaudio=disabled` leaves a minimal tree without FFmpeg linkage |
 | `-Done-plugin-dir=true` | Put all plugins in one directory |
 | `-Duser-plugin-dir=false` | Ignore `~/.xmms/Plugins` |
 | `-Dcdda-device=PATH`, `-Dcdda-dir=PATH` | CD audio defaults |

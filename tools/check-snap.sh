@@ -55,7 +55,6 @@ for entry in \
 	usr/lib/xmms/Input/libmpg123.so \
 	usr/lib/xmms/libxmms-audio-tags.so \
 	usr/lib/xmms/Input/libmikmod.so \
-	usr/lib/xmms/Input/libwav.so \
 	usr/lib/xmms/General/libcoverviewerxp.so \
 	usr/share/xmms/coverviewerxp/empty_cover.jpg \
 	usr/share/xmms/coverviewerxp/lyrics_yes.png \
@@ -84,6 +83,9 @@ for entry in \
 	grep -q " squashfs-root/$entry\$" <<<"$listing" || fail "expected payload entry missing: $entry"
 done
 
+if grep -Eq ' squashfs-root/usr/lib/xmms/Input/libwav\.so$' <<<"$listing"; then
+	fail "retired WAV input plugin is present in the snap payload"
+fi
 grep -Eq ' squashfs-root/usr/lib/libxmms\.so\.1(\.|$)' <<<"$listing" ||
 	fail "libxmms.so.1 is missing from the payload"
 if grep -q ' squashfs-root/usr/lib/xmms/Input/libvorbis.so$' <<<"$listing"; then
