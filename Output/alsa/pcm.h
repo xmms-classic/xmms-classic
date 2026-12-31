@@ -29,8 +29,25 @@ extern convert_freq_func_t alsa_frequency_convert_func;
 
 struct snd_format *snd_format_from_xmms(AFormat fmt, int rate,
 					int channels);
-OutputSampleKind alsa_sample_kind(snd_pcm_format_t format);
-gboolean alsa_native_endian(snd_pcm_format_t format);
+static inline OutputSampleKind alsa_sample_kind(snd_pcm_format_t format)
+{
+	if (format == SND_PCM_FORMAT_U8)
+		return OUTPUT_SAMPLE_U8;
+	if (format == SND_PCM_FORMAT_S8)
+		return OUTPUT_SAMPLE_S8;
+	if (format == SND_PCM_FORMAT_U16_LE || format == SND_PCM_FORMAT_U16_BE ||
+	    format == SND_PCM_FORMAT_U16)
+		return OUTPUT_SAMPLE_U16;
+	return OUTPUT_SAMPLE_S16;
+}
+static inline gboolean alsa_native_endian(snd_pcm_format_t format)
+{
+	if (format == SND_PCM_FORMAT_S16_LE || format == SND_PCM_FORMAT_U16_LE)
+		return !IS_BIG_ENDIAN;
+	if (format == SND_PCM_FORMAT_S16_BE || format == SND_PCM_FORMAT_U16_BE)
+		return IS_BIG_ENDIAN;
+	return TRUE;
+}
 int alsa_setup(struct snd_format *f);
 void alsa_close_pcm(void);
 int alsa_handle_error(int err);
