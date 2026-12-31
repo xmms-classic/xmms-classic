@@ -2762,6 +2762,7 @@
         "/ffaudio-file-info/mp3-vorbis",
         "/ffaudio-file-info/mp3-editor",
         "/ffaudio-file-info/mp3-editor-disable-id3v2",
+        "/ffaudio-file-info/mp3-probe-readiness",
         "/ffaudio-file-info/ape",
         "/ffaudio-file-info/wma"
       ]
@@ -4888,6 +4889,7 @@
         "/vorbis-comments/preserve-audio",
         "/vorbis-comments/replaygain-validation",
         "/vorbis-comments/editor-open-failure-cleanup",
+        "/vorbis-comments/comment-header-invalid-cleanup",
         "/vorbis-comments/probe-malformed-metadata",
         "/vorbis-comments/probe-logical-stream-serial",
         "/vorbis-comments/probe-large-sparse-and-cancel"
