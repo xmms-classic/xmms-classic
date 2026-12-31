@@ -196,6 +196,7 @@ if ! command -v cc >/dev/null 2>&1 ||
 	ok "package audit rejects non-free FFmpeg flags before the prefix (skipped: cc or readelf unavailable)"
 	ok "package audit rejects missing or unparseable FFmpeg configuration (skipped: cc or readelf unavailable)"
 	ok "package audit rejects mixed valid and malformed FFmpeg library configurations (skipped: cc or readelf unavailable)"
+	ok "package audit rejects transitive non-free FFmpeg libraries (skipped: cc or readelf unavailable)"
 	ok "package audit fails when one linked FFmpeg library is unresolved (skipped: cc or readelf unavailable)"
 	ok "package audit fails when all required FFmpeg libraries are unresolved (skipped: cc or readelf unavailable)"
 	ok "package smoke rejects all-zero captured PCM (skipped: cc or readelf unavailable)"
@@ -288,6 +289,10 @@ assert "Input/libwav.so" not in report["plugin_exports"]
 assert "Input/libmpg123.so" not in report["plugin_exports"]
 assert "Input/libvorbis.so" not in report["plugin_exports"]
 assert report["ffaudio"]["linked_ffmpeg"] is True
+deps = report["ffaudio"]["ffmpeg_dependencies"]
+assert len(deps) == 4, deps
+assert all(d["resolved"] and d["inspection"] == "ok"
+           and d["direct"] is True for d in deps), deps
 probe = report["ffaudio"]["codec_probe"]
 assert probe["status"] == "passed", probe
 assert probe["demuxers"]["wav"] is True
@@ -586,6 +591,54 @@ PY
 		printf '%s\n' "$out" >&2
 	fi
 	rm -rf "$stage_mixed"
+
+	# Additional FFmpeg libraries resolved transitively through a direct
+	# dependency must be inspected for complete non-free configuration too.
+	transitive=$dir/stage-transitive-nonfree
+	cp -a "$stage" "$transitive"
+	transitive_libdir=$transitive/usr/lib/x86_64-linux-gnu
+	cat > "$dir/transitive_nonfree.c" <<'EOF'
+static const char ffmpeg_config[] __attribute__((used)) =
+	"--prefix=/usr --enable-gpl --enable-shared --enable-nonfree";
+void *avcodec_find_decoder_by_name(const char *name)
+{
+	(void)name;
+	return (void *)1;
+}
+EOF
+	cc -shared -fPIC -Wl,-soname,libavcodec.so.61 \
+		"$dir/transitive_nonfree.c" \
+		-o "$transitive_libdir/libavcodec.so.61" || exit 1
+	cc -shared -fPIC -Wl,-soname,libavutil.so.58 "$dir/stub.c" \
+		-L"$transitive_libdir" -Wl,--no-as-needed -l:libavcodec.so.61 \
+		-o "$transitive_libdir/libavutil.so.58" || exit 1
+	rc=0
+	out=$(python3 "$tools/package-audit.py" --format native --version 9.9.9 \
+		--stage "$transitive" --report "$dir/transitive-nonfree.json" 2>&1) || rc=$?
+	if [ "$rc" -ne 0 ] &&
+		printf '%s\n' "$out" | grep -q 'non-free' &&
+		python3 - "$dir/transitive-nonfree.json" <<'PY'
+import json, sys
+report = json.load(open(sys.argv[1]))
+assert report["status"] == "failed", report["status"]
+ffaudio = report["ffaudio"]
+assert ffaudio["ffmpeg"]["nonfree"] is True, ffaudio["ffmpeg"]
+assert ffaudio["unresolved_ffmpeg"] == [], ffaudio["unresolved_ffmpeg"]
+deps = {d["soname"]: d for d in ffaudio["ffmpeg_dependencies"]}
+for soname in ("libavformat.so.60", "libavcodec.so.60",
+               "libavutil.so.58", "libswresample.so.4"):
+    assert deps[soname]["direct"] is True, deps[soname]
+assert deps["libavcodec.so.61"]["direct"] is False, deps["libavcodec.so.61"]
+assert all(d["resolved"] and d["inspection"] == "ok"
+           for d in deps.values()), deps
+PY
+	then
+		ok "package audit rejects transitive non-free FFmpeg libraries"
+	else
+		not_ok "package audit rejects transitive non-free FFmpeg libraries (rc $rc)"
+		printf '%s\n' "$out" >&2
+	fi
+	rm -rf "$transitive"
 
 	# Incomplete FFmpeg discovery must fail the audit and keep unresolved
 	# libraries in the report so missing license and config evidence cannot pass.

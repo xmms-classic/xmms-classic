@@ -8,6 +8,7 @@ with environment, median and tail statistics.
 """
 
 import argparse
+import base64
 import datetime
 import hashlib
 import http.server
@@ -617,7 +618,8 @@ class LoopbackServer:
 
 
 def run_one(helper, out_dir, trial_id, module_name, module_path, fixture_key,
-            fixture, mode, processing, extra_args, url, env_base, timeout=120):
+            fixture, mode, processing, extra_args, url, env_base, timeout=120,
+            plugin_dirs=None):
     trial_dir = out_dir / "raw"
     log_dir = out_dir / "logs"
     trial_dir.mkdir(parents=True, exist_ok=True)
@@ -670,6 +672,7 @@ def run_one(helper, out_dir, trial_id, module_name, module_path, fixture_key,
     if extra_args.get("write_pcm"):
         args += ["--write-pcm", extra_args["write_pcm"]]
 
+    prefixes = redaction_prefixes(out_dir, plugin_dirs)
     home = Path(tempfile.mkdtemp(prefix="bench-home-", dir=out_dir / "homes"))
     env = dict(env_base)
     env.update({
@@ -681,67 +684,73 @@ def run_one(helper, out_dir, trial_id, module_name, module_path, fixture_key,
         "TZ": "UTC",
         "GTK_A11Y": "none",
         "MALLOC_PERTURB_": "0",
+        "XMMS_BENCH_REDACT": redaction_env(prefixes),
     })
     started_at = utcnow()
     started = time.monotonic()
-    with open(log_path, "wb") as log:
-        try:
-            proc = subprocess.run(args, env=env, stdout=log,
-                                  stderr=subprocess.STDOUT, timeout=timeout)
-            rc = proc.returncode
-        except subprocess.TimeoutExpired:
-            rc = 124
-    elapsed = time.monotonic() - started
-    result = None
-    if result_path.exists():
-        try:
-            result = json.loads(result_path.read_text())
-        except json.JSONDecodeError:
-            result = None
-    time_fields = {}
-    if metrics_path.exists():
-        lines = metrics_path.read_text().strip().splitlines()
-        fields = lines[-1].split("\t") if lines else []
-        if len(fields) >= 6:
-            wall, user, sys_, rss, pct, trc = fields[-6:]
+    try:
+        with open(log_path, "wb") as log:
             try:
-                time_fields = {
-                    "wall_seconds": float(wall),
-                    "user_seconds": float(user),
-                    "system_seconds": float(sys_),
-                    "cpu_seconds": round(float(user) + float(sys_), 3),
-                    "max_rss_kb": int(rss),
-                    "cpu_percent": int(pct.rstrip("%")) if pct.rstrip("%").isdigit() else None,
-                    "exit_code": int(trc),
-                }
-            except ValueError:
-                time_fields = {}
-    raw = {
-        "trial_id": trial_id,
-        "started_at": started_at,
-        "finished_at": utcnow(),
-        "elapsed_seconds": round(elapsed, 4),
-        "module": module_name,
-        "module_path": module_path,
-        "module_sha256": sha256_file(module_path),
-        "fixture": fixture_key,
-        "fixture_name": fixture["name"],
-        "fixture_sha256": fixture["sha256"],
-        "processing": processing,
-        "mode": mode,
-        "target": target,
-        "command": args,
-        "exit_code": rc,
-        "gnu_time": time_fields,
-        "result": result,
-        "log_tail": log_path.read_text(errors="replace")[-2000:],
-    }
-    raw = redact_value(raw, redaction_prefixes(out_dir))
-    (trial_dir / f"{trial_id}.json").write_text(json.dumps(raw, indent=2) + "\n")
-    shutil.rmtree(home, ignore_errors=True)
-    if result_path.exists():
-        result_path.unlink()
-    return raw
+                proc = subprocess.run(args, env=env, stdout=log,
+                                      stderr=subprocess.STDOUT, timeout=timeout)
+                rc = proc.returncode
+            except subprocess.TimeoutExpired:
+                rc = 124
+        elapsed = time.monotonic() - started
+        result = None
+        if result_path.exists():
+            try:
+                result = json.loads(result_path.read_text())
+            except json.JSONDecodeError:
+                result = None
+        time_fields = {}
+        if metrics_path.exists():
+            lines = metrics_path.read_text().strip().splitlines()
+            fields = lines[-1].split("\t") if lines else []
+            if len(fields) >= 6:
+                wall, user, sys_, rss, pct, trc = fields[-6:]
+                try:
+                    time_fields = {
+                        "wall_seconds": float(wall),
+                        "user_seconds": float(user),
+                        "system_seconds": float(sys_),
+                        "cpu_seconds": round(float(user) + float(sys_), 3),
+                        "max_rss_kb": int(rss),
+                        "cpu_percent": int(pct.rstrip("%")) if pct.rstrip("%").isdigit() else None,
+                        "exit_code": int(trc),
+                    }
+                except ValueError:
+                    time_fields = {}
+        raw = {
+            "trial_id": trial_id,
+            "started_at": started_at,
+            "finished_at": utcnow(),
+            "elapsed_seconds": round(elapsed, 4),
+            "module": module_name,
+            "module_path": module_path,
+            "module_sha256": sha256_file(module_path),
+            "fixture": fixture_key,
+            "fixture_name": fixture["name"],
+            "fixture_sha256": fixture["sha256"],
+            "processing": processing,
+            "mode": mode,
+            "target": target,
+            "command": args,
+            "exit_code": rc,
+            "gnu_time": time_fields,
+            "result": result,
+            "log_tail": log_path.read_text(errors="replace")[-2000:],
+        }
+        raw = redact_value(raw, prefixes)
+        (trial_dir / f"{trial_id}.json").write_text(
+            json.dumps(raw, indent=2) + "\n")
+        return raw
+    finally:
+        shutil.rmtree(home, ignore_errors=True)
+        try:
+            result_path.unlink()
+        except FileNotFoundError:
+            pass
 
 
 def stats(values):
@@ -868,13 +877,17 @@ def redact_value(value, prefixes):
     return value
 
 
-def redaction_prefixes(out_dir):
+def redaction_prefixes(out_dir, plugin_dirs=None):
     candidates = [
         (str(ROOT), "<checkout>"),
         (str(Path.home()), "<home>"),
     ]
     if out_dir is not None:
         candidates.append((str(Path(out_dir).resolve()), "<out>"))
+    for directory in plugin_dirs or []:
+        if directory:
+            candidates.append(
+                (str(Path(directory).resolve()), "<plugin-dir>"))
     prefixes = []
     seen = set()
     for old, new in candidates:
@@ -882,6 +895,15 @@ def redaction_prefixes(out_dir):
             seen.add(old)
             prefixes.append((old, new))
     return prefixes
+
+
+def redaction_env(prefixes):
+    lines = []
+    for old, new in prefixes:
+        old_b64 = base64.b64encode(old.encode()).decode("ascii")
+        new_b64 = base64.b64encode(new.encode()).decode("ascii")
+        lines.append(f"{old_b64}\t{new_b64}")
+    return "\n".join(lines)
 
 
 def summarize(trials, environment, fixtures, footprint, extra_notes=None, parameters=None):
@@ -1041,7 +1063,8 @@ def cmd_fixtures(args):
 
 def cmd_footprint(args):
     prefixes = redaction_prefixes(
-        Path(args.out).resolve().parent if args.out else None)
+        Path(args.out).resolve().parent if args.out else None,
+        args.plugin_dir)
     env = dict(os.environ)
     libxmms = libxmms_dir()
     env["LD_LIBRARY_PATH"] = str(libxmms) + (
@@ -1087,7 +1110,7 @@ def cmd_run(args):
     if not modules:
         raise RuntimeError("no matching modules selected")
     helper = build_helper(out_dir)
-    prefixes = redaction_prefixes(out_dir)
+    prefixes = redaction_prefixes(out_dir, args.plugin_dir)
     environment = redact_value(collect_environment(), prefixes)
     env = dict(os.environ)
     for key in ("MAKEFLAGS", "MFLAGS", "CFLAGS", "CPPFLAGS", "LDFLAGS",
@@ -1135,7 +1158,8 @@ def cmd_run(args):
             args_extra["eq_meta"] = eq_meta
         raw = run_one(helper, out_dir, trial_id, module_name, module_path,
                       fixture_key, fixture, mode, processing, args_extra,
-                      url, env, timeout=args.timeout)
+                      url, env, timeout=args.timeout,
+                      plugin_dirs=args.plugin_dir)
         raw["measurement"] = measurement
         raw["rep"] = rep
         if eq_meta:
@@ -1378,7 +1402,17 @@ def main():
     try:
         return args.func(args)
     except Exception as exc:
-        print(f"bench-input: {exc}", file=sys.stderr)
+        out_arg = getattr(args, "out", None)
+        out_dir = None
+        if out_arg is not None:
+            out_path = Path(out_arg).resolve()
+            out_dir = (out_path.parent
+                       if getattr(args, "command", None) == "footprint"
+                       else out_path)
+        prefixes = redaction_prefixes(
+            out_dir, getattr(args, "plugin_dir", None))
+        print(f"bench-input: {redact_string(str(exc), prefixes)}",
+              file=sys.stderr)
         return 1
 
 

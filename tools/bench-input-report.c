@@ -37,12 +37,81 @@ static void j_str(GString *j, const char *text)
 	g_string_append_c(j, '"');
 }
 
+typedef struct
+{
+	GPtrArray *from, *to;
+} Redaction;
+
+static void redaction_add(Redaction *redaction, const char *line)
+{
+	gchar **parts = g_strsplit(line, "\t", 2);
+	if (!parts[0] || !parts[1])
+	{
+		g_strfreev(parts);
+		return;
+	}
+	gsize from_len = 0, to_len = 0;
+	guchar *from_raw = g_base64_decode(parts[0], &from_len);
+	guchar *to_raw = g_base64_decode(parts[1], &to_len);
+	if (from_len > 0 && from_raw && to_raw)
+	{
+		g_ptr_array_add(redaction->from,
+				g_strndup((const gchar *) from_raw, from_len));
+		g_ptr_array_add(redaction->to,
+				g_strndup((const gchar *) to_raw, to_len));
+	}
+	g_free(from_raw);
+	g_free(to_raw);
+	g_strfreev(parts);
+}
+
+static void redaction_init(Redaction *redaction)
+{
+	redaction->from = g_ptr_array_new_with_free_func(g_free);
+	redaction->to = g_ptr_array_new_with_free_func(g_free);
+	const gchar *encoded = g_getenv("XMMS_BENCH_REDACT");
+	if (!encoded || !*encoded)
+		return;
+	gchar **lines = g_strsplit(encoded, "\n", -1);
+	for (gchar **line = lines; *line; line++)
+		if (**line)
+			redaction_add(redaction, *line);
+	g_strfreev(lines);
+}
+
+static void redaction_clear(Redaction *redaction)
+{
+	g_ptr_array_unref(redaction->from);
+	g_ptr_array_unref(redaction->to);
+}
+
+static gchar *redaction_apply(const Redaction *redaction, const char *text)
+{
+	gchar *out = g_strdup(text ? text : "");
+	for (guint i = 0; i < redaction->from->len; i++)
+	{
+		const gchar *from = g_ptr_array_index(redaction->from, i);
+		const gchar *to = g_ptr_array_index(redaction->to, i);
+		if (!from || !*from || !to)
+			continue;
+		gchar **parts = g_strsplit(out, from, -1);
+		g_free(out);
+		out = g_strjoinv(to, parts);
+		g_strfreev(parts);
+	}
+	return out;
+}
+
 static void j_field_str(GString *j, gboolean *first, const char *key,
-			const char *value)
+			const char *value, const Redaction *redaction)
 {
 	j_key(j, first, key);
 	if (value)
-		j_str(j, value);
+	{
+		gchar *redacted = redaction_apply(redaction, value);
+		j_str(j, redacted);
+		g_free(redacted);
+	}
 	else
 		g_string_append(j, "null");
 }
@@ -106,6 +175,9 @@ gboolean bench_report_write(const BenchReport *r)
 	gboolean ok = r->ok;
 	const char *error = r->error;
 	gchar *sha = NULL;
+	Redaction redaction;
+
+	redaction_init(&redaction);
 
 	if (pcm_len > 0)
 	{
@@ -231,16 +303,16 @@ gboolean bench_report_write(const BenchReport *r)
 
 	GString *j = g_string_new("{");
 	gboolean first = TRUE;
-	j_field_str(j, &first, "module", r->module);
-	j_field_str(j, &first, "file", r->file);
-	j_field_str(j, &first, "mode", r->mode);
+	j_field_str(j, &first, "module", r->module, &redaction);
+	j_field_str(j, &first, "file", r->file, &redaction);
+	j_field_str(j, &first, "mode", r->mode, &redaction);
 	j_field_bool(j, &first, "processing_enabled", r->processing_enabled);
 	j_field_bool(j, &first, "eq_applied", r->eq_applied);
 	if (r->eq_enabled)
 	{
-		j_field_str(j, &first, "eq_interface", r->eq_interface);
-		j_field_str(j, &first, "eq_curve", r->eq_curve);
-		j_field_str(j, &first, "eq_units", r->eq_units);
+		j_field_str(j, &first, "eq_interface", r->eq_interface, &redaction);
+		j_field_str(j, &first, "eq_curve", r->eq_curve, &redaction);
+		j_field_str(j, &first, "eq_units", r->eq_units, &redaction);
 		j_field_num(j, &first, "eq_preamp", r->eq_preamp);
 		j_field_array(j, &first, "eq_bands", r->eq_bands, 10, 1.0);
 		if (r->eq_band_hz_valid)
@@ -259,7 +331,7 @@ gboolean bench_report_write(const BenchReport *r)
 	j_field_num(j, &first, "seek_to_first_pcm_ms", r->seek_to_first_pcm_ms);
 	j_field_int(j, &first, "seek_position_ms", r->seek_position_ms);
 	j_field_bool(j, &first, "seek_first_pcm_seen", r->seek_first_pcm_seen);
-	j_field_str(j, &first, "description", r->description);
+	j_field_str(j, &first, "description", r->description, &redaction);
 	j_field_int(j, &first, "opens", capture->opens);
 	j_field_int(j, &first, "closes", capture->closes);
 	j_field_int(j, &first, "info_calls", capture->info_calls);
@@ -267,13 +339,14 @@ gboolean bench_report_write(const BenchReport *r)
 	j_field_int(j, &first, "channels", capture->channels);
 	j_field_str(j, &first, "format",
 		    capture->format == FMT_S16_NE ? "S16_NE" :
-		    capture->format == FMT_S16_LE ? "S16_LE" : "other");
-	j_field_str(j, &first, "title", capture->title);
+		    capture->format == FMT_S16_LE ? "S16_LE" : "other",
+		    &redaction);
+	j_field_str(j, &first, "title", capture->title, &redaction);
 	j_field_int(j, &first, "length_ms", capture->length);
 	j_field_int(j, &first, "bitrate", capture->bitrate);
 	j_field_int(j, &first, "pcm_bytes", (gint64) pcm_len);
 	j_field_int(j, &first, "frames", (gint64) frames);
-	j_field_str(j, &first, "pcm_sha256", sha);
+	j_field_str(j, &first, "pcm_sha256", sha, &redaction);
 	j_field_int(j, &first, "pcm_peak", peak);
 	j_field_num(j, &first, "pcm_rms", rms);
 	j_field_int(j, &first, "left_peak", channel_peak[0]);
@@ -298,12 +371,13 @@ gboolean bench_report_write(const BenchReport *r)
 			    seek_ref_max_diff);
 	}
 	j_field_bool(j, &first, "ok", ok);
-	j_field_str(j, &first, "error", error);
+	j_field_str(j, &first, "error", error, &redaction);
 	g_string_append(j, "\n}\n");
 	if (r->json_path)
 		g_file_set_contents(r->json_path, j->str, -1, NULL);
 	else
 		fputs(j->str, stdout);
+	redaction_clear(&redaction);
 	g_free(sha);
 	g_string_free(j, TRUE);
 	return ok;
