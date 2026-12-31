@@ -117,6 +117,14 @@ require_text tools/nightly-audio-stress.py 'shutil.rmtree' \
 	'cleans temporary stress state on exit'
 require_text tools/nightly-audio-stress.py 'os.killpg' \
 	'terminates child process groups on timeout or failure'
+require_text tools/nightly-audio-stress.py 'xmms-audio-stress-' \
+	'creates sanitizer build roots outside the artifact directory'
+require_absent_text tools/nightly-audio-stress.py 'dir=str(out_dir)' \
+	'keeps sanitizer build trees out of the uploaded artifact directory'
+require_absent_text tools/nightly-audio-stress.py 'temp_root not in path.parents' \
+	'accounts for every file under the stress artifact directory'
+require_text tools/nightly-audio-stress.py 'signal.SIGTERM' \
+	'cleans stress state on terminating signals'
 require_text tools/nightly-stress.sh 'XMMS_STRESS_LOG_BYTES' \
 	'bounds nightly stress log output'
 require_text tools/nightly-stress.sh 'tail -c' \
@@ -354,6 +362,38 @@ if XMMS_STRESS_LOG_BYTES=32768 sh "$stress_dir/tools/nightly-stress.sh" "$stress
 	ok "bounds stress.log sections and marks truncation"
 else
 	not_ok "bounds stress.log sections and marks truncation"
+fi
+
+fake_bin=$stress_dir/fake-bin
+mkdir -p "$fake_bin" "$stress_dir/audio-tmp"
+cat > "$fake_bin/meson" <<'STUB'
+#!/bin/sh
+if [ "$1" = "setup" ]; then
+	mkdir -p "$2" || exit 1
+	: > "$2/build-tree"
+fi
+exit 0
+STUB
+chmod +x "$fake_bin/meson"
+if TMPDIR="$stress_dir/audio-tmp" PATH="$fake_bin:$PATH" \
+	python3 "$srcdir/tools/nightly-audio-stress.py" \
+	--out-dir "$stress_dir/audio-out" --rounds 1 --sanitizers asan \
+	--budget-seconds 60 --per-command-seconds 30 --max-log-bytes 1024 \
+	--max-output-bytes 1048576 >/dev/null 2>&1 &&
+	[ -z "$(find "$stress_dir/audio-out" -name build-tree -print -quit)" ] &&
+	[ -z "$(find "$stress_dir/audio-tmp" -mindepth 1 -print -quit)" ] &&
+	python3 - "$stress_dir/audio-out/manifest.json" <<'PY'
+import json
+import sys
+
+manifest = json.loads(open(sys.argv[1], encoding="utf-8").read())
+assert manifest["result"] == "passed", manifest["result"]
+assert manifest["output_bytes"] > 0, manifest["output_bytes"]
+PY
+then
+	ok "keeps stress build trees outside artifacts and cleans them on exit"
+else
+	not_ok "keeps stress build trees outside artifacts and cleans them on exit"
 fi
 
 if [ "$failures" -ne 0 ]; then

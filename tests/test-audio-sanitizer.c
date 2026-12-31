@@ -89,21 +89,38 @@ static int64_t mem_io_seek(void *opaque, int64_t offset, int whence)
 }
 
 static AVIOContext *mem_io_new(const GByteArray *data, FfCancel *cancel,
-			       int *freed)
+			       int *freed, gboolean fail_context, int *stage)
 {
 	MemIo *io = g_new0(MemIo, 1);
 	uint8_t *buffer = av_malloc(FF_IO_BUFFER);
 
+	*stage = 0;
+	if (!buffer)
+	{
+		*stage = 1;
+		g_free(io);
+		return NULL;
+	}
 	io->base.cancel = cancel;
 	io->base.remaining = FF_DEFAULT_PROBE_LIMIT;
 	io->data = data->data;
 	io->length = data->len;
 	io->freed = freed;
-	AVIOContext *avio = buffer ? avio_alloc_context(
+	if (fail_context)
+		av_max_alloc(1);
+	AVIOContext *avio = avio_alloc_context(
 		buffer, FF_IO_BUFFER, 0, io, mem_io_read, NULL,
-		mem_io_seek) : NULL;
+		mem_io_seek);
 
-	g_assert_nonnull(avio);
+	if (fail_context)
+		av_max_alloc(INT_MAX);
+	if (!avio)
+	{
+		*stage = 2;
+		av_free(buffer);
+		g_free(io);
+		return NULL;
+	}
 	return avio;
 }
 
@@ -148,30 +165,60 @@ static void test_allocation_failures(void)
 	g_assert_null(local_free);
 
 	int open_failures = 0, open_successes = 0;
+	int buffer_failures = 0, context_failures = 0;
 
 	for (gsize i = 0; i < G_N_ELEMENTS(alloc_limits); i++)
 	{
-		int freed = 0;
-		AVIOContext *io = mem_io_new(bytes, NULL, &freed);
+		int freed = 0, stage = 0;
 		FfInput *input = NULL;
 
 		av_max_alloc(alloc_limits[i]);
-		ret = ff_input_open_io(io, &ffaudio_policy, NULL, mem_io_close,
-				       &input);
+		AVIOContext *io = mem_io_new(bytes, NULL, &freed, FALSE,
+					     &stage);
+		if (!io)
+		{
+			g_assert_cmpint(freed, ==, 0);
+			if (stage == 1)
+				buffer_failures++;
+			else
+				context_failures++;
+			ret = AVERROR(ENOMEM);
+		}
+		else
+		{
+			ret = ff_input_open_io(io, &ffaudio_policy, NULL,
+					       mem_io_close, &input);
+		}
 		av_max_alloc(INT_MAX);
 		if (ret == 0)
 		{
 			g_assert_nonnull(input);
 			open_successes++;
+			g_assert_cmpint(freed, ==, 0);
 			ff_input_close(input);
+			g_assert_cmpint(freed, ==, 1);
 		}
 		else
 		{
 			g_assert_null(input);
 			open_failures++;
+			if (io)
+				g_assert_cmpint(freed, ==, 1);
 		}
-		g_assert_cmpint(freed, ==, 1);
 	}
+	{
+		int freed = 0, stage = 0;
+
+		av_max_alloc(INT_MAX);
+		AVIOContext *io = mem_io_new(bytes, NULL, &freed, TRUE,
+					     &stage);
+		g_assert_null(io);
+		g_assert_cmpint(stage, ==, 2);
+		g_assert_cmpint(freed, ==, 0);
+		context_failures++;
+	}
+	g_assert_cmpint(buffer_failures, >, 0);
+	g_assert_cmpint(context_failures, >, 0);
 	g_assert_cmpint(open_failures, >, 0);
 	g_assert_cmpint(open_successes, >, 0);
 

@@ -172,7 +172,10 @@ static void test_ape_malformed(void)
 	g_assert_cmpint(ff_input_open(wrong_magic, &ffaudio_policy, NULL,
 				      &input), <, 0);
 	g_assert_null(input);
-	g_byte_array_set_size(bytes, 64);
+	g_byte_array_unref(bytes);
+	bytes = g_byte_array_new();
+	g_assert_cmpuint(clean->len, >, 64);
+	g_byte_array_append(bytes, clean->data, 64);
 	g_autofree gchar *truncated = write_ape_fixture(ctx, bytes,
 							"truncated.ape");
 

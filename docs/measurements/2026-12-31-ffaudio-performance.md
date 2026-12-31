@@ -136,10 +136,13 @@ Median (min-max) per group over seven measured trials after one warm-up.
 | ffaudio | ogg | 1.640 (1.509-1.881) | 19.690 (19.606-20.671) | 0.10 | 59,628 | 1,323,000 | 1524× |
 
 The legacy Vorbis baseline is now measured locally (previously unavailable
-because the development package was missing). ffaudio decodes WAV and MP3
-slightly faster and AAC and Vorbis substantially faster than the legacy
-modules on this workload. Its warm process footprint is about 20 MiB larger
-because the FFmpeg libraries are loaded.
+because the development package was missing). On this workload ffaudio is
+slower for WAV: its unpaced EOF median is 8.933 ms versus 7.549 ms (about 18%
+slower; first PCM 1.260 ms versus 0.132 ms). It decodes MP3 about 8% faster
+(40.930 versus 44.726 ms), AAC about 3% faster (24.536 versus 25.300 ms), and
+Vorbis about 39% faster (19.690 versus 32.394 ms, though its first PCM is
+slower at 1.640 versus 0.712 ms). Its warm process footprint is about 20 MiB
+larger because the FFmpeg libraries are loaded.
 
 ## Paced playback (2 s window)
 
@@ -266,13 +269,19 @@ interpolated by the decoder, not measured center frequencies). The legacy
 runs record no band-frequency query because the callback is the legacy
 interface. In [`ffaudio-bench-eq.json`](ffaudio-bench-eq.json),
 `eq_pcm_comparisons` contains both cross-decoder entries (ffaudio versus
-mpg123, all non-identical as expected) and same-module legacy-versus-native
-entries (18 comparisons, 11 identical). For same-module comparisons all six
-unpaced outputs are identical; ffaudio's three seek outputs are identical and
-its three paced outputs differ; mpg123's three seek outputs differ, and its
-paced `endpoints` and `rock` outputs are identical while paced `benchmark`
-differs. The unpaced equivalence is the equalizer-curve parity result; the
-seek and paced differences remain explicitly recorded in the raw report.
+mpg123; all non-identical, with paced and seek comparisons marked variable
+where repetitions differ) and same-module legacy-versus-native entries
+(18 comparisons, 10 identical). Each comparison records every trial hash and
+marks a comparison `variable` when any side produces more than one hash
+across repetitions. All six unpaced same-module outputs are identical.
+ffaudio's three seek comparisons are identical across repetitions, while its
+three paced comparisons are variable. mpg123's three seek comparisons and its
+paced `benchmark` and `rock` comparisons are variable (the native interface
+produces multiple hashes for paced `benchmark` and `rock`); its paced
+`endpoints` comparison has one matching hash across both interfaces and all
+repetitions. The unpaced equivalence is the equalizer-curve parity result;
+seek and paced variable or differing outputs remain explicitly recorded in
+`eq_pcm_comparisons` and the raw trials.
 
 ### Equalizer performance (30 s MP3, five unpaced / three paced / three seek trials)
 
@@ -336,7 +345,7 @@ return ≤250 ms.
 | ffaudio unpaced RSS | ≤65,536 KiB warm process | Max 59,936 KiB. |
 | ffaudio paced RSS | ≤49,152 KiB warm process | Max 46,748 KiB. |
 | ffaudio EQ throughput | ≥100× realtime unpaced; paced CPU/wall ≤0.05 | 263-267×; 0.024-0.029. |
-| Equalizer legacy/native PCM | Byte-identical unpaced outputs for equivalent curves | All six unpaced same-module comparisons identical; seek/paced differences are listed in `eq_pcm_comparisons`. |
+| Equalizer legacy/native PCM | Byte-identical unpaced outputs for equivalent curves | All six unpaced same-module comparisons identical; seek and paced comparisons are variable or differ as listed in `eq_pcm_comparisons`. |
 | Package footprint | No dependency closure beyond the FFmpeg closure already used by AAC; module ≤700,000 bytes; compressed Snap review follows package evidence | 672,536 bytes; 185 entries, 167 packages, 207,628,288 installed package bytes, same as AAC. Package evidence: compressed Snap 200,548,352 bytes with staged-library pruning follow-up. |
 | Loopback radio startup | Delay + ≤150 ms for single-request streams; define a separate Ogg HTTP decision | MP3/legacy ~302-303 ms; pre-fix ffaudio Ogg 1807 ms **failed this proposal** and is fixed in `xmms-classic-tqz.26` (~303 ms, one request); human sign-off remains open. |
 | Stereo channel isolation | Silent channel peak and RMS exactly zero after EQ | Fixed module 0/0; before 546/308.25. |
