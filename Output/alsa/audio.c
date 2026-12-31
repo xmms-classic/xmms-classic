@@ -38,9 +38,10 @@ static pthread_mutex_t alsa_mutex = PTHREAD_MUTEX_INITIALIZER;
 
 int alsa_playing(void)
 {
-	if (!core || !output_core_is_going(core) || paused || alsa_pcm == NULL)
+	if (!core || !output_core_is_going(core) || alsa_pcm == NULL)
 		return FALSE;
-	if (snd_pcm_state(alsa_pcm) != SND_PCM_STATE_RUNNING)
+	if (!output_core_unpause_pending(core) &&
+	    (paused || snd_pcm_state(alsa_pcm) != SND_PCM_STATE_RUNNING))
 		return FALSE;
 
 	return output_core_playing(core);
