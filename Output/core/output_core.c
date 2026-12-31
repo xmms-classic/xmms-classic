@@ -314,6 +314,8 @@ int output_core_playing(output_core *core)
 {
 	if (!g_atomic_int_get(&core->going))
 		return 0;
+	if (output_core_unpause_pending(core))
+		return TRUE;
 	if (core->ops->device_buffer_used)
 		core->device_buffer_used =
 			core->ops->device_buffer_used(core->ctx);
@@ -383,14 +385,19 @@ gboolean output_core_pause_tick(output_core *core)
 	}
 	else if (core->unpause && core->paused)
 	{
-		core->unpause = FALSE;
 		if (core->ops->unpause)
 			core->ops->unpause(core->ctx);
 		core->paused = FALSE;
+		core->unpause = FALSE;
 		return TRUE;
 	}
 
 	return FALSE;
+}
+
+gboolean output_core_unpause_pending(output_core *core)
+{
+	return core && core->paused && core->unpause;
 }
 
 void output_core_flush_apply(output_core *core, int time, guint64 written,

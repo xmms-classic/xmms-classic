@@ -73,6 +73,7 @@ int output_core_bytes_per_second(OutputSampleKind kind, int rate, int channels);
 gboolean output_core_write(output_core *core, const void *data, int len);
 
 void output_core_pause(output_core *core, short p);
+gboolean output_core_unpause_pending(output_core *core);
 void output_core_flush(output_core *core, int time, gboolean defer,
 		       gboolean reset_ring, gboolean reset_prebuffer);
 gboolean output_core_flush_pending(output_core *core);

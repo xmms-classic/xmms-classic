@@ -653,6 +653,7 @@
       ],
       "required_cases": [
         "/alsa-volume/falls-back-without-mixer",
+        "/alsa-volume/pending-resume-keeps-queued-audio",
         "/alsa-volume/soft-volume-at-device-write"
       ]
     },

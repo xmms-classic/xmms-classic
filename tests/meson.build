@@ -5140,7 +5140,13 @@ if alsa_dep.found()
   alsa_include = alsa_dep.partial_dependency(compile_args: true, includes: true)
   exe = executable(
     'test-alsa-volume',
-    files('test-alsa-volume.c', '../Output/alsa/mixer.c'),
+    files(
+      'test-alsa-volume.c',
+      '../Output/alsa/mixer.c',
+      '../Output/core/output_core.c',
+      '../Output/core/output_convert.c',
+      '../Output/core/output_pump.c',
+    ),
     include_directories: test_include_dirs + [include_directories('../Output/core')],
     dependencies: common_deps + [alsa_dep, threads_dep] + m_deps,
     c_args: test_common_c_args + ffs_args,
