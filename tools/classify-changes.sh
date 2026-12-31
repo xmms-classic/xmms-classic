@@ -133,7 +133,7 @@ is_audio_path()
 {
 	case $1 in
 		Input/* | Output/* | tests/test-audio* | tests/test-ff* | \
-			tests/test-aac* | tests/test-mpg123* | tests/test-vorbis* | \
+			tests/test-mpg123* | tests/test-vorbis* | \
 			tests/test-codec* | tests/test-input* | tests/test-output* | \
 			tests/test-id3* | tests/audio-fixture*)
 			return 0

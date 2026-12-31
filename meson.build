@@ -681,7 +681,7 @@ features = {
   'MikMod input plugin': mikmod_state,
   'Ogg Vorbis input plugin': vorbis_state,
   'FFmpeg helper': have_ffmpeg,
-  'AAC input plugin': have_aac,
+  'ffaudio input plugin': have_ffaudio,
   'OpenGL plugins': opengl_state,
   'OpenGL EGL vis client': egl_state,
   'Wayland EGL in vis client': wayland_state,
@@ -700,8 +700,8 @@ summary(features, section: 'Feature probes')
 
 # Explicitly disabled features, listed on their own.
 feature_labels = {
-  'aac': 'AAC input plugin',
   'alsa': 'ALSA output plugin',
+  'ffaudio': 'ffaudio input plugin',
   'mikmod': 'MikMod input plugin',
   'vorbis': 'Ogg Vorbis input plugin',
   'ir': 'IRman General plugin',

@@ -170,7 +170,7 @@ mkdir -p "$appdir"
 	meson setup build --prefix=/usr --libdir=lib \
 		--buildtype=debugoptimized --wrap-mode=nodownload \
 		-Dgtk-mcp=disabled -Dportable=true \
-		-Daac=enabled -Dffaudio=enabled
+		-Dffaudio=enabled
 	meson compile -C build -j"$(nproc)"
 	DESTDIR="$appdir" meson install -C build --no-rebuild
 )

@@ -6,7 +6,7 @@
 #include <libavutil/error.h>
 #include <libavutil/mem.h>
 
-#include "Input/aac/policy.h"
+#include "Input/ffaudio/policy.h"
 #include "Input/ffmpeg/decoder.h"
 #include "Input/ffmpeg/io.h"
 #include "Input/ffmpeg/probe.h"
@@ -16,9 +16,6 @@
 
 #ifndef FFAUDIO_MODULE
 #define FFAUDIO_MODULE ""
-#endif
-#ifndef AAC_MODULE
-#define AAC_MODULE ""
 #endif
 
 typedef struct
@@ -159,7 +156,7 @@ static void test_allocation_failures(void)
 		FfInput *input = NULL;
 
 		av_max_alloc(alloc_limits[i]);
-		ret = ff_input_open_io(io, &aac_policy, NULL, mem_io_close,
+		ret = ff_input_open_io(io, &ffaudio_policy, NULL, mem_io_close,
 				       &input);
 		av_max_alloc(INT_MAX);
 		if (ret == 0)
@@ -186,7 +183,7 @@ static void test_allocation_failures(void)
 		FfInput *input = NULL;
 		FfDecoder *decoder = NULL;
 
-		g_assert_cmpint(ff_input_open(path, &aac_policy, NULL, &input),
+		g_assert_cmpint(ff_input_open(path, &ffaudio_policy, NULL, &input),
 				==, 0);
 		av_max_alloc(alloc_limits[i]);
 		ret = ff_decoder_open(input->format, input->stream_index, NULL,
@@ -221,7 +218,7 @@ static void test_allocation_failures(void)
 	FfDecoder *decoder = NULL;
 	FfPcm pcm;
 
-	g_assert_cmpint(ff_input_open(path, &aac_policy, NULL, &input), ==, 0);
+	g_assert_cmpint(ff_input_open(path, &ffaudio_policy, NULL, &input), ==, 0);
 	g_assert_cmpint(ff_decoder_open(input->format, input->stream_index,
 					NULL, &decoder), ==, 0);
 	av_max_alloc(1);
@@ -333,9 +330,5 @@ int main(int argc, char **argv)
 		g_test_add_data_func(
 			"/audio-sanitizer/repeated-lifecycle-ffaudio",
 			(gpointer) FFAUDIO_MODULE, test_repeated_lifecycle);
-	if (AAC_MODULE[0])
-		g_test_add_data_func(
-			"/audio-sanitizer/repeated-lifecycle-aac",
-			(gpointer) AAC_MODULE, test_repeated_lifecycle);
 	return g_test_run();
 }

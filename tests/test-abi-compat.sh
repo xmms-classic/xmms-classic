@@ -159,23 +159,14 @@ check_no_ffmpeg()
 check_libxmms
 check_no_ffmpeg "$top_builddir/xmms/xmms-classic"
 
-if path=$(plugin_path Input libaac.so); then
-	if [ "${2:-auto}" = no ]; then
-		not_ok "libaac.so is discoverable with AAC disabled"
-	fi
-	check_plugin_path "$path" get_iplugin_info "Input/libaac.so"
-elif [ "${2:-auto}" = yes ]; then
-	not_ok "AAC enabled but libaac.so is missing"
-fi
-
 if path=$(plugin_path Input libffaudio.so); then
-	if [ "${3:-auto}" = no ]; then
+	if [ "${2:-auto}" = no ]; then
 		not_ok "libffaudio.so is discoverable with ffaudio disabled"
 	fi
 	check_plugin_path "$path" \
 		"$(symbols_expected get_iplugin_info get_iplugin_eq_db_v1)" \
 		"Input/libffaudio.so"
-elif [ "${3:-auto}" = yes ]; then
+elif [ "${2:-auto}" = yes ]; then
 	not_ok "ffaudio enabled but libffaudio.so is missing"
 fi
 

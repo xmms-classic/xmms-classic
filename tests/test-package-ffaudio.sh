@@ -70,8 +70,6 @@ require_text packaging/debian/control ' ffmpeg,' \
 	'Debian Build-Depends include the ffmpeg CLI for packaged tests'
 require_text packaging/debian/rules '-Dffaudio=enabled' \
 	'Debian configures with ffaudio enabled'
-require_text packaging/debian/rules '-Daac=enabled' \
-	'Debian configures with AAC enabled'
 require_text packaging/debian/copyright 'Input/ffaudio/third_party/audacious' \
 	'Debian copyright names the imported Audacious ffaudio core'
 require_text tools/build-deb.sh 'libffaudio.so' \
@@ -92,8 +90,6 @@ require_text snap/snapcraft.yaml '      - ffmpeg' \
 	'Snap build-packages include the ffmpeg CLI for configure probes'
 require_text snap/snapcraft.yaml '-Dffaudio=enabled' \
 	'Snap configures with ffaudio enabled'
-require_text snap/snapcraft.yaml '-Daac=enabled' \
-	'Snap configures with AAC enabled'
 require_text tools/check-snap.sh 'libffaudio.so' \
 	'Snap checker gates the ffaudio plugin'
 require_text tools/check-snap.sh 'libavformat' \
@@ -108,8 +104,6 @@ require_text tools/build-appimage.sh 'desktop-file-utils ffmpeg file' \
 	'AppImage builder installs the ffmpeg CLI for configure probes'
 require_text tools/build-appimage.sh '-Dffaudio=enabled' \
 	'AppImage configures with ffaudio enabled'
-require_text tools/build-appimage.sh '-Daac=enabled' \
-	'AppImage configures with AAC enabled'
 require_text tools/check-appimage.sh 'libffaudio.so' \
 	'AppImage checker gates the ffaudio plugin'
 require_text tools/check-appimage.sh 'libavformat' \
