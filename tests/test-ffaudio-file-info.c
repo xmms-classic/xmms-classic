@@ -403,6 +403,8 @@ static void test_mp3_vorbis(void)
 	input_harness_close();
 }
 
+void ffaudio_register_wma_file_info_tests(void);
+
 int main(int argc, char **argv)
 {
 	setlocale(LC_ALL, "C");
@@ -414,5 +416,6 @@ int main(int argc, char **argv)
 	g_test_add_func("/ffaudio-file-info/aac", test_aac);
 	g_test_add_func("/ffaudio-file-info/malformed", test_malformed);
 	g_test_add_func("/ffaudio-file-info/mp3-vorbis", test_mp3_vorbis);
+	ffaudio_register_wma_file_info_tests();
 	return g_test_run();
 }

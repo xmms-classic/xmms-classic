@@ -476,7 +476,7 @@ int main(int argc, char **argv)
 		const char *demuxer = ffaudio_fixture_formats[i].demuxer;
 		const char *codec = ffaudio_fixture_formats[i].codec;
 
-		if (!g_strcmp0(demuxer, "mp3") ||
+		if (!g_strcmp0(demuxer, "mp3") || !g_strcmp0(demuxer, "asf") ||
 		    !g_strcmp0(demuxer, "ogg") ||
 		    !g_strcmp0(demuxer, "mov") ||
 		    !g_strcmp0(demuxer, "aac") ||

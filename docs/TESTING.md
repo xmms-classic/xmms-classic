@@ -554,10 +554,11 @@ output #241 regressions, bounded reads, encryption rejection, and local-only
 protocol checks remain in their original selections.
 
 The shared fixture table also records policy cases for MP2, Layer I and MPEG
-in WAV, AIFF, WavPack, Musepack SV7/SV8, AC-3 and E-AC-3. Offline generated
-fixtures cover eight little-endian RIFF/WAVE encodings, native FLAC, MP2,
-Layer I, MPEG in WAV, AIFF/AIFC, WavPack, Musepack SV7/SV8, AC-3 and E-AC-3,
-plus the existing MP3, Ogg Vorbis, MP4-family AAC/ALAC and ADTS AAC pairs;
+in WAV, AIFF, WavPack, Musepack SV7/SV8, AC-3, E-AC-3 and ASF/WMA v1/v2.
+Offline generated fixtures cover eight little-endian RIFF/WAVE encodings,
+native FLAC, MP2, Layer I, MPEG in WAV, AIFF/AIFC, WavPack, Musepack SV7/SV8,
+AC-3, E-AC-3 and ASF/WMA v1/v2, plus the existing MP3, Ogg Vorbis,
+MP4-family AAC/ALAC and ADTS AAC pairs;
 signed 8-bit and big-endian/RIFX WAV variants and MPEG Layer I in WAV are
 outside the claimed matrix. Fixture
 identity and TAP paths use demuxer and codec, so equal codec names in
@@ -598,6 +599,15 @@ ASF/WMA fixtures with the FFmpeg CLI. They check Unicode text, missing and
 empty fields, artist fallback, malformed and overflowing disc values,
 duplicate and invalid UTF-8 comments, and malformed containers. Duplicate
 comment fixtures are deterministic in-place edits of a generated FLAC file.
+ASF native-key fixtures are generated with the FFmpeg CLI and checked for
+`title`, `artist`, `author`, `album`, `WM/AlbumTitle`, `track`,
+`WM/PartOfSet`, `genre`, `WM/Year`, `comment` and `composer`. The WMA tests
+also insert deterministic ASF Metadata Library descriptors on stream 0 and
+stream 1, reject content encryption objects, video-only and audio/video ASF
+files, rejected WMA codec tags and multichannel headers, and patch ASF File
+Properties and Stream Properties fields to keep missing or oversized
+duration and malformed bitrate values bounded in title and read-only File
+Info.
 
 `tests/meson/run-test.sh` gives each test process a private `TMPDIR` and
 removes it on success, failure or termination. The fixture helper also removes
@@ -638,6 +648,21 @@ The two-second cases double the frame count. The trailing-data mutation appends
 version or SV7 extradata and halve the fixture, then require rejection or a
 bounded terminal error. Reference decoder commands and expected PCM hashes were
 recorded with FFmpeg 8.1.2.
+
+ASF/WMA fixtures use deterministic S16 PCM encoded by the local FFmpeg CLI
+with `wmav1` or `wmav2` at 48 kHz in `asf`, with optional metadata. The
+48 kHz mono and stereo reference decodes 47104 frames for a one-second
+source and is compared with FFmpeg 8.1.2; the tests allow up to 1024 frames
+of shortfall and 8192 frames of seek alignment. Native ASF metadata fixtures
+insert a Metadata Library object (GUID from the ASF specification) with one
+UTF-16LE descriptor and update the header object count and size. Missing or
+oversized duration patches the ASF File Properties play/send duration and
+preroll fields; malformed bitrate patches the Stream Properties WAVE format
+average-bytes-per-second field. Encryption rejection inserts the ASF
+Content Encryption or Extended Content Encryption object into the header;
+video rejection encodes ASF with WMV2 video, and rejected WMA variants patch
+the stream format tag. No binary fixtures are stored, and the local evidence
+uses FFmpeg 8.1.2 with the enabled CI matrix covering FFmpeg 6.1 and 8.x.
 
 ## FFmpeg build checks
 
