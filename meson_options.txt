@@ -12,12 +12,11 @@ option('opengl', type: 'feature', value: 'auto',
 option('mikmod', type: 'feature', value: 'auto',
   description: 'MikMod input plugin')
 
-option('aac', type: 'feature', value: 'auto', description: 'AAC input support (FFmpeg 6+)')
 option(
   'ffaudio',
   type: 'feature',
   value: 'enabled',
-  description: 'Unified ffaudio input plugin (standard build)',
+  description: 'Unified ffaudio input plugin (requires FFmpeg 6.1+)',
 )
 option('vorbis', type: 'feature', value: 'auto',
   description: 'Ogg Vorbis input plugin')

@@ -54,27 +54,25 @@ move past the usual limits.
 
 ### Expand playback through `ffaudio`
 
-`ffaudio` is enabled by default in standard builds after the legacy WAV
-input retirement in `xmms-classic-tqz.25`. The AAC, Vorbis and `mpg123`
-plugins remain available until their separate reviews. MikMod, CD audio and
-tone generation keep their own plugins.
+`ffaudio` is enabled by default in standard builds, which require FFmpeg.
+The legacy AAC and WAV plugins are retired after their parity reviews; the
+Vorbis and `mpg123` plugins remain available pending their own reviews. MikMod,
+CD audio and tone generation keep their own plugins.
 
 | Status in `ffaudio` | Audio formats |
 | --- | --- |
-| [Verified local playback](docs/ffaudio-migration.md#current-ffaudio-format-limits) (mono or stereo) | Selected WAV variants, native FLAC, MP3, Ogg Vorbis, AAC and ALAC in MP4/M4A, and ADTS AAC. |
-| Planned additions | Ogg Opus, WMA in ASF and Monkey's Audio (APE). |
-| Under evaluation | AIFF, WavPack, Musepack SV7 and SV8, AC-3 and E-AC-3. |
+| [Verified local playback](docs/ffaudio-migration.md#current-ffaudio-format-limits) (mono or stereo) | Selected WAV variants, native FLAC, MP3/MP2/Layer I, Ogg Vorbis, Ogg Opus, AAC and ALAC in MP4/M4A, ADTS AAC, AIFF/AIFC, WavPack, Musepack SV7/SV8, AC-3, E-AC-3, Monkey's Audio (APE) and ASF/WMA v1/v2. |
 | Compatibility checks before retiring `mpg123` | MPEG audio Layers I and II, and MPEG audio in WAV. |
 
 Each [container and codec combination](docs/adr/0013-ffaudio-format-support.md)
 needs its own playback tests. Reading tags or artwork alone does not
 establish playback support.
 
-#### Retirement checks for remaining plugins
+#### Decoder retirement reviews
 
 Each [decoder replacement](docs/adr/0012-unified-ffaudio-input.md) needs a
-separate review and a way to switch back. WAV is retired with rollback
-revision `669e4b29`. The remaining checks include:
+separate review and a way to switch back. AAC and WAV are retired with
+rollback revision `669e4b29`; the remaining checks include:
 
 1. Compare sound quality, seeking, controls, saved settings and tag editing
    with each existing plugin. For MP3, compare the equalizers at the same

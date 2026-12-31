@@ -1,24 +1,27 @@
 # Published ffaudio format matrix
 
 This page publishes the supported containers, codecs, equalizer availability,
-dependencies, license terms and tested limits for the ffaudio input plugin. [ADR 0013](adr/0013-ffaudio-format-support.md) defines the independent
+dependencies, license terms and tested limits for the ffaudio input plugin.
+[ADR 0013](adr/0013-ffaudio-format-support.md) defines the independent
 coverage rules and [ffaudio-migration.md](ffaudio-migration.md) records the
 detailed investigation and fixture provenance. The active build is Meson only;
 the historical Autotools inventory remains context in
 [inventory/autotools-phase0.md](inventory/autotools-phase0.md).
 
-## Enablement and dependencies
+## Default build and dependencies
 
-The ffaudio plugin is enabled by default and standard builds require FFmpeg
-because it now provides primary WAV playback. Packaging passes
-`-Dffaudio=enabled` explicitly, and a profile configured without it can use
-`meson configure build/<profile> -Dffaudio=enabled`. The legacy WAV input is
-retired; AAC, Vorbis and mpg123 remain available until their separate reviews.
-Selection claims local regular files by content, not by suffix, and local
-metadata stays network-free. `http://` and `https://` playback uses the shared
-bounded network transport. Minimal builds disable ffaudio, AAC and the other
-optional inputs with explicit options and verify that no FFmpeg plugin,
-provider or helper artifact is installed.
+The ffaudio plugin is enabled by default. Standard builds require FFmpeg 6.1
+or newer because it handles WAV and AAC/ALAC playback; disable the plugin
+explicitly with `-Dffaudio=disabled` only for minimal builds or rollback
+experiments. Packaging passes `-Dffaudio=enabled` explicitly, and a profile
+configured without it can use
+`meson configure build/<profile> -Dffaudio=enabled`. The legacy WAV and AAC
+inputs are retired; Vorbis and mpg123 remain available pending their own
+reviews. Selection claims local regular files by content, not by suffix, and
+local metadata stays network-free. `http://` and `https://` playback uses the
+shared bounded network transport. Minimal builds disable ffaudio and the other
+optional inputs and verify that no FFmpeg plugin, provider or helper artifact
+is installed.
 
 The build requires FFmpeg 6.1 API floors: libavformat >= 60.16.100,
 libavcodec >= 60.31.102, libavutil >= 58.29.100 and libswresample >= 4.12.100.
@@ -84,9 +87,9 @@ same file.
 | ASF/WMA (`asf`) | `wma2` | 1-2 | Native dB | None | Same ASF limits as WMA v1; encryption, video and unsupported WMA variants rejected |
 | Ogg (`ogg`) | `vorbis` | 1-2 | Native dB | None | 256 KiB probe budget; up to 1024 decoded frames shortfall from final-block dropping; trailing garbage rejected or bounded |
 | Ogg (`ogg`) | `opus` | 1-2 | Native dB | None | 256 KiB probe budget; `.opus`/`.ogg`/`.oga` selected by content; pre-skip and end trim yield exact 48 kHz samples; reported duration subtracts pre-skip; chained streams concatenate; unknown duration reports unknown; OpusHead output gain and ReplayGain apply once with EQ preamp and bypass; OpusTags metadata; Ogg FLAC rejected |
-| MP4 family (`mov`) | `aac` | 1-2 | Native dB | Legacy AAC has no EQ | Validated box tree and brands; 2 LSB clean, up to 128 S16 LSB on seek flush; DRM/video rejected |
-| MP4 family (`mov`) | `alac` | 1-2 | Native dB | Legacy AAC plugin has no ALAC EQ | Lossless exact PCM; same MP4 structural and video limits as AAC |
-| ADTS (`aac`) | `aac` | 1-2 | Native dB | Legacy AAC has no EQ | 256 KiB probe budget; optional ID3v2 at most 32 KiB; duration/bitrate unknown; up to 2047 frames priming/padding |
+| MP4 family (`mov`) | `aac` | 1-2 | Native dB | Legacy AAC retired; had no EQ | Validated box tree and brands; 2 LSB clean, up to 128 S16 LSB on seek flush; DRM/video rejected |
+| MP4 family (`mov`) | `alac` | 1-2 | Native dB | Legacy AAC retired; had no ALAC EQ | Lossless exact PCM; same MP4 structural and video limits as AAC |
+| ADTS (`aac`) | `aac` | 1-2 | Native dB | Legacy AAC retired; had no EQ | 256 KiB probe budget; optional ID3v2 at most 32 KiB; duration/bitrate unknown; up to 2047 frames priming/padding |
 
 The plugin rejects signed 8-bit and big-endian/RIFX WAV variants, MPEG Layer I
 in WAV, Ogg FLAC, MOV/QuickTime brands, compressed or little-endian AIFF
@@ -110,9 +113,14 @@ signatures remain in legacy units.
 | --- | --- | --- | --- | --- |
 | ffaudio (FFmpeg input, `libffaudio.so`) | Every approved pair above plus HTTP/HTTPS streams | Yes | Yes, converts legacy units and preserves parity | Preamp amplitude plus ten Q=1 peaking filters at 31.25, 62.5, 125, 250, 500, 1k, 2k, 4k, 8k and 16k Hz; bands at or above half the source rate bypass; independent filter history per stereo channel; ReplayGain applies before visualization and EQ; nominal frequencies only |
 | mpg123 (legacy MP3 input, `libmpg123.so`) | Legacy raw MPEG audio claims | Yes | Yes | Layer III spectral multipliers only; sample-rate-dependent bin frequencies (nominal values without a rate); Layer I and II do not use this EQ path |
-| aac (legacy AAC input) | ADTS and MP4-family AAC when ffaudio does not claim them | No | Not present | Reports `EQ UNAVAILABLE:`; enable ffaudio for AAC/ALAC equalization |
 | vorbis (legacy Vorbis input) | Ogg Vorbis when ffaudio does not claim it | No | Not present | Has legacy ReplayGain but no equalizer callback; enable ffaudio for Vorbis EQ |
 | cdaudio, mikmod, tonegen | CD, tracker and synthetic inputs | No | Not present | No equalizer callback; reports `EQ UNAVAILABLE:` |
+
+The legacy AAC input plugin has been retired. AAC in MP4, ALAC and ADTS AAC
+are decoded only by ffaudio, so all three now report native decibel equalizer
+availability instead of the former `EQ UNAVAILABLE:` from the legacy plugin.
+AAC equalizer tests compare bypass with unprocessed playback and verify an
+enabled migrated decibel curve changes the decoded audio at the same length.
 
 WAV equalizer availability changed with retirement: the legacy WAV input had
 no equalizer callback and reported `EQ UNAVAILABLE:`, while ffaudio now
@@ -159,11 +167,11 @@ files are committed.
 
 ## CI and staging contract
 
-Meson-enabled jobs configure with `-Daac=enabled -Dffaudio=enabled`, run the
-fast audio selection and the independent `test-ffaudio-format-policy`
-contract, reject missing required cases, duplicate TAP identities, unlisted
-exact cases and every unexpected test or TAP skip, then install to a temporary
-stage with `meson install`. Staging verifies the installed player and SDK,
+Meson-enabled jobs configure with `-Dffaudio=enabled`, run the fast audio
+selection and the independent `test-ffaudio-format-policy` contract, reject
+missing required cases, duplicate TAP identities, unlisted exact cases and
+every unexpected test or TAP skip, then install to a temporary stage with
+`meson install`. Staging verifies the installed player and SDK,
 `libffaudio.so` and `libmpg123.so` equalizer exports, the legacy
 `get_iplugin_info` exports, the retired WAV input absence, the audio tag
 provider, the installed

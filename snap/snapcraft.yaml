@@ -110,7 +110,7 @@ parts:
       meson setup build --prefix=/usr --libdir=lib \
         --buildtype=debugoptimized --wrap-mode=nodownload \
         -Dgtk-mcp=disabled -Dportable=true \
-        -Daac=enabled -Dffaudio=enabled
+        -Dffaudio=enabled
       meson compile -C build -j"$(nproc)"
       DESTDIR="$CRAFT_PART_INSTALL" meson install -C build --no-rebuild
 

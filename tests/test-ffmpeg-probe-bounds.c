@@ -1,4 +1,4 @@
-#include "Input/aac/policy.h"
+#include "Input/ffaudio/policy.h"
 #include "Input/ffmpeg/decoder.h"
 #include "Input/ffmpeg/io.h"
 
@@ -232,7 +232,7 @@ static void test_malformed_headers(void)
 
 	g_assert_true(written);
 	g_assert_no_error(error);
-	g_assert_cmpint(ff_input_open(long_path, &aac_policy, NULL, &input),
+	g_assert_cmpint(ff_input_open(long_path, &ffaudio_policy, NULL, &input),
 			==, 0);
 	g_assert_cmpint(input->duration_ms, ==, -1);
 	ff_input_close(input);
@@ -244,7 +244,7 @@ static void test_malformed_headers(void)
 	written = g_file_set_contents(rate_path, modified, length, &error);
 	g_assert_true(written);
 	g_assert_no_error(error);
-	g_assert_cmpint(ff_input_open(rate_path, &aac_policy, NULL, &input),
+	g_assert_cmpint(ff_input_open(rate_path, &ffaudio_policy, NULL, &input),
 			==, 0);
 	g_assert_cmpint(input->duration_ms, ==, -1);
 	g_assert_cmpint(input->bitrate_bps, ==, -1);
@@ -280,7 +280,7 @@ static void test_live_unknown_duration(void)
 
 	g_assert_nonnull(io);
 	FfInput *input = NULL;
-	int ret = ff_input_open_io(io, &aac_policy, NULL, live_free, &input);
+	int ret = ff_input_open_io(io, &ffaudio_policy, NULL, live_free, &input);
 
 	g_assert_cmpint(ret, ==, 0);
 	g_assert_cmpint(input->duration_ms, ==, -1);

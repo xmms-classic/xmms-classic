@@ -67,7 +67,7 @@ multiple sources apply. See `docs/RESEARCH.md`.
    Run `just checks-for-diff` before pushing and see `docs/dev-profiles.md`.
    - Player: before pushing the final revision, run `just preflight` after your
      last code change. It runs static guards, lint, an incremental build with
-     AAC and ffaudio enabled, the shared PR selection and offline packaging
+     ffaudio enabled, the shared PR selection and offline packaging
      checks, rejecting missing prerequisites, failed checks and required or
      unexpected skips. Add `just pinned lint` before pushing C changes because
      host Cppcheck can differ from the pinned 2.13.0 gate.

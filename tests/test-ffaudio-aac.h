@@ -4,10 +4,6 @@
 #include "audio-fixture.h"
 #include "input-harness.h"
 
-#ifndef AAC_MODULE
-#define AAC_MODULE ""
-#endif
-
 gchar *ffaudio_aac_encode(AudioFixtureContext *ctx, const char *name,
 			  guint frames, guint channels, const char *options,
 			  const char *tags, GError **error);

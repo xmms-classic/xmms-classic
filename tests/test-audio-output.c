@@ -4,22 +4,12 @@
 #include "titlestring.h"
 #include "input-harness.h"
 
-#ifndef AAC_MODULE
-#define AAC_MODULE ""
-#endif
 #ifndef FFAUDIO_MODULE
 #define FFAUDIO_MODULE ""
 #endif
-typedef enum
-{
-	FIXTURE_WAV,
-	FIXTURE_AAC,
-} FixtureKind;
-
 typedef struct
 {
 	const char *module;
-	FixtureKind kind;
 } ModuleCase;
 
 static void put_le16(guint8 *out, guint16 value)
@@ -77,26 +67,10 @@ static gchar *make_wav(const char *name, guint frames, int channels, int rate)
 
 static gchar *make_clip(const ModuleCase *module, const char *name, guint ms)
 {
-	g_autofree gchar *filename = g_strdup_printf(
-		"%s.%s", name, module->kind == FIXTURE_WAV ? "wav" : "m4a");
+	(void) module;
+	g_autofree gchar *filename = g_strdup_printf("%s.wav", name);
 
-	if (module->kind == FIXTURE_WAV)
-		return make_wav(filename, ms * 48, 1, 48000);
-	gchar *path = g_build_filename(g_get_home_dir(), filename, NULL);
-	g_autofree char *quoted = g_shell_quote(path);
-	g_autofree char *command = g_strdup_printf(
-		"ffmpeg -nostdin -loglevel error -y -f lavfi -i "
-		"sine=r=48000:d=%.3f -c:a aac %s", ms / 1000.0, quoted);
-	GError *error = NULL;
-	int status;
-
-	if (g_mkdir_with_parents(g_get_home_dir(), 0700) != 0)
-		g_error("Cannot create fixture directory: %s", g_get_home_dir());
-	g_spawn_command_line_sync(command, NULL, NULL, &status, &error);
-	g_assert_no_error(error);
-	g_spawn_check_wait_status(status, &error);
-	g_assert_no_error(error);
-	return path;
+	return make_wav(filename, ms * 48, 1, 48000);
 }
 
 static guint clip_bytes(guint ms)
@@ -319,40 +293,23 @@ static void test_prompt_cancellation(gconstpointer data)
 
 static void add_module_cases(const ModuleCase *module)
 {
-	if (module->kind == FIXTURE_WAV)
-	{
-		g_test_add_data_func("/audio-output/ffaudio/permanently-busy",
-				     module, test_permanently_busy);
-		g_test_add_data_func("/audio-output/ffaudio/lagging-clock",
-				     module, test_lagging_clock);
-		g_test_add_data_func("/audio-output/ffaudio/seek-during-drain",
-				     module, test_seek_during_drain);
-		g_test_add_data_func("/audio-output/ffaudio/short-clip",
-				     module, test_short_clip);
-		g_test_add_data_func("/audio-output/ffaudio/output-failure",
-				     module, test_output_failure);
-		g_test_add_data_func("/audio-output/ffaudio/prompt-cancellation",
-				     module, test_prompt_cancellation);
-		return;
-	}
-	g_test_add_data_func("/audio-output/aac/permanently-busy", module,
-			     test_permanently_busy);
-	g_test_add_data_func("/audio-output/aac/lagging-clock", module,
-			     test_lagging_clock);
-	g_test_add_data_func("/audio-output/aac/seek-during-drain", module,
-			     test_seek_during_drain);
-	g_test_add_data_func("/audio-output/aac/short-clip", module,
-			     test_short_clip);
-	g_test_add_data_func("/audio-output/aac/output-failure", module,
-			     test_output_failure);
-	g_test_add_data_func("/audio-output/aac/prompt-cancellation", module,
-			     test_prompt_cancellation);
+	g_test_add_data_func("/audio-output/ffaudio/permanently-busy",
+			     module, test_permanently_busy);
+	g_test_add_data_func("/audio-output/ffaudio/lagging-clock",
+			     module, test_lagging_clock);
+	g_test_add_data_func("/audio-output/ffaudio/seek-during-drain",
+			     module, test_seek_during_drain);
+	g_test_add_data_func("/audio-output/ffaudio/short-clip",
+			     module, test_short_clip);
+	g_test_add_data_func("/audio-output/ffaudio/output-failure",
+			     module, test_output_failure);
+	g_test_add_data_func("/audio-output/ffaudio/prompt-cancellation",
+			     module, test_prompt_cancellation);
 }
 
 int main(int argc, char **argv)
 {
-	static const ModuleCase aac = { AAC_MODULE, FIXTURE_AAC };
-	static const ModuleCase ffaudio = { FFAUDIO_MODULE, FIXTURE_WAV };
+	static const ModuleCase ffaudio = { FFAUDIO_MODULE };
 	TitleInput title = {
 		.__size = XMMS_TITLEINPUT_SIZE,
 		.__version = XMMS_TITLEINPUT_VERSION,
@@ -360,8 +317,6 @@ int main(int argc, char **argv)
 
 	g_free(xmms_get_titlestring("%t", &title));
 	g_test_init(&argc, &argv, G_TEST_OPTION_ISOLATE_DIRS, NULL);
-	if (AAC_MODULE[0])
-		add_module_cases(&aac);
 	if (FFAUDIO_MODULE[0])
 		add_module_cases(&ffaudio);
 	return g_test_run();
