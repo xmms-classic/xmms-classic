@@ -81,6 +81,20 @@ int ff_decoder_open(AVFormatContext *format, int stream_index, FfCancel *cancel,
 	 * other codecs stay on the S16 path their exactness tests expect. */
 	decoder->float_output = params->codec_id == AV_CODEC_ID_MP3;
 	decoder->origin = stream->start_time == AV_NOPTS_VALUE ? 0 : stream->start_time;
+	/* WebM Opus reports the pre-skip as a negative start time in FFmpeg 6.1,
+	 * but the decoder already trims it from the first frame. */
+	if (params->codec_id == AV_CODEC_ID_OPUS && decoder->origin < 0 &&
+	    params->initial_padding > 0 && stream->time_base.num > 0 &&
+	    stream->time_base.den > 0)
+	{
+		gint64 pre_skip = av_rescale_q(
+			params->initial_padding,
+			(AVRational){ 1, decoder->rate }, stream->time_base);
+		gint64 limit = av_sat_add64(pre_skip, 1);
+
+		if (limit > 0 && decoder->origin >= -limit)
+			decoder->origin = 0;
+	}
 	decoder->end_sample = -1;
 	if (params->codec_id == AV_CODEC_ID_AAC &&
 	    format->iformat == av_find_input_format("mov") &&

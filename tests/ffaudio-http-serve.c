@@ -354,6 +354,62 @@ void serve_request(FfHttpServer *server, ServerConn *conn,
 		conn_write_all(conn, server->options.body,
 			       server->options.body_len);
 	}
+	else if (!strcmp(path, "/reconnect-timeout"))
+	{
+		if (g_atomic_int_add(&server->retry_attempts, 1) == 0)
+		{
+			conn_printf(conn,
+				"HTTP/1.1 200 OK\r\nContent-Length: %zu\r\n",
+				server->options.body_len);
+			write_icy_headers(server, conn);
+			conn_write(conn, "\r\n");
+			wait_for_stop(server, conn);
+		}
+		else
+			send_http_body(server, conn, server->options.body,
+				       server->options.body_len, range_start);
+	}
+	else if (!strcmp(path, "/reconnect-retry"))
+	{
+		int attempt = g_atomic_int_add(&server->retry_attempts, 1);
+
+		if (attempt == 0)
+		{
+			conn_printf(conn,
+				"HTTP/1.1 200 OK\r\nContent-Length: %zu\r\n",
+				server->options.body_len);
+			write_icy_headers(server, conn);
+			conn_write(conn, "\r\n");
+		}
+		else if (attempt == 1)
+			conn_write(conn,
+				"HTTP/1.1 503 Service Unavailable\r\n"
+				"Content-Length: 0\r\nConnection: close\r\n\r\n");
+		else
+			send_http_body(server, conn, server->options.body,
+				       server->options.body_len, range_start);
+	}
+	else if (!strcmp(path, "/icy-redirect"))
+	{
+		if (g_atomic_int_add(&server->retry_attempts, 1) == 0)
+		{
+			conn_printf(conn,
+				"HTTP/1.1 200 OK\r\nContent-Length: %zu\r\n",
+				server->options.body_len);
+			write_icy_headers(server, conn);
+			conn_write(conn, "\r\n");
+		}
+		else
+			conn_write(conn,
+				"HTTP/1.1 302 Found\r\nLocation: /plain-close\r\n"
+				"Content-Length: 0\r\nConnection: close\r\n\r\n");
+	}
+	else if (!strcmp(path, "/plain-close"))
+	{
+		conn_write(conn, "HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n");
+		conn_write_all(conn, server->options.body,
+			       server->options.body_len);
+	}
 	else if (!strcmp(path, "/not-found"))
 		conn_write(conn,
 			"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n"

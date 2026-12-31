@@ -3,6 +3,7 @@
 void http_icy_reset(FfHttpStream *stream)
 {
 	g_clear_pointer(&stream->icy_name, g_free);
+	stream->icy_seen = FALSE;
 	stream->icy_metaint = 0;
 	stream->icy_audio_left = 0;
 	stream->icy_meta_len = 0;

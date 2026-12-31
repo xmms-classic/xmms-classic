@@ -183,6 +183,7 @@ static void check_opus_skip(const char *format)
 		count += pcm.frames;
 	g_assert_cmpint(ret, ==, AVERROR_EOF);
 	g_assert_cmpint(count, ==, 48000);
+	check_seek(decoder, 500, &pcm);
 	ff_decoder_close(decoder);
 	avformat_close_input(&fmt);
 }

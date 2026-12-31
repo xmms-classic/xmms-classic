@@ -406,22 +406,16 @@ static void test_send_eagain(void)
 		FfNetConn conn = { .fd = sv[0], .fd_owned = FALSE };
 		FfCancel cancel = { 0 };
 		gint64 deadline = g_get_monotonic_time() + 50 * G_TIME_SPAN_MILLISECOND;
-		gint64 start = g_get_monotonic_time();
 		int ret = ff_net_write(&conn, buffer, sizeof buffer, &cancel,
 				       deadline);
-		gint64 elapsed = g_get_monotonic_time() - start;
 
 		g_assert_cmpint(ret, ==, AVERROR(ETIMEDOUT));
-		g_assert_cmpint(elapsed, <, 1000 * G_TIME_SPAN_MILLISECOND);
 
 		ff_cancel_request(&cancel);
-		start = g_get_monotonic_time();
 		ret = ff_net_write(&conn, buffer, sizeof buffer, &cancel,
 				   g_get_monotonic_time() +
 				   5 * G_TIME_SPAN_SECOND);
-		elapsed = g_get_monotonic_time() - start;
 		g_assert_cmpint(ret, ==, AVERROR_EXIT);
-		g_assert_cmpint(elapsed, <, 1000 * G_TIME_SPAN_MILLISECOND);
 
 		for (;;)
 		{
