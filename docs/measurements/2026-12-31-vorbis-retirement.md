@@ -106,8 +106,10 @@ request after the fix. Stalled-response timing stayed bounded.
   `libvorbis.so`; post-retirement DEB, AppImage and Snap artifacts must be
   rebuilt and checked under `.23` before release. Package recipe and smoke
   contract tests pass locally.
-- `xmms-classic-tqz.22` sanitizer coverage for the new editor path remains
-  with that ticket; only the existing focused tests and preflight selection
-  were run here.
+- The later `xmms-classic-tqz.22` sanitizer matrix now includes
+  `test-vorbis-comments` and `test-vorbis-fileinfo-async` plus malformed Ogg
+  probe and open-failure leak regressions; see
+  [the sanitizer evidence](2026-12-31-sanitizer-failure-injection.md) and
+  [the extended audio stress measurement](2026-12-31-audio-stress.md).
 - The FFmpeg 6.1 runtime benchmark and pinned CI runs were not available on
   this host; local measurements used FFmpeg 8.1.2.

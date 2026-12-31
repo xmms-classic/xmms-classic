@@ -1,20 +1,34 @@
 # Reviewed LeakSanitizer suppressions for `just asan`.
 # Passed through LSAN_OPTIONS=suppressions=...; format is leak:<symbol>.
-# Suppress only a specific reviewed allocation site or test/library pattern,
-# never disable leak detection.
+# Suppress only a specific reviewed allocation site or test/library function,
+# never disable leak detection and never match an entire shared library: a
+# module-wide rule would also hide project allocations called from that module.
 #
 # xmms_cfg_get_default_filename deliberately retains old filename pointers for
 # the process lifetime (tests/test-config-sync-startup.c).
 leak:xmms_cfg_get_default_filename
 #
 # Headless GTK/fontconfig/EGL tests call gtk_init() and exit without tearing
-# down library-global font, layout and display caches. Without these matches,
-# test-ffaudio-ownership and test-ffaudio-variations cannot join the sanitizer
-# matrix; project allocations remain visible.
-leak:libfontconfig.so*
-leak:libpango-1.0.so*
-leak:libpangoft2-1.0.so*
-leak:libpangocairo-1.0.so*
-leak:libgtk-4.so*
-leak:libEGL_mesa.so*
-leak:libgallium*
+# down library-global font, layout and display caches. These entries name the
+# concrete fontconfig, pango and Mesa allocation sites observed in those cache
+# stacks; project frames and allocator functions such as g_malloc stay visible.
+leak:FcValueSave
+leak:FcConfigSetDefaultSubstitute
+leak:FcFontRenderPrepare
+leak:FcFontSetMatch
+leak:FcFontSetList
+leak:FcPatternBuild
+leak:FcLangSetCopy
+leak:FcCharSetAddChar
+leak:FcInit
+leak:XML_ParseBuffer
+leak:pango_layout_get_size
+leak:pango_layout_get_lines_readonly
+leak:gtk_layout_manager_measure
+leak:gtk_editable_set_text
+leak:gtk_init
+leak:gtk_init_check
+leak:gdk_display_manager_open_display
+leak:gdk_x11_display_open
+leak:gdk_display_prepare_gl
+leak:driCreateNewScreen3

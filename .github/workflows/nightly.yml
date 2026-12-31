@@ -9,15 +9,17 @@ name: Nightly development build
 #     build without optional plugins;
 #   - bounded ASan/UBSan smoke stress checks and the extended audio stress
 #     matrix (seeded corruption, injected allocation/partial-init failures,
-#     malformed headers/tags, late-corrupt AAC/MP4 tails, truncated transport
-#     responses and send EAGAIN stress from xmms-classic-tqz.34).
+#     malformed headers/tags, Vorbis editor/probe cleanup, late-corrupt
+#     AAC/MP4 tails, truncated transport responses and send EAGAIN stress from
+#     xmms-classic-tqz.34 and xmms-classic-tqz.22).
 # Only a green GCC build with a passing full test suite uploads its staged
-# install tree as one short-lived Actions artifact named
+# install tree as one short-lived GitHub Actions artifact named
 # `xmms-classic-nightly-<version>-<YYYYMMDD>-g<shortsha>-meson`,
 # which expires after 7 days. Nightly output therefore stays outside
 # official channels (docs/BUILD-MIGRATION.md) and cannot be mistaken for
-# a release. The workflow token is read-only, and no step creates a
-# release, pushes a package, or touches a store. The BUILD-INFO.txt in
+# a release. The workflow token is read-only: it uploads short-lived Actions
+# logs, status, coverage report and staged-build artifacts, and no step
+# publishes a release, package or store artifact. The BUILD-INFO.txt in
 # every artifact records the version, commit, UTC date and run URL.
 # packages: read is read-only too, only for the ci-noble image pull,
 # exactly as release-gates.yml grants it; actions: read only fetches the

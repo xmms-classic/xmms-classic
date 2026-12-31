@@ -105,7 +105,7 @@
         "id": "stress",
         "job": "Nightly stress and sanitizers (ubuntu-24.04)",
         "coverage": "stress",
-        "description": "Extended audio stress and ASan/LSan/UBSan matrix: seeded fixture corruption, late AAC/MP4 tails, malformed headers/tags, truncated transport responses, injected allocation/partial-init failures, repeated seek/pause/drain/switch/unload/shutdown lifecycles, local 250 ms and network 1 s stop targets, no-GTK-thread network checks and send EAGAIN stress; bounded runtime, storage and logs",
+        "description": "Extended audio stress and ASan/LSan/UBSan matrix: seeded fixture corruption, late AAC/MP4 tails, malformed headers/tags, Vorbis editor and probe cleanup/overflow/large-file regressions, truncated transport responses, injected allocation/partial-init failures, repeated seek/pause/drain/switch/unload/shutdown lifecycles, local 250 ms and network 1 s stop targets, no-GTK-thread network checks and send EAGAIN stress; bounded runtime, storage and logs",
         "owner": "Tuomo Tuunanen",
         "tracking_issue": "xmms-classic-tqz.34",
         "artifact": "nightly-stress-logs",
@@ -134,7 +134,7 @@
       "seed": "0x240",
       "budget_seconds": 2700,
       "target_window_minutes": "30-60",
-      "measured_local_seconds": 110
+      "measured_local_seconds": 257
     }
   },
   "pr": {
@@ -4862,7 +4862,11 @@
         "/vorbis-comments/remove-fields",
         "/vorbis-comments/remove-all",
         "/vorbis-comments/preserve-audio",
-        "/vorbis-comments/replaygain-validation"
+        "/vorbis-comments/replaygain-validation",
+        "/vorbis-comments/editor-open-failure-cleanup",
+        "/vorbis-comments/probe-malformed-metadata",
+        "/vorbis-comments/probe-logical-stream-serial",
+        "/vorbis-comments/probe-large-sparse-and-cancel"
       ]
     },
     "test-window-geometry": {

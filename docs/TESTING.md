@@ -872,8 +872,10 @@ report` job runs with `if: always()` after all checks, downloads the `nightly-*`
 artifacts, and runs `tools/nightly-report.py` with the inventory metadata in
 [`tests/expected-inventory.json`](../tests/expected-inventory.json). All
 nightly artifacts expire after 7 days, the workflow permissions stay
-read-only (`actions: read` only looks up the last successful nightly run), and
-no step publishes a release, package or store artifact.
+read-only (`actions: read` only looks up the last successful nightly run). The
+workflow uploads short-lived GitHub Actions artifacts (logs, status, coverage
+report and the green GCC staged build); no step publishes a release, package or
+store artifact.
 
 The report prints and uploads `nightly-coverage-report` (JSON, Markdown and
 text) and appends the Markdown to the run summary. It shows selected versus
@@ -943,13 +945,16 @@ packet/frame/codec/resampler conversion, checks partial-state cleanup on each
 early exit, and repeats plugin pause, seek, drain, switching, unload and
 shutdown lifecycles. `test-ffaudio-format-policy` runs the independent format
 policy matrix, Musepack seeking and malformed/truncated cases under the same
-sanitizers. The nightly matrix also runs malformed header/tag metadata,
-`test-ffaudio-variations` late-corrupt AAC/MP4 tails, local HTTP truncation
-and stalled connections, `test-audio-output` blocked-output and
-seek-while-draining cases, `test-ffaudio-playlist` pause/switch/EOF cases,
-and `test-ffaudio-ownership` repeated plugin load, disable and unload with
-ASan/LSan or UBSan. Local stop assertions enforce the 250 ms local target and
-the network tests enforce the 1 s network stop target; selection and metadata
+sanitizers. The nightly matrix also runs `test-vorbis-comments` editor write
+and open-failure cleanup, malformed Ogg granule/bitrate and large sparse-file
+probe regressions, and `test-vorbis-fileinfo-async` editable File Info dialog
+lifecycles; malformed header/tag metadata, `test-ffaudio-variations`
+late-corrupt AAC/MP4 tails, local HTTP truncation and stalled connections,
+`test-audio-output` blocked-output and seek-while-draining cases,
+`test-ffaudio-playlist` pause/switch/EOF cases, and `test-ffaudio-ownership`
+repeated plugin load, disable and unload with ASan/LSan or UBSan. Local stop
+assertions enforce the 250 ms local target and the network tests enforce the
+1 s network stop target; selection and metadata
 tests assert zero loopback connections and stalled-header playback returns
 before network I/O, verifying no GTK-thread network I/O. `send EAGAIN` stress
 found and covers the `ff_net_write` wait error path. Local stop-target and
@@ -958,13 +963,17 @@ sanitizer evidence is kept separate from pinned CI evidence in
 
 Bounds are explicit: a 2700-second overall budget and 900-second per-command
 deadline (both safety limits, not performance thresholds), 2 MiB tail-capped
-logs, a 64 MiB output budget, private `TMPDIR` and sanitizer build trees
-removed on success or failure, and child process groups terminated on timeout
-or failure. The nightly target window is 30 to 60 minutes; it is recorded in
+per-command logs, a 64 MiB output budget, private `TMPDIR` and sanitizer build
+trees removed on success or failure, and child process groups terminated on
+timeout or failure. `tools/nightly-stress.sh` also caps `stress.log` sections
+via `XMMS_STRESS_LOG_BYTES` (default 524288 bytes) and marks any truncated
+section. The nightly job window of 30 to 60 minutes is an upper-bound CI planning
+window, not a measured local runtime: the 60-minute workflow timeout and
+2700-second budget bound the full stress job, while the bounded local matrix
+runs in a few minutes, as recorded in
 [the 2026-12-31 measurement](measurements/2026-12-31-audio-stress.md) and
-[the sanitizer evidence](measurements/2026-12-31-sanitizer-failure-injection.md)
-and is not enforced as a performance gate. Performance benchmarks stay separate and
-optional (`just bench-build`, `tools/bench-input.py`).
+[the sanitizer evidence](measurements/2026-12-31-sanitizer-failure-injection.md).
+That local runtime is evidence, not an enforced performance gate. Performance benchmarks stay separate and optional (`just bench-build`, `tools/bench-input.py`).
 
 <a id="nightly-coverage-and-restoring-pr-coverage"></a>
 ### Restoring PR coverage and rollback
