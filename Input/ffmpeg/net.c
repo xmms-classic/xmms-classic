@@ -212,6 +212,8 @@ int ff_net_write(FfNetConn *conn, const guint8 *buffer, gsize size,
 			{
 				ret = ff_wait_fd(conn->fd, G_IO_OUT, cancel,
 					      deadline);
+				if (ret < 0)
+					return ret;
 				continue;
 			}
 			else if (count < 0 && errno == EINTR)

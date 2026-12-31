@@ -188,8 +188,8 @@ if [ "$rc" -eq 0 ] &&
 	require_out "$out" 'status: PASS' 'reports a green nightly run' &&
 	require_out "$out" 'revision: 1111111111111111111111111111111111111111' 'shows tested revision' &&
 	require_out "$out" 'last good revision: 2222222222222222222222222222222222222222' 'shows last good revision' &&
-	require_out "$out" 'selected tests: 225' 'shows selected test count' &&
-	require_out "$out" 'executed tests: 225' 'shows executed test count' &&
+	require_out "$out" 'selected tests: 226' 'shows selected test count' &&
+	require_out "$out" 'executed tests: 226' 'shows executed test count' &&
 	require_out "$out" 'selected cases:' 'shows selected case count' &&
 	require_out "$out" 'executed cases:' 'shows executed case count' &&
 	require_out "$out" 'moved cases verified:' 'shows moved case verification' &&
@@ -215,7 +215,7 @@ if [ "$rc" -ne 0 ] &&
 	require_out "$out" 'status: MISSING' 'marks the check missing' &&
 	require_out "$out" 'evidence:' 'shows evidence for the missing check' &&
 	require_out "$out" 'owner: Tuomo Tuunanen' 'shows a failure owner' &&
-	require_out "$out" 'tracking: beads:xmms-classic-9fbp.6' 'shows a tracking path' &&
+	require_out "$out" 'tracking: beads:xmms-classic-tqz.34' 'shows a tracking path' &&
 	require_out "$out" 'local reproduction: sh tools/nightly-stress.sh' \
 		'shows the local reproduction command'; then
 	ok "reports a simulated missing check visibly"

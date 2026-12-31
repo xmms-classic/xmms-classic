@@ -62,7 +62,7 @@ static void check_alac(void)
 {
 	g_autoptr(AudioFixtureContext) ctx =
 		audio_fixture_context_new("ffmpeg-decoder-alac");
-	char *path = fixture_alac(ctx);
+	g_autofree char *path = fixture_alac(ctx);
 	AVFormatContext *format = open_format(path, NULL);
 	FfDecoder *decoder;
 	FfPcm pcm;
@@ -100,7 +100,7 @@ static void check_aac(gboolean raw)
 {
 	g_autoptr(AudioFixtureContext) ctx =
 		audio_fixture_context_new("ffmpeg-decoder-aac");
-	char *path = fixture_aac(ctx, raw);
+	g_autofree char *path = fixture_aac(ctx, raw);
 	AVFormatContext *format = open_format(path, NULL);
 	FfDecoder *decoder;
 	FfPcm pcm;
@@ -135,7 +135,7 @@ static void check_aac_io_error(void)
 {
 	g_autoptr(AudioFixtureContext) ctx =
 		audio_fixture_context_new("ffmpeg-decoder-aac-eio");
-	char *path = fixture_aac(ctx, FALSE);
+	g_autofree char *path = fixture_aac(ctx, FALSE);
 	AVFormatContext *format = open_format(path, NULL);
 	FfDecoder *decoder;
 	FfPcm pcm;
@@ -185,7 +185,7 @@ static void test_cancel(void)
 	AudioFixturePcm spec = audio_fixture_tone_clip(48000, 98304, 1, 375.0);
 	audio_fixture_begin_case(ctx, "cancel");
 	GError *error = NULL;
-	gchar *path = audio_fixture_encode_verified(
+	g_autofree gchar *path = audio_fixture_encode_verified(
 		ctx, &spec, AUDIO_FIXTURE_FORMAT_M4A_AAC, "cancel.m4a",
 		NULL, &error);
 	g_assert_no_error(error);
