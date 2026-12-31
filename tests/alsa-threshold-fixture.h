@@ -16,6 +16,7 @@ typedef struct
 	int starts;
 	int start_calls;
 	int start_failures;
+	int delay_errno;
 	guint8 *queue;
 	GByteArray *played;
 } AlsaThresholdDevice;
@@ -46,6 +47,13 @@ static void threshold_device_clear(AlsaThresholdDevice *device)
 static void threshold_device_drop(AlsaThresholdDevice *device)
 {
 	device->state = SND_PCM_STATE_SETUP;
+	device->queued_bytes = 0;
+}
+
+/* A device that vanished mid-stream: the hardware queue is gone with it. */
+static void threshold_device_disconnect(AlsaThresholdDevice *device)
+{
+	device->state = SND_PCM_STATE_DISCONNECTED;
 	device->queued_bytes = 0;
 }
 

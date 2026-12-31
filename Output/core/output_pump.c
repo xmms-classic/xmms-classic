@@ -182,9 +182,27 @@ int output_core_free(output_core *core)
 	return free_bytes;
 }
 
+/* A gone-for-good device with nothing outstanding lost the queued audio:
+ * publish failure; outstanding audio keeps the frozen estimate until the
+ * next failing write publishes it. */
+static gboolean output_core_device_gone(output_core *core, int device_used)
+{
+	gboolean outstanding;
+
+	if (device_used != OUTPUT_CORE_DEVICE_GONE)
+		return FALSE;
+	pthread_mutex_lock(&core->state_lock);
+	outstanding = core->transfer_pending ||
+		output_core_ring_used_locked(core) > 0;
+	pthread_mutex_unlock(&core->state_lock);
+	if (outstanding || !output_core_is_going(core))
+		return FALSE;
+	output_core_fail(core);
+	return TRUE;
+}
+
 /* Completion is honest: only a going, unpaused core with an empty ring
- * and a positively empty device is drained; an unknown device estimate
- * keeps a paused or dropped sink playing. */
+ * and a positively empty device is drained; unknown keeps playing. */
 int output_core_playing(output_core *core)
 {
 	int ring_used;
@@ -200,7 +218,11 @@ int output_core_playing(output_core *core)
 	ring_used = output_core_ring_used_locked(core);
 	pthread_mutex_unlock(&core->state_lock);
 	if (core->ops->device_buffer_used)
+	{
 		device_used = core->ops->device_buffer_used(core->ctx);
+		if (output_core_device_gone(core, device_used))
+			return FALSE;
+	}
 	if (ring_used > 0 || device_used != 0)
 		return TRUE;
 
@@ -210,6 +232,22 @@ int output_core_playing(output_core *core)
 #define OUTPUT_TIME_ATTEMPTS 8
 #define OUTPUT_TIME_RETRY_US 500
 
+static int output_core_written_time_locked(output_core *core)
+{
+	if (core->written_bps <= 0)
+		return 0;
+	return (int) (core->written * 1000 / core->written_bps);
+}
+
+static int output_core_clamp_time_locked(output_core *core, int time)
+{
+	int written_time = output_core_written_time_locked(core);
+
+	if (written_time > 0 && time >= written_time)
+		return written_time - 1;
+	return time;
+}
+
 /* Publishes the played position; while the ring or device holds audio,
  * a position at or past the written time is pulled back to written - 1. */
 static int output_core_accept_time(output_core *core, guint64 output_bytes,
@@ -218,21 +256,19 @@ static int output_core_accept_time(output_core *core, guint64 output_bytes,
 	guint64 played = output_bytes >= device_used ?
 		output_bytes - device_used : 0;
 	int time = core->output_time_offset;
-	int written_time = 0;
 
 	if (core->output.bps > 0)
 		time += (int) (played * 1000 / core->output.bps);
-	if (core->written_bps > 0)
-		written_time = (int) (core->written * 1000 /
-				      core->written_bps);
-	if (written_time > 0 && time >= written_time &&
-	    (output_core_ring_used_locked(core) > 0 || device_used > 0))
-		time = written_time - 1;
+	if (output_core_ring_used_locked(core) > 0 || device_used > 0)
+		time = output_core_clamp_time_locked(core, time);
 	core->published_time = time;
 	return time;
 }
 
-static int output_core_stored_time(output_core *core)
+/* The exhausted-retry fallback keeps the accepted-sample invariant: with
+ * audio possibly outstanding, even an unknown estimate, the stored
+ * position stays below the written clock. */
+static int output_core_stored_time(output_core *core, int device_used)
 {
 	int time;
 
@@ -243,23 +279,22 @@ static int output_core_stored_time(output_core *core)
 		return -2;
 	}
 	time = core->published_time;
+	if (core->transfer_pending || output_core_ring_used_locked(core) > 0 ||
+	    device_used != 0)
+		time = output_core_clamp_time_locked(core, time);
+	core->published_time = time;
 	pthread_mutex_unlock(&core->state_lock);
 	return time;
 }
 
 /* Pairs the submitted byte count with the device delay. Sinks without a
  * delay callback take one snapshot under the state lock: the worker
- * publishes the counters together, so the snapshot is coherent even with a
- * transfer in flight, and the query never waits behind a blocked device
- * write. Device-backed outputs sample the delay outside the lock and
- * revalidate the submitted bytes and transfer flag after the sample; a
- * transfer that straddled the delay sample moves the retry forward a
- * bounded number of times, and failure that lands during the query turns
- * the result into -2. A device callback reports a negative estimate when
- * it has no usable delay, and the exhausted or unusable query falls back
- * to the last accepted position instead of pairing stale bytes with a
- * delay that no longer describes the device; every return path answers
- * -2 once failure is published. */
+ * publishes the counters together, so the snapshot is coherent even with
+ * a transfer in flight, and the query never waits behind a blocked write.
+ * Device-backed outputs sample the delay outside the lock and revalidate
+ * the submitted bytes and transfer flag, retrying a bounded number of
+ * times; a gone-for-good device or failure during the query answers -2,
+ * and the exhausted or unusable query falls back to the stored position. */
 int output_core_output_time(output_core *core)
 {
 	int device_used = 0;
@@ -297,6 +332,8 @@ int output_core_output_time(output_core *core)
 		pthread_mutex_unlock(&core->state_lock);
 
 		device_used = core->ops->device_buffer_used(core->ctx);
+		if (output_core_device_gone(core, device_used))
+			return -2;
 		if (device_used >= 0)
 		{
 			pthread_mutex_lock(&core->state_lock);
@@ -323,7 +360,7 @@ int output_core_output_time(output_core *core)
 			g_usleep(OUTPUT_TIME_RETRY_US);
 	}
 
-	return output_core_stored_time(core);
+	return output_core_stored_time(core, device_used);
 }
 
 int output_core_written_time(output_core *core)

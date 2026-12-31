@@ -349,13 +349,67 @@ static void test_playing_requires_consumed_audio(void)
 	fixture_free(f);
 }
 
+/* The exhausted-retry fallback keeps the completion invariant of an
+   accepted sample: with a transfer in flight, ring bytes or an unknown
+   device estimate outstanding, the stored position stays below the
+   written clock instead of converging into EOF. */
+static void test_output_time_stored_fallback_holds_position(void)
+{
+	Fixture *f = fixture_new();
+	char tail[176];
+
+	memset(tail, 0x5a, sizeof tail);
+	fixture_start(f, 4096, 0, 0, 512, FALSE);
+	output_core_set_prebuffer(f->core, FALSE);
+	output_core_flush(f->core, 1000, FALSE, TRUE, TRUE);
+	g_assert_cmpint(output_core_written_time(f->core), ==, 1000);
+	g_assert_true(output_core_write(f->core, tail, sizeof tail));
+
+	f->core->transfer_pending = TRUE;
+	f->device_buffer = 176400;
+	g_assert_cmpint(output_core_output_time(f->core), ==, 999);
+	f->device_buffer = -1;
+	g_assert_cmpint(output_core_output_time(f->core), ==, 999);
+
+	/* Paused before the first accepted sample: the ring tail alone
+	   keeps the fallback below the written clock. */
+	f->core->transfer_pending = FALSE;
+	g_assert_cmpint(output_core_output_time(f->core), ==, 999);
+	g_assert_true(output_core_playing(f->core));
+
+	fixture_free(f);
+}
+
+/* A gone-for-good device with nothing outstanding has lost the queued
+   audio: the failure publishes instead of stalling the drain forever. */
+static void test_device_gone_publishes_failure(void)
+{
+	Fixture *f = fixture_new();
+	char data[512];
+
+	memset(data, 0, sizeof(data));
+	fixture_start(f, 4096, 0, 0, 512, FALSE);
+	output_core_set_prebuffer(f->core, FALSE);
+	g_assert_true(output_core_write(f->core, data, sizeof data));
+
+	f->device_buffer = OUTPUT_CORE_DEVICE_GONE;
+	g_assert_true(output_core_playing(f->core));
+	g_assert_false(output_core_failed(f->core));
+
+	drain(f);
+	g_assert_false(output_core_playing(f->core));
+	g_assert_true(output_core_failed(f->core));
+	g_assert_cmpint(output_core_output_time(f->core), ==, -2);
+
+	fixture_free(f);
+}
+
 static output_core *stop_probe_core;
 
 static void stop_probe_publishes_failure(void)
 {
 	output_core_fail(stop_probe_core);
 }
-
 static void test_stop_preserves_published_failure(void)
 {
 	Fixture *f = fixture_new();
@@ -415,6 +469,8 @@ int main(int argc, char **argv)
 	g_test_init(&argc, &argv, NULL);
 	g_test_add_func("/output-core/output-time-transfer-coherence",
 			test_output_time_transfer_coherence);
+	g_test_add_func("/output-core/device-gone-publishes-failure",
+			test_device_gone_publishes_failure);
 	g_test_add_func("/output-core/fail-publication-visible",
 			test_fail_publication_visible);
 	g_test_add_func("/output-core/output-time-blocked-write-snapshot",
@@ -429,6 +485,8 @@ int main(int argc, char **argv)
 			test_output_time_entry_failure);
 	g_test_add_func("/output-core/output-time-exhausted-retry-failure",
 			test_output_time_exhausted_retry_failure);
+	g_test_add_func("/output-core/output-time-stored-fallback-holds-position",
+			test_output_time_stored_fallback_holds_position);
 	g_test_add_func("/output-core/playing-requires-consumed-audio",
 			test_playing_requires_consumed_audio);
 	g_test_add_func("/output-core/stop-preserves-published-failure",

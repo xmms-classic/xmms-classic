@@ -38,6 +38,8 @@ typedef struct
 	void (*close_device)(void *ctx);
 } OutputCoreOps;
 
+#define OUTPUT_CORE_DEVICE_GONE (-2)
+
 /* Producer-side effect chain, implemented on top of the xmms effect API.
  * The core never includes plugin.h. */
 typedef struct
