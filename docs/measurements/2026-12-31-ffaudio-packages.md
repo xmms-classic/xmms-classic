@@ -2,10 +2,11 @@
 
 Ticket `xmms-classic-tqz.23`. This records the actual native, Debian,
 AppImage and strict core24 Snap builds made after enabling FFmpeg/ffaudio in
-the package recipes. The tested source tree is integration
-`b6da7ed8ccb1e5b3e28312018ef2a4a70fe5b3f3` plus this ticket's packaging
-changes; the artifacts were built before the final commit and the later
-commit has only evidence documentation changes.
+the package recipes and merging integration
+`c01a42b7ed5b8f19fb5647765de30a6c3c0b00ff` (including tqz.9 CI/staging and
+tqz.6 Ogg Opus). The tested merge tree is
+`4d3a4fc39b1810ce161b29fb4083a57870b5c5ae`; the final commit changes only
+this evidence documentation.
 
 ## Environment and commands
 
@@ -27,10 +28,10 @@ Commands and results:
 | Native stage | `meson setup build/package-native --prefix=/usr --libdir=lib --buildtype=debugoptimized --wrap-mode=nodownload -Dgtk-mcp=disabled -Dportable=true -Daac=enabled -Dffaudio=enabled`; `meson compile -C build/package-native -j4`; `DESTDIR=/tmp/opencode/native-packaged-stage meson install -C build/package-native --no-rebuild` | passed |
 | Native audit and smoke | `python3 tools/package-audit.py --format native --version 0.2.0 --stage /tmp/opencode/native-packaged-stage --report ...`; `env -u DISPLAY XMMS_SMOKE_PLAYBACK_SECS=2 sh tools/package-smoke.sh --version 0.2.0 --checks ffaudio,eq,legacy-plugin,discovery,helpers /tmp/opencode/native-packaged-stage` | passed; all five checks `ok -` |
 | DEB build | `TMPDIR=/tmp/opencode DEB_BUILD_OPTIONS=nocheck just package deb` | built and passed `lintian --fail-on error`, isolated install, SDK fixture and package smoke; see gap below |
-| DEB audit | `podman run --rm --network=none -v "$PWD:/project:ro" -v /tmp/opencode/deb-stage:/stage:ro xmms-classic-deb:24.04-ffmpeg python3 /project/tools/package-audit.py --format deb --version 0.2.0 --stage /stage --artifact /project/dist/deb/xmms-classic_0.2.0-1~ubuntu24.04_amd64.deb --report ...` | passed; 14/14 demuxers, 24/24 decoders |
+| DEB audit | `podman run --rm --network=none -v "$PWD:/project:ro" -v /tmp/opencode/deb-stage:/stage:ro xmms-classic-deb:24.04-ffmpeg python3 /project/tools/package-audit.py --format deb --version 0.2.0 --stage /stage --artifact /project/dist/deb/xmms-classic_0.2.0-1~ubuntu24.04_amd64.deb --report ...` | passed; 14/14 demuxers, 25/25 decoders |
 | AppImage build | `TMPDIR=/tmp/opencode just package appimage` | passed build, checker, relocated maps, package smoke and audit |
 | Snap build | `podman run --rm -v "$PWD":/project -w /project -v /tmp/opencode/snapcraft-cache:/root/.cache/snapcraft:Z xmms-classic-snapcraft:24.04 sh -ec 'sed -i "s/archive.ubuntu.com/us.archive.ubuntu.com/g" /etc/apt/sources.list.d/ubuntu.sources; snapcraft pack --destructive-mode --output /project/dist/snap'` | passed pack; `tools/check-snap.sh` and audit passed; see gap below |
-| Snap audit | `python3 tools/package-audit.py --format snap --version 0.2.0 --artifact dist/snap/xmms-classic_0.2.0_amd64.snap --report dist/reports/snap-report.json` | passed; 14/14 demuxers, 24/24 decoders |
+| Snap audit | `python3 tools/package-audit.py --format snap --version 0.2.0 --artifact dist/snap/xmms-classic_0.2.0_amd64.snap --report dist/reports/snap-report.json` | passed; 14/14 demuxers, 25/25 decoders |
 
 ## Artifact footprint
 
@@ -39,11 +40,11 @@ All sizes and hashes are from the built files and the audit reports written to
 
 | Artifact | SHA-256 | Compressed / package size | Installed size from audit | Staged shared libraries | FFmpeg |
 | --- | --- | --- | --- | ---: | --- |
-| `xmms-classic_0.2.0-1~ubuntu24.04_amd64.deb` | `d2a7c35b26c9966d8a56ced9c859c8f49171973082113e0dc63256cf50ba77d1` | 4,071,226 bytes | 9,558,190 bytes (`Installed-Size: 9568` KiB) | 24 | `7:6.1.1-3ubuntu5` |
-| `xmms-classic-dev_0.2.0-1~ubuntu24.04_amd64.deb` | `b8f3ef04355f1aab40e72b07ba033d6a8360e90f8c0129505fd0b492795fb836` | 53,150 bytes | not audited (development files) | n/a | n/a |
-| `xmms-classic_0.2.0_amd64.AppImage` | `34daaf9f0628b60b15ca10cec96b117460e6e4993f71168ce88c5b6a9d19b606` | 89,643,512 bytes | 238,911,073 bytes | 206 | `7:6.1.1-3ubuntu5` |
-| `xmms-classic_0.2.0_amd64.snap` | `39b6968566496c0b6f3c5f4a2317a60040c384c1f6538af2e0ab6e8c406e3ad6` | 200,548,352 bytes (compressed Snap) | 674,719,387 bytes | 635 | `7:6.1.1-3ubuntu5` |
-| Native staged install | n/a | n/a | 18,026,981 bytes | 23 | `7:8.1.2-2ubuntu2` (host shared libraries) |
+| `xmms-classic_0.2.0-1~ubuntu24.04_amd64.deb` | `bb1716606a354d2063de7836b22213266f4e6ffa2c08f86dcc9270392a045bf2` | 4,069,470 bytes | 9,558,190 bytes (`Installed-Size: 9568` KiB) | 24 | `7:6.1.1-3ubuntu5` |
+| `xmms-classic-dev_0.2.0-1~ubuntu24.04_amd64.deb` | `acac3c33f298f82b44dda76249e68bcd2a081205bd1426820751c9994a5aa7b6` | 53,148 bytes | not audited (development files) | n/a | n/a |
+| `xmms-classic_0.2.0_amd64.AppImage` | `034bafc0f345012ab9f83a90d3f642ea4e5c28442db9843ee38a9753a24493ac` | 89,647,608 bytes | 238,912,817 bytes | 206 | `7:6.1.1-3ubuntu5` |
+| `xmms-classic_0.2.0_amd64.snap` | `02dca2077de684b613f9f2f40af72c73a08fad973e0cfd5d135e95c244fb5c74` | 200,548,352 bytes (compressed Snap) | 674,721,123 bytes | 635 | `7:6.1.1-3ubuntu5` |
+| Native staged install | n/a | n/a | 18,028,685 bytes | 23 | `7:8.1.2-2ubuntu2` (host shared libraries) |
 
 Debian runtime `Depends` recorded by `dpkg-deb -f`:
 
@@ -82,21 +83,21 @@ image and the Snap's packaged Debian changelogs:
 The audit loads the actual staged `libavformat` and `libavcodec` and calls
 `av_find_input_format` and `avcodec_find_decoder_by_name`. Every build passed
 14/14 expected demuxers (`wav`, `flac`, `mp3`, `ogg`, `mov`, `aac`, `aiff`,
-`wv`, `mpc`, `mpc8`, `ac3`, `eac3`, `ape`, `asf`) and 24/24 expected decoders
+`wv`, `mpc`, `mpc8`, `ac3`, `eac3`, `ape`, `asf`) and 25/25 expected decoders
 (`pcm_u8`, `pcm_s16le`, `pcm_s24le`, `pcm_s32le`, `pcm_f32le`, `pcm_f64le`,
 `pcm_alaw`, `pcm_mulaw`, `mp1`, `mp2`, `mp3`, `mp3float`, `flac`, `vorbis`,
-`aac`, `alac`, `wavpack`, `mpc7`, `mpc8`, `ac3`, `eac3`, `ape`, `wmav1`,
-`wmav2`). FFmpeg's embedded build configuration showed `--enable-gpl` and no
-`--enable-nonfree`; its runtime version was `6.1.1-3ubuntu5` for all Ubuntu
-24.04 artifacts and `8.1.2-2ubuntu2` for native.
+`opus`, `aac`, `alac`, `wavpack`, `mpc7`, `mpc8`, `ac3`, `eac3`, `ape`,
+`wmav1`, `wmav2`). FFmpeg's embedded build configuration showed `--enable-gpl`
+and no `--enable-nonfree`; its runtime version was `6.1.1-3ubuntu5` for all
+Ubuntu 24.04 artifacts and `8.1.2-2ubuntu2` for native.
 
-The production policy matrix in [ffaudio-migration.md](../ffaudio-migration.md)
-is the approved user-facing matrix: WAV (PCM u8/s16/s24/s32/f32/f64, A-law,
-μ-law, MP2, MP3 with EQ), FLAC, MPEG Layer I/II/III and MP3 in WAV, Ogg
-Vorbis, MP4 AAC/ALAC, ADTS AAC, AIFF/AIFC, WavPack, Musepack SV7/SV8, AC-3,
-E-AC-3, Monkey's Audio APE 3.80–3.99, and ASF/WMA v1/v2. Ogg Opus and Ogg FLAC
-remain rejected on this branch; Ogg Opus is owned by concurrent
-`xmms-classic-tqz.6`.
+The published production policy matrix is
+[ffaudio-formats.md](../ffaudio-formats.md): WAV (PCM u8/s16/s24/s32/f32/f64,
+A-law, μ-law, MP2, MP3 with EQ), FLAC, MPEG Layer I/II/III and MP3 in WAV, Ogg
+Vorbis, Ogg Opus (including chained streams and header gain with ReplayGain/EQ
+preamp), MP4 AAC/ALAC, ADTS AAC, AIFF/AIFC, WavPack, Musepack SV7/SV8, AC-3,
+E-AC-3, Monkey's Audio APE 3.80–3.99, and ASF/WMA v1/v2. Ogg FLAC remains
+rejected.
 
 ## Licenses, source obligations and updates
 
