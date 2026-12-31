@@ -564,6 +564,10 @@ check_ffaudio()
 		not_ok "ffaudio: staged plugin directory is missing"
 		return
 	fi
+	if [ -e "$plugin_dir/Input/libaac.so" ]; then
+		not_ok "ffaudio: retired Input/libaac.so is present"
+		_ff_fail=1
+	fi
 	if [ -e "$plugin_dir/Input/libwav.so" ]; then
 		not_ok "ffaudio: retired Input/libwav.so is present"
 		_ff_fail=1

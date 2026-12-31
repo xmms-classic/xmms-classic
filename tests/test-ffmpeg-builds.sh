@@ -92,6 +92,12 @@ require_absent_text meson.build 'vorbisfile' \
 	'removes the retired libvorbisfile dependency'
 require_absent_text snap/snapcraft.yaml 'libvorbisfile3' \
 	'removes the retired libvorbisfile runtime package'
+require_text meson_options.txt "'aac'" \
+	'keeps the retired AAC build option accepted for compatibility'
+require_text meson_options.txt 'deprecated: true' \
+	'warns when the deprecated AAC option is set'
+require_text docs/BUILDING.md '-Daac=...' \
+	'documents the deprecated no-op AAC option'
 
 require_text tests/test-ffmpeg-probe.c 'audio-fixture' \
 	'uses the shared fixture helper in the probe test'

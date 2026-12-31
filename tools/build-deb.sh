@@ -218,15 +218,17 @@ for entry in \
 	"usr/lib/$multiarch/xmms/Effect/libecho.so" \
 	"usr/lib/$multiarch/xmms/General/libcoverviewerxp.so" \
 	"usr/lib/$multiarch/xmms/Visualization/libsanalyzer.so" \
-	"usr/share/xmms/coverviewerxp/empty_cover.jpg"; do
+	"usr/share/xmms/coverviewerxp/empty_cover.jpg" \
+	"usr/share/doc/xmms-classic/copyright" \
+	"usr/share/doc/xmms-classic/COPYING"; do
 	if ! printf '%s\n' "$runtime_listing" | grep -F -- "./$entry" >/dev/null; then
 		echo "error: runtime package is missing $entry" >&2
 		exit 1
 	fi
 done
 if printf '%s\n' "$runtime_listing" |
-	grep -Eq ' \./usr/lib/[^/]+/xmms/Input/lib(wav|vorbis)\.so$'; then
-	echo "error: runtime package contains retired Input/libwav.so or libvorbis.so" >&2
+	grep -Eq ' \./usr/lib/[^/]+/xmms/Input/lib(aac|wav|vorbis)\.so$'; then
+	echo "error: runtime package contains a retired input plugin (libaac.so, libwav.so or libvorbis.so)" >&2
 	exit 1
 fi
 if printf '%s\n' "$runtime_listing" |
@@ -322,7 +324,9 @@ for entry in \
 	"usr/bin/wmxmms" \
 	"usr/lib/$multiarch/libxmms.so.1" \
 	"usr/lib/$multiarch/xmms/Input/libffaudio.so" \
-	"usr/share/xmms/coverviewerxp/empty_cover.jpg"; do
+	"usr/share/xmms/coverviewerxp/empty_cover.jpg" \
+	"usr/share/doc/xmms-classic/copyright" \
+	"usr/share/doc/xmms-classic/COPYING"; do
 	if test ! -e "$install_root/$entry"; then
 		echo "error: isolated install is missing $entry" >&2
 		exit 1

@@ -201,6 +201,35 @@ ensure_layout()
 	done
 }
 
+select_deb_audit_image()
+{
+	_pa_engine=
+	if command -v podman >/dev/null 2>&1; then
+		_pa_engine=podman
+	elif command -v docker >/dev/null 2>&1; then
+		_pa_engine=docker
+	else
+		return 1
+	fi
+	_pa_base=${XMMS_DEB_IMAGE:-ghcr.io/xmms-classic/xmms-classic/ci-noble@sha256:7dc77834c54234b00e33c7ae78ce3d486748527ca25d9c6e8023c8526a96ad15}
+	for _pa_candidate in "$_pa_base" xmms-classic-deb:24.04-ffmpeg; do
+		if [ "$_pa_candidate" != "$_pa_base" ] &&
+			! "$_pa_engine" image inspect "$_pa_candidate" >/dev/null 2>&1; then
+			continue
+		fi
+		if "$_pa_engine" run --rm --network=none "$_pa_candidate" sh -c '
+			command -v python3 >/dev/null 2>&1 &&
+			test -e /usr/lib/x86_64-linux-gnu/libavformat.so.60 &&
+			test -e /usr/lib/x86_64-linux-gnu/libavcodec.so.60
+		' >/dev/null 2>&1; then
+			_pa_audit_engine=$_pa_engine
+			_pa_audit_image=$_pa_candidate
+			return 0
+		fi
+	done
+	return 1
+}
+
 run_package_audit()
 {
 	_pa_audit_fmt=$1
@@ -212,13 +241,34 @@ run_package_audit()
 		git -C "$root" rev-parse --verify HEAD >/dev/null 2>&1; then
 		_pa_audit_revision=$(git -C "$root" rev-parse HEAD)
 	fi
+	if [ "$_pa_audit_fmt" = deb ] &&
+		[ "${XMMS_DEB_IN_CONTAINER:-}" != 1 ] &&
+		{ ! is_ubuntu_2404 ||
+			[ "$(uname -m 2>/dev/null || :)" != x86_64 ]; }; then
+		_pa_audit_engine=
+		_pa_audit_image=
+		if ! select_deb_audit_image; then
+			die "deb audit needs an Ubuntu 24.04 amd64 environment with FFmpeg runtime libraries; build the DEB image or run inside Ubuntu 24.04"
+		fi
+		case $_pa_audit_artifact in
+			"$root"/*) _pa_artifact_rel=${_pa_audit_artifact#"$root"/} ;;
+			*) die "deb artifact is outside the package root: $_pa_audit_artifact" ;;
+		esac
+		set -- --format deb --artifact "/project/$_pa_artifact_rel" \
+			--version "$_pa_audit_version" --print
+		if [ -n "$_pa_audit_revision" ]; then
+			set -- "$@" --source-revision "$_pa_audit_revision"
+		fi
+		"$_pa_audit_engine" run --rm --init --network=none \
+			-v "$root":/project -w /project "$_pa_audit_image" \
+			python3 /project/tools/package-audit.py "$@" \
+			> "$_pa_audit_report"
+		return
+	fi
 	set -- --format "$_pa_audit_fmt" --artifact "$_pa_audit_artifact" \
 		--version "$_pa_audit_version" --report "$_pa_audit_report"
 	if [ -n "$_pa_audit_revision" ]; then
 		set -- "$@" --source-revision "$_pa_audit_revision"
-	fi
-	if [ "$_pa_audit_fmt" = deb ]; then
-		set -- "$@" --allow-unavailable-codec-probe
 	fi
 	python3 "$root/tools/package-audit.py" "$@"
 }

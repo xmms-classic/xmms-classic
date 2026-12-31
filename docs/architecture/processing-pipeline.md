@@ -135,7 +135,8 @@ Key points from the code:
 ## 3. Steady-state PCM path (decode → device)
 
 Once playing, the input plugin owns a decode loop. A representative path
-(Vorbis / WAV / ffaudio / mikmod all follow the same pattern):
+(ffaudio for WAV/Vorbis/MPEG/AAC, and the mikmod/CD/tone Input plugins,
+follow the same pattern):
 
 ```mermaid
 flowchart TB
@@ -358,7 +359,7 @@ UI bands / preamp (dB)  →  input_set_eq_db()
 Implications:
 
 - Only inputs that implement native equalization or `set_eq` filter audio
-  (FFmpeg; the legacy mpg123 decoder retired). Others bypass it and report
+  (`ffaudio`; the legacy mpg123 decoder is retired). Others bypass it and report
   EQ unavailable.
 - EQ state is pushed when a track starts (`playlist_play`) and when the user
   moves sliders (`equalizerwin_set_band` / `equalizerwin_set_preamp` →
@@ -477,8 +478,8 @@ volume goes to the **output** plugin.
 flowchart TB
     A["User hits Play on track.ogg"] --> B["playlist_play()"]
     B --> C["input_play('track.ogg')"]
-    C --> D["vorbis is_our_file → yes"]
-    D --> E["vorbis play_file → decode thread"]
+    C --> D["ffaudio is_our_file → yes"]
+    D --> E["ffaudio play_file → decode worker"]
     E --> F["output->open_audio(FMT_S16_NE, rate, ch)"]
     F --> G["ALSA opens PCM device"]
     G --> H["decode loop"]
@@ -498,7 +499,7 @@ Shipped plugins that participate in this story:
 
 | Kind | Examples |
 | --- | --- |
-| Input | `ffaudio`, `vorbis`, `mikmod`, `cdaudio`, `tonegen` |
+| Input | `ffaudio`, `mikmod`, `cdaudio`, `tonegen` |
 | Output | `alsa` (default on modern Linux), `disk_writer` |
 | Effect | `echo_plugin`, `stereo_plugin`, `voice` |
 | Visualization | `blur_scope`, `opengl_spectrum`, `sanalyzer` |

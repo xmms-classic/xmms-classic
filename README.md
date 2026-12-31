@@ -148,6 +148,8 @@ prefix is `/usr/local`; configure another with `meson setup --prefix=PATH`.
 | Option | Effect |
 | --- | --- |
 | `--prefix=PATH` | Install under `PATH` |
+| `-Dffaudio=disabled` | Build the minimal tree without the FFmpeg input |
+| `-Daac=...` | Deprecated compatibility no-op; AAC/ALAC uses ffaudio |
 | `-Dvorbis=disabled` | Skip the Vorbis comment editor |
 | `-Dmikmod=disabled` | Skip the tracker-module input plugin |
 | `-Dopengl=disabled` | Skip the OpenGL spectrum analyzer |
@@ -241,10 +243,10 @@ contain.
 
 | Type | Plugins |
 | --- | --- |
-| [Input](docs/manual.md#361-input-plugins) | FFmpeg Audio Player (FFmpeg, including WAV, AAC/ALAC and Vorbis), MPEG layer 1/2/3, tone generator, CD audio (needs CD-ROM headers), tracker modules (libmikmod) |
+| [Input](docs/manual.md#361-input-plugins) | FFmpeg Audio Player (`ffaudio`: WAV, FLAC, MPEG audio, Ogg Vorbis/Opus, AAC/ALAC, ADTS AAC, AIFF/AIFC, WavPack, Musepack, AC-3/E-AC-3, Monkey's Audio and ASF/WMA), tone generator, CD audio (needs CD-ROM headers), tracker modules (libmikmod) |
 | [Output](docs/manual.md#362-output-plugins) | ALSA (libasound), Disk Writer |
 | [Effect](docs/manual.md#363-effect-plugins) | Echo, Extra Stereo, Voice Removal |
-| [General](docs/manual.md#364-general-plugins) | IRman Control, Joystick Control (needs Linux joystick headers), Song Change |
+| [General](docs/manual.md#364-general-plugins) | CoverViewerXP, IRman Control, Joystick Control (needs Linux joystick headers), Song Change |
 | [Visualization](docs/manual.md#365-visualization-plugins) | Blur Scope, Simple Spectrum Analyzer, OpenGL Spectrum Analyzer (OpenGL), Santa DJ Visualization (OpenGL/EGL) |
 
 The manual describes what each plugin does.

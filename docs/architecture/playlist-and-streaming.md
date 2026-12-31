@@ -3,7 +3,7 @@
 Two important paths sit *beside* the main decode → output pipeline:
 
 1. **Playlist get-info thread** — fills titles/durations without blocking the UI  
-2. **HTTP/Icecast-style streaming** — inside Input plugins (ffaudio, legacy vorbis), not in the core
+2. **HTTP/Icecast-style streaming** — inside Input plugins (`ffaudio` in the shipped tree; legacy Vorbis retired), not in the core
 
 Together they explain why playlist rows populate asynchronously and why a
 network URL still looks like a normal `play_file` to the rest of XMMS.
@@ -262,7 +262,11 @@ flowchart TB
     META -->|set_info_text / set_info| UI[main title]
 ```
 
-### Shared patterns (legacy vorbis; ffaudio uses its bounded transport)
+### Historical legacy Input pattern (retired Vorbis; ffaudio uses its bounded transport)
+
+The retired legacy Vorbis Input followed these streaming steps; third-party
+Input plugins may still use the same approach, while ffaudio uses its
+cancellable AVIO reader:
 
 1. **`play_file`**: if URL scheme is HTTP → `*_http_open`, else filesystem open  
 2. **Prebuffer**: wait until `http_prebuffer` / buffer fill before starting

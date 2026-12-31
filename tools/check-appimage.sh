@@ -220,6 +220,9 @@ mv "$extract_subdir/squashfs-root" "$relocated_root/XMMS Classic.AppDir"
 appdir="$relocated_root/XMMS Classic.AppDir"
 [ -d "$appdir" ] || fail "could not relocate the extracted AppImage"
 
+if [ -e "$appdir/usr/lib/xmms/Input/libaac.so" ]; then
+	fail "retired AAC input plugin is present in the AppImage payload"
+fi
 if [ -e "$appdir/usr/lib/xmms/Input/libwav.so" ]; then
 	fail "retired WAV input plugin is present in the AppImage payload"
 fi
@@ -255,6 +258,8 @@ for entry in \
 	usr/share/applications/santa-dj-visualization.desktop \
 	usr/share/icons/hicolor/512x512/apps/santa-dj-visualization.png \
 	usr/share/fonts/X11/misc/fonts.dir \
+	usr/share/doc/xmms-classic/copyright \
+	usr/share/doc/xmms-classic/COPYING \
 	usr/share/fonts/X11/misc/fonts.alias \
 	usr/share/fonts/truetype/dejavu/DejaVuSans.ttf \
 	usr/share/glib-2.0/schemas/gschemas.compiled \
