@@ -5,9 +5,7 @@
 
 /* Uses threshold_core_start() from alsa-threshold-tests.h. */
 
-/* A dropped device with the software ring already empty: no write can
-   discover the loss, so the terminal report must publish failure instead
-   of stalling the drain forever. */
+/* Dropped with an empty ring: the loss is undiscoverable, so fail. */
 static void test_dropped_empty_ring_reports_failure(void)
 {
 	AlsaThresholdDevice device;
@@ -34,9 +32,7 @@ static void test_dropped_empty_ring_reports_failure(void)
 	threshold_core_stop(&device);
 }
 
-/* The device vanishes during the final drain with its tail still
-   unplayed: the terminal report must reach the failure path instead of
-   reporting playback forever. */
+/* Disconnected mid-drain: the terminal report must reach failure. */
 static void test_disconnected_final_drain_reports_failure(void)
 {
 	AlsaThresholdDevice device;
@@ -65,8 +61,7 @@ static void test_disconnected_final_drain_reports_failure(void)
 	threshold_core_stop(&device);
 }
 
-/* A transient delay failure stays an unknown estimate: the position
-   freezes and the core keeps playing, without publishing failure. */
+/* A transient delay error stays unknown: frozen position, no failure. */
 static void test_temporary_unavailable_still_freezes(void)
 {
 	AlsaThresholdDevice device;
