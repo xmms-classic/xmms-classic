@@ -945,8 +945,10 @@ partial initialization, and deterministic non-blocking send `EAGAIN` timeouts
 and cancellation. `test-audio-sanitizer` sweeps `av_max_alloc` limits across
 local AVIO buffer allocation, custom input opening and decoder
 packet/frame/codec/resampler conversion, checks partial-state cleanup on each
-early exit, and repeats plugin pause, seek, drain, switching, unload and
-shutdown lifecycles. `test-ffaudio-format-policy` runs the independent format
+early exit, injects production local and loopback stream AVIO context
+allocation failure after buffer success through a linker-wrapped test seam,
+and repeats plugin pause, seek, drain, switching, unload and shutdown
+lifecycles. `test-ffaudio-format-policy` runs the independent format
 policy matrix, Musepack seeking and malformed/truncated cases under the same
 sanitizers. The nightly matrix also runs `test-vorbis-comments` editor write
 and open-failure cleanup, malformed Ogg granule/bitrate and large sparse-file
