@@ -239,8 +239,11 @@ keeps one JSON file per trial under `raw/`, `summary.json`,
   callback and native dB path for the named curves. The stereo channel-isolation
   fix is measured separately on a left-only fixture. ReplayGain and downmix
   workloads remain separate.
-- Compressed Snap bytes remain for a matching package build. Staged-tree size
-  is recorded in `ffaudio-bench-footprint.json`.
+- Compressed Snap bytes are recorded in
+  [ffaudio package validation](measurements/2026-12-31-ffaudio-packages.md)
+  (200,548,352 bytes for the strict core24 artifact); staged-tree size is in
+  `ffaudio-bench-footprint.json`. The footprint command keeps `--snap` for a
+  local matching artifact.
 - Retirement budget approval remains a human review gate. The current report
   proposes budgets from measured variance; they are not signed off, and the
   driver does not enforce them.

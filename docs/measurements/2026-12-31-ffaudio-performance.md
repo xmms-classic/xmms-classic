@@ -218,12 +218,16 @@ The dependency closure includes `libxmms.so` as it loads into the player.
 | ffaudio | 672,536 | 185 | 186,349,720 | 207,628,288 | 167 | 18,993,497 |
 
 The staged tree is 134 files. ffaudio adds no dependency closure beyond the
-FFmpeg closure already required by AAC on this host. Compressed Snap bytes
-remain unmeasured: snapcraft 9.3.0 and `unsquashfs` are present, but a core24
-destructive-mode pack needs root or a container build and non-interactive
-`sudo` is unavailable here. No Snap artifact was produced, so the compressed
-Snap footprint is outstanding until a matching package build provides it;
-`tools/bench-input.py footprint --snap <artifact>` records it.
+FFmpeg closure already required by AAC on this host. This benchmark run did
+not build a compressed Snap locally because a core24 destructive-mode pack
+needs root or a container build and non-interactive `sudo` is unavailable
+here. The merged package validation
+([ffaudio package validation](2026-12-31-ffaudio-packages.md)) records the
+matching strict core24 Snap on Ubuntu 24.04 with FFmpeg 6.1:
+`xmms-classic_0.2.0_amd64.snap`, SHA-256 `02dca207...`, **200,548,352 bytes
+compressed**, 674,721,123 bytes installed, and a noted payload-pruning
+follow-up. `tools/bench-input.py footprint --snap <artifact>` records the
+compressed size for a local matching artifact.
 
 ## Equalizer migration comparison
 
@@ -324,15 +328,16 @@ return ≤250 ms.
 | ffaudio paced RSS | ≤49,152 KiB warm process | Max 46,748 KiB. |
 | ffaudio EQ throughput | ≥100× realtime unpaced; paced CPU/wall ≤0.05 | 263-267×; 0.024-0.029. |
 | Equalizer legacy/native PCM | Byte-identical for equivalent curves | Identical for all three curves on both modules. |
-| Package footprint | No dependency closure beyond the FFmpeg closure already used by AAC; module ≤700,000 bytes | 672,536 bytes; 185 entries, 167 packages, 207,628,288 installed package bytes, same as AAC. |
+| Package footprint | No dependency closure beyond the FFmpeg closure already used by AAC; module ≤700,000 bytes; compressed Snap review follows package evidence | 672,536 bytes; 185 entries, 167 packages, 207,628,288 installed package bytes, same as AAC. Package evidence: compressed Snap 200,548,352 bytes with staged-library pruning follow-up. |
 | Loopback radio startup | Delay + ≤150 ms for single-request streams; define a separate Ogg HTTP decision | MP3/legacy ~302-303 ms; ffaudio Ogg 1807 ms **fails this proposal** pending review. |
 | Stereo channel isolation | Silent channel peak and RMS exactly zero after EQ | Fixed module 0/0; before 546/308.25. |
 
 Human retirement review still needs to approve or revise these budgets; this
 measurement ticket does not sign them off. The ffaudio Ogg HTTP startup
 latency needs diagnosis and either a fix or an explicit retirement exception
-before Vorbis/ffaudio radio can claim parity. Package
-sign-off also remains outstanding for the compressed Snap footprint and for
-the package manifests owned by `xmms-classic-tqz.23`; no Snap artifact was
-available for this run. Pinned CI and FFmpeg 6.1 runtime measurements are not
+before Vorbis/ffaudio radio can claim parity. Package manifest validation and
+the compressed Snap footprint are recorded by `xmms-classic-tqz.23` in
+[ffaudio package validation](2026-12-31-ffaudio-packages.md); its
+staged-library pruning follow-up and any package budget sign-off remain with
+that review. Pinned CI and FFmpeg 6.1 runtime benchmark measurements are not
 covered by this local report.
