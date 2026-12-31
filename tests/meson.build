@@ -5900,7 +5900,13 @@ endif
 foreach name : ['test-ffmpeg-probe', 'test-ffmpeg-decoder']
   probe_test = name == 'test-ffmpeg-probe'
   if probe_test ? have_aac : have_ffmpeg
-    exe = executable(name, files(name + '.c') + audio_fixture_sources,
+    probe_sources = files(name + '.c')
+    if probe_test
+      probe_sources += files('test-ffmpeg-probe-bounds.c')
+    endif
+    exe = executable(
+      name,
+      probe_sources + audio_fixture_sources,
       include_directories: test_include_dirs,
       dependencies: common_deps + [ffmpeg_input_dep] + m_deps,
       link_with: probe_test ? [aac_policy, libxmms] : [],

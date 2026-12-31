@@ -357,9 +357,9 @@ static void ffaudio_start_output(void)
 	{
 		output_opened = TRUE;
 		playlist_set_info_identity(playback_identity, title,
-				MIN(input->duration_ms, G_MAXINT),
-				MIN(input->bitrate_bps, G_MAXINT), input->sample_rate,
-				input->channels);
+				ff_metadata_duration_int(input->duration_ms),
+				ff_metadata_bitrate_int(input->bitrate_bps),
+				input->sample_rate, input->channels);
 		playing = TRUE;
 		opening = FALSE;
 	}

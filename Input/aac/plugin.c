@@ -43,7 +43,7 @@ static void aac_song_info(char *path, char **title, int *length)
 	if (ff_input_open(path, &aac_policy, NULL, &input) < 0)
 		return;
 	*title = input_tags_title(&input->tags, path);
-	*length = MIN(input->duration_ms, G_MAXINT);
+	*length = ff_metadata_duration_int(input->duration_ms);
 	ff_input_close(input);
 }
 
@@ -194,8 +194,10 @@ static void aac_play(char *path)
 		return;
 	}
 	g_autofree char *title = input_tags_title(&source->tags, path);
-	playlist_set_info_identity(identity, title, MIN(source->duration_ms, G_MAXINT),
-			MIN(source->bitrate_bps, G_MAXINT), source->sample_rate, source->channels);
+	playlist_set_info_identity(identity, title,
+			ff_metadata_duration_int(source->duration_ms),
+			ff_metadata_bitrate_int(source->bitrate_bps),
+			source->sample_rate, source->channels);
 	g_mutex_lock(&lock);
 	playing = TRUE;
 	g_cond_signal(&changed);

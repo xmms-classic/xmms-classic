@@ -7,11 +7,11 @@
 #include <unistd.h>
 #include "audio-fixture-internal.h"
 #include "tag-fixture.h"
+void register_ffmpeg_probe_bounds_tests(void);
 
 static void reject(const char *path)
 {
 	FfInput *input = NULL;
-
 	g_assert_cmpint(ff_input_open(path, &aac_policy, NULL, &input), <, 0);
 	g_assert_null(input);
 }
@@ -377,7 +377,6 @@ static void test_files(void)
 		audio_fixture_context_new("ffmpeg-probe");
 	FfCancel cancel = { 0 };
 	FfInput *input = NULL;
-
 	audio_fixture_begin_case(ctx, "local-only");
 	g_autofree char *dir = g_strdup(audio_fixture_case_dir(ctx));
 	g_autofree char *fifo = g_build_filename(dir, "pipe.aac", NULL);
@@ -496,5 +495,6 @@ int main(int argc, char **argv)
 	g_test_add_func("/ffmpeg/probe/timescale", test_timescale);
 	g_test_add_func("/ffmpeg/probe/log-routing", test_log_routing);
 	g_test_add_func("/ffmpeg/probe/extra-policy", test_extra_policy);
+	register_ffmpeg_probe_bounds_tests();
 	return g_test_run();
 }
