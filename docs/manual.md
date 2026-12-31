@@ -40,8 +40,7 @@
        - [3.6.1.3 MPEG Layer 1/2/3 player](#3613-mpeg-layer-123-player)
        - [3.6.1.4 Tone Generator](#3614-tone-generator)
        - [3.6.1.5 Ogg Vorbis player](#3615-ogg-vorbis-player)
-       - [3.6.1.6 Wave player](#3616-wave-player)
-       - [3.6.1.7 FFmpeg Audio Player](#3617-ffmpeg-audio-player)
+       - [3.6.1.6 FFmpeg Audio Player](#3616-ffmpeg-audio-player)
      - [3.6.2 Output plugins](#362-output-plugins)
        - [3.6.2.1 Disk Writer](#3621-disk-writer)
        - [3.6.2.2 ALSA Output](#3622-alsa-output)
@@ -884,7 +883,7 @@ In the **Options** tab you have five options:
 ##### 3.6.1.3 MPEG Layer 1/2/3 player
 
 The legacy `mpg123` input plugin is retired. MPEG Layer I/II/III and MP3-in-WAV
-files are played by the FFmpeg Audio Player described in section 3.6.1.7,
+files are played by the FFmpeg Audio Player described in section 3.6.1.6,
 including the classic equalizer, gapless MP3 trimming, VBR seeking and
 HTTP/HTTPS radio. The legacy `MPG123` configuration section is preserved and
 migrated into `ffaudio` for rollback; existing user settings are not deleted.
@@ -909,15 +908,13 @@ dog.
 Plays OGG Vorbis encoded files. See <https://www.xiph.org/> for more
 information.
 
-##### 3.6.1.6 Wave player
+##### 3.6.1.6 FFmpeg Audio Player
 
-This plugin plays, as suggested, wave files. It supports 16-bit and 8-bit PCM
-wave files.
-
-##### 3.6.1.7 FFmpeg Audio Player
-
-When built with FFmpeg, this input plugin plays supported local audio formats
-and HTTP/HTTPS radio streams through the shared decoder and effects pipeline.
+The ffaudio input plugin plays supported local audio formats, including WAV
+PCM, extensible PCM, float, A-law and μ-law files, and HTTP/HTTPS radio streams
+through the shared decoder and effects pipeline. It replaces the retired Wave
+and MPEG player inputs. WAV and MPEG files now use the plugin's equalizer
+instead of reporting `EQ UNAVAILABLE:`.
 Network playback validates TLS certificates and hostnames, follows bounded
 redirects, honours the configured proxy and optional proxy authentication,
 and uses the configured buffer and pre-buffer sizes. Cancellation stops a
@@ -936,10 +933,11 @@ The plugin applies the classic equalizer with independent filter history per
 channel and nominal octave frequency labels. The equalizer sliders and preamp
 stay in the classic Equalizer window; the plugin dialog does not replace them.
 Settings are saved in the `ffaudio` section of `~/.xmms/config`. Existing
-`vorbis` and `MPG123` plugin settings are
-copied into that section when keys are missing and are left untouched, so
-legacy settings remain available for rollback. Disabling this plugin in the
-Audio I/O preferences lets another enabled input plugin claim the file.
+`vorbis` and `MPG123` plugin settings are copied into that section when keys
+are missing and are left untouched, so the remaining legacy plugins and their
+settings remain available for rollback. Disabling this plugin in the Audio I/O
+preferences lets another enabled input plugin claim the file; after WAV and
+mpg123 retirement no legacy WAV or MPEG fallback plugin exists.
 
 #### 3.6.2 Output plugins
 

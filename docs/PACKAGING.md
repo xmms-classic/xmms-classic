@@ -159,7 +159,7 @@ paths when present. GUI checks prefer `xvfb-run -a` over an ambient display.
   launcher must stay alive for that window. Set `XMMS_SMOKE_PLAYBACK_SECS` to
   change the default two-second window.
 - `discovery` checks the staged `libxmms.so.1`, plugin categories (including
-  `General/libcoverviewerxp.so`), CoverViewerXP data (`empty_cover.jpg`,
+  `Input/libffaudio.so` and `General/libcoverviewerxp.so`), CoverViewerXP data (`empty_cover.jpg`,
   `lyrics_yes.png`, and `lyrics_no.png`), and translation catalog layout.
 - `cvr-default` launches the staged package with an isolated user directory on
   a headless display and checks that a fresh launch enables CoverViewerXP and
@@ -170,8 +170,8 @@ paths when present. GUI checks prefer `xvfb-run -a` over an ambient display.
   a CoverViewerXP X11 window title exists when `xwininfo` is installed. It
   does not check window positions or seams.
 - `ffaudio` checks the staged `Input/libffaudio.so` retains both
-  `get_iplugin_info` and `get_iplugin_eq_db_v1` exports, `Input/libwav.so`
-  retains `get_iplugin_info`, the retired `Input/libmpg123.so` is absent,
+  `get_iplugin_info` and `get_iplugin_eq_db_v1` exports, the retired
+  `Input/libwav.so` and `Input/libmpg123.so` are absent,
   `libffaudio.so` links all four FFmpeg shared libraries, and its dynamic
   dependencies resolve in the stage environment.
 - `eq` runs the staged launcher offline against a generated WAV fixture with
@@ -210,9 +210,9 @@ failures.
 
 `tools/package-audit.py` inspects the actual built or staged payload and writes
 a JSON report to `dist/reports/<format>-report.json` from `just package`.
-It records the staged `Input/libffaudio.so` and `Input/libwav.so` exports,
-the absence of the retired `Input/libmpg123.so`, the four direct FFmpeg
-shared-library dependencies,
+It records the staged `Input/libffaudio.so` exports and checks that the
+retired `Input/libwav.so` and `Input/libmpg123.so` are absent, along with the
+four direct FFmpeg shared-library dependencies,
 the embedded Ubuntu package note versions, installed size and artifact size,
 runtime package `Depends` for DEBs, compressed Snap size, actual demuxer and
 decoder availability loaded through the staged `libavformat`/`libavcodec`

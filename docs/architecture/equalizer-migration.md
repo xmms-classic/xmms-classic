@@ -211,11 +211,12 @@ an amplitude multiplier. The peaking coefficients use `10^(dB/20)` for the
 linear gain and its square root `A` internally, matching the requested gain in
 decibels at the filter center.
 
-The legacy AAC input plugin was retired, so AAC in MP4, ALAC and ADTS AAC use
-ffaudio's native decibel equalizer and no longer report `EQ UNAVAILABLE:`.
-The legacy WAV, Vorbis, CD, MikMod and tone inputs have no equalizer callback.
-Which plugin claims a track therefore still affects both the response and the
-availability of EQ for the remaining legacy formats.
+The legacy AAC, WAV and mpg123 input plugins were retired, so AAC in MP4,
+ALAC, ADTS AAC, WAV and MPEG audio use ffaudio's native decibel equalizer and
+no longer report `EQ UNAVAILABLE:`. The legacy Vorbis, CD, MikMod and tone
+inputs have no equalizer callback. Which plugin claims a track therefore still
+affects both the response and the availability of EQ for the remaining legacy
+formats.
 
 ## Upstream comparison
 
@@ -295,8 +296,9 @@ legacy callback fallback, all Winamp presets and ReplayGain combined with EQ.
 They also run the independent `test-ffaudio-format-policy` contract and reject
 missing required cases, unlisted exact cases and unexpected test or TAP skips.
 Staged installs verify the `libffaudio.so` exports, the absence of the
-retired `libmpg123.so`, and the installed `xmms/plugin.h` declaration. Minimal
-jobs confirm ffaudio and the retired MPEG decoder are omitted. The
+retired `libwav.so` and `libmpg123.so`, and the installed `xmms/plugin.h`
+declaration. Minimal jobs confirm ffaudio and the retired WAV/MPEG decoders
+are omitted. The
 published equalizer availability by decoder is in
 [ffaudio-formats.md](../ffaudio-formats.md#equalizer-availability-by-decoder).
 

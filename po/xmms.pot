@@ -1950,11 +1950,6 @@ msgid ""
 "Visit the Xiph.org Foundation at http://www.xiph.org/\n"
 msgstr ""
 
-#: Input/wav/wav.c:62
-#, c-format
-msgid "Wave Player %s"
-msgstr ""
-
 #: Output/disk_writer/disk_writer.c:115
 #, c-format
 msgid "Disk Writer Plugin %s"

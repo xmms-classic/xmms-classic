@@ -11,14 +11,17 @@ the historical Autotools inventory remains context in
 ## Default build and dependencies
 
 The ffaudio plugin is enabled by default. Standard builds require FFmpeg 6.1
-or newer; disable the plugin explicitly with `-Dffaudio=disabled` only for
-minimal builds or rollback experiments. The legacy AAC and `mpg123` inputs are
-retired; the WAV and Vorbis inputs remain available pending their own
-retirement reviews. Selection claims local regular files by content, not by
-suffix, and local metadata stays network-free. `http://` and `https://`
-playback uses the shared bounded network transport. Minimal builds disable
-ffaudio and the other optional inputs and verify that no FFmpeg plugin,
-provider, helper artifact, retired legacy module or MPEG decoder is installed.
+or newer because it handles WAV, AAC/ALAC, MPEG audio and the other approved
+playback formats; disable the plugin explicitly with `-Dffaudio=disabled` only
+for minimal builds or rollback experiments. Packaging passes
+`-Dffaudio=enabled` explicitly, and a profile configured without it can use
+`meson configure build/<profile> -Dffaudio=enabled`. The legacy AAC, WAV and
+`mpg123` inputs are retired; Vorbis remains available pending its own review.
+Selection claims local regular files by content, not by suffix, and local
+metadata stays network-free. `http://` and `https://` playback uses the shared
+bounded network transport. Minimal builds disable ffaudio and the other
+optional inputs and verify that no FFmpeg plugin, provider, helper artifact or
+retired WAV/MPEG input is installed.
 
 The build requires FFmpeg 6.1 API floors: libavformat >= 60.16.100,
 libavcodec >= 60.31.102, libavutil >= 58.29.100 and libswresample >= 4.12.100.
@@ -109,7 +112,7 @@ signatures remain in legacy units.
 | Decoder or plugin | Claims | Native dB extension | Legacy fallback | Equalizer behavior and limits |
 | --- | --- | --- | --- | --- |
 | ffaudio (FFmpeg input, `libffaudio.so`) | Every approved pair above plus HTTP/HTTPS streams | Yes | Yes, converts legacy units and preserves parity | Preamp amplitude plus ten Q=1 peaking filters at 31.25, 62.5, 125, 250, 500, 1k, 2k, 4k, 8k and 16k Hz; bands at or above half the source rate bypass; independent filter history per stereo channel; ReplayGain applies before visualization and EQ; nominal frequencies only |
-| wav (legacy WAV input) | WAV files when ffaudio does not claim them | No | Not present; `set_eq` is null | Reports `EQ UNAVAILABLE:`; enable ffaudio for WAV equalization |
+
 | vorbis (legacy Vorbis input) | Ogg Vorbis when ffaudio does not claim it | No | Not present | Has legacy ReplayGain but no equalizer callback; enable ffaudio for Vorbis EQ |
 | cdaudio, mikmod, tonegen | CD, tracker and synthetic inputs | No | Not present | No equalizer callback; reports `EQ UNAVAILABLE:` |
 
@@ -118,6 +121,19 @@ are decoded only by ffaudio, so all three now report native decibel equalizer
 availability instead of the former `EQ UNAVAILABLE:` from the legacy plugin.
 AAC equalizer tests compare bypass with unprocessed playback and verify an
 enabled migrated decibel curve changes the decoded audio at the same length.
+
+WAV equalizer availability changed with retirement: the legacy WAV input had
+no equalizer callback and reported `EQ UNAVAILABLE:`, while ffaudio now
+handles WAV with the native decibel equalizer and legacy callback fallback.
+The `test-ffaudio-wav` bypass case matches unprocessed WAV playback exactly,
+and the migrated curve case applies a legacy-unit band through the callback
+and checks the expected 6 dB response.
+
+The legacy mpg123 input retired with the MPEG parity evidence in
+[the mpg123 equalizer parity report](measurements/2026-12-31-mpg123-eq-parity.md).
+Its sample-rate-dependent spectral-bin equalizer differs from ffaudio's
+nominal Q=1 filters by up to 13.91 dB at matching physical frequencies; the
+migrated preset response changes still require explicit human approval.
 
 The shared FFmpeg output path runs decoded samples through ReplayGain, then
 the visualization tap, then the ten-band equalizer, and quantizes to S16 once
@@ -145,6 +161,9 @@ encoder priming can add up to the documented frame bounds. WMA v1/v2 report
 1.001 s from the ASF header and decode with an 896-sample frame-granularity
 shortfall. FLAC coverage includes 16-bit mono/stereo and 24-bit mono rounding;
 other source sample depths and sample rates remain outside the tested claim.
+WAV coverage includes known 12-bit left-aligned samples, extensible PCM and
+float, float32/64 rounding, standard A-law/mu-law decode values, malformed
+header rejection or bounded metadata and EQ bypass/migrated-curve playback.
 Vorbis decoding stays bounded within the final-block shortfall, rejects
 trailing garbage or truncated pages, and keeps the exact container duration.
 Opus decodes exact one-second mono and stereo samples after pre-skip and end
@@ -164,8 +183,8 @@ missing required cases, duplicate TAP identities, unlisted exact cases and
 every unexpected test or TAP skip, then install to a temporary stage with
 `meson install`. Staging verifies the installed player and SDK,
 `libffaudio.so` equalizer exports, the legacy `get_iplugin_info` exports, the
-audio tag provider, the installed `get_iplugin_eq_db_v1` header declaration,
-the absence of the retired `libmpg123.so`, and no FFmpeg linkage in the
+retired WAV and mpg123 input absence, the audio tag provider, the installed
+`get_iplugin_eq_db_v1` header declaration, and no FFmpeg linkage in the
 player
 or `libxmms` SDK. Minimal jobs disable the optional plugins, accept only their
 documented unavailable-feature skips, and verify the staged install omits the

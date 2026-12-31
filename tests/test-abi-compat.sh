@@ -176,7 +176,11 @@ else
 	ok "retired legacy Input/libmpg123.so is absent"
 fi
 check_required_plugin Input libtonegen.so get_iplugin_info
-check_required_plugin Input libwav.so get_iplugin_info
+if path=$(plugin_path Input libwav.so); then
+	not_ok "retired WAV input plugin libwav.so is present"
+else
+	ok "retired WAV input plugin libwav.so is absent"
+fi
 check_required_plugin Output libdisk_writer.so get_oplugin_info
 check_required_plugin Effect libecho.so get_eplugin_info
 check_required_plugin Effect libstereo.so get_eplugin_info

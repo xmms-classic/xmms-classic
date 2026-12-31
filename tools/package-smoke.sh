@@ -265,7 +265,7 @@ check_discovery()
 {
 	_missing=
 	if [ -n "$plugin_dir" ] && [ -d "$plugin_dir" ]; then
-		for _rel in Input/libwav.so Output/libALSA.so \
+		for _rel in Input/libffaudio.so Output/libALSA.so \
 			Effect/libecho.so General/libcoverviewerxp.so \
 			Visualization/libsanalyzer.so \
 			VisClient/libopengl_spectrum_vis.so; do
@@ -564,9 +564,12 @@ check_ffaudio()
 		not_ok "ffaudio: staged plugin directory is missing"
 		return
 	fi
+	if [ -e "$plugin_dir/Input/libwav.so" ]; then
+		not_ok "ffaudio: retired Input/libwav.so is present"
+		_ff_fail=1
+	fi
 	for _spec in \
-		"Input/libffaudio.so:get_iplugin_info,get_iplugin_eq_db_v1" \
-		"Input/libwav.so:get_iplugin_info"; do
+		"Input/libffaudio.so:get_iplugin_info,get_iplugin_eq_db_v1"; do
 		_rel=${_spec%%:*}
 		_expected=${_spec#*:}
 		_path=$plugin_dir/$_rel

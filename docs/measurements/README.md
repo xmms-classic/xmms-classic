@@ -48,6 +48,10 @@ include a partial earlier run.
 native, Debian, AppImage and Snap builds, staged shared-library licensing,
 codec availability, footprint, equalizer and legacy-plugin checks.
 
+[WAV input retirement](2026-12-31-ffaudio-wav-retirement.md) records the
+legacy/ffaudio 12-bit, extensible, float, companded and malformed-header
+comparison, rollback revision, equalizer change and staged native checks.
+
 [Equalizer decibel migration](2026-12-29-equalizer-db.md) compares mpg123
 with and without equalization against the historical input benchmark after
 the native dB migration; its seek workload was recorded as missing coverage

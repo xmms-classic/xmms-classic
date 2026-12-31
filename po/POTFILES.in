@@ -26,7 +26,6 @@ Input/vorbis/configure.c
 Input/vorbis/fileinfo.c
 Input/vorbis/http.c
 Input/vorbis/vorbis.c
-Input/wav/wav.c
 Output/disk_writer/disk_writer.c
 Output/alsa/about.c
 Output/alsa/alsa.c
