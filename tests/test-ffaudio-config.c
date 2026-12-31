@@ -5,6 +5,8 @@
 #include "test-ffaudio-fixture.h"
 #include "Input/ffaudio/config.h"
 
+static void test_id3v2_key_on_old_marker(void);
+
 static gchar *config_path(void)
 {
 	return g_build_filename(ffaudio_vorbis_config_dir(), "config", NULL);
@@ -231,6 +233,7 @@ static void test_upgrade_and_repeated_migration(void)
 	read_legacy(saved, "vorbis", "proxy_host", "vorbis-proxy");
 	xmms_cfg_free(saved);
 	g_unlink(path);
+	test_id3v2_key_on_old_marker();
 }
 
 static void test_mpg123_upgrade_and_save_preserves_legacy(void)
@@ -377,6 +380,4 @@ void ffaudio_register_config_tests(void)
 			test_mpg123_upgrade_and_save_preserves_legacy);
 	g_test_add_func("/ffaudio/config/title-preferences",
 			test_title_preferences);
-	g_test_add_func("/ffaudio/config/id3v2-key-on-old-marker",
-			test_id3v2_key_on_old_marker);
 }

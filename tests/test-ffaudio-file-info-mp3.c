@@ -322,8 +322,9 @@ static void test_mp3_probe_readiness(void)
 	GtkWidget *dialog = file_info_test_find_window("file-info");
 
 	g_assert_nonnull(dialog);
-	g_assert_nonnull(g_object_get_data(G_OBJECT(dialog),
-					   "file-info-busy"));
+	gpointer busy = g_object_get_data(G_OBJECT(dialog), "file-info-busy");
+
+	g_assert_nonnull(busy);
 	assert_button_sensitive(dialog, "file-info-save", FALSE);
 	assert_button_sensitive(dialog, "file-info-remove-id3v1", FALSE);
 	click_button(dialog, "file-info-save");
