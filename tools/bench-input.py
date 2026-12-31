@@ -62,6 +62,15 @@ FIXTURES = {
         "extra_args": ["-fflags", "+bitexact"],
         "doc_mismatch_exception": "Ogg Vorbis serial numbers are randomized by default; -fflags +bitexact pins the serial so the fixture hash is reproducible. The documented hash came from one unpinned run; audio payload is unchanged.",
     },
+    "stereo": {
+        "name": "bench-stereo.wav",
+        "doc_sha256": "939442b3a9970a534088c33ea85421eba6b7d3473c84a1c29863220c61ce4517",
+        "expected_ms": 5000,
+        "tolerance_ms": 0,
+        "lossless": True,
+        "duration": 5,
+        "stereo_left": True,
+    },
 }
 MODULE_FIXTURES = {
     "wav": ["wav"],
@@ -72,6 +81,88 @@ MODULE_FIXTURES = {
 }
 NETWORK_MODULES = {"mpg123", "vorbis", "ffaudio"}
 EQ_MODULES = {"mpg123", "ffaudio"}
+LEGACY_DB_PER_UNIT = 0.6020599913279624
+
+
+def f32(value):
+    import struct
+    return struct.unpack("f", struct.pack("f", value))[0]
+
+
+def clamp_db(value):
+    return max(-12.0, min(12.0, value))
+
+
+def effective_legacy_db(value):
+    return f32(clamp_db(f32(value) * LEGACY_DB_PER_UNIT))
+
+
+def effective_native_db(value):
+    return f32(clamp_db(f32(value)))
+
+
+_EQ_ROCK_DB = [8.0, 4.8, -5.6, -8.0, -3.2, 4.0, 8.8, 11.2, 11.2, 11.2]
+EQ_CURVES = {
+    "benchmark": {
+        "description": "Historical benchmark ten-band curve in legacy XMMS units; effective dB uses 0.6020599913279624 dB per legacy unit",
+        "legacy_preamp": 0.0,
+        "legacy_bands": [6.0, 4.0, 2.0, 0.0, -2.0, -2.0, 0.0, 2.0, 4.0, 6.0],
+        "db_preamp": 0.0,
+        "db_bands": [effective_legacy_db(v) for v in
+                     [6.0, 4.0, 2.0, 0.0, -2.0, -2.0, 0.0, 2.0, 4.0, 6.0]],
+    },
+    "rock": {
+        "description": "Winamp Rock seed curve in native decibels; legacy values are the inverse conversion",
+        "legacy_preamp": 0.0,
+        "legacy_bands": [v / LEGACY_DB_PER_UNIT for v in _EQ_ROCK_DB],
+        "db_preamp": 0.0,
+        "db_bands": list(_EQ_ROCK_DB),
+    },
+    "endpoints": {
+        "description": "Alternating +12 and -12 dB native endpoints; legacy +20/-20 saturates to the same clamped +/-12 dB range",
+        "legacy_preamp": 0.0,
+        "legacy_bands": [20.0, -20.0] * 5,
+        "db_preamp": 0.0,
+        "db_bands": [12.0, -12.0] * 5,
+    },
+}
+
+
+def curve_metadata(name, interface):
+    curve = EQ_CURVES[name]
+    if interface == "legacy":
+        preamp = curve["legacy_preamp"]
+        bands = curve["legacy_bands"]
+        units = "legacy_units"
+        effective_preamp = effective_legacy_db(preamp)
+        effective_bands = [effective_legacy_db(v) for v in bands]
+    else:
+        preamp = curve["db_preamp"]
+        bands = curve["db_bands"]
+        units = "db"
+        effective_preamp = effective_native_db(preamp)
+        effective_bands = [effective_native_db(v) for v in bands]
+    return {
+        "curve": name,
+        "description": curve["description"],
+        "interface": interface,
+        "units": units,
+        "requested_preamp": preamp,
+        "requested_bands": list(bands),
+        "effective_preamp_db": effective_preamp,
+        "effective_bands_db": effective_bands,
+    }
+
+
+def curve_definitions(names):
+    return {
+        name: {
+            "description": EQ_CURVES[name]["description"],
+            "legacy": curve_metadata(name, "legacy"),
+            "native": curve_metadata(name, "native"),
+        }
+        for name in names
+    }
 
 
 def utcnow():
@@ -132,15 +223,35 @@ def package_versions():
 
 def build_flags():
     makefile = ROOT / "Makefile"
-    if not makefile.exists():
-        return {}
-    text = makefile.read_text(errors="replace")
-    flags = {}
-    for name in ("CC", "CFLAGS", "CPPFLAGS", "LDFLAGS", "VERSION"):
-        m = re.search(rf"^{name} = (.*)$", text, re.M)
-        if m:
-            flags[name] = m.group(1).strip()
-    return flags
+    if makefile.exists():
+        text = makefile.read_text(errors="replace")
+        flags = {}
+        for name in ("CC", "CFLAGS", "CPPFLAGS", "LDFLAGS", "VERSION"):
+            m = re.search(rf"^{name} = (.*)$", text, re.M)
+            if m:
+                flags[name] = m.group(1).strip()
+        if flags:
+            return flags
+    for profile in ("audio-enabled", "debugoptimized", "debug", "default",
+                    "release", "ci"):
+        cc_path = ROOT / "build" / profile / "compile_commands.json"
+        if not cc_path.exists():
+            continue
+        try:
+            entries = json.loads(cc_path.read_text())
+        except (OSError, json.JSONDecodeError):
+            continue
+        sample = next((e for e in entries
+                       if e.get("file", "").endswith("Input/ffaudio/plugin.c")),
+                      entries[0] if entries else None)
+        if sample:
+            return {
+                "system": "meson",
+                "profile": profile,
+                "sample_file": sample.get("file"),
+                "sample_command": sample.get("command"),
+            }
+    return {}
 
 
 def collect_environment():
@@ -153,6 +264,8 @@ def collect_environment():
         ROOT / "tools" / "bench-input.c",
         ROOT / "tools" / "bench-input-report.c",
         ROOT / "tools" / "bench-input-report.h",
+        ROOT / "tools" / "bench-input-eq.c",
+        ROOT / "tools" / "bench-input-eq.h",
         ROOT / "tools" / "bench-input-stubs.c",
     ]
     driver_hash = hashlib.sha256()
@@ -170,6 +283,7 @@ def collect_environment():
         "cpu_model": model,
         "logical_cpus": os.cpu_count(),
         "memory_total": meminfo,
+        "load_average": [round(v, 2) for v in os.getloadavg()],
         "compiler": first_line([os.environ.get("CC", "cc"), "--version"]),
         "build_flags": build_flags(),
         "ffmpeg": first_line(["ffmpeg", "-version"]),
@@ -191,11 +305,27 @@ def ensure_fixtures(directory, force=False, allow_mismatch=False):
     manifest = {}
     for key, spec in FIXTURES.items():
         path = directory / spec["name"]
-        command = [
-            "ffmpeg", "-nostdin", "-loglevel", "error", "-y",
-            "-f", "lavfi", "-i", FFMPEG_SINE, "-ac", "2",
-            *spec.get("extra_args", []), str(path),
-        ]
+        if spec.get("stereo_left"):
+            sine = ("sine=frequency=997:sample_rate=44100:duration=" +
+                    str(spec["duration"]))
+            command = [
+                "ffmpeg", "-nostdin", "-loglevel", "error", "-y",
+                "-f", "lavfi", "-i", sine,
+                "-filter_complex",
+                "[0:a]pan=stereo|c0=c0|c1=0*c0[a]",
+                "-map", "[a]", "-ac", "2", str(path),
+            ]
+            source_note = ("Generated locally with FFmpeg lavfi from " + sine +
+                           " panned to a left-only stereo signal; "
+                           "no third-party content")
+        else:
+            command = [
+                "ffmpeg", "-nostdin", "-loglevel", "error", "-y",
+                "-f", "lavfi", "-i", FFMPEG_SINE, "-ac", "2",
+                *spec.get("extra_args", []), str(path),
+            ]
+            source_note = ("Generated locally with FFmpeg lavfi sine from " +
+                           FFMPEG_SINE + "; no third-party content")
         if force or not path.exists():
             subprocess.run(command, check=True)
         digest = sha256_file(path)
@@ -222,7 +352,7 @@ def ensure_fixtures(directory, force=False, allow_mismatch=False):
             "documented_sha256": spec["doc_sha256"],
             "documented_hash_match": doc_match,
             "documented_hash_exception": spec.get("doc_mismatch_exception"),
-            "license": "Generated locally with FFmpeg lavfi sine from " + FFMPEG_SINE + "; no third-party content",
+            "license": source_note,
             "ffmpeg_command": command,
             "ffmpeg_version": ffmpeg_version,
             "reference_pcm": {
@@ -241,7 +371,8 @@ def ensure_fixtures(directory, force=False, allow_mismatch=False):
 
 
 def libxmms_dir():
-    for name in ("debug", "default", "ci"):
+    for name in ("audio-enabled", "debugoptimized", "debug", "default",
+                 "release", "ci"):
         candidate = ROOT / "build" / name / "libxmms"
         if (candidate / "libxmms.so").exists():
             return candidate
@@ -254,9 +385,11 @@ def build_helper(out_dir):
     exe = build_dir / "bench-input"
     sources = [
         ROOT / "tools" / "bench-input.c",
+        ROOT / "tools" / "bench-input-eq.c",
         ROOT / "tools" / "bench-input-report.c",
         ROOT / "tools" / "bench-input-stubs.c",
         ROOT / "tests" / "input-harness.c",
+        ROOT / "tools" / "bench-input-eq.h",
         ROOT / "tools" / "bench-input-report.h",
         ROOT / "tools" / "bench-input-stubs.c",
         ROOT / "tests" / "input-harness.h",
@@ -271,6 +404,7 @@ def build_helper(out_dir):
         f"-I{ROOT}", f"-I{ROOT / 'xmms'}", f"-I{ROOT / 'libxmms'}",
         f"-I{ROOT / 'tests'}", f"-I{ROOT / 'tools'}", *cflags,
         str(ROOT / "tools" / "bench-input.c"),
+        str(ROOT / "tools" / "bench-input-eq.c"),
         str(ROOT / "tools" / "bench-input-report.c"),
         str(ROOT / "tools" / "bench-input-stubs.c"),
         str(ROOT / "tests" / "input-harness.c"),
@@ -501,13 +635,15 @@ def run_one(helper, out_dir, trial_id, module_name, module_path, fixture_key,
         args += ["--expected-ms", str(spec["expected_ms"]),
                  "--duration-tolerance-ms", str(spec["tolerance_ms"]),
                  "--reference-pcm", fixture["reference_pcm"]["path"]]
-        if spec["lossless"]:
+        if (spec["lossless"] and processing == "none"
+                and not extra_args.get("allow_pcm_mismatch")):
             args += ["--require-exact"]
     elif mode == "seek":
         spec = FIXTURES[fixture_key]
         args += ["--reference-pcm", fixture["reference_pcm"]["path"],
                  "--seek-sec", str(extra_args.get("seek_sec", 10))]
-        if spec["lossless"]:
+        if (spec["lossless"] and processing == "none"
+                and not extra_args.get("allow_pcm_mismatch")):
             args += ["--require-exact"]
     elif mode == "paced":
         args += ["--paced-ms", str(extra_args.get("paced_ms", 2000))]
@@ -517,7 +653,17 @@ def run_one(helper, out_dir, trial_id, module_name, module_path, fixture_key,
         args += ["--stall-ms", str(extra_args.get("stall_ms", 250)),
                  "--timeout-ms", "1000"]
     if processing == "eq":
-        args.append("--eq")
+        eq_meta = extra_args["eq_meta"]
+        args += [
+            "--eq",
+            "--eq-interface", eq_meta["interface"],
+            "--eq-curve", eq_meta["curve"],
+            "--eq-preamp", repr(eq_meta["requested_preamp"]),
+            "--eq-bands", ",".join(repr(v) for v in
+                                   eq_meta["requested_bands"]),
+        ]
+        if module_name == "ffaudio":
+            args.append("--eq-before-play")
     if extra_args.get("write_pcm"):
         args += ["--write-pcm", extra_args["write_pcm"]]
 
@@ -618,17 +764,21 @@ def summarize(trials, environment, fixtures, footprint, extra_notes=None, parame
     groups = {}
     for trial in measured:
         r = trial["result"]
+        eq_meta = trial.get("eq") or {}
         key = (trial["module"], trial["fixture"], trial["processing"],
-               trial["mode"])
+               eq_meta.get("interface"), eq_meta.get("curve"), trial["mode"])
         groups.setdefault(key, []).append(trial)
     group_list = []
     metric_names = [
         "first_pcm_ms", "play_call_ms", "eof_ms", "stop_ms", "total_ms",
         "seek_call_ms", "seek_to_first_pcm_ms", "seek_position_ms",
-        "frames", "pcm_peak", "pcm_bytes", "claim_ms",
+        "frames", "pcm_peak", "pcm_rms", "left_peak", "right_peak",
+        "left_rms", "right_rms", "pcm_bytes", "claim_ms",
+        "reference_diff_bytes", "reference_max_sample_diff",
+        "seek_reference_diff_samples", "seek_reference_max_sample_diff",
     ]
     for key in sorted(groups):
-        module, fixture, processing, mode = key
+        module, fixture, processing, eq_interface, eq_curve, mode = key
         items = groups[key]
         st = {}
         for name in metric_names:
@@ -671,6 +821,11 @@ def summarize(trials, environment, fixtures, footprint, extra_notes=None, parame
             "module_sha256": items[0]["module_sha256"],
             "fixture": fixture,
             "processing": processing,
+            "eq_interface": eq_interface,
+            "eq_curve": eq_curve,
+            "eq": items[0].get("eq") if processing == "eq" else None,
+            "eq_band_hz": next((t["result"].get("eq_band_hz") for t in items
+                                if t["result"].get("eq_band_hz")), None),
             "mode": mode,
             "trials": len(items),
             "eq_applied": any(t["result"].get("eq_applied") for t in items),
@@ -701,6 +856,38 @@ def summarize(trials, environment, fixtures, footprint, extra_notes=None, parame
                 "identical": len(set(hashes.values())) == 1,
                 "sha256": hashes,
             })
+    eq_pcm_comparisons = []
+    eq_measured = [t for t in measured if t["processing"] == "eq"]
+    eq_by_fixture = {}
+    eq_by_module = {}
+    for trial in eq_measured:
+        meta = trial.get("eq") or {}
+        degree = trial["result"].get("pcm_sha256")
+        key = (trial["fixture"], meta.get("curve"), meta.get("interface"),
+               trial["mode"])
+        eq_by_fixture.setdefault(key, {})[trial["module"]] = degree
+        key = (trial["fixture"], meta.get("curve"), trial["module"],
+               trial["mode"])
+        eq_by_module.setdefault(key, {})[meta.get("interface")] = degree
+    for (fixture, curve, interface, mode), hashes in sorted(
+            eq_by_fixture.items()):
+        if len(hashes) > 1:
+            eq_pcm_comparisons.append({
+                "fixture": fixture, "curve": curve,
+                "interface": interface, "mode": mode,
+                "modules": sorted(hashes),
+                "identical": len(set(hashes.values())) == 1,
+                "sha256": hashes,
+            })
+    for (fixture, curve, module, mode), hashes in sorted(
+            eq_by_module.items()):
+        if len(hashes) > 1:
+            eq_pcm_comparisons.append({
+                "fixture": fixture, "curve": curve, "module": module,
+                "mode": mode, "interfaces": sorted(hashes),
+                "identical": len(set(hashes.values())) == 1,
+                "sha256": hashes,
+            })
     checks = {}
     for entry in group_list:
         st = entry["stats"]
@@ -726,7 +913,7 @@ def summarize(trials, environment, fixtures, footprint, extra_notes=None, parame
                 "within_play_thread_target": play is not None and play <= 250,
             })
     summary = {
-        "schema": "xmms-bench-input-v1",
+        "schema": "xmms-bench-input-v2",
         "generated_at": utcnow(),
         "environment": environment,
         "fixtures": {k: {
@@ -739,8 +926,11 @@ def summarize(trials, environment, fixtures, footprint, extra_notes=None, parame
                               if k2 != "ffmpeg_command"},
         } for k, v in fixtures.items()},
         "footprint": footprint,
+        "eq_curves": curve_definitions(
+            (parameters or {}).get("eq_curves", ["benchmark"])),
         "groups": group_list,
         "pcm_comparisons": pcm_comparisons,
+        "eq_pcm_comparisons": eq_pcm_comparisons,
         "budget_checks": {
             "provisional_targets_ms": {
                 "local_stop": 250,
@@ -774,6 +964,11 @@ def cmd_footprint(args):
     env["LD_LIBRARY_PATH"] = str(libxmms) + (
         ":" + env["LD_LIBRARY_PATH"] if env.get("LD_LIBRARY_PATH") else "")
     modules = discover_modules(args.plugin_dir, args.module)
+    if args.modules:
+        allowed = {v.strip() for v in args.modules.split(",") if v.strip()}
+        modules = {k: v for k, v in modules.items() if k in allowed}
+    if not modules:
+        raise RuntimeError("no matching modules selected")
     cache = {}
     result = {
         "schema": "xmms-bench-footprint-v1",
@@ -820,28 +1015,50 @@ def cmd_run(args):
     modes = [m.strip() for m in args.modes.split(",") if m.strip()]
     processing_modes = (["none", "eq"] if args.processing == "both"
                         else [args.processing])
+    eq_interfaces = [v.strip() for v in args.eq_interfaces.split(",")
+                     if v.strip()]
+    for interface in eq_interfaces:
+        if interface not in ("legacy", "native"):
+            raise RuntimeError(f"unknown EQ interface {interface}")
+    eq_curves = [v.strip() for v in args.eq_curves.split(",") if v.strip()]
+    for curve in eq_curves:
+        if curve not in EQ_CURVES:
+            raise RuntimeError(f"unknown EQ curve {curve}")
     extra = {
         "paced_ms": args.paced_ms,
         "seek_sec": args.seek_sec,
         "stall_ms": args.stall_ms,
+        "allow_pcm_mismatch": args.allow_pcm_mismatch,
     }
     trials = []
     raw_index = 0
 
     def execute(module_name, module_path, fixture_key, fixture, mode,
-                processing, measurement, rep, url=None, write_pcm=None):
+                processing, measurement, rep, url=None, write_pcm=None,
+                eq_meta=None):
         nonlocal raw_index
         raw_index += 1
+        proc_label = processing
+        if eq_meta:
+            proc_label = f"eq-{eq_meta['interface']}-{eq_meta['curve']}"
         trial_id = (f"{raw_index:04d}-{module_name}-{fixture_key}-{mode}-"
-                    f"{processing}-{measurement}-{rep}")
+                    f"{proc_label}-{measurement}-{rep}")
         args_extra = dict(extra)
         if write_pcm:
             args_extra["write_pcm"] = str(write_pcm)
+        if eq_meta:
+            args_extra["eq_meta"] = eq_meta
         raw = run_one(helper, out_dir, trial_id, module_name, module_path,
                       fixture_key, fixture, mode, processing, args_extra,
                       url, env, timeout=args.timeout)
         raw["measurement"] = measurement
         raw["rep"] = rep
+        if eq_meta:
+            raw["eq"] = dict(eq_meta)
+            raw["eq"]["apply_timing"] = (
+                "before_play" if module_name == "ffaudio" else "after_play")
+            raw["eq"]["band_hz"] = (raw.get("result") or {}).get(
+                "eq_band_hz")
         (out_dir / "raw" / f"{trial_id}.json").write_text(
             json.dumps(raw, indent=2) + "\n")
         trials.append(raw)
@@ -859,16 +1076,22 @@ def cmd_run(args):
             spec = FIXTURES[fixture_key]
             if not r.get("duration_ok"):
                 raise RuntimeError(f"trial {trial_id}: PCM duration validation failed")
-            if spec["lossless"] and not r.get("reference_exact"):
-                raise RuntimeError(f"trial {trial_id}: lossless PCM reference mismatch")
+            if (spec["lossless"] and processing == "none"
+                    and not r.get("reference_exact")
+                    and not args.allow_pcm_mismatch):
+                raise RuntimeError(
+                    f"trial {trial_id}: lossless PCM reference mismatch")
         if measurement == "measured" and mode == "seek":
             if not r.get("seek_first_pcm_seen"):
                 raise RuntimeError(f"trial {trial_id}: seek did not produce PCM")
             if r.get("seek_position_ms", -1) < r.get("seek_target_ms", 0):
                 raise RuntimeError(f"trial {trial_id}: seek position before target")
             spec = FIXTURES[fixture_key]
-            if spec["lossless"] and not r.get("seek_reference_exact"):
-                raise RuntimeError(f"trial {trial_id}: lossless seek PCM mismatch")
+            if (spec["lossless"] and processing == "none"
+                    and not r.get("seek_reference_exact")
+                    and not args.allow_pcm_mismatch):
+                raise RuntimeError(
+                    f"trial {trial_id}: lossless seek PCM mismatch")
         if measurement == "measured" and mode == "paced":
             rate = r.get("rate", 0)
             frames = r.get("frames", 0)
@@ -894,44 +1117,59 @@ def cmd_run(args):
             for processing in processing_modes:
                 if processing == "eq" and module_name not in EQ_MODULES:
                     continue
-                for mode in modes:
-                    if mode in ("network-startup", "network-stall"):
-                        if module_name not in NETWORK_MODULES:
-                            continue
-                        if fixture_key not in ("mp3", "ogg"):
-                            continue
-                        with LoopbackServer(
-                                fixture["path"],
-                                args.network_delay_ms,
-                                stall_ms=max(30000, args.timeout * 1000)) as server:
-                            url = server.url("delay" if mode == "network-startup"
-                                             else "stall")
-                            execute(module_name, module_path, fixture_key,
-                                    fixture, mode, processing, "warmup", 0, url)
-                            for rep in range(1, args.network_reps + 1):
+                if processing == "eq":
+                    variants = [
+                        (interface, curve, curve_metadata(curve, interface))
+                        for interface in eq_interfaces
+                        for curve in eq_curves
+                    ]
+                else:
+                    variants = [(None, None, None)]
+                for eq_interface, eq_curve, eq_meta in variants:
+                    for mode in modes:
+                        if mode in ("network-startup", "network-stall"):
+                            if module_name not in NETWORK_MODULES:
+                                continue
+                            if fixture_key not in ("mp3", "ogg"):
+                                continue
+                            with LoopbackServer(
+                                    fixture["path"],
+                                    args.network_delay_ms,
+                                    stall_ms=max(30000,
+                                                 args.timeout * 1000)) as server:
+                                url = server.url(
+                                    "delay" if mode == "network-startup"
+                                    else "stall")
                                 execute(module_name, module_path, fixture_key,
-                                        fixture, mode, processing, "measured",
-                                        rep, url)
-                        continue
-                    reps = args.reps
-                    if mode == "paced":
-                        reps = args.paced_reps
-                    elif mode == "seek":
-                        reps = args.seek_reps
-                    pcm_path = None
-                    if (mode == "unpaced" and args.save_pcm
-                            and processing == "none"):
-                        pcm_dir = out_dir / "pcm"
-                        pcm_dir.mkdir(exist_ok=True)
-                        pcm_path = pcm_dir / f"{module_name}-{fixture_key}.s16le"
-                    if args.warmup:
-                        execute(module_name, module_path, fixture_key, fixture,
-                                mode, processing, "warmup", 0,
-                                write_pcm=None)
-                    for rep in range(1, reps + 1):
-                        execute(module_name, module_path, fixture_key, fixture,
-                                mode, processing, "measured", rep,
-                                write_pcm=pcm_path if rep == 1 else None)
+                                        fixture, mode, processing, "warmup",
+                                        0, url, eq_meta=eq_meta)
+                                for rep in range(1, args.network_reps + 1):
+                                    execute(module_name, module_path,
+                                            fixture_key, fixture, mode,
+                                            processing, "measured", rep, url,
+                                            eq_meta=eq_meta)
+                            continue
+                        reps = args.reps
+                        if mode == "paced":
+                            reps = args.paced_reps
+                        elif mode == "seek":
+                            reps = args.seek_reps
+                        pcm_path = None
+                        if (mode == "unpaced" and args.save_pcm
+                                and processing == "none"):
+                            pcm_dir = out_dir / "pcm"
+                            pcm_dir.mkdir(exist_ok=True)
+                            pcm_path = (pcm_dir /
+                                        f"{module_name}-{fixture_key}.s16le")
+                        if args.warmup:
+                            execute(module_name, module_path, fixture_key,
+                                    fixture, mode, processing, "warmup", 0,
+                                    write_pcm=None, eq_meta=eq_meta)
+                        for rep in range(1, reps + 1):
+                            execute(module_name, module_path, fixture_key,
+                                    fixture, mode, processing, "measured",
+                                    rep, write_pcm=pcm_path if rep == 1
+                                    else None, eq_meta=eq_meta)
 
     # Package footprint for the measured modules.
     cache = {}
@@ -946,6 +1184,8 @@ def cmd_run(args):
     parameters = {
         "modes": modes,
         "processing": processing_modes,
+        "eq_interfaces": eq_interfaces,
+        "eq_curves": eq_curves,
         "reps": args.reps,
         "paced_reps": args.paced_reps,
         "seek_reps": args.seek_reps,
@@ -956,7 +1196,9 @@ def cmd_run(args):
         "network_fixed_delay_ms": args.network_delay_ms,
         "warmup": args.warmup,
         "save_pcm": args.save_pcm,
+        "allow_pcm_mismatch": args.allow_pcm_mismatch,
     }
+    environment["load_average_end"] = [round(v, 2) for v in os.getloadavg()]
     summary = summarize(trials, environment, fixtures, footprint,
                         extra_notes=args.note, parameters=parameters)
     (out_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
@@ -999,6 +1241,8 @@ def build_parser():
 
     footprint = sub.add_parser("footprint", help="measure module dependency closure and package bytes")
     add_common(footprint)
+    footprint.add_argument("--modules",
+                           help="comma-separated module names to keep")
     footprint.add_argument("--out")
     footprint.add_argument("--tree", help="staged package tree to measure")
     footprint.add_argument("--snap", help="compressed Snap artifact to measure")
@@ -1013,6 +1257,11 @@ def build_parser():
     run.add_argument("--fixtures-for", help="override fixture keys for selected modules")
     run.add_argument("--modes", default="unpaced,paced,seek")
     run.add_argument("--processing", choices=["none", "eq", "both"], default="none")
+    run.add_argument("--eq-interfaces", default="legacy",
+                     help="comma-separated EQ paths: legacy,native")
+    run.add_argument("--eq-curves", default="benchmark",
+                     help="comma-separated named EQ curves: " +
+                     ",".join(EQ_CURVES))
     run.add_argument("--reps", type=int, default=7)
     run.add_argument("--paced-reps", type=int, default=3)
     run.add_argument("--seek-reps", type=int, default=5)
@@ -1025,6 +1274,8 @@ def build_parser():
     run.add_argument("--save-pcm", action="store_true")
     run.add_argument("--regenerate-fixtures", action="store_true")
     run.add_argument("--allow-mismatch", action="store_true")
+    run.add_argument("--allow-pcm-mismatch", action="store_true",
+                     help="record reference mismatches without failing")
     run.add_argument("--snap", help="compressed Snap artifact to measure")
     run.add_argument("--timeout", type=int, default=120)
     run.add_argument("--note", action="append", default=[])

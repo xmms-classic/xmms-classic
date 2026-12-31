@@ -71,6 +71,20 @@ static void j_field_bool(GString *j, gboolean *first, const char *key,
 	g_string_append(j, value ? "true" : "false");
 }
 
+static void j_field_array(GString *j, gboolean *first, const char *key,
+			  const double *values, int count, double scale)
+{
+	j_key(j, first, key);
+	g_string_append_c(j, '[');
+	for (int i = 0; i < count; i++)
+	{
+		if (i)
+			g_string_append_c(j, ',');
+		g_string_append_printf(j, "%.9g", values[i] * scale);
+	}
+	g_string_append_c(j, ']');
+}
+
 gboolean bench_report_write(const BenchReport *r)
 {
 	const InputCapture *capture = r->capture;
@@ -80,6 +94,9 @@ gboolean bench_report_write(const BenchReport *r)
 	guint64 frames = pcm_len / (2u * channels);
 	int peak = 0;
 	double rms = 0;
+	int channel_peak[2] = { 0, 0 };
+	double channel_sum[2] = { 0, 0 };
+	double channel_rms[2] = { 0, 0 };
 	gboolean format_ok = TRUE, duration_ok = TRUE, ref_exact = FALSE;
 	gint64 ref_diff_bytes = -1, ref_first_diff = -1;
 	int ref_max_diff = -1;
@@ -124,11 +141,20 @@ gboolean bench_report_write(const BenchReport *r)
 		{
 			int v = samples[i];
 			int a = v < 0 ? -v : v;
+			int c = MIN((int) (i % channels), 1);
 			if (a > peak)
 				peak = a;
+			if (a > channel_peak[c])
+				channel_peak[c] = a;
+			channel_sum[c] += (double) v * v;
 			sum_sq += (double) v * v;
 		}
 		rms = sqrt(sum_sq / n);
+		for (int c = 0; c < 2; c++)
+		{
+			gsize count = (n + channels - 1 - c) / channels;
+			channel_rms[c] = count ? sqrt(channel_sum[c] / count) : 0;
+		}
 	}
 	if (r->ref_data)
 	{
@@ -148,6 +174,8 @@ gboolean bench_report_write(const BenchReport *r)
 			ref_exact = FALSE;
 		ref_diff_bytes += (gint64) (r->ref_len > pcm_len ?
 					    r->ref_len - pcm_len : pcm_len - r->ref_len);
+		if (ref_diff_bytes != 0)
+			ref_exact = FALSE;
 		if (!ref_exact)
 		{
 			const gint16 *a = (const gint16 *) capture->pcm->data;
@@ -208,6 +236,17 @@ gboolean bench_report_write(const BenchReport *r)
 	j_field_str(j, &first, "mode", r->mode);
 	j_field_bool(j, &first, "processing_enabled", r->processing_enabled);
 	j_field_bool(j, &first, "eq_applied", r->eq_applied);
+	if (r->eq_enabled)
+	{
+		j_field_str(j, &first, "eq_interface", r->eq_interface);
+		j_field_str(j, &first, "eq_curve", r->eq_curve);
+		j_field_str(j, &first, "eq_units", r->eq_units);
+		j_field_num(j, &first, "eq_preamp", r->eq_preamp);
+		j_field_array(j, &first, "eq_bands", r->eq_bands, 10, 1.0);
+		if (r->eq_band_hz_valid)
+			j_field_array(j, &first, "eq_band_hz", r->eq_band_hz,
+				      10, 1.0);
+	}
 	j_field_bool(j, &first, "claimed", r->claimed);
 	j_field_num(j, &first, "claim_ms", r->claim_ms);
 	j_field_num(j, &first, "play_call_ms", r->play_call_ms);
@@ -237,6 +276,10 @@ gboolean bench_report_write(const BenchReport *r)
 	j_field_str(j, &first, "pcm_sha256", sha);
 	j_field_int(j, &first, "pcm_peak", peak);
 	j_field_num(j, &first, "pcm_rms", rms);
+	j_field_int(j, &first, "left_peak", channel_peak[0]);
+	j_field_int(j, &first, "right_peak", channel_peak[1]);
+	j_field_num(j, &first, "left_rms", channel_rms[0]);
+	j_field_num(j, &first, "right_rms", channel_rms[1]);
 	j_field_bool(j, &first, "format_ok", format_ok);
 	j_field_bool(j, &first, "duration_ok", duration_ok);
 	if (r->ref_data)
