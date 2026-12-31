@@ -416,9 +416,11 @@ static void ffaudio_pause(short value)
 static void ffaudio_seek(int seconds)
 {
 	g_mutex_lock(&lock);
-	gboolean seekable = playing ? source && source->duration_ms >= 0 :
-		opening && !(current_path &&
-			     ffaudio_is_network_url(current_path));
+	gboolean network = current_path &&
+		ffaudio_is_network_url(current_path);
+	gboolean seekable = playing ? source &&
+		(!network || source->duration_ms >= 0) :
+		opening && !network;
 
 	if (seekable)
 	{

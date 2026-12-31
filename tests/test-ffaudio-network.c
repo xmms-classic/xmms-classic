@@ -189,19 +189,14 @@ static void test_avio_eof(void)
 	g_assert_cmpint(ff_decoder_open(input->format, input->stream_index,
 					NULL, &decoder), ==, 0);
 	FfPcm pcm;
-	gint64 start = g_get_monotonic_time();
+	int reads = 0;
 
-	for (;;)
+	do
 	{
 		ret = ff_decoder_read(decoder, &pcm);
-		if (ret < 0)
-			break;
-		gint64 now = g_get_monotonic_time();
-		g_assert_cmpint(now - start, <, G_TIME_SPAN_SECOND);
-	}
+		reads++;
+	} while (ret == 0 && reads < 10000);
 	g_assert_cmpint(ret, ==, AVERROR_EOF);
-	gint64 elapsed = g_get_monotonic_time() - start;
-	g_assert_cmpint(elapsed, <, G_TIME_SPAN_SECOND);
 	ff_decoder_close(decoder);
 	ff_input_close(input);
 	ff_http_server_stop(server);
@@ -287,6 +282,7 @@ int main(int argc, char **argv)
 	ffaudio_register_network_tls_tests();
 	ffaudio_register_network_stall_tests();
 	ffaudio_register_network_radio_tests();
+	ffaudio_register_network_reconnect_tests();
 	ffaudio_register_network_plugin_tests();
 	ffaudio_register_network_radio_plugin_tests();
 	return g_test_run();

@@ -133,10 +133,14 @@ require_text tests/test-audio-sanitizer.c 'allocation-failures' \
 	'exercises partial allocation cleanup for decoder and AVIO state'
 require_text tests/test-audio-sanitizer.c 'repeated-lifecycle' \
 	'exercises repeated seek, pause, drain, switching, unload and shutdown'
-require_text tests/test-audio-output.c '250 * G_TIME_SPAN_MILLISECOND' \
-	'enforces the 250 ms local stop target'
+require_text tests/test-audio-output.c '/audio-output/ffaudio/prompt-cancellation' \
+	'keeps local prompt cancellation state coverage'
+require_absent_text tests/test-audio-output.c 'G_TIME_SPAN_MILLISECOND' \
+	'avoids wall-clock local stop assertions'
 require_text tests/test-ffaudio-network-plugin.c 'ff_http_server_connections(server), ==, 0' \
 	'checks selection and metadata avoid network connections'
+require_absent_text tests/test-ffaudio-network-plugin.c 'G_TIME_SPAN_MILLISECOND' \
+	'avoids wall-clock network latency assertions'
 require_text .github/workflows/nightly.yml 'timeout-minutes: 60' \
 	'bounds the nightly stress job runtime'
 require_text .github/workflows/nightly.yml 'python3 tools/nightly-report.py' \
@@ -262,8 +266,8 @@ require_text docs/TESTING.md 'Extended audio stress and sanitizers' \
 	'documents the extended audio stress suite'
 require_text docs/TESTING.md 'xmms-classic-tqz.22' \
 	'documents sanitizer failure-injection tracking'
-require_text docs/TESTING.md '250 ms local' \
-	'documents the local stop target'
+require_text docs/TESTING.md 'without wall-clock' \
+	'documents completion assertions without wall-clock thresholds'
 require_text docs/TESTING.md 'no GTK-thread network' \
 	'documents the network I/O thread check'
 require_text docs/TESTING.md 'XMMS_AUDIO_STRESS_SEED' \

@@ -955,9 +955,9 @@ lifecycles; malformed header/tag metadata, `test-ffaudio-variations`
 late-corrupt AAC/MP4 tails, local HTTP truncation and stalled connections,
 `test-audio-output` blocked-output and seek-while-draining cases,
 `test-ffaudio-playlist` pause/switch/EOF cases, and `test-ffaudio-ownership`
-repeated plugin load, disable and unload with ASan/LSan or UBSan. Local stop
-assertions enforce the 250 ms local target and the network tests enforce the
-1 s network stop target; selection and metadata
+repeated plugin load, disable and unload with ASan/LSan or UBSan. Local and
+network stop, cancellation and cleanup cases assert completed output, flush
+and closed-worker state without wall-clock thresholds; selection and metadata
 tests assert zero loopback connections and stalled-header playback returns
 before network I/O, verifying no GTK-thread network I/O. `send EAGAIN` stress
 found and covers the `ff_net_write` wait error path. Local stop-target and

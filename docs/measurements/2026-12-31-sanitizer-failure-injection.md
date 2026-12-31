@@ -58,18 +58,18 @@ fontconfig, pango, GTK layout/init and Mesa EGL allocation symbols plus the
 documented process-lifetime config filename cache; module-wide library
 patterns were removed so project allocations stay visible.
 
-## Stop targets
+## Stop and cleanup completion
 
-Local stop assertions enforce the 250 ms local target for `test-audio-output`
-prompt cancellation and drain and the 1 s network target for
-`test-ffaudio-network` loopback stops; both sanitizer matrices passed those
-assertions. Earlier local observations on 2026-12-31 measured 0-9 ms output
-stop latency and 0-18 ms loopback network stop latency. These are loopback
-observations; live radio remains opt-in through `just test-radio-live`.
+Local and network stop, cancellation and cleanup cases assert completed output,
+flush and closed-worker state without wall-clock thresholds; both sanitizer
+matrices passed those assertions. Earlier loopback observations before the
+wall-clock thresholds were removed measured 0-9 ms output stop latency and
+0-18 ms loopback network stop latency. These are loopback observations; live
+radio remains opt-in through `just test-radio-live`.
 
-Selection and metadata assertions verify zero loopback connections and return
-within 250 ms, and stalled-header playback returns from `play_file` before
-network I/O completes, verifying no GTK-thread network I/O.
+Selection and metadata assertions verify zero loopback connections, and
+stalled-header playback returns from `play_file` before network I/O completes,
+verifying no GTK-thread network I/O.
 
 ## Comparison and unknown evidence
 

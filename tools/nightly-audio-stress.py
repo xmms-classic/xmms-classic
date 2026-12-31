@@ -79,8 +79,8 @@ COVERAGE = {
         "/ffaudio/network/plugin/radio-pause-seek-shutdown",
     ],
     "stop_targets": [
-        "test-audio-output 250 ms local stop assertions",
-        "test-ffaudio-network 1 s network stop assertions",
+        "test-audio-output completed local stop state assertions",
+        "test-ffaudio-network completed network stop and cleanup assertions",
     ],
     "gtk_thread_no_network": [
         "test-ffaudio-network /ffaudio/network/plugin/http-playback "

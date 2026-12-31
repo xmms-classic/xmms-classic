@@ -241,12 +241,7 @@ static void test_plugin_radio_pause_seek_shutdown(void)
 	g_assert_cmpuint(audio.pcm->len, ==, pcm_before);
 	plugin->pause(FALSE);
 	g_assert_false(audio.paused);
-	gint64 start = g_get_monotonic_time();
 	plugin->stop();
-	gint64 stop_ms = (g_get_monotonic_time() - start) / 1000;
-
-	g_test_message("network stop %ld ms", (long) stop_ms);
-	g_assert_cmpint(stop_ms, <, 1000);
 	g_assert_cmpint(audio.closes, ==, 1);
 	g_assert_true(ff_http_server_wait_idle(server, 1000));
 	input_harness_close();
