@@ -1330,7 +1330,6 @@
         "/config-sync/input-ffaudio-save",
         "/config-sync/input-mikmod-save",
         "/config-sync/input-mpg123-save",
-        "/config-sync/input-vorbis-save",
         "/config-sync/journal-write-failure",
         "/config-sync/legacy-scale-restart-save",
         "/config-sync/order-auto-scale-no-priority",
@@ -2400,7 +2399,8 @@
         "/ffaudio/policy/ape/ape/seek",
         "/ffaudio/policy/ape/ape/metadata",
         "/ffaudio/policy/ape/ape/variation",
-        "/ffaudio/policy/ape/ape/rejection"
+        "/ffaudio/policy/ape/ape/rejection",
+        "/ffaudio/vorbis/equalizer-preamp-distinct"
       ]
     },
     "test-ffaudio-format-policy": {
@@ -2657,6 +2657,7 @@
         "/ffaudio/network/headers/stalled-cancel",
         "/ffaudio/network/headers/stalled-timeout",
         "/ffaudio/network/local-only",
+        "/ffaudio/network/ogg-single-request",
         "/ffaudio/network/plugin/http-playback",
         "/ffaudio/network/plugin/https-bad-cert",
         "/ffaudio/network/plugin/https-bad-hostname",
@@ -4954,16 +4955,16 @@
       "policy": "optional",
       "skip_policies": [
         {
-          "reason": "test-vorbis-fileinfo-async: SKIP (FFmpeg unavailable)",
+          "reason": "test-vorbis-fileinfo-async: SKIP (ffaudio plugin omitted)",
           "absent_artifacts": [
-            "Input/libinput-ffmpeg.a"
+            "Input/libffaudio.so",
+            "plugins/Input/libffaudio.so"
           ]
         },
         {
-          "reason": "test-vorbis-fileinfo-async: SKIP (Vorbis plugin unavailable)",
+          "reason": "test-vorbis-fileinfo-async: SKIP (Vorbis editor unavailable)",
           "absent_artifacts": [
-            "Input/libvorbis.so",
-            "plugins/Input/libvorbis.so"
+            "Input/libvorbis-comments-edit.a"
           ]
         },
         {
@@ -4995,8 +4996,7 @@
         {
           "reason": "test-vorbis-comments: SKIP (Vorbis comments unavailable)",
           "absent_artifacts": [
-            "Input/libvorbis.so",
-            "plugins/Input/libvorbis.so"
+            "Input/libvorbis-comments-edit.a"
           ]
         }
       ],

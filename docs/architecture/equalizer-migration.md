@@ -211,7 +211,12 @@ decibels at the filter center.
 
 The legacy WAV, AAC, Vorbis, CD, MikMod and tone inputs have no equalizer
 callback. Which plugin claims a track therefore affects both the response and
-the availability of EQ.
+the availability of EQ. The legacy Vorbis plugin is now retired, so local and
+network Vorbis playback uses ffaudio's native dB equalizer and preamp. That
+coverage change adds equalization where legacy Vorbis had none, while
+ReplayGain, anticlip and the booster stay on the pre-equalizer gain path and
+remain separate from the EQ preamp; Vorbis tests cover bypass, a nonzero
+preamp and the recorded legacy ReplayGain/booster ratios.
 
 ## Upstream comparison
 

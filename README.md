@@ -72,14 +72,15 @@ Autotools-to-Meson migration history.
 ### Requirements
 
 To build the player you need a C compiler, Meson ≥ 1.3.2, Ninja, `pkg-config`,
-GTK 4 ≥ 4.10 with GLib ≥ 2.0, zlib and the X11 development libraries.
+GTK 4 ≥ 4.10 with GLib ≥ 2.0, zlib, the X11 development libraries and the
+FFmpeg development libraries used by the ffaudio input plugin.
 
-Several plugins are optional at build time, and Meson skips each one when its
+Several features are optional at build time, and Meson skips each one when its
 dependency is missing unless it was explicitly requested:
 
 - ALSA development files enable the ALSA output plugin. Install them even if
   you skip the rest, because ALSA is the preferred output on Linux.
-- libvorbis ≥ 1.0 enables the Ogg Vorbis input plugin.
+- libvorbis ≥ 1.0 enables the Vorbis comment editor.
 - libmikmod ≥ 3.1.5 enables the tracker-module input plugin.
 - OpenGL enables the OpenGL spectrum analyzer.
 
@@ -93,6 +94,7 @@ On Debian, Ubuntu and Linux Mint this installs all of it:
 ```sh
 sudo apt install build-essential meson ninja-build pkg-config gettext \
   libgtk-4-dev zlib1g-dev libsm-dev libxxf86vm-dev libasound2-dev \
+  libavformat-dev libavcodec-dev libavutil-dev libswresample-dev \
   libvorbis-dev libmikmod-dev libgl-dev xfonts-base
 ```
 
@@ -144,7 +146,7 @@ prefix is `/usr/local`; configure another with `meson setup --prefix=PATH`.
 | Option | Effect |
 | --- | --- |
 | `--prefix=PATH` | Install under `PATH` |
-| `-Dvorbis=disabled` | Skip the Ogg Vorbis input plugin |
+| `-Dvorbis=disabled` | Skip the Vorbis comment editor |
 | `-Dmikmod=disabled` | Skip the tracker-module input plugin |
 | `-Dopengl=disabled` | Skip the OpenGL spectrum analyzer |
 | `-Done-plugin-dir=true` | Put all plugins in one directory instead of one per type |
@@ -237,7 +239,7 @@ contain.
 
 | Type | Plugins |
 | --- | --- |
-| [Input](docs/manual.md#361-input-plugins) | MPEG layer 1/2/3, WAV, tone generator, CD audio (needs CD-ROM headers), Ogg Vorbis (libvorbis), tracker modules (libmikmod) |
+| [Input](docs/manual.md#361-input-plugins) | MPEG layer 1/2/3, WAV, tone generator, CD audio (needs CD-ROM headers), Ogg Vorbis via ffaudio, tracker modules (libmikmod) |
 | [Output](docs/manual.md#362-output-plugins) | ALSA (libasound), Disk Writer |
 | [Effect](docs/manual.md#363-effect-plugins) | Echo, Extra Stereo, Voice Removal |
 | [General](docs/manual.md#364-general-plugins) | IRman Control, Joystick Control (needs Linux joystick headers), Song Change |

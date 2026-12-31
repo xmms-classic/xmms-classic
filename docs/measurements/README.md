@@ -60,6 +60,10 @@ and proposed retirement budgets. Raw evidence is in
 `ffaudio-bench-stereo-before.json`, `ffaudio-bench-stereo-fixed.json` and
 `ffaudio-bench-footprint.json`; the 96-trial
 `ffaudio-bench-legacy.json` remains unchanged.
+[Vorbis retirement](2026-12-31-vorbis-retirement.md) records the reversible
+removal, comment editor and File Info coverage, ReplayGain/booster parity,
+equalizer coverage change, the Ogg HTTP startup fix, rollback revision and
+remaining sign-off blockers.
 
 ## Running a trace
 

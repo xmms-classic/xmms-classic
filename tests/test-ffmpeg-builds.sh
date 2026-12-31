@@ -88,6 +88,10 @@ require_text Input/meson.build 'if not get_option('"'"'aac'"'"').disabled() or n
 	'skips the FFmpeg probe when both features are disabled'
 require_text Input/meson.build 'have_ffmpeg = false' \
 	'starts with FFmpeg disabled in minimal configurations'
+require_absent_text meson.build 'vorbisfile' \
+	'removes the retired libvorbisfile dependency'
+require_absent_text snap/snapcraft.yaml 'libvorbisfile3' \
+	'removes the retired libvorbisfile runtime package'
 
 require_text tests/test-ffmpeg-probe.c 'audio-fixture' \
 	'uses the shared fixture helper in the probe test'
@@ -162,6 +166,7 @@ for eq_case in \
 	/mpg123/eq/native-response \
 	/ffaudio/vorbis/equalizer-with-replaygain \
 	/ffaudio/vorbis/equalizer-mono-bypass \
+	/ffaudio/vorbis/equalizer-preamp-distinct \
 	/ffaudio/vorbis/replaygain-legacy-parity; do
 	require_text tests/expected-inventory.json "\"$eq_case\"" \
 		"requires the equalizer case $eq_case in enabled builds"

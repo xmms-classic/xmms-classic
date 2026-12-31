@@ -516,14 +516,14 @@ selection contract tests passed; the local strict PR audio run had one
 documented host Vorbis-comment skip and one transient `test-codec-file-info`
 SIGSEGV that passed immediately on rerun.
 
-The default `build/debug` profile disables opt-in ffaudio. Its runs skip
-`test-ffaudio`, `test-ffaudio-configure`, `test-ffaudio-file-info`,
-`test-ffaudio-network`, `test-ffaudio-ownership`, `test-ffaudio-playlist`,
-`test-ffaudio-variations`, and `test-ffaudio-format-policy` wherever selected;
-full also skips `test-ffaudio-bounded`. These are the
-documented optional-plugin skips. A focused `just test <name>` that selects a
-skipped opt-in-feature test prints the exact re-enable command, such as
-`meson configure build/debug -Dffaudio=enabled`.
+Standard profiles enable ffaudio. Minimal profiles configured with
+`-Dffaudio=disabled` skip `test-ffaudio`, `test-ffaudio-configure`,
+`test-ffaudio-file-info`, `test-ffaudio-network`, `test-ffaudio-ownership`,
+`test-ffaudio-playlist`, `test-ffaudio-variations`, and
+`test-ffaudio-format-policy` wherever selected; full also skips
+`test-ffaudio-bounded`. These are the documented optional-feature skips. A
+focused `just test <name>` that selects a skipped test prints the exact
+re-enable command, such as `meson configure build/debug -Dffaudio=enabled`.
 Use
 `sh tools/ffmpeg-build-check.sh enabled build/audio-enabled` for the strict
 enabled fast run, then `meson test -C build/audio-enabled --no-rebuild --suite
@@ -588,7 +588,9 @@ trailing-data regression use the same generated files, including a 311 ms clip
 drained through a 500 ms output buffer. `test-vorbis-comments` edits generated
 Ogg Vorbis fixtures through the standalone comment writer and checks Unicode
 round-trips, field removal, audio preservation and ReplayGain field
-validation. The ffaudio FLAC cases generate exact 16-bit mono/stereo files
+validation; the writer and editor are linked into ffaudio, and
+`test-vorbis-fileinfo-async` exercises the editable Vorbis File Info dialog
+through that plugin. The ffaudio FLAC cases generate exact 16-bit mono/stereo files
 and a 24-bit rounding fixture from source PCM. Longer clips remain only where
 a real seek target is needed. The 30-second bounded-read probe is the separate
 `test-ffaudio-bounded` executable in `audio-full`, outside PR fast. No binary
@@ -853,7 +855,7 @@ becoming release automation:
   suite`), covering the compiler compatibility matrix.
 - FFmpeg 6.1 enabled on Ubuntu 24.04 and FFmpeg 8 enabled on Ubuntu 26.04
   (`Nightly FFmpeg * enabled`) plus the minimal-dependency build without
-  optional FFmpeg, ALSA, OpenGL, MikMod or Vorbis plugins
+  optional FFmpeg, ALSA, OpenGL, MikMod or the Vorbis comment editor
   (`Nightly minimal dependencies`).
 - The offline source archive on Ubuntu 24.04 (`Nightly offline archive`).
 - Bounded ASan and UBSan smoke stress checks plus the extended audio stress

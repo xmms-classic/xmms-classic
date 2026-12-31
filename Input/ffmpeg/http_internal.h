@@ -51,6 +51,7 @@ struct FfHttpStream
 	FfNetConn *conn;
 	guint8 *buffer;
 	gsize capacity, begin, end;
+	gint64 buffer_offset;
 	guint8 raw[8192];
 	gsize raw_pos, raw_len;
 	guint8 *header;

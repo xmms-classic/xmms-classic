@@ -584,6 +584,10 @@ check_ffaudio()
 			fi
 		done
 	done
+	if [ -e "$plugin_dir/Input/libvorbis.so" ]; then
+		not_ok "ffaudio: retired Input/libvorbis.so is present"
+		_ff_fail=1
+	fi
 	if [ -f "$plugin_dir/Input/libffaudio.so" ]; then
 		_dynamic=$(readelf -d "$plugin_dir/Input/libffaudio.so" 2>/dev/null || :)
 		for _lib in libavformat libavcodec libavutil libswresample; do

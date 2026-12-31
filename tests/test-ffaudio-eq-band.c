@@ -11,24 +11,6 @@
 #include "Input/ffaudio/equalizer.h"
 #include "../Input/mpg123/mpg123.h"
 
-#ifndef HAVE_VORBIS_PLUGIN
-gboolean util_dialog_keypress_cb(GtkWidget *w, WidgetEvent *event,
-				 gpointer data)
-{
-	(void)w;
-	(void)event;
-	(void)data;
-	return FALSE;
-}
-
-void widget_connect_key(GtkWidget *widget, WidgetEventReturnCb cb,
-			gpointer data)
-{
-	(void)widget;
-	(void)cb;
-	(void)data;
-}
-#endif
 
 #define BAND_RATE 48000
 #define BAND_FRAMES (BAND_RATE)

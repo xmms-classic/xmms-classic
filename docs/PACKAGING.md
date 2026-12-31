@@ -87,8 +87,9 @@ docker container elsewhere.
 `dist/snap/`. The Snap recipe configures a staged `/usr` portable Meson build
 (`--libdir=lib -Dportable=true -Daac=enabled -Dffaudio=enabled`), stages the
 Ubuntu 24.04 `libavformat60`, `libavcodec60`, `libavutil58` and
-`libswresample4` shared-library packages, and installs directly into
-`$CRAFT_PART_INSTALL`, with no compiled snap mount prefix. The checker verifies
+`libswresample4` shared-library packages plus `libogg0` and `libvorbis0a`
+for the Vorbis comment editor (not `libvorbisfile3`), and installs directly
+into `$CRAFT_PART_INSTALL`, with no compiled snap mount prefix. The checker verifies
 the squashfs metadata, strict confinement, plugins, staged FFmpeg libraries,
 assets, helpers, portable paths, playback, equalizer and legacy-plugin smoke
 checks, and staged removal; it cleans its temporary extraction. Installing and
@@ -173,7 +174,8 @@ paths when present. GUI checks prefer `xvfb-run -a` over an ambient display.
   `Input/libmpg123.so` retain both `get_iplugin_info` and
   `get_iplugin_eq_db_v1` exports, `Input/libwav.so` retains
   `get_iplugin_info`, `libffaudio.so` links all four FFmpeg shared libraries,
-  and its dynamic dependencies resolve in the stage environment.
+  the retired `Input/libvorbis.so` plugin is absent, and its dynamic
+  dependencies resolve in the stage environment.
 - `eq` runs the staged launcher offline against a generated WAV fixture with
   `equalizer_active=FALSE` (bypassed) and `equalizer_active=TRUE` with a
   nonzero preamp and bands (`equalizer_gain_format=db-v1`), requiring the

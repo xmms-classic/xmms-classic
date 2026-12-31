@@ -220,8 +220,7 @@ if path=$(plugin_path Input libmikmod.so); then
 	check_plugin_path "$path" get_iplugin_info "Input/libmikmod.so"
 fi
 if path=$(plugin_path Input libvorbis.so); then
-	ok "optional Input plugin libvorbis.so exists"
-	check_plugin_path "$path" get_iplugin_info "Input/libvorbis.so"
+	not_ok "retired Input plugin libvorbis.so is absent"
 fi
 
 check_visclient_modules

@@ -2,8 +2,10 @@
 
 Phase 0 design for `xmms-classic-tqz`, audited at `7dbbe5c`.
 See [ADR 0012](adr/0012-unified-ffaudio-input.md). The tables describe
-current behavior and what a replacement must demonstrate. No decoder has
-passed the retirement checks yet.
+current behavior and what a replacement must demonstrate. The legacy Vorbis
+decoder was retired after the checks recorded in
+[the Vorbis retirement report](measurements/2026-12-31-vorbis-retirement.md);
+the other legacy decoders remain under separate review.
 
 ## Source record
 
@@ -66,7 +68,7 @@ to that revision. Neither upstream version uses libswresample.
 | --- | --- | --- |
 | mpg123 | In-tree decoder, libm, optional zlib | MPEG I/II/III, MPEG in WAV, configurable detection, VBR/Xing seek, Layer III EQ, HTTP/ICY and proxy settings. Preserve ID3v2.3/2.4 writes, ID3v1 fallback and ID3v1 removal. |
 | wav | None | RIFF and extensible WAV, 8/12/16/24/32-bit PCM, float32/64, A-law, μ-law, duration, filename title and seeking. |
-| vorbis | libogg, libvorbis, libvorbisfile | Local and HTTP Ogg Vorbis, seeking, comment editing/removal, track/album gain, anticlip and optional booster. |
+| vorbis (retired) | libogg, libvorbis for the retained comment editor | Local and HTTP Ogg Vorbis through ffaudio, seeking, comment editing/removal, track/album gain, anticlip and optional booster. |
 | aac | libavformat, libavcodec, libavutil, libswresample | Local ADTS AAC and MP4-family AAC/ALAC, mono/stereo, seek, cancellation, read-only File Info. Current policy rejects video, DRM and multichannel. Test any broader policy separately. |
 | mikmod | libmikmod ≥3.1.5 | Retain tracker recognition, mixing settings and titles. Unknown duration and no effective seek. |
 | cdaudio | Linux CD-ROM interface and drive | Retain physical tracks, virtual `.cda` entries, analog and digital playback, CDDB and cache. |
@@ -135,7 +137,14 @@ resynchronize, so such files are refused outright or decode nothing, and
 the plugin stays bounded either way. A truncated Vorbis page stream is
 refused, and malformed or unreadable streams report the filename fallback
 or unknown (`N/A`) title and File Info fields instead of hanging or
-overflowing. MP3 keeps its float path; Vorbis does not join it.
+overflowing. MP3 keeps its float path; Vorbis does not join it. The legacy
+Vorbis input plugin was retired at rollback revision
+`669e4b298ad1d0599a8e0f7c76f03fe2ff3a94d9`; ffaudio is the only local and
+network Vorbis decoder. Its native dB equalizer replaces the legacy plugin's
+missing equalizer callback, while ReplayGain, anticlip and booster behavior
+stay before the equalizer and keep the recorded legacy ratios. Local Vorbis
+File Info still opens the editable comment dialog through the retained
+editor library.
 
 Ogg Opus plays through the shared S16 path for `.opus`, `.ogg` and `.oga`
 files selected by content. The fixtures encode 48 kHz mono and stereo PCM with
@@ -299,7 +308,8 @@ output are applied exactly once per chunk before the equalizer, the booster
 doubles and soft-clips with the legacy tanh curve, anticlipping caps the scale
 at the reciprocal of the peak, and the visualization sees the gained samples.
 Offline fixtures compare gain, anticlip, booster and combined behavior with
-the legacy Vorbis plugin.
+recorded legacy Vorbis ratios from revision `c63fa80` and verify ReplayGain
+stays distinct from the equalizer preamp.
 
 The ffaudio GTK4 configuration dialog exposes Streaming preferences (buffer
 size, pre-buffer, proxy host/port/authentication and stream saving), Title
@@ -312,17 +322,20 @@ title and File Info ownership when enabled, disabled by `disabled_iplugins`,
 and re-enabled.
 
 The Vorbis comment writer lives in `Input/vorbis/vcedit.c`, built as the
-`vorbis-comments-edit` static library and linked by the legacy plugin.
-It depends on libogg and libvorbis for comment headers and editing, not on
-libvorbisfile or the decoder plugin, so those editing libraries stay
-required if the decoder plugin is retired. The writer preserves vendor,
-unknown comments and audio packets, replaces or removes fields
-case-insensitively, and round-trips UTF-8 values. The legacy File Info
-dialog validates ReplayGain gain and peak fields before writing. Offline
-`test-vorbis-comments` covers Unicode round-trips, field and full-comment
-removal, audio preservation and ReplayGain field validation without
-loading the decoder plugin. Album artist, disc and composer fields remain
-out of scope until the schema decision in `xmms-classic-tqz.39`.
+`vorbis-comments-edit` static library with the editor files and linked into
+the ffaudio plugin when `-Dvorbis` is available. It depends on libogg and
+libvorbis for comment headers and editing, not on libvorbisfile or a decoder
+plugin; libvorbisfile was removed with the legacy decoder. ffaudio routes
+local Ogg Vorbis File Info dialogs to the editable Vorbis dialog; other
+formats keep the shared read-only view. The writer preserves vendor, unknown
+comments and audio packets, replaces or removes fields case-insensitively,
+and round-trips UTF-8 values. The dialog validates ReplayGain gain and peak
+fields before writing. Offline `test-vorbis-comments` covers Unicode
+round-trips, field and full-comment removal, audio preservation and
+ReplayGain field validation without loading a decoder plugin; offline
+ReplayGain tests compare ffaudio against the recorded legacy ratios. Album
+artist, disc and composer fields remain out of scope until the schema
+decision in `xmms-classic-tqz.39`.
 
 For every approved pair, the fast independent policy matrix generates a
 48 kHz clip in the pair's expected channel layout (mono, or stereo for SV7,
@@ -464,9 +477,9 @@ data without requiring playback or linking it against FFmpeg; see
 [audio-tags.md](audio-tags.md) for the provider boundary.
 `xmms-classic-9bg.7` covers tags and offline lyrics matching only.
 
-The two `Input/{mpg123,vorbis}/http.c` readers duplicate HTTP sockets,
-prebuffering and blocking DNS. Neither provides HTTPS. Keep local custom
-AVIO restricted to regular files with no secondary opens, and never contact
+The legacy `Input/mpg123/http.c` reader duplicates HTTP sockets, prebuffering
+and blocking DNS and provides no HTTPS. Keep local custom AVIO restricted to
+regular files with no secondary opens, and never contact
 a server during selection or metadata lookup. `Input/ffmpeg/local.c` and
 `ff_input_open` enforce the local-only boundary; `ff_input_open_url` is the
 separate network entry point used only by ffaudio playback.
@@ -489,8 +502,10 @@ Loopback HTTP and HTTPS radio fixtures cover ICY station and `StreamTitle`
 updates, bounded malformed metadata, unknown duration, disabled seeks,
 reconnects capped at two attempts per stream, pauses, file switches, errors
 and shutdown cleanup; File Info remains local-only and reports unknown
-duration for network URLs. Live station checks remain opt-in through
-`just test-radio-live`.
+duration for network URLs. The custom HTTP reader retains consumed response
+data so FFmpeg's Ogg header seeks reuse the initial response instead of
+issuing repeated delayed requests; the loopback Ogg startup case verifies one
+request. Live station checks remain opt-in through `just test-radio-live`.
 
 ## Build and validation
 
@@ -500,19 +515,21 @@ libavcodec >= 60.31.102, libavutil >= 58.29.100 and libswresample >=
 4.12.100. `tests/test-ffmpeg-decoder.c` asserts the same runtime versions,
 and `tools/ffmpeg-build-check.sh` verifies the 6.1 or 8.x series and floors
 before each enabled CI build. The development host has 8.1.2 and reports
-GPL version 2 or later for all four shared libraries. Local configure
-enabled AAC but omitted Vorbis and MikMod. A complete legacy comparison
-needs those development packages.
+GPL version 2 or later for all four shared libraries. Standard builds now
+require FFmpeg because Vorbis primary playback depends on ffaudio;
+`-Dffaudio=disabled` is reserved for the minimal build without FFmpeg
+development packages. The Vorbis comment editor still uses libogg and
+libvorbis; libvorbisfile was removed with the legacy decoder.
 
 The Meson CI package sets and `ci/Dockerfile` include the FFmpeg CLI,
 `ffprobe` and the four `-dev` packages for fixture generation. CI runs the
 fast offline FFmpeg-enabled checks with 6.1 on Ubuntu 24.04 and 8.x on
-Ubuntu 26.04, plus an FFmpeg-minimal build without FFmpeg development
-packages, fails unexpected skips, and keeps the public ABI free of FFmpeg.
-The active build is Meson only; keep staged installs, ABI checks and offline
-archives covered there.
-Packaging enables `-Daac=enabled -Dffaudio=enabled` in the Debian, AppImage
-and strict core24 Snap recipes. Debian `Build-Depends` include
+Ubuntu 26.04, plus the FFmpeg-minimal build, fails unexpected skips, and
+keeps the public ABI free of FFmpeg. The active build is Meson only; keep
+staged installs, ABI checks and offline archives covered there. Packaging
+enables `-Daac=enabled -Dffaudio=enabled` in the Debian, AppImage and strict
+core24 Snap recipes; the Snap stages `libogg0` and `libvorbis0a` for the
+Vorbis comment editor instead of `libvorbisfile3`. Debian `Build-Depends` include
 `libavcodec-dev`, `libavformat-dev`, `libavutil-dev` and `libswresample-dev`
 and the runtime package takes FFmpeg through distribution `Depends`; the
 AppImage builder installs the same Ubuntu 24.04 development packages and
@@ -632,5 +649,9 @@ The following groups refer to children of `xmms-classic-tqz` in Beads:
 Start retirement reviews with AAC, WAV, Vorbis and then mpg123, subject
 to evidence. Each needs a last known good revision, reversible change,
 settings rollback and measured performance. Keep relevant tag writers.
+Vorbis retired with rollback revision
+`669e4b298ad1d0599a8e0f7c76f03fe2ff3a94d9`; see
+[the retirement report](measurements/2026-12-31-vorbis-retirement.md) for
+its evidence, rollback steps and unresolved review gates.
 The GTK4 plugin dialog covers gain, buffering, proxy and playback
 preferences. Leave equalizer and volume controls in their existing windows.

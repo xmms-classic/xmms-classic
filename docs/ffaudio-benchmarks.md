@@ -112,6 +112,10 @@ See [the current report](measurements/2026-12-31-ffaudio-performance.md) and
 the raw JSON files `ffaudio-bench-current.json`, `ffaudio-bench-eq.json`,
 `ffaudio-bench-stereo-before.json`, `ffaudio-bench-stereo-fixed.json` and
 `ffaudio-bench-footprint.json`. The legacy file below is retained unchanged.
+The [Vorbis retirement report](measurements/2026-12-31-vorbis-retirement.md)
+records the Ogg HTTP startup fix, parity checks and rollback revision; the
+legacy Vorbis module was removed and the remaining budget sign-off stays
+open.
 
 ## Initial legacy measurements
 
@@ -230,11 +234,12 @@ keeps one JSON file per trial under `raw/`, `summary.json`,
 - The Vorbis baseline was measured locally in the 2026-12-31 run once the
   development headers were present. Pinned CI and FFmpeg 6.1 runtime coverage
   remain separate evidence.
-- Loopback tests cover plain HTTP startup and stalled connections for mpg123,
-  Vorbis and ffaudio, not ICY metadata, redirects, disconnects, HTTPS, or
-  multiple simultaneous sources. ffaudio Ogg HTTP startup measured 1807 ms
-  against 302 ms for legacy Vorbis under a 300 ms per-response delay; review
-  this before Vorbis retirement.
+- Loopback tests cover plain HTTP startup and stalled connections for mpg123
+  and ffaudio, not ICY metadata, redirects, disconnects, HTTPS, or multiple
+  simultaneous sources. The 1807 ms ffaudio Ogg HTTP startup regression was
+  traced to repeated probe requests and fixed by reusing buffered response
+  data for seeks; the retirement report records one request and about 303 ms
+  under the same 300 ms delay, versus 302 ms for legacy Vorbis.
 - Input processing is measured for mpg123 and ffaudio through the legacy
   callback and native dB path for the named curves. The stereo channel-isolation
   fix is measured separately on a left-only fixture. ReplayGain and downmix

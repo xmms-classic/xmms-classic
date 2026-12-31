@@ -111,8 +111,6 @@ require_text tools/preflight.sh 'documented optional feature skips' \
 	'reports documented optional feature skips'
 require_text tools/preflight.sh 'slowest tests' \
 	'reports slowest checks'
-require_text tools/preflight.sh 'required cases gated by absent optional features' \
-	'checks feature-gated required cases only when the feature is built'
 require_text tools/preflight.sh 'XMMS_PREFLIGHT_PROFILE' \
 	'allows an isolated preflight profile override'
 require_text docs/dev-profiles.md 'just preflight' \
@@ -303,11 +301,6 @@ def entry(name, index):
             "duration": 0.01,
         }
     cases = baseline.get("required_cases", [])
-    if name == "test-ffaudio" and args.mode in ("gated-absent", "gated-enabled"):
-        cases = [
-            case for case in cases
-            if case != "/ffaudio/vorbis/replaygain-legacy-parity"
-        ]
     lines = [f"ok {number} {case}" for number, case in enumerate(cases, 1)]
     duration = 12.34 if name == "test-golden-parity" else 0.5 + index * 0.01
     return {
@@ -379,9 +372,6 @@ case \$action in
 		: > "\$bdir/Input/libaac.so"
 		: > "\$bdir/Input/libffaudio.so"
 		: > "\$bdir/Input/libinput-ffmpeg.a"
-		if [ "\${PREFLIGHT_WITH_VORBIS:-0}" = 1 ]; then
-			: > "\$bdir/Input/libvorbis.so"
-		fi
 		;;
 	compile)
 		;;
@@ -471,7 +461,7 @@ if [ "$rc" -eq 0 ] &&
 	printf '%s\n' "$out" | grep -q 'preflight: step 1/10 passed: encoding guard' &&
 	printf '%s\n' "$out" | grep -q 'preflight: step 5/10 passed: Cppcheck baseline' &&
 	printf '%s\n' "$out" | grep -q 'preflight: selected pr core (34 tests):' &&
-	printf '%s\n' "$out" | grep -q 'preflight: selected packaging (9 tests):' &&
+	printf '%s\n' "$out" | grep -q 'preflight: selected packaging (10 tests):' &&
 	printf '%s\n' "$out" | grep -q 'preflight: slowest tests: test-golden-parity 12.34s' &&
 	printf '%s\n' "$out" | grep -q 'preflight: PASSED (profile: preflight, elapsed ' &&
 	grep -q '^meson setup .*build/preflight .* -Daac=enabled -Dffaudio=enabled' "$STUB_LOG" &&
@@ -517,36 +507,6 @@ else
 	not_ok "preflight accepts a documented skip for an absent optional feature (rc $rc)"
 	printf '%s\n' "$out" >&2
 fi
-
-: > "$STUB_LOG"
-rm -f "$repo/build/preflight/Input/libvorbis.so"
-rc=0
-PREFLIGHT_FIXTURE_MODE=gated-absent run_preflight || rc=$?
-out=$(cat "$dir/last.out")
-if [ "$rc" -eq 0 ] &&
-	printf '%s\n' "$out" | grep -q 'required cases gated by absent optional features:' &&
-	printf '%s\n' "$out" | grep -q 'test-ffaudio /ffaudio/vorbis/replaygain-legacy-parity' &&
-	printf '%s\n' "$out" | grep -q 'preflight: PASSED'; then
-	ok "preflight gates an optional-plugin required case on the absent plugin artifact"
-else
-	not_ok "preflight gates an optional-plugin required case on the absent plugin artifact (rc $rc)"
-	printf '%s\n' "$out" >&2
-fi
-
-: > "$STUB_LOG"
-rc=0
-PREFLIGHT_FIXTURE_MODE=gated-enabled PREFLIGHT_WITH_VORBIS=1 \
-	run_preflight || rc=$?
-out=$(cat "$dir/last.out")
-if [ "$rc" -ne 0 ] &&
-	printf '%s\n' "$out" | grep -q 'test-ffaudio: omitted required TAP case /ffaudio/vorbis/replaygain-legacy-parity' &&
-	! printf '%s\n' "$out" | grep -q 'preflight: PASSED'; then
-	ok "preflight requires the case once the optional plugin artifact is built"
-else
-	not_ok "preflight requires the case once the optional plugin artifact is built (rc $rc)"
-	printf '%s\n' "$out" >&2
-fi
-rm -f "$repo/build/preflight/Input/libvorbis.so"
 
 : > "$STUB_LOG"
 rc=0

@@ -32,14 +32,13 @@
 #include <gdk/gdkkeysyms.h>
 #include <ogg/ogg.h>
 #include <vorbis/codec.h>
-#include <vorbis/vorbisfile.h>
 
 #include "libxmms/util.h"
 #include "libxmms/charset.h"
 #include "libxmms/work.h"
 #include <xmms/i18n.h>
 
-#include "vorbis.h"
+#include "editor.h"
 #include "vcedit.h"
 #include "fileinfo_probe.h"
 #include <X11/Xlib.h>
@@ -922,11 +921,13 @@ void vorbis_file_info_box(char *fn)
 		xmms_box_pack_start(GTK_BOX(left_vbox), bbox, FALSE, 0);
 
 		save_button = gtk_button_new_with_label(_("Save"));
+		gtk_widget_set_name(save_button, "vorbis-save");
 		g_signal_connect(save_button, "clicked",
 				 G_CALLBACK(save_cb), NULL);
 		xmms_box_pack_start(GTK_BOX(bbox), save_button, TRUE, 0);
 
 		remove_button = gtk_button_new_with_label(_("Remove Tag"));
+		gtk_widget_set_name(remove_button, "vorbis-remove");
 		g_signal_connect(remove_button, "clicked",
 				 G_CALLBACK(remove_cb), NULL);
 		xmms_box_pack_start(GTK_BOX(bbox), remove_button, TRUE, 0);

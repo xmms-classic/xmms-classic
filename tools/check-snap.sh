@@ -53,7 +53,6 @@ for entry in \
 	usr/lib/xmms/Output/libALSA.so \
 	usr/lib/xmms/Input/libffaudio.so \
 	usr/lib/xmms/Input/libmpg123.so \
-	usr/lib/xmms/Input/libvorbis.so \
 	usr/lib/xmms/libxmms-audio-tags.so \
 	usr/lib/xmms/Input/libmikmod.so \
 	usr/lib/xmms/Input/libwav.so \
@@ -87,6 +86,9 @@ done
 
 grep -Eq ' squashfs-root/usr/lib/libxmms\.so\.1(\.|$)' <<<"$listing" ||
 	fail "libxmms.so.1 is missing from the payload"
+if grep -q ' squashfs-root/usr/lib/xmms/Input/libvorbis.so$' <<<"$listing"; then
+	fail "retired Vorbis input plugin is present in the payload"
+fi
 for lib in libavformat libavcodec libavutil libswresample; do
 	grep -Eq " squashfs-root/usr/lib/[^/]+/${lib}\\.so\\.[0-9]+(\\.[0-9]+)*$" \
 		<<<"$listing" || fail "staged FFmpeg shared library missing: $lib"
