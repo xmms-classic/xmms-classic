@@ -55,9 +55,8 @@ int alsa_playing(void)
 			return output_core_playing(core);
 		if (paused_snapshot && !output_core_is_paused(core))
 			continue;
-		/* A paused, dropped or suspended device still holds the
-		   queued audio or lost it without playing it, so it never
-		   looks like completion; the core decides the drain. */
+		/* A paused, dropped or suspended device holds or loses the
+		   queued audio without playing it; the core decides the drain. */
 		if (state == SND_PCM_STATE_XRUN)
 			return output_core_used(core) > 0;
 		return output_core_playing(core);
@@ -117,15 +116,12 @@ static void alsa_do_pause(gboolean p)
 {
 	if (paused == p)
 		return;
-	if (alsa_pcm)
+	if (alsa_pcm && alsa_can_pause)
+		snd_pcm_pause(alsa_pcm, p);
+	else if (alsa_pcm && p)
 	{
-		if (alsa_can_pause)
-			snd_pcm_pause(alsa_pcm, p);
-		else if (p)
-		{
-			snd_pcm_drop(alsa_pcm);
-			snd_pcm_prepare(alsa_pcm);
-		}
+		snd_pcm_drop(alsa_pcm);
+		snd_pcm_prepare(alsa_pcm);
 	}
 	paused = p;
 }
@@ -201,13 +197,19 @@ static void alsa_flush_pcm(void *ctx)
 static int alsa_device_buffer_used(void *ctx)
 {
 	snd_pcm_sframes_t delay;
-	int used = -1;
+	int err, used = -1;
 	(void) ctx;
 	pthread_mutex_lock(&alsa_mutex);
-	if (alsa_pcm && !paused &&
-	    snd_pcm_state(alsa_pcm) != SND_PCM_STATE_SETUP &&
-	    !snd_pcm_delay(alsa_pcm, &delay))
-		used = snd_pcm_frames_to_bytes(alsa_pcm, delay);
+	if (alsa_pcm && !paused)
+	{
+		err = snd_pcm_delay(alsa_pcm, &delay);
+		if (err == -ENODEV || err == -EBADFD ||
+		    snd_pcm_state(alsa_pcm) == SND_PCM_STATE_SETUP ||
+		    snd_pcm_state(alsa_pcm) == SND_PCM_STATE_DISCONNECTED)
+			used = OUTPUT_CORE_DEVICE_GONE;
+		else if (!err)
+			used = snd_pcm_frames_to_bytes(alsa_pcm, delay);
+	}
 	pthread_mutex_unlock(&alsa_mutex);
 	return used;
 }
@@ -347,13 +349,15 @@ static gboolean alsa_wait_writable(void *ctx, int timeout_us)
 	unsigned short *revents;
 	int npfds, i, timeout_ms;
 	(void) ctx;
-	timeout_ms = timeout_us / 1000;
-	if (timeout_ms < 1)
-		timeout_ms = 1;
+	timeout_ms = MAX(timeout_us / 1000, 1);
 	pthread_mutex_lock(&alsa_mutex);
 	if (!alsa_pcm)
 		goto out;
-	if (snd_pcm_state(alsa_pcm) == SND_PCM_STATE_PREPARED)
+	/* Dropped or disconnected devices never become writable again:
+	   report them ready so the next write publishes the failure. */
+	if (snd_pcm_state(alsa_pcm) == SND_PCM_STATE_PREPARED ||
+	    snd_pcm_state(alsa_pcm) == SND_PCM_STATE_SETUP ||
+	    snd_pcm_state(alsa_pcm) == SND_PCM_STATE_DISCONNECTED)
 	{
 		ready = TRUE;
 		goto out;
@@ -407,14 +411,13 @@ static void alsa_after_drain(void *ctx)
 {
 	snd_pcm_sframes_t delay;
 	int err = 0;
-	int attempt;
 	(void) ctx;
 	pthread_mutex_lock(&alsa_mutex);
 	if (alsa_pcm &&
 	    snd_pcm_state(alsa_pcm) == SND_PCM_STATE_PREPARED &&
 	    !snd_pcm_delay(alsa_pcm, &delay) && delay > 0)
 	{
-		for (attempt = 0; attempt < 2; attempt++)
+		for (int attempt = 0; attempt < 2; attempt++)
 		{
 			err = snd_pcm_start(alsa_pcm);
 			if (err >= 0)
@@ -482,11 +485,8 @@ int alsa_open(AFormat fmt, int rate, int nch)
 		alsa_inputf->bps / 1000;
 	if (thread_buffer_size < alsa_hw_buffer_size)
 		thread_buffer_size = alsa_hw_buffer_size * 2;
-	if (thread_buffer_size < 8192)
-		thread_buffer_size = 8192;
-	prebuffer_size = thread_buffer_size / 2;
-	if (prebuffer_size < 8192)
-		prebuffer_size = 8192;
+	thread_buffer_size = MAX(thread_buffer_size, 8192);
+	prebuffer_size = MAX(thread_buffer_size / 2, 8192);
 	thread_buffer_size += alsa_hw_buffer_size;
 	thread_buffer_size -= thread_buffer_size % alsa_hw_period_size;
 	if (!output_core_start(core, thread_buffer_size, prebuffer_size, 0,

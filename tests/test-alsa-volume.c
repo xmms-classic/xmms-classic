@@ -38,6 +38,7 @@ void xmms_usleep(gint usec)
 
 #include "alsa-threshold-tests.h"
 #include "alsa-eof-tests.h"
+#include "alsa-loss-tests.h"
 
 snd_pcm_sframes_t snd_pcm_bytes_to_frames(snd_pcm_t *pcm, ssize_t bytes)
 {
@@ -177,7 +178,7 @@ int snd_pcm_delay(snd_pcm_t *pcm, snd_pcm_sframes_t *delay)
 {
 	(void) pcm;
 	*delay = threshold_device ? threshold_device_delay(threshold_device) : 0;
-	return 0;
+	return threshold_device ? threshold_device->delay_errno : 0;
 }
 
 int snd_pcm_poll_descriptors_count(snd_pcm_t *pcm)
@@ -483,6 +484,16 @@ int main(int argc, char **argv)
 			test_short_tail_holds_position);
 	g_test_add_func("/alsa-volume/paused-drain-reports-playing",
 			test_paused_drain_reports_playing);
+	g_test_add_func("/alsa-volume/stale-fallback-holds-position",
+			test_stale_fallback_holds_position);
+	g_test_add_func("/alsa-volume/paused-tail-holds-position",
+			test_paused_tail_holds_position);
+	g_test_add_func("/alsa-volume/dropped-empty-ring-reports-failure",
+			test_dropped_empty_ring_reports_failure);
+	g_test_add_func("/alsa-volume/disconnected-final-drain-reports-failure",
+			test_disconnected_final_drain_reports_failure);
+	g_test_add_func("/alsa-volume/temporary-unavailable-still-freezes",
+			test_temporary_unavailable_still_freezes);
 
 	return g_test_run();
 }
