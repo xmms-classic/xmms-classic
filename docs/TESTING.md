@@ -554,10 +554,11 @@ output #241 regressions, bounded reads, encryption rejection, and local-only
 protocol checks remain in their original selections.
 
 The shared fixture table also records policy cases for MP2, Layer I and MPEG
-in WAV, AIFF, WavPack, Musepack SV7/SV8, AC-3, E-AC-3 and ASF/WMA v1/v2.
-Offline generated fixtures cover eight little-endian RIFF/WAVE encodings,
-native FLAC, MP2, Layer I, MPEG in WAV, AIFF/AIFC, WavPack, Musepack SV7/SV8,
-AC-3, E-AC-3 and ASF/WMA v1/v2, plus the existing MP3, Ogg Vorbis,
+in WAV, AIFF, WavPack, Musepack SV7/SV8, AC-3, E-AC-3, Monkey's Audio
+APE and ASF/WMA v1/v2. Offline generated fixtures cover eight little-endian
+RIFF/WAVE encodings, native FLAC, MP2, Layer I, MPEG in WAV, AIFF/AIFC,
+WavPack, Musepack SV7/SV8, AC-3, E-AC-3, APE and ASF/WMA v1/v2, plus the
+existing MP3, Ogg Vorbis,
 MP4-family AAC/ALAC and ADTS AAC pairs;
 signed 8-bit and big-endian/RIFX WAV variants and MPEG Layer I in WAV are
 outside the claimed matrix. Fixture
@@ -632,7 +633,8 @@ required case must fail rather than report an unsupported encoder as a skip.
 ### Deterministic decode-only fixtures
 
 The decode-only pairs use deterministic byte-level writers in
-[`tests/test-ffaudio-fixture-writers.c`](../tests/test-ffaudio-fixture-writers.c).
+[`tests/test-ffaudio-fixture-writers.c`](../tests/test-ffaudio-fixture-writers.c)
+and [`tests/test-ffaudio-ape-fixture.c`](../tests/test-ffaudio-ape-fixture.c).
 The policy matrix logs the writer recipe, reference FFmpeg version, mutation,
 seed and rerun command for each case; no binary fixture is committed.
 
@@ -642,12 +644,15 @@ seed and rerun command for each case; no binary fixture is committed.
 | Musepack SV7, 48 kHz stereo, 1 s | `MP+` version `0x07`, 42-frame little-endian count, 16-byte extradata (48 kHz rate bits, zero max bands, last frame length 1152), 42 continuous 4-byte-word frames with max bands 0; optional APEv2 tag | FFmpeg 8.1.2 `mpc7` decoder; 48384 stereo frames of silence (193536 zero bytes), SHA-256 `8de5e216df7365778a9df2a50922cc390a2a900c1854ce3c1d19b1da882722e1` |
 | Musepack SV8, 48 kHz mono, 1 s | `MPCK` plus SH, SO/ST seek table, 42 keyframe AP chunks (max band 0) and SE chunks; SH samples 48384; optional APEv2 tag | FFmpeg 8.1.2 `mpc8` decoder; 48384 mono frames of silence (96768 zero bytes), SHA-256 `128470c7b90385bf32e5de0e625c1a1827cc26eb1b4d9732c08ddfd353b7a3c7` |
 | Musepack SV8, 48 kHz stereo, 1 s | Same as mono with SH channel nibble set to stereo | FFmpeg 8.1.2 `mpc8` decoder; 48384 stereo frames of silence (193536 zero bytes), SHA-256 `8de5e216df7365778a9df2a50922cc390a2a900c1854ce3c1d19b1da882722e1` |
+| Monkey's Audio APE 3.80-3.99, 48 kHz mono or stereo, 1 s | `MAC ` header with deterministic silent frames: version 3.80-3.82 OOK array zeros, 3.86-3.89 OOK per-sample zeros, 3.90-3.99 pure-silence frame flags; optional APEv2 footer tag | FFmpeg 8.1.2 `ape` decoder; 48000 mono frames of silence (96000 zero bytes), SHA-256 `55873fecc61a79e87ca550c7072e38ccdd7ecb600ace286fe4717952a97c42b0`; 48000 stereo frames (192000 zero bytes), SHA-256 `ea0787f65f73b0013d03b359490e3125211b28ad5c1502ffb1544c0ded4192f5` |
 
 The two-second cases double the frame count. The trailing-data mutation appends
 313 bytes with seed `0x29`; Musepack malformed/truncated cases corrupt the SH
 version or SV7 extradata and halve the fixture, then require rejection or a
-bounded terminal error. Reference decoder commands and expected PCM hashes were
-recorded with FFmpeg 8.1.2.
+bounded terminal error. APE cases cover versions 3.80 through 3.99, 8/16/24-bit
+headers, unsupported 32-bit headers, malformed header fields and truncated
+files; they decode silence with the FFmpeg 8.1.2 `ape` decoder. Reference
+decoder commands and expected PCM hashes were recorded with FFmpeg 8.1.2.
 
 ASF/WMA fixtures use deterministic S16 PCM encoded by the local FFmpeg CLI
 with `wmav1` or `wmav2` at 48 kHz in `asf`, with optional metadata. The

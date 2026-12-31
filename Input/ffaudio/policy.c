@@ -15,6 +15,7 @@
 #define FFAUDIO_DEMUXER_MPC8 "mpc8"
 #define FFAUDIO_DEMUXER_AC3 "ac3"
 #define FFAUDIO_DEMUXER_EAC3 "eac3"
+#define FFAUDIO_DEMUXER_APE "ape"
 #define FFAUDIO_DEMUXER_ASF "asf"
 
 static const guint8 wav_header[12] = {
@@ -45,18 +46,10 @@ static const guint8 mp4_mask[12] = {
 static const guint8 mp4_iso_mask[12] = {
 	0, 0, 0, 0, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xf0
 };
-static const guint8 mp4_m4a[12] = {
-	0, 0, 0, 0, 'f', 't', 'y', 'p', 'M', '4', 'A', ' '
-};
-static const guint8 mp4_m4b[12] = {
-	0, 0, 0, 0, 'f', 't', 'y', 'p', 'M', '4', 'B', ' '
-};
-static const guint8 mp4_m4v[12] = {
-	0, 0, 0, 0, 'f', 't', 'y', 'p', 'M', '4', 'V', ' '
-};
-static const guint8 mp4_mp41[12] = {
-	0, 0, 0, 0, 'f', 't', 'y', 'p', 'm', 'p', '4', '1'
-};
+static const guint8 mp4_m4a[12] = { 0, 0, 0, 0, 'f', 't', 'y', 'p', 'M', '4', 'A', ' ' };
+static const guint8 mp4_m4b[12] = { 0, 0, 0, 0, 'f', 't', 'y', 'p', 'M', '4', 'B', ' ' };
+static const guint8 mp4_m4v[12] = { 0, 0, 0, 0, 'f', 't', 'y', 'p', 'M', '4', 'V', ' ' };
+static const guint8 mp4_mp41[12] = { 0, 0, 0, 0, 'f', 't', 'y', 'p', 'm', 'p', '4', '1' };
 static const guint8 mp4_mp42[12] = {
 	0, 0, 0, 0, 'f', 't', 'y', 'p', 'm', 'p', '4', '2'
 };
@@ -87,6 +80,8 @@ static const guint8 mpc8_header[4] = { 'M', 'P', 'C', 'K' };
 static const guint8 mpc8_mask[4] = { 0xff, 0xff, 0xff, 0xff };
 static const guint8 ac3_sync[2] = { 0x0b, 0x77 };
 static const guint8 ac3_sync_mask[2] = { 0xff, 0xff };
+static const guint8 ape_header[4] = { 'M', 'A', 'C', ' ' };
+static const guint8 ape_header_mask[4] = { 0xff, 0xff, 0xff, 0xff };
 static const guint8 asf_header[16] = {
 	0x30, 0x26, 0xb2, 0x75, 0x8e, 0x66, 0xcf, 0x11,
 	0xa6, 0xd9, 0x00, 0xaa, 0x00, 0x62, 0xce, 0x6c
@@ -254,14 +249,16 @@ const FfAudioContainerPolicy ffaudio_containers[] = {
 		.check = FFAUDIO_CHECK_EAC3,
 	},
 	{
-		.demuxer = FFAUDIO_DEMUXER_ASF,
-		.header = asf_header,
-		.header_mask = asf_header_mask,
-		.header_size = sizeof asf_header,
-		.probe_limit = FFAUDIO_ASF_PROBE_LIMIT,
-		.bounded = TRUE,
-		.header_duration = TRUE,
-		.check = FFAUDIO_CHECK_ASF,
+		.demuxer = FFAUDIO_DEMUXER_APE, .header = ape_header,
+		.header_mask = ape_header_mask, .header_size = sizeof ape_header,
+		.probe_limit = FFAUDIO_APE_PROBE_LIMIT, .bounded = TRUE,
+		.header_duration = TRUE, .check = FFAUDIO_CHECK_APE,
+	},
+	{
+		.demuxer = FFAUDIO_DEMUXER_ASF, .header = asf_header,
+		.header_mask = asf_header_mask, .header_size = sizeof asf_header,
+		.probe_limit = FFAUDIO_ASF_PROBE_LIMIT, .bounded = TRUE,
+		.header_duration = TRUE, .check = FFAUDIO_CHECK_ASF,
 	},
 	{
 		.demuxer = FFAUDIO_DEMUXER_MOV,
@@ -368,6 +365,7 @@ const FfFormatPolicy ffaudio_formats[] = {
 	{ FFAUDIO_DEMUXER_MPC8, AV_CODEC_ID_MUSEPACK8, 2 },
 	{ FFAUDIO_DEMUXER_AC3, AV_CODEC_ID_AC3, 2 },
 	{ FFAUDIO_DEMUXER_EAC3, AV_CODEC_ID_EAC3, 2 },
+	{ FFAUDIO_DEMUXER_APE, AV_CODEC_ID_APE, 2 },
 	{ FFAUDIO_DEMUXER_OGG, AV_CODEC_ID_VORBIS, 2 },
 	{ FFAUDIO_DEMUXER_ASF, AV_CODEC_ID_WMAV1, 2 },
 	{ FFAUDIO_DEMUXER_ASF, AV_CODEC_ID_WMAV2, 2 },
@@ -456,6 +454,9 @@ static const AVInputFormat *ffaudio_identify(AVIOContext *io, gboolean *bounded,
 			continue;
 		if (container->check == FFAUDIO_CHECK_EAC3 &&
 		    !ac3_codec_match(header, TRUE))
+			continue;
+		if (container->check == FFAUDIO_CHECK_APE &&
+		    !ff_ape_header_supported(io, header))
 			continue;
 		const AVInputFormat *format =
 			av_find_input_format(container->demuxer);

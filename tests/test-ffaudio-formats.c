@@ -295,6 +295,7 @@ void ffaudio_register_format_tests(void)
 {
 	g_test_add_func("/ffaudio/policy/late-error-policy",
 			test_late_error_policy);
+	ffaudio_register_ape_format_tests();
 	for (guint i = 0; i < ffaudio_policy_expected_format_count; i++)
 	{
 		const ExpectedFormat *expected =

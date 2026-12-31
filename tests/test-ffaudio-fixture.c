@@ -64,6 +64,8 @@ const FfAudioFixtureFormat ffaudio_fixture_formats[] = {
 	  .generator = FFAUDIO_GENERATOR_MPC7, .channels = 2 },
 	{ .codec = "musepack8", .demuxer = "mpc8", .extension = "mpc8",
 	  .generator = FFAUDIO_GENERATOR_MPC8 },
+	{ .codec = "ape", .demuxer = "ape", .extension = "ape",
+	  .generator = FFAUDIO_GENERATOR_APE },
 	{ .codec = "ac3", .demuxer = "ac3", .extension = "ac3",
 	  .options = "-c:a ac3 -f ac3", .encoder = "ac3" },
 	{ .codec = "eac3", .demuxer = "eac3", .extension = "eac3",

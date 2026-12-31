@@ -2348,7 +2348,22 @@
         "/ffaudio/musepack/sv7-malformed",
         "/ffaudio/musepack/sv7-truncated",
         "/ffaudio/musepack/sv8-malformed",
-        "/ffaudio/musepack/sv8-truncated"
+        "/ffaudio/musepack/sv8-truncated",
+        "/ffaudio/ape/mono",
+        "/ffaudio/ape/stereo",
+        "/ffaudio/ape/title-fallback",
+        "/ffaudio/ape/drain",
+        "/ffaudio/ape/output-error",
+        "/ffaudio/ape/controls",
+        "/ffaudio/ape/local-only",
+        "/ffaudio/policy/ape-format/versions",
+        "/ffaudio/policy/ape-format/bit-depths",
+        "/ffaudio/policy/ape-format/malformed",
+        "/ffaudio/policy/ape/ape/clean",
+        "/ffaudio/policy/ape/ape/seek",
+        "/ffaudio/policy/ape/ape/metadata",
+        "/ffaudio/policy/ape/ape/variation",
+        "/ffaudio/policy/ape/ape/rejection"
       ]
     },
     "test-ffaudio-format-policy": {
@@ -2556,7 +2571,15 @@
         "/ffaudio/musepack/sv7-malformed",
         "/ffaudio/musepack/sv7-truncated",
         "/ffaudio/musepack/sv8-malformed",
-        "/ffaudio/musepack/sv8-truncated"
+        "/ffaudio/musepack/sv8-truncated",
+        "/ffaudio/policy/ape-format/versions",
+        "/ffaudio/policy/ape-format/bit-depths",
+        "/ffaudio/policy/ape-format/malformed",
+        "/ffaudio/policy/ape/ape/clean",
+        "/ffaudio/policy/ape/ape/seek",
+        "/ffaudio/policy/ape/ape/metadata",
+        "/ffaudio/policy/ape/ape/variation",
+        "/ffaudio/policy/ape/ape/rejection"
       ]
     },
     "test-ffaudio-network": {
@@ -2744,6 +2767,7 @@
         "/ffaudio-file-info/aac",
         "/ffaudio-file-info/malformed",
         "/ffaudio-file-info/mp3-vorbis",
+        "/ffaudio-file-info/ape",
         "/ffaudio-file-info/wma"
       ]
     },

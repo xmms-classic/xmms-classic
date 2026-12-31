@@ -144,6 +144,7 @@ static void check_coverage(const FfPolicy *policy,
 	const AVInputFormat *mpc8 = av_find_input_format("mpc8");
 	const AVInputFormat *ac3 = av_find_input_format("ac3");
 	const AVInputFormat *eac3 = av_find_input_format("eac3");
+	const AVInputFormat *ape = av_find_input_format("ape");
 	const AVInputFormat *asf = av_find_input_format("asf");
 
 	g_assert_nonnull(aiff);
@@ -152,6 +153,7 @@ static void check_coverage(const FfPolicy *policy,
 	g_assert_nonnull(mpc8);
 	g_assert_nonnull(ac3);
 	g_assert_nonnull(eac3);
+	g_assert_nonnull(ape);
 	g_assert_nonnull(asf);
 	g_assert_false(ff_policy_accepts(policy, wav, AV_CODEC_ID_PCM_S8));
 	g_assert_false(ff_policy_accepts(policy, wav, AV_CODEC_ID_FLAC));
@@ -193,6 +195,9 @@ static void check_coverage(const FfPolicy *policy,
 	g_assert_false(ff_policy_accepts(policy, ac3, AV_CODEC_ID_EAC3));
 	g_assert_true(ff_policy_accepts(policy, eac3, AV_CODEC_ID_EAC3));
 	g_assert_false(ff_policy_accepts(policy, eac3, AV_CODEC_ID_AC3));
+	g_assert_true(ff_policy_accepts(policy, ape, AV_CODEC_ID_APE));
+	g_assert_false(ff_policy_accepts(policy, ape, AV_CODEC_ID_MP3));
+	g_assert_false(ff_policy_accepts(policy, ape, AV_CODEC_ID_WAVPACK));
 	g_assert_false(ff_policy_accepts(policy, wav, AV_CODEC_ID_AC3));
 	g_assert_true(ff_policy_accepts(policy, asf, AV_CODEC_ID_WMAV1));
 	g_assert_true(ff_policy_accepts(policy, asf, AV_CODEC_ID_WMAV2));

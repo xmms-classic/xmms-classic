@@ -485,7 +485,7 @@ int main(int argc, char **argv)
 		    !g_strcmp0(demuxer, "mpc") ||
 		    !g_strcmp0(demuxer, "mpc8") ||
 		    !g_strcmp0(demuxer, "ac3") ||
-		    !g_strcmp0(demuxer, "eac3") ||
+		    !g_strcmp0(demuxer, "eac3") || !g_strcmp0(demuxer, "ape") ||
 		    (!g_strcmp0(demuxer, "wav") &&
 		     g_str_has_prefix(codec, "pcm_") == FALSE))
 			continue;

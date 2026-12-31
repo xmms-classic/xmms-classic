@@ -13,6 +13,7 @@ typedef enum
 	FFAUDIO_GENERATOR_MP2_ID3,
 	FFAUDIO_GENERATOR_MPC7,
 	FFAUDIO_GENERATOR_MPC8,
+	FFAUDIO_GENERATOR_APE,
 } FfAudioFixtureGenerator;
 
 typedef struct
@@ -51,6 +52,8 @@ GByteArray *ffaudio_fixture_id3v24_tag(void);
 void ffaudio_fixture_append_ape_tag(GByteArray *out);
 GByteArray *ffaudio_fixture_build_mpc7(guint frames);
 GByteArray *ffaudio_fixture_build_mpc8(guint frames, guint channels);
+GByteArray *ffaudio_fixture_build_ape(guint frames, guint channels,
+				      guint version, guint bps);
 GByteArray *ffaudio_fixture_asf_metadata(const guint8 *data, gsize length,
 					 const char *key, guint16 stream,
 					 const char *value);
@@ -82,6 +85,9 @@ void ffaudio_register_eq_band_tests(void);
 void ffaudio_register_wma_tests(void);
 void ffaudio_register_policy_tests(void);
 void ffaudio_register_format_tests(void);
+void ffaudio_register_ape_format_tests(void);
+void ffaudio_register_ape_tests(void);
+void ffaudio_register_ape_file_info_test(void);
 void ffaudio_register_config_tests(void);
 
 #endif
