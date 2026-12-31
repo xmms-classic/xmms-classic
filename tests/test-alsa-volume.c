@@ -429,6 +429,8 @@ int main(int argc, char **argv)
 			test_temporary_unavailable_still_freezes);
 	g_test_add_func("/alsa-volume/terminal-error-writes-fail-promptly",
 			test_terminal_error_writes_fail_promptly);
+	g_test_add_func("/alsa-volume/recovered-device-resumes-polling",
+			test_recovered_device_resumes_polling);
 	g_test_add_func("/alsa-volume/negative-delay-stays-unknown",
 			test_negative_delay_stays_unknown);
 	g_test_add_func("/alsa-volume/threshold-transient-delay-start",

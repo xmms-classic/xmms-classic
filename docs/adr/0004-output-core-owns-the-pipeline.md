@@ -48,8 +48,9 @@ samples the delay and retries a transient failure instead of stranding the
 track unstarted, and a query that still cannot decide defers to the bounded
 start path — two attempts, then the device is dropped and failure is
 published — so a failed measurement cannot freeze a short track in
-PREPARED. A successful non-positive delay keeps a genuinely empty device
-unstarted, so a drain that already finished stays genuine.
+PREPARED. Only a successful zero delay keeps a genuinely empty device
+unstarted; a negative measurement is unusable and follows the bounded
+start path, so a drain that already finished stays genuine.
 
 `output_core_playing()` is the completion signal: on an active, healthy
 core it returns false only on a genuine full drain — a going core with no
@@ -90,9 +91,10 @@ device to become writable on its own: the adapter reports ready for the
 explicit dead states, and it remembers a terminal delay error (`-ENODEV`
 or `-EBADFD`) so the wait reports ready and the next failing write
 publishes the failure instead of the worker polling a Running device that
-will never drain. The same last accepted position answers a query whose
-retries are exhausted, so a write blocked inside the device never spins
-the query. Every return path revalidates the core status: the entry check,
+will never drain. A successful delay measurement clears that memory, so a
+device that recovers without a reopen returns to normal polling. The same
+last accepted position answers a query whose retries are exhausted, so a
+write blocked inside the device never spins the query. Every return path revalidates the core status: the entry check,
 the snapshot, each attempt and the exhausted-retry fallback all answer
 `-2` once failure is published, so a failure landing before or during the
 query is never reported as a position. The core records the last accepted
@@ -104,8 +106,12 @@ sample whose device delay is positively zero while the ring is empty
 publishes the position unclamped, but a rejected sample — a worker
 transfer that landed between the snapshot and the recheck, or an unknown
 estimate — cannot establish device emptiness, so the exhausted-retry
-fallback always holds the stored position below the written clock, and
-absent a seek, flush or failure the reported position never decreases.
+fallback always holds the stored position below the written clock. Absent
+a seek, flush or failure an accepted position never decreases; the one
+exception is the fallback's own written-clock clamp, which reapplies to
+the stored position on every fallback answer, so a position accepted
+exactly at the written boundary drops by that one millisecond during an
+unknown-delay window until the next accepted sample restores it.
 
 Pause behavior differs by device. With hardware pause support the device
 retains its buffered audio and the reported position freezes for the
