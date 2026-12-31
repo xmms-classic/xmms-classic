@@ -24,8 +24,8 @@ CI tests FFmpeg 6.1 on Ubuntu 24.04 and FFmpeg 8.x on Ubuntu 26.04. Offline
 tests also need the `ffmpeg` CLI, `ffprobe` and `glib-networking` for the
 loopback HTTPS transport cases. The plugin links FFmpeg through the input
 module only; the player and installed `libxmms` SDK keep no direct FFmpeg
-linkage. No standalone FLAC, Monkey's Audio, WMA or other codec library is
-added.
+linkage. No standalone FLAC, Monkey's Audio, WMA, Opus or other codec library
+is added; Opus decoding uses FFmpeg without a direct libopus dependency.
 
 ## License terms
 
@@ -81,16 +81,17 @@ same file.
 | ASF/WMA (`asf`) | `wma1` | 1-2 | Native dB | None | 4 MiB probe budget; validated ASF header tree; 1024-frame shortfall, 50 ms duration slack, 8192-frame seek alignment |
 | ASF/WMA (`asf`) | `wma2` | 1-2 | Native dB | None | Same ASF limits as WMA v1; encryption, video and unsupported WMA variants rejected |
 | Ogg (`ogg`) | `vorbis` | 1-2 | Native dB | None | 256 KiB probe budget; up to 1024 decoded frames shortfall from final-block dropping; trailing garbage rejected or bounded |
+| Ogg (`ogg`) | `opus` | 1-2 | Native dB | None | 256 KiB probe budget; `.opus`/`.ogg`/`.oga` selected by content; pre-skip and end trim yield exact 48 kHz samples; reported duration subtracts pre-skip; chained streams concatenate; unknown duration reports unknown; OpusHead output gain and ReplayGain apply once with EQ preamp and bypass; OpusTags metadata; Ogg FLAC rejected |
 | MP4 family (`mov`) | `aac` | 1-2 | Native dB | Legacy AAC has no EQ | Validated box tree and brands; 2 LSB clean, up to 128 S16 LSB on seek flush; DRM/video rejected |
 | MP4 family (`mov`) | `alac` | 1-2 | Native dB | Legacy AAC plugin has no ALAC EQ | Lossless exact PCM; same MP4 structural and video limits as AAC |
 | ADTS (`aac`) | `aac` | 1-2 | Native dB | Legacy AAC has no EQ | 256 KiB probe budget; optional ID3v2 at most 32 KiB; duration/bitrate unknown; up to 2047 frames priming/padding |
 
 The plugin rejects signed 8-bit and big-endian/RIFX WAV variants, MPEG Layer I
-in WAV, Ogg FLAC and Ogg Opus, MOV/QuickTime brands, compressed or
-little-endian AIFF codecs outside the approved AIFC entries, Monkey's Audio
-versions outside 3.80 through 3.99 and unsupported bit depths, WMA Pro,
-WMA Lossless and WMA Voice playback, other codecs, more than two channels,
-malformed or unrelated data, and URI or network paths in the local reader.
+in WAV, Ogg FLAC, MOV/QuickTime brands, compressed or little-endian AIFF
+codecs outside the approved AIFC entries, Monkey's Audio versions outside
+3.80 through 3.99 and unsupported bit depths, WMA Pro, WMA Lossless and WMA
+Voice playback, other codecs, more than two channels, malformed or unrelated
+data, and URI or network paths in the local reader.
 Decode-only pairs remain outside the matrix without reproducible offline
 fixture provenance. Intentional exclusions and the reference decoder evidence
 are recorded in [ffaudio-migration.md](ffaudio-migration.md) and
@@ -117,7 +118,8 @@ the visualization tap, then the ten-band equalizer, and quantizes to S16 once
 before `write_audio`. ReplayGain defaults to off. Offline tests cover native dB
 gains, clipping, per-channel stereo isolation, bypass, mono, visualization
 before effects, legacy callback parity, all Winamp presets, legacy Vorbis
-ReplayGain parity and Vorbis equalizer with ReplayGain.
+ReplayGain parity, Vorbis equalizer with ReplayGain and Opus header gain with
+ReplayGain and nonzero EQ preamp, including bypass preservation.
 
 ## Tested limits and tolerances
 
@@ -135,8 +137,14 @@ shortfall. FLAC coverage includes 16-bit mono/stereo and 24-bit mono rounding;
 other source sample depths and sample rates remain outside the tested claim.
 Vorbis decoding stays bounded within the final-block shortfall, rejects
 trailing garbage or truncated pages, and keeps the exact container duration.
-Every local fixture is generated offline or written deterministically; no
-personal media or binary fixture files are committed.
+Opus decodes exact one-second mono and stereo samples after pre-skip and end
+trim, reports 1000 ms after subtracting pre-skip, concatenates chained streams
+(a two-chain fixture decodes 96000 frames while reported duration stays the
+first chain), and reports unknown duration without overflow when audio page
+granules are zero. Trailing Opus bytes keep tags and PCM; truncated streams,
+six-channel Opus and Ogg FLAC are rejected. Every local fixture is generated
+offline or written deterministically; no personal media or binary fixture
+files are committed.
 
 ## CI and staging contract
 
