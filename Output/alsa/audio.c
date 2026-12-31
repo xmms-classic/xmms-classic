@@ -213,11 +213,11 @@ int alsa_get_output_time(void)
 {
 	if (!core)
 		return 0;
+	if (!output_core_is_going(core))
+		return output_core_failed(core) ? -2 : 0;
 	if (output_core_failed(core))
 		return -2;
-	if (!output_core_is_going(core) || alsa_pcm == NULL)
-		return 0;
-	return output_core_output_time(core);
+	return alsa_pcm ? output_core_output_time(core) : 0;
 }
 
 int alsa_get_written_time(void)

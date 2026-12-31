@@ -5,6 +5,13 @@
 
 #include "output_core.h"
 
+typedef enum
+{
+	OUTPUT_CORE_STOPPED,
+	OUTPUT_CORE_GOING,
+	OUTPUT_CORE_FAILED
+} OutputCoreStatus;
+
 struct output_core
 {
 	const OutputCoreOps *ops;
@@ -24,8 +31,8 @@ struct output_core
 	guint64 written;
 	guint64 output_bytes;
 
-	gint going;
-	gint failed;
+	gint status;
+	gboolean transfer_pending;
 	pthread_mutex_t state_lock;
 	pthread_mutex_t pause_lock;
 	gboolean prebuffer;
@@ -53,6 +60,8 @@ static inline int output_core_ring_used_locked(output_core *core)
 		return core->wr_index - core->rd_index;
 	return core->buffer_size - (core->rd_index - core->wr_index);
 }
+
+extern void (*output_core_fail_probe)(void);
 
 gboolean output_core_pump_once(output_core *core);
 int output_core_ring_used(output_core *core);

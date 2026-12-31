@@ -1372,6 +1372,33 @@ test(
 )
 
 exe = executable(
+  'test-output-coherence',
+  files(
+    'test-output-coherence.c',
+    '../Output/core/output_core.c',
+    '../Output/core/output_convert.c',
+    '../Output/core/output_pump.c',
+  ),
+  include_directories: test_include_dirs + [
+    include_directories('../Output/core'),
+  ],
+  dependencies: common_deps + [threads_dep],
+  c_args: test_common_c_args + ffs_args,
+  link_args: gc_args,
+  install: false,
+)
+test(
+  'test-output-coherence',
+  test_runner,
+  args: [tests_build_dir / 'test-output-coherence'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: audio_standard_suites + ['audio-output', 'unit'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
   'test-output-drain',
   files(
     'test-output-drain.c',
