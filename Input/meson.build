@@ -208,27 +208,15 @@ if have_ffmpeg
   endif
 endif
 
-# WAV input plugin.
-wav_plugin = shared_module(
-  'wav',
-  files('wav/wav.c'),
-  include_directories: input_include_dirs,
-  dependencies: [gtk_compile_only],
-  c_args: input_c_args,
-  link_args: input_plugin_link_args + (
-    input_plugin_elf ? ['-Wl,-soname,libwav.so'] : []),
-  install: true,
-  install_dir: input_plugin_install_dir,
-)
-wav_stage = custom_target(
-  'stage-libwav',
-  input: wav_plugin,
-  output: 'stage-libwav.stamp',
-  command: [
-    'sh', '-c', stage_input_plugin, 'stage',
-    '@INPUT@', dev_plugin_dirs['Input'] / 'libwav.so', '@OUTPUT@',
-  ],
-  build_by_default: true,
+# The legacy WAV input is retired; remove stale build outputs left behind
+# when an existing build directory reconfigures without that target.
+run_command(
+  'rm',
+  '-f',
+  dev_plugin_dirs['Input'] / 'libwav.so',
+  meson.current_build_dir() / 'stage-libwav.stamp',
+  meson.current_build_dir() / 'libwav.so',
+  check: true,
 )
 
 # Tone generator input plugin.

@@ -49,6 +49,15 @@
       "approved": true
     },
     {
+      "id": "wav-plugin-retired",
+      "operation": "removed",
+      "patterns": [
+        "*/xmms/Input/libwav.so"
+      ],
+      "reason": "The legacy WAV input plugin is retired by xmms-classic-tqz.25; ffaudio provides WAV playback in standard builds.",
+      "approved": true
+    },
+    {
       "id": "desktop-icon-assets-installed",
       "operation": "added",
       "patterns": [

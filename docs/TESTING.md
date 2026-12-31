@@ -86,10 +86,13 @@ The audio recipes build the selected profile and then use
   bounded malformed metadata, unknown duration, disabled seeks, pause,
   reconnect limits, error reporting, file switches and shutdown cleanup.
   `test-ffaudio` also covers preference defaults, legacy upgrade,
-  repeated migration, rollback preservation and title overrides;
+  repeated migration, rollback preservation, title overrides, WAV 12-bit
+  known samples, extensible/float/companded parity, malformed headers and
+  WAV equalizer bypass with an enabled migrated curve;
   `test-ffaudio-configure` exercises the GTK4 dialog, and
   `test-ffaudio-ownership` checks enabled and disabled input ownership for
-  playback, title and File Info. `test-ffaudio` also runs the independent
+  playback, title and File Info and that disabling ffaudio leaves no legacy
+  WAV fallback claimant. `test-ffaudio` also runs the independent
   ffaudio policy matrix: clean
   PCM, seek, metadata, playable variation and rejection for every approved
   pair, plus bidirectional coverage, identity, per-pair channel and automated
@@ -515,11 +518,12 @@ selection contract tests passed; the local strict PR audio run had one
 documented host Vorbis-comment skip and one transient `test-codec-file-info`
 SIGSEGV that passed immediately on rerun.
 
-Standard builds enable ffaudio and require FFmpeg. A minimal build configured
-with `-Dffaudio=disabled` skips `test-ffaudio`, `test-ffaudio-configure`,
-`test-ffaudio-file-info`, `test-ffaudio-network`, `test-ffaudio-ownership`,
-`test-ffaudio-playlist`, `test-ffaudio-variations`, and
-`test-ffaudio-format-policy` wherever selected; full also skips
+Standard builds enable ffaudio and require FFmpeg because it provides WAV and
+AAC playback after the legacy WAV and AAC retirements. A minimal build
+configured with `-Dffaudio=disabled` skips `test-ffaudio`,
+`test-ffaudio-configure`, `test-ffaudio-file-info`, `test-ffaudio-network`,
+`test-ffaudio-ownership`, `test-ffaudio-playlist`, `test-ffaudio-variations`,
+and `test-ffaudio-format-policy` wherever selected; full also skips
 `test-ffaudio-bounded`. These are the documented optional-plugin skips. A
 focused `just test <name>` that selects a skipped ffaudio test prints the exact
 re-enable command, such as
@@ -698,14 +702,15 @@ intentional extra cases. Duplicate TAP identities and duplicate test results
 are errors. The full inventory validator honors the same exact-case flag.
 
 The enabled mode then stages the plugin with `meson install` and verifies the
-installed player, `libxmms` SDK, ffaudio plugin, audio tag provider,
-`get_iplugin_eq_db_v1` header declaration and expected plugin exports. It
-checks `readelf -d` to keep FFmpeg out of the installed player and SDK, checks
-ffaudio links libavcodec without libFLAC, and runs the staged
-`xmms-classic --version` and `xmms-config --version` smoke checks. The
+installed player, `libxmms` SDK, ffaudio plugin, retired WAV input absence,
+audio tag provider, `get_iplugin_eq_db_v1` header declaration and expected
+plugin exports. It checks `readelf -d` to keep FFmpeg out of the installed
+player and SDK, checks ffaudio links libavcodec without libFLAC, and runs the
+staged `xmms-classic --version` and `xmms-config --version` smoke checks. The
 `minimal` mode disables ffaudio and the other optional plugins, verifies the
-build and staged install contain no FFmpeg plugin, provider or helper
-artifacts, checks the installed player and SDK still have no FFmpeg linkage,
+build and staged install contain no FFmpeg plugin, provider, helper or retired
+WAV input artifacts, checks the installed player and SDK still have no FFmpeg
+linkage,
 and accepts only the documented unavailable-feature skips while the ABI and
 linkage checks still pass.
 

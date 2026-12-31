@@ -593,7 +593,7 @@ mkdir -p "$stage/usr/bin" "$stage/usr/lib/x86_64-linux-gnu/xmms/Input" \
 	"$stage/usr/lib/x86_64-linux-gnu/xmms/VisClient" \
 	"$stage/usr/share/xmms/coverviewerxp" \
 	"$stage/usr/share/locale/fi/LC_MESSAGES"
-for plugin in Input/libwav.so Input/libmpg123.so Output/libALSA.so \
+for plugin in Input/libffaudio.so Input/libmpg123.so Output/libALSA.so \
 	Effect/libecho.so General/libcoverviewerxp.so \
 	Visualization/libsanalyzer.so VisClient/libopengl_spectrum_vis.so; do
 	: > "$stage/usr/lib/x86_64-linux-gnu/xmms/$plugin"

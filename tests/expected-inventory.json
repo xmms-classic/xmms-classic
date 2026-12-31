@@ -736,13 +736,22 @@
         "audio-standard",
         "integration"
       ],
-      "policy": "required",
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-audio-output: SKIP (ffaudio plugin omitted)",
+          "absent_artifacts": [
+            "Input/libffaudio.so"
+          ]
+        }
+      ],
       "required_cases": [
-        "/audio-output/wav/short-clip",
-        "/audio-output/wav/permanently-busy",
-        "/audio-output/wav/backpressure-seek",
-        "/audio-output/wav/output-failure",
-        "/audio-output/wav/prompt-cancellation"
+        "/audio-output/ffaudio/permanently-busy",
+        "/audio-output/ffaudio/lagging-clock",
+        "/audio-output/ffaudio/seek-during-drain",
+        "/audio-output/ffaudio/short-clip",
+        "/audio-output/ffaudio/output-failure",
+        "/audio-output/ffaudio/prompt-cancellation"
       ]
     },
     "test-audio-tags": {
@@ -2018,6 +2027,12 @@
         "/ffaudio/stereo",
         "/ffaudio/formats",
         "/ffaudio/wrong-extension",
+        "/ffaudio/wav/pcm12-samples",
+        "/ffaudio/wav/extensible",
+        "/ffaudio/wav/float",
+        "/ffaudio/wav/companded",
+        "/ffaudio/wav/malformed-header",
+        "/ffaudio/wav/eq-bypass-migrated-curve",
         "/ffaudio/output-error",
         "/ffaudio/cancel",
         "/ffaudio/drain-311ms-500ms-buffer",
@@ -3096,8 +3111,7 @@
       "policy": "required",
       "required_cases": [
         "/input/titles",
-        "/input/fallback",
-        "/input/wav"
+        "/input/fallback"
       ]
     },
     "test-intl-generated-sources": {

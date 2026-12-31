@@ -209,11 +209,11 @@ an amplitude multiplier. The peaking coefficients use `10^(dB/20)` for the
 linear gain and its square root `A` internally, matching the requested gain in
 decibels at the filter center.
 
-The legacy AAC input plugin was retired, so AAC in MP4, ALAC and ADTS AAC use
-ffaudio's native decibel equalizer and no longer report `EQ UNAVAILABLE:`.
-The legacy WAV, Vorbis, CD, MikMod and tone inputs have no equalizer callback.
-Which plugin claims a track therefore still affects both the response and the
-availability of EQ for the remaining legacy formats.
+The legacy AAC and WAV input plugins were retired, so AAC in MP4, ALAC, ADTS
+AAC and WAV use ffaudio's native decibel equalizer and no longer report
+`EQ UNAVAILABLE:`. The legacy Vorbis, CD, MikMod and tone inputs have no
+equalizer callback. Which plugin claims a track therefore still affects both
+the response and the availability of EQ for the remaining legacy formats.
 
 ## Upstream comparison
 

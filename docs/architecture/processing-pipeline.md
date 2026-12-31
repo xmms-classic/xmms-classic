@@ -497,7 +497,7 @@ Shipped plugins that participate in this story:
 
 | Kind | Examples |
 | --- | --- |
-| Input | `mpg123`, `vorbis`, `wav`, `mikmod`, `cdaudio`, `tonegen` |
+| Input | `mpg123`, `vorbis`, `ffaudio`, `mikmod`, `cdaudio`, `tonegen` |
 | Output | `alsa` (default on modern Linux), `disk_writer` |
 | Effect | `echo_plugin`, `stereo_plugin`, `voice` |
 | Visualization | `blur_scope`, `opengl_spectrum`, `sanalyzer` |

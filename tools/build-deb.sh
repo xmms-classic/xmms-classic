@@ -214,7 +214,6 @@ for entry in \
 	"usr/lib/$multiarch/libxmms.so.1" \
 	"usr/lib/$multiarch/xmms/Input/libffaudio.so" \
 	"usr/lib/$multiarch/xmms/Input/libmpg123.so" \
-	"usr/lib/$multiarch/xmms/Input/libwav.so" \
 	"usr/lib/$multiarch/xmms/libxmms-audio-tags.so" \
 	"usr/lib/$multiarch/xmms/Output/libALSA.so" \
 	"usr/lib/$multiarch/xmms/Effect/libecho.so" \
@@ -226,6 +225,11 @@ for entry in \
 		exit 1
 	fi
 done
+if printf '%s\n' "$runtime_listing" |
+	grep -Eq ' \./usr/lib/[^/]+/xmms/Input/libwav\.so$'; then
+	echo "error: runtime package contains retired Input/libwav.so" >&2
+	exit 1
+fi
 if printf '%s\n' "$runtime_listing" |
 	grep -Eq ' \./usr/(include(/|$)|bin/xmms-config$)| \./usr/lib/xmms(/|$)|\.(a|la)$|/pkgconfig(/|$)'; then
 	echo "error: runtime package contains development or non-multiarch paths" >&2
