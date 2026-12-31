@@ -2759,6 +2759,7 @@
         "/ffaudio-file-info/malformed",
         "/ffaudio-file-info/mp3-vorbis",
         "/ffaudio-file-info/mp3-editor",
+        "/ffaudio-file-info/mp3-editor-disable-id3v2",
         "/ffaudio-file-info/ape",
         "/ffaudio-file-info/wma"
       ]
