@@ -155,8 +155,8 @@ static void ffaudio_apply_stream_title(void)
 	if (!title)
 		return;
 	playlist_set_info_identity(playback_identity, title,
-				   MIN(source->duration_ms, G_MAXINT),
-				   MIN(source->bitrate_bps, G_MAXINT),
+				   ff_metadata_duration_int(source->duration_ms),
+				   ff_metadata_bitrate_int(source->bitrate_bps),
 				   source->sample_rate, source->channels);
 	g_free(title);
 }
