@@ -624,6 +624,126 @@ while True:
     time.sleep(0.01)
 assert not any(integration_tmp.iterdir()), list(integration_tmp.iterdir())
 print("ok - interruption terminates active child process group and cleans temp state")
+
+leader_exit = stress_dir / "leader-exit-interrupt"
+leader_exit.mkdir()
+descendant_pidfile = leader_exit / "descendant.pid"
+leader_log = leader_exit / "command.log"
+leader_active = []
+original_select = module.select.select
+
+
+def interrupt_after_leader_exit(*args, **kwargs):
+    deadline = time.monotonic() + 5
+    while not descendant_pidfile.exists():
+        if time.monotonic() >= deadline:
+            raise AssertionError("descendant did not start before interruption")
+        time.sleep(0.01)
+    time.sleep(0.2)
+    raise SystemExit(143)
+
+
+module.select.select = interrupt_after_leader_exit
+try:
+    try:
+        module.run_command(
+            [
+                sys.executable,
+                "-c",
+                "import os, subprocess, sys; "
+                "child = subprocess.Popen([sys.executable, '-c', "
+                "'import time; time.sleep(60)']); "
+                "open(sys.argv[1], 'w').write(str(child.pid)); "
+                "os._exit(0)",
+                str(descendant_pidfile),
+            ],
+            os.environ.copy(),
+            leader_log,
+            1024,
+            30,
+            leader_active,
+        )
+    except SystemExit as exc:
+        assert exc.code == 143, exc.code
+    else:
+        raise AssertionError("interruption did not propagate")
+finally:
+    module.select.select = original_select
+
+assert leader_active == [], leader_active
+descendant_pid = int(descendant_pidfile.read_text(encoding="ascii"))
+deadline = time.monotonic() + 3
+while True:
+    try:
+        os.kill(descendant_pid, 0)
+    except ProcessLookupError:
+        break
+    if time.monotonic() >= deadline:
+        try:
+            os.kill(descendant_pid, signal.SIGKILL)
+        finally:
+            raise AssertionError(
+                f"descendant {descendant_pid} survived leader-exit interruption"
+            )
+    time.sleep(0.01)
+print("ok - interruption cleans descendants after the leader already exited")
+
+term_ignoring = stress_dir / "term-ignoring"
+term_ignoring.mkdir()
+ignoring_pidfile = term_ignoring / "descendant.pid"
+term_leader = subprocess.Popen(
+    [
+        sys.executable,
+        "-c",
+        "import os, subprocess, sys, time; "
+        "child = subprocess.Popen([sys.executable, '-c', "
+        "'import signal, time; "
+        "signal.signal(signal.SIGTERM, signal.SIG_IGN); time.sleep(60)']); "
+        "open(sys.argv[1], 'w').write(str(child.pid)); "
+        "time.sleep(60)",
+        str(ignoring_pidfile),
+    ],
+    start_new_session=True,
+    stdout=subprocess.DEVNULL,
+    stderr=subprocess.DEVNULL,
+)
+original_term_grace = module.TERM_GRACE_SECONDS
+try:
+    deadline = time.monotonic() + 5
+    while not ignoring_pidfile.exists():
+        if term_leader.poll() is not None:
+            raise AssertionError(
+                f"leader exited early with {term_leader.returncode}"
+            )
+        if time.monotonic() >= deadline:
+            raise AssertionError("term-ignoring descendant did not start")
+        time.sleep(0.01)
+    ignoring_pid = int(ignoring_pidfile.read_text(encoding="ascii"))
+    module.TERM_GRACE_SECONDS = 0.5
+    module.terminate_group(term_leader)
+    assert term_leader.returncode is not None, term_leader.returncode
+    assert not module.process_group_exists(term_leader.pid), term_leader.pid
+    try:
+        os.kill(ignoring_pid, 0)
+    except ProcessLookupError:
+        pass
+    else:
+        try:
+            os.kill(ignoring_pid, signal.SIGKILL)
+        finally:
+            raise AssertionError(
+                f"term-ignoring descendant {ignoring_pid} survived cleanup"
+            )
+finally:
+    module.TERM_GRACE_SECONDS = original_term_grace
+    if module.process_group_exists(term_leader.pid):
+        try:
+            os.killpg(term_leader.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    if term_leader.poll() is None:
+        term_leader.wait(timeout=5)
+print("ok - process group cleanup escalates to SIGKILL for term-ignoring descendants")
 PY
 
 if [ "$failures" -ne 0 ]; then

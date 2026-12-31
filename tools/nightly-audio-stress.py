@@ -190,22 +190,51 @@ def derived_seeds(base_seed, rounds):
     return seeds
 
 
-def terminate_group(proc):
-    if proc.poll() is not None:
-        return
+TERM_GRACE_SECONDS = 5.0
+KILL_GRACE_SECONDS = 5.0
+GROUP_POLL_INTERVAL_SECONDS = 0.05
+
+
+def process_group_exists(pgid):
     try:
-        os.killpg(proc.pid, signal.SIGTERM)
+        os.killpg(pgid, 0)
     except ProcessLookupError:
-        return
-    try:
-        proc.wait(timeout=5)
-    except subprocess.TimeoutExpired:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def wait_for_group_exit(proc, pgid, timeout):
+    deadline = time.monotonic() + timeout
+    while True:
+        proc.poll()
+        if not process_group_exists(pgid):
+            return True
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return False
+        time.sleep(min(GROUP_POLL_INTERVAL_SECONDS, remaining))
+
+
+def terminate_group(proc):
+    pgid = proc.pid
+    proc.poll()
+    if process_group_exists(pgid):
         try:
-            os.killpg(proc.pid, signal.SIGKILL)
+            os.killpg(pgid, signal.SIGTERM)
         except ProcessLookupError:
             pass
+    if not wait_for_group_exit(proc, pgid, TERM_GRACE_SECONDS):
+        if process_group_exists(pgid):
+            try:
+                os.killpg(pgid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        wait_for_group_exit(proc, pgid, KILL_GRACE_SECONDS)
+    if proc.poll() is None:
         try:
-            proc.wait(timeout=5)
+            proc.wait(timeout=KILL_GRACE_SECONDS)
         except subprocess.TimeoutExpired:
             pass
 
@@ -257,8 +286,7 @@ def run_command(argv, env, log_path, max_log_bytes, timeout_seconds, active):
                 terminate_group(proc)
     finally:
         if proc is not None:
-            if proc.poll() is None:
-                terminate_group(proc)
+            terminate_group(proc)
             if proc in active:
                 active.remove(proc)
             if proc.stdout is not None:
