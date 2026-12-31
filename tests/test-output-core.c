@@ -363,6 +363,8 @@ static void test_threaded_pause_transition(void)
 	OutputCoreFormat fmt = fmt16(44100, 2);
 	char data[64];
 	output_core *core;
+	gint pause_calls;
+	gint unpause_calls;
 
 	memset(data, 0, sizeof(data));
 	core = output_core_new(&threaded_ops, &t);
@@ -372,7 +374,8 @@ static void test_threaded_pause_transition(void)
 
 	output_core_pause(core, TRUE);
 	g_assert_true(wait_for_paused(core, TRUE));
-	g_assert_cmpint(g_atomic_int_get(&t.pause_calls), ==, 1);
+	pause_calls = g_atomic_int_get(&t.pause_calls);
+	g_assert_cmpint(pause_calls, ==, 1);
 
 	output_core_pause(core, FALSE);
 	g_assert_true(wait_for_flag(&t.unpause_entered));
@@ -382,7 +385,8 @@ static void test_threaded_pause_transition(void)
 	g_atomic_int_set(&t.release_unpause, TRUE);
 	g_assert_true(wait_for_paused(core, FALSE));
 	g_assert_false(output_core_unpause_pending(core));
-	g_assert_cmpint(g_atomic_int_get(&t.unpause_calls), ==, 1);
+	unpause_calls = g_atomic_int_get(&t.unpause_calls);
+	g_assert_cmpint(unpause_calls, ==, 1);
 
 	output_core_stop(core);
 	output_core_destroy(core);
