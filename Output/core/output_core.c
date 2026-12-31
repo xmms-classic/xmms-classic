@@ -323,8 +323,7 @@ int output_core_playing(output_core *core)
 	if (core->ops->device_buffer_used)
 		core->device_buffer_used =
 			core->ops->device_buffer_used(core->ctx);
-	if (!output_core_ring_used(core) &&
-	    (core->device_buffer_used - (3 * core->chunk_size)) <= 0)
+	if (!output_core_ring_used(core) && core->device_buffer_used <= 0)
 		return FALSE;
 
 	return TRUE;
