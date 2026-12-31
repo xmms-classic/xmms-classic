@@ -140,6 +140,8 @@ require_text tools/package-smoke.sh 'write_alsa_capture_config' \
 	'smoke helper captures decoded PCM through a file-backed ALSA output'
 require_text tools/package-smoke.sh 'pcm_ready' \
 	'smoke helper requires non-empty decoded PCM evidence'
+require_text tools/package-smoke.sh 'od -v' \
+	'smoke helper scans every captured PCM byte without duplicate suppression'
 require_text tools/package-smoke.sh 'SNAP_USER_COMMON="$base/snap-common"' \
 	'smoke helper isolates Snap profiles per equalizer mode'
 require_text tools/package-smoke.sh 'check_legacy_plugin' \
@@ -187,11 +189,14 @@ if ! command -v cc >/dev/null 2>&1 ||
 	ok "package audit reports missing ffaudio exports (skipped: cc or readelf unavailable)"
 	ok "package audit reads staged copyright notices and fails license gaps (skipped: cc or readelf unavailable)"
 	ok "package audit rejects non-free FFmpeg builds (skipped: cc or readelf unavailable)"
+	ok "package audit rejects non-free FFmpeg flags before the prefix (skipped: cc or readelf unavailable)"
 	ok "package audit rejects missing or unparseable FFmpeg configuration (skipped: cc or readelf unavailable)"
+	ok "package audit rejects mixed valid and malformed FFmpeg library configurations (skipped: cc or readelf unavailable)"
+	ok "package smoke rejects all-zero captured PCM (skipped: cc or readelf unavailable)"
 	ok "package audit reports unavailable codec probes as partial or failed (skipped: cc or readelf unavailable)"
 	ok "package audit requires staged copyright notices (skipped: cc or readelf unavailable)"
 	ok "package smoke checks ffaudio exports and equalizer playback (skipped: cc or readelf unavailable)"
-	ok "package smoke fails missing playback evidence and early exits (skipped: cc or readelf unavailable)"
+	ok "package smoke fails missing playback evidence, silent PCM and early exits (skipped: cc or readelf unavailable)"
 	ok "staged radio helper requires decoded PCM evidence (skipped: cc or readelf unavailable)"
 else
 	dir=$(mktemp -d "${TMPDIR:-/tmp}/xmms-package-ffaudio.XXXXXX")
@@ -423,6 +428,42 @@ PY
 		-L"$libdir" -Wl,--no-as-needed -l:libavcodec.so.60 \
 		-o "$libdir/libavformat.so.60" || exit 1
 
+	# --enable-nonfree before --prefix must still be seen as part of the
+	# complete configure string.
+	cat > "$dir/preprefix_nonfree_format.c" <<'EOF'
+static const char ffmpeg_config[] __attribute__((used)) =
+	"--enable-nonfree --prefix=/usr --enable-gpl --enable-shared";
+void *av_find_input_format(const char *name)
+{
+	(void)name;
+	return (void *)1;
+}
+EOF
+	cc -shared -fPIC -Wl,-soname,libavformat.so.60 \
+		"$dir/preprefix_nonfree_format.c" \
+		-L"$libdir" -Wl,--no-as-needed -l:libavcodec.so.60 \
+		-o "$libdir/libavformat.so.60" || exit 1
+	rc=0
+	out=$(python3 "$tools/package-audit.py" --format native --version 9.9.9 \
+		--stage "$stage" --report "$dir/preprefix-nonfree.json" 2>&1) || rc=$?
+	if [ "$rc" -ne 0 ] &&
+		printf '%s\n' "$out" | grep -q 'non-free' &&
+		python3 - "$dir/preprefix-nonfree.json" <<'PY'
+import json, sys
+report = json.load(open(sys.argv[1]))
+assert report["status"] == "failed", report["status"]
+assert report["ffaudio"]["ffmpeg"]["nonfree"] is True, report["ffaudio"]["ffmpeg"]
+PY
+	then
+		ok "package audit rejects non-free FFmpeg flags before the prefix"
+	else
+		not_ok "package audit rejects non-free FFmpeg flags before the prefix (rc $rc)"
+		printf '%s\n' "$out" >&2
+	fi
+	cc -shared -fPIC -Wl,-soname,libavformat.so.60 "$dir/format.c" \
+		-L"$libdir" -Wl,--no-as-needed -l:libavcodec.so.60 \
+		-o "$libdir/libavformat.so.60" || exit 1
+
 	# Missing or unparseable FFmpeg configure configuration must fail the
 	# audit instead of being treated as a permissive default.
 	cat > "$dir/noconfig.c" <<'EOF'
@@ -496,6 +537,49 @@ PY
 		fi
 		rm -rf "$stage_config"
 	done
+
+	# A valid configure string in one resolved library must not mask a
+	# malformed non-free configure string in another.
+	cat > "$dir/malformed_nonfree.c" <<'EOF'
+static const char ffmpeg_config[] __attribute__((used)) =
+	"--enable-nonfree --prefix=/usr --enable-gpl --enable-shared\001";
+void *avcodec_find_decoder_by_name(const char *name)
+{
+	(void)name;
+	return (void *)1;
+}
+int avformat_network_init(void) { return 0; }
+void *av_find_input_format(const char *name)
+{
+	(void)name;
+	return (void *)1;
+}
+EOF
+	stage_mixed=$dir/stage-mixed-config
+	cp -a "$stage" "$stage_mixed"
+	mixed_libdir=$stage_mixed/usr/lib/x86_64-linux-gnu
+	cc -shared -fPIC -Wl,-soname,libavcodec.so.60 "$dir/malformed_nonfree.c" \
+		-o "$mixed_libdir/libavcodec.so.60" || exit 1
+	rc=0
+	out=$(python3 "$tools/package-audit.py" --format native --version 9.9.9 \
+		--stage "$stage_mixed" --report "$dir/mixed-config.json" 2>&1) || rc=$?
+	if [ "$rc" -ne 0 ] &&
+		printf '%s\n' "$out" | grep -q 'build configuration is unparseable' &&
+		python3 - "$dir/mixed-config.json" <<'PY'
+import json, sys
+report = json.load(open(sys.argv[1]))
+assert report["status"] == "failed", report["status"]
+ffmpeg = report["ffaudio"]["ffmpeg"]
+assert ffmpeg["build_config_status"] != "ok", ffmpeg
+assert ffmpeg["nonfree"] is not False, ffmpeg
+PY
+	then
+		ok "package audit rejects mixed valid and malformed FFmpeg library configurations"
+	else
+		not_ok "package audit rejects mixed valid and malformed FFmpeg library configurations (rc $rc)"
+		printf '%s\n' "$out" >&2
+	fi
+	rm -rf "$stage_mixed"
 
 	# An unavailable codec probe is failed by default and partial, never
 	# passed, even when explicitly allowed.
@@ -651,6 +735,31 @@ EOF
 		ok "package smoke rejects launchers that exit successfully before the smoke window"
 	else
 		not_ok "package smoke rejects launchers that exit successfully before the smoke window (rc $rc)"
+		printf '%s\n' "$out" >&2
+	fi
+	cat > "$stage/usr/bin/xmms-classic" <<'EOF'
+#!/bin/sh
+case ${1:-} in
+	--version) printf 'xmms-classic 9.9.9\n' ;;
+esac
+pcm=$(sed -n 's/^[[:space:]]*file "\(.*\)"/\1/p' "$ALSA_CONFIG_PATH" | head -n 1)
+if [ -n "$pcm" ]; then
+	dd if=/dev/zero bs=4096 count=1 2>/dev/null >> "$pcm"
+fi
+sleep 30
+EOF
+	chmod +x "$stage/usr/bin/xmms-classic"
+	rc=0
+	out=$(env -u DISPLAY XMMS_SMOKE_PLAYBACK_SECS=1 \
+		/bin/sh "$tools/package-smoke.sh" --version 9.9.9 \
+		--checks playback,eq,legacy-plugin "$stage" 2>&1) || rc=$?
+	if [ "$rc" -ne 0 ] &&
+		printf '%s\n' "$out" | grep -q 'not ok - playback:' &&
+		printf '%s\n' "$out" | grep -q 'not ok - eq:' &&
+		printf '%s\n' "$out" | grep -q 'not ok - legacy-plugin:'; then
+		ok "package smoke rejects all-zero captured PCM"
+	else
+		not_ok "package smoke rejects all-zero captured PCM (rc $rc)"
 		printf '%s\n' "$out" >&2
 	fi
 	cp "$dir/xmms-classic.good" "$stage/usr/bin/xmms-classic"

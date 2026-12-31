@@ -406,62 +406,90 @@ def resolve_library(stage: Path, needed_name: str, lib_dirs: list[Path]) -> Path
     return None
 
 
+def parse_ffmpeg_config(raw: bytes) -> str | None:
+    try:
+        text = raw.decode("ascii")
+    except UnicodeDecodeError:
+        return None
+    if any(ord(char) < 32 or ord(char) > 126 for char in text):
+        return None
+    text = text.strip()
+    if not text:
+        return None
+    try:
+        tokens = shlex.split(text)
+    except ValueError:
+        return None
+    if not tokens:
+        return None
+    if not all(token.startswith("-") for token in tokens):
+        return None
+    if not any(token.startswith("--prefix=") for token in tokens):
+        return None
+    return text
+
+
 def extract_ffmpeg_configs(data: bytes) -> tuple[list[str], bool]:
     """Return complete configure strings and whether a malformed one appeared."""
     configs: list[str] = []
     saw_prefix = False
-    for match in re.finditer(rb"--prefix=[^\x00]*", data):
+    search = 0
+    while True:
+        index = data.find(b"--prefix=", search)
+        if index < 0:
+            break
+        search = index + len(b"--prefix=")
+        if index > 0 and data[index - 1] not in b"\x00 \t\r\n":
+            continue
+        start = data.rfind(b"\x00", 0, index) + 1
+        end = data.find(b"\x00", index)
+        if end < 0:
+            end = len(data)
         saw_prefix = True
-        raw = match.group(0)
-        try:
-            text = raw.decode("ascii")
-        except UnicodeDecodeError:
-            continue
-        if any(ord(char) < 32 or ord(char) > 126 for char in text):
-            continue
-        if not re.match(r"^--prefix=\S+(?: .*)?$", text):
-            continue
-        try:
-            tokens = shlex.split(text)
-        except ValueError:
-            continue
-        if not tokens or not tokens[0].startswith("--prefix="):
-            continue
-        if text not in configs:
-            configs.append(text)
+        config = parse_ffmpeg_config(data[start:end])
+        if config is not None and config not in configs:
+            configs.append(config)
     return configs, saw_prefix
 
 
 def ffmpeg_runtime_info(paths: list[Path]) -> dict[str, object]:
     version = None
     configs: list[str] = []
-    saw_prefix = False
+    statuses: list[str] = []
     for path in paths:
         try:
             data = path.read_bytes()
         except OSError:
+            statuses.append("missing")
             continue
         if version is None:
             match = re.search(rb"FFmpeg version ([0-9][0-9A-Za-z.+:~-]*)", data)
             if match:
                 version = match.group(1).decode("ascii", "replace")
         found, prefix_seen = extract_ffmpeg_configs(data)
-        saw_prefix = saw_prefix or prefix_seen
-        for config in found:
-            if config not in configs:
-                configs.append(config)
-    config = configs[0] if configs else None
-    if config is not None:
+        if found:
+            statuses.append("ok")
+            for config in found:
+                if config not in configs:
+                    configs.append(config)
+        elif prefix_seen:
+            statuses.append("unparseable")
+        else:
+            statuses.append("missing")
+    if paths and all(status == "ok" for status in statuses):
         config_status = "ok"
-    elif saw_prefix:
+    elif "unparseable" in statuses:
         config_status = "unparseable"
     else:
         config_status = "missing"
+    config = configs[0] if config_status == "ok" and configs else None
     enable_gpl = False
     nonfree: bool | None = None
     if config is not None:
-        tokens = set(shlex.split(config))
-        enable_gpl = "--enable-gpl" in tokens
+        enable_gpl = any(
+            "--enable-gpl" in set(shlex.split(candidate))
+            for candidate in configs
+        )
         nonfree = any(
             "--enable-nonfree" in set(shlex.split(candidate))
             for candidate in configs

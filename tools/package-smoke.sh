@@ -164,7 +164,7 @@ pcm_ready()
 	[ -s "$_pcm_file" ] || return 1
 	_pcm_size=$(wc -c < "$_pcm_file" | tr -d ' ')
 	[ "$_pcm_size" -ge "$_pcm_min" ] || return 1
-	LC_ALL=C od -An -tx1 "$_pcm_file" |
+	LC_ALL=C od -v -An -tx1 "$_pcm_file" |
 		tr -d ' 0\n' | grep -q .
 }
 
