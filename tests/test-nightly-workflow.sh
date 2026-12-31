@@ -530,20 +530,25 @@ def fake_run(command, env=None, stdout=None, stderr=None, timeout=None):
     metrics = Path(command[command.index("-o") + 1])
     result_path = Path(command[command.index("--json") + 1])
     seen_envs.append(dict(env or {}))
-    stdout.write(f"helper log {private_path} {root}\n".encode())
+    payload = f"helper log {private_path} {root}\n".encode()
     result_path.write_text(json.dumps(fake_result()))
     metrics.write_text("0.1\t0.05\t0.02\t1234\t50%\t0\n")
 
     class Completed:
         returncode = 0
 
+    if hasattr(stdout, "write"):
+        stdout.write(payload)
+        Completed.stdout = b""
+    else:
+        Completed.stdout = payload
     return Completed()
 
 
-mod.ensure_fixtures = lambda directory, force=False, allow_mismatch=False: {
+mod.ensure_fixtures = lambda directory, force=False, allow_mismatch=False, prefixes=None: {
     "wav": fixture}
 mod.discover_modules = lambda dirs, explicit: {"wav": module_path}
-mod.build_helper = lambda out_dir: root / "build" / "bench-input"
+mod.build_helper = lambda out_dir, prefixes=None: root / "build" / "bench-input"
 mod.libxmms_dir = lambda: root / "build" / "libxmms"
 mod.collect_environment = lambda: {
     "cwd": str(root),
@@ -674,6 +679,76 @@ else
 fi
 
 if python3 - "$srcdir" <<'PY'
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+root = Path(sys.argv[1]).resolve()
+home = Path.home()
+with tempfile.TemporaryDirectory(
+        prefix="xmms-bench-ffmpeg-redact-", dir="/tmp") as temp:
+    temp_dir = Path(temp).resolve()
+    module_dir = temp_dir / "external-modules"
+    fixture_dir = temp_dir / "external-fixtures"
+    fixture_dir.mkdir(parents=True)
+    module_dir.mkdir(parents=True)
+    module_path = module_dir / "libwav.so"
+    module_path.write_bytes(b"fake")
+    bin_dir = temp_dir / "fake-bin"
+    bin_dir.mkdir()
+    ffmpeg = bin_dir / "ffmpeg"
+    ffmpeg.write_text(
+        "#!/bin/sh\n"
+        "if [ \"$1\" = \"-version\" ]; then\n"
+        "  echo 'ffmpeg version test'\n"
+        "  exit 0\n"
+        "fi\n"
+        f"echo 'cannot open {fixture_dir}/bench.wav' >&2\n"
+        f"echo 'module {module_path} checkout {root} home {home}' >&2\n"
+        "exit 1\n")
+    ffmpeg.chmod(0o755)
+    out_dir = temp_dir / "bench-out"
+    child = (
+        "import importlib.util, sys\n"
+        "from pathlib import Path\n"
+        "root = Path(sys.argv[1])\n"
+        "spec = importlib.util.spec_from_file_location(\n"
+        "    'bench_input', root / 'tools' / 'bench-input.py')\n"
+        "mod = importlib.util.module_from_spec(spec)\n"
+        "spec.loader.exec_module(mod)\n"
+        "sys.argv = [\n"
+        "    'bench-input.py', 'run', '--fixtures', sys.argv[2],\n"
+        "    '--out', sys.argv[3], '--module', 'wav=' + sys.argv[4],\n"
+        "    '--modes', 'unpaced', '--reps', '1', '--no-warmup',\n"
+        "    '--allow-mismatch',\n"
+        "]\n"
+        "raise SystemExit(mod.main())\n")
+    env = os.environ.copy()
+    env["PATH"] = str(bin_dir) + os.pathsep + env.get("PATH", "")
+    proc = subprocess.run(
+        [sys.executable, "-c", child, str(root), str(fixture_dir),
+         str(out_dir), str(module_path)],
+        env=env, capture_output=True, text=True)
+    output = proc.stdout + proc.stderr
+    assert proc.returncode == 1, (proc.returncode, output)
+    assert "cannot open" in output, output
+    for forbidden in (str(fixture_dir), "external-fixtures",
+                      str(module_dir), "external-modules", str(root),
+                      str(home), str(temp_dir)):
+        assert forbidden not in output, (forbidden, output)
+    for marker in ("<fixtures>/bench.wav", "<plugin-dir>/libwav.so",
+                   "<checkout>", "<home>"):
+        assert marker in output, (marker, output)
+PY
+then
+	ok "redacts FFmpeg failure diagnostics before display"
+else
+	not_ok "redacts FFmpeg failure diagnostics before display"
+fi
+
+if python3 - "$srcdir" <<'PY'
 import base64
 import contextlib
 import importlib.util
@@ -784,9 +859,9 @@ with tempfile.TemporaryDirectory(
             "path": str(fixture_path),
             "reference_pcm": {"path": str(reference_path)},
         }
-        mod.ensure_fixtures = lambda directory, force=False, allow_mismatch=False: {
+        mod.ensure_fixtures = lambda directory, force=False, allow_mismatch=False, prefixes=None: {
             "wav": fixture}
-        mod.build_helper = lambda out_dir: root / "build" / "bench-input"
+        mod.build_helper = lambda out_dir, prefixes=None: root / "build" / "bench-input"
         mod.collect_environment = lambda: {
             "cwd": str(root), "home": str(home / "private")}
 
@@ -817,12 +892,17 @@ with tempfile.TemporaryDirectory(
             intermediate_results.append(
                 redact_with_env(unredacted, env or {}))
             result_path.write_text(unredacted)
-            stdout.write(
+            payload = (
                 f"log {module_path} {fixture_path} {fixture_dir}\n".encode())
 
             class Completed:
                 returncode = 1
 
+            if hasattr(stdout, "write"):
+                stdout.write(payload)
+                Completed.stdout = b""
+            else:
+                Completed.stdout = payload
             return Completed()
 
         mod.subprocess.run = fake_run
@@ -836,7 +916,10 @@ with tempfile.TemporaryDirectory(
             "wav", str(module_path), "wav", fixture, "unpaced", "none",
             {}, None, {}, prefixes=prefixes, timeout=10)
         initial_text = (run_out / "raw" / f"{trial_id}.json").read_text()
-        for text in (intermediate_results[-1], initial_text, json.dumps(raw)):
+        initial_log = (run_out / "logs" / f"{trial_id}.log").read_text()
+        assert "log " in initial_log, initial_log
+        for text in (intermediate_results[-1], initial_text, json.dumps(raw),
+                     initial_log):
             for forbidden in (str(private_dir), "private-name",
                               str(fixture_dir), "private-fixtures",
                               str(temp_dir), str(home)):
@@ -870,7 +953,10 @@ with tempfile.TemporaryDirectory(
         raw_files = list((run_out / "raw").glob("*.json"))
         assert raw_files, list(run_out.rglob("*"))
         final_text = raw_files[0].read_text()
-        for text in (intermediate_results[-1], final_text, failure):
+        final_log_path = run_out / "logs" / f"{trial_id}.log"
+        assert final_log_path.exists(), list(run_out.rglob("*"))
+        final_log = final_log_path.read_text()
+        for text in (intermediate_results[-1], final_text, failure, final_log):
             for forbidden in (str(private_dir), "private-name",
                               str(fixture_dir), "private-fixtures",
                               str(temp_dir), str(home)):
