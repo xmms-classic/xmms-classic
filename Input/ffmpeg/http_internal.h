@@ -12,6 +12,10 @@
 #define HTTP_MAX_REDIRECTS 5
 #define HTTP_DEFAULT_TIMEOUT_MS 15000
 #define HTTP_ATTEMPTS 2
+#define HTTP_RECONNECT_LIMIT 2
+#define ICY_METAINT_MAX (1024 * 1024)
+#define ICY_META_MAX 4080
+#define ICY_TITLE_MAX 1024
 
 typedef enum
 {
@@ -30,6 +34,8 @@ typedef struct
 	gint64 content_length;
 	gint64 range_start;
 	gint64 range_total;
+	gint64 icy_metaint;
+	gchar *icy_name;
 } ResponseInfo;
 
 struct FfHttpStream
@@ -60,6 +66,14 @@ struct FfHttpStream
 	gint error;
 	gint64 position;
 	gsize prebuffer;
+	gboolean icy_seen;
+	gint64 icy_metaint;
+	guint64 icy_audio_left;
+	guint8 icy_meta[ICY_META_MAX + 1];
+	gsize icy_meta_len, icy_meta_pos;
+	gchar *icy_name;
+	gchar *icy_title;
+	guint reconnect_attempts;
 };
 
 
@@ -82,5 +96,9 @@ int http_discard_body(FfHttpStream *stream, gint64 discard, gint64 deadline);
 int http_finish_open_response(FfHttpStream *stream, GUri *uri,
 			      ResponseInfo *info, gint64 deadline,
 			      gint64 range_start, gboolean prebuffer);
+void http_icy_reset(FfHttpStream *stream);
+void http_icy_set_title(FfHttpStream *stream, const gchar *title);
+gsize http_icy_append(FfHttpStream *stream, const guint8 *src,
+		      gsize length);
 
 #endif

@@ -61,7 +61,8 @@ gchar *ffaudio_url_title(const InputTags *tags, const char *url,
 }
 
 int ffaudio_open_network(const char *url, const FfAudioConfig *config,
-			 FfCancel *cancel, FfInput **out)
+			 FfCancel *cancel, FfAudioMetadataCallback metadata,
+			 gpointer metadata_userdata, FfInput **out)
 {
 	FfHttpOptions options = {
 		.buffer_kb = config->http_buffer_size,
@@ -75,6 +76,8 @@ int ffaudio_open_network(const char *url, const FfAudioConfig *config,
 		.timeout_ms = 0,
 		.ca_file = NULL,
 		.dns_server = NULL,
+		.metadata_callback = metadata,
+		.metadata_userdata = metadata_userdata,
 	};
 
 	return ff_input_open_url(url, &ffaudio_policy, &options, cancel, out);

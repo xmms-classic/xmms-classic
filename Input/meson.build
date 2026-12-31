@@ -133,6 +133,7 @@ if have_ffmpeg
       'ffmpeg/tls.c',
       'ffmpeg/http.c',
       'ffmpeg/http_body.c',
+      'ffmpeg/http_icy.c',
       'ffmpeg/http_request.c',
       'ffmpeg/stream.c',
     ),
@@ -186,6 +187,7 @@ if have_ffmpeg
       'ffaudio',
       files(
         'ffaudio/plugin.c',
+        'ffaudio/plugin-utils.c',
         'ffaudio/eq_db.c',
         'ffaudio/network.c',
         'ffaudio/metadata.c',

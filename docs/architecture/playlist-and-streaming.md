@@ -236,7 +236,7 @@ starts with `http://` (and similar). **No core HTTP stack** sits under
 | --- | --- | --- |
 | **mpg123** | `Input/mpg123/http.c` | MP3 streams, ICY metadata, optional save-to-disk |
 | **vorbis** | `Input/vorbis/http.c` | Ogg over HTTP; seek disabled while streaming |
-| **ffaudio** | `Input/ffaudio/network.c` | HTTP(S) through a cancellable AVIO reader; ICY titles and automatic reconnect are still planned |
+| **ffaudio** | `Input/ffaudio/network.c` | HTTP(S) through a cancellable AVIO reader; ICY titles, bounded reconnect and disabled unknown-length seeks |
 
 ```mermaid
 flowchart TB
