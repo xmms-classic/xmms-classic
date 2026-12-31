@@ -1,6 +1,14 @@
 #include <glib.h>
 
 #include "test-alsa-fixture.h"
+#include "alsa-threshold-fixture.h"
+
+static void (*alsa_after_snapshot_hook)(void);
+#define ALSA_AFTER_SNAPSHOT() \
+	do { \
+		if (alsa_after_snapshot_hook) \
+			alsa_after_snapshot_hook(); \
+	} while (0)
 
 #include "../Output/alsa/audio.c"
 #include "../Output/core/output_core_internal.h"
@@ -21,6 +29,9 @@ static guint8 written_audio[4096];
 static int written_audio_len;
 static snd_pcm_state_t resume_pcm_state;
 static int resume_prepared_bytes;
+static AlsaThresholdDevice *threshold_device;
+
+#include "alsa-threshold-tests.h"
 
 snd_pcm_sframes_t snd_pcm_bytes_to_frames(snd_pcm_t *pcm, ssize_t bytes)
 {
@@ -40,6 +51,12 @@ snd_pcm_sframes_t snd_pcm_writei(snd_pcm_t *pcm, const void *buffer,
 	size_t bytes = (size_t) size * 4;
 
 	(void) pcm;
+	if (threshold_device)
+	{
+		int accepted = threshold_device_write(threshold_device, buffer,
+						      bytes);
+		return accepted / threshold_device->frame_bytes;
+	}
 	g_assert_cmpuint(written_audio_len + bytes, <=,
 			 sizeof(written_audio));
 	memcpy(written_audio + written_audio_len, buffer, bytes);
@@ -86,15 +103,21 @@ static const OutputCoreOps resume_ops = {
 	.unpause = alsa_unpause,
 };
 
+#include "alsa-playing-tests.h"
+
 snd_pcm_state_t snd_pcm_state(snd_pcm_t *pcm)
 {
 	(void) pcm;
+	if (threshold_device)
+		return threshold_device->state;
 	return resume_pcm_state;
 }
 
 int snd_pcm_pause(snd_pcm_t *pcm, int enable)
 {
 	(void) pcm;
+	if (threshold_device)
+		return threshold_device_pause(threshold_device, enable);
 	resume_pcm_state = enable ? SND_PCM_STATE_PAUSED :
 		SND_PCM_STATE_RUNNING;
 	return 0;
@@ -103,6 +126,11 @@ int snd_pcm_pause(snd_pcm_t *pcm, int enable)
 int snd_pcm_drop(snd_pcm_t *pcm)
 {
 	(void) pcm;
+	if (threshold_device)
+	{
+		threshold_device_drop(threshold_device);
+		return 0;
+	}
 	resume_pcm_state = SND_PCM_STATE_SETUP;
 	resume_prepared_bytes = 0;
 	return 0;
@@ -111,8 +139,36 @@ int snd_pcm_drop(snd_pcm_t *pcm)
 int snd_pcm_prepare(snd_pcm_t *pcm)
 {
 	(void) pcm;
+	if (threshold_device)
+	{
+		threshold_device_prepare(threshold_device);
+		return 0;
+	}
 	resume_pcm_state = SND_PCM_STATE_PREPARED;
 	resume_prepared_bytes = 0;
+	return 0;
+}
+
+int snd_pcm_start(snd_pcm_t *pcm)
+{
+	(void) pcm;
+	if (threshold_device)
+		return threshold_device_start(threshold_device);
+	if (resume_pcm_state == SND_PCM_STATE_PREPARED)
+		resume_pcm_state = SND_PCM_STATE_RUNNING;
+	return 0;
+}
+
+int snd_pcm_delay(snd_pcm_t *pcm, snd_pcm_sframes_t *delay)
+{
+	(void) pcm;
+	*delay = threshold_device ? threshold_device_delay(threshold_device) : 0;
+	return 0;
+}
+
+int snd_pcm_poll_descriptors_count(snd_pcm_t *pcm)
+{
+	(void) pcm;
 	return 0;
 }
 
@@ -205,110 +261,6 @@ static void test_fallback_resume_keeps_queued_audio(void)
 	alsa_cfg_clear();
 }
 
-static void check_short_track_eof(int data_len, int prebuffer_size)
-{
-	OutputCoreFormat fmt;
-	char data[8192];
-	char pcm_storage;
-	int guard = 0;
-
-	memset(data, 0x5a, data_len);
-	alsa_cfg_reset(G_MAXINT);
-	alsa_can_pause = TRUE;
-	alsa_pcm = (snd_pcm_t *) &pcm_storage;
-	resume_pcm_state = SND_PCM_STATE_PREPARED;
-	resume_prepared_bytes = 0;
-	resume_written_len = 0;
-	resume_device_bytes = -1;
-	output_core_format_set(&fmt, 0, 44100, 2, 176400,
-			       OUTPUT_SAMPLE_S16, TRUE);
-	core = output_core_new(&resume_ops, NULL);
-	output_core_set_formats(core, &fmt, &fmt, &fmt);
-	g_assert_true(output_core_start(core, 16384, prebuffer_size, 0, 128,
-					FALSE, FALSE));
-	g_assert_true(output_core_write(core, data, data_len));
-	g_assert_true(output_core_is_prebuffering(core));
-	g_assert_false(output_core_pump_once(core));
-	g_assert_cmpint(resume_written_len, ==, 0);
-	g_assert_true(alsa_playing());
-	output_core_free(core);
-	output_core_free(core);
-	g_assert_false(output_core_is_prebuffering(core));
-	while (output_core_used(core) > 0 && guard++ < 1000)
-		g_assert_true(output_core_pump_once(core));
-	g_assert_cmpint(resume_pcm_state, ==, SND_PCM_STATE_RUNNING);
-	g_assert_cmpint(resume_written_len, ==, data_len);
-	g_assert_cmpint(memcmp(resume_written, data, data_len), ==, 0);
-	resume_device_bytes = 0;
-	g_assert_false(alsa_playing());
-	output_core_stop(core);
-	output_core_destroy(core);
-	core = NULL;
-	alsa_pcm = NULL;
-	alsa_can_pause = FALSE;
-	alsa_cfg_clear();
-}
-
-static void test_short_track_eof_reaches_device(void)
-{
-	check_short_track_eof(2048, 8192);
-	check_short_track_eof(8192, 8192);
-}
-
-static gpointer playing_race(gpointer data)
-{
-	gint *done = data;
-
-	while (!g_atomic_int_get(done))
-	{
-		gint playing = alsa_playing();
-
-		g_assert_cmpint(playing, >=, 0);
-		g_assert_cmpint(playing, <=, 1);
-	}
-	return NULL;
-}
-
-static void test_threaded_playing_pause_snapshot(void)
-{
-	OutputCoreFormat fmt;
-	char data[256];
-	char pcm_storage;
-	gint done = FALSE;
-	GThread *thread;
-	int i;
-
-	memset(data, 0x3c, sizeof data);
-	alsa_cfg_reset(G_MAXINT);
-	alsa_can_pause = TRUE;
-	alsa_pcm = (snd_pcm_t *) &pcm_storage;
-	resume_pcm_state = SND_PCM_STATE_RUNNING;
-	resume_prepared_bytes = 0;
-	resume_written_len = 0;
-	resume_device_bytes = -1;
-	output_core_format_set(&fmt, 0, 44100, 2, 176400,
-			       OUTPUT_SAMPLE_S16, TRUE);
-	core = output_core_new(&resume_ops, NULL);
-	output_core_set_formats(core, &fmt, &fmt, &fmt);
-	g_assert_true(output_core_start(core, 4096, 0, 0, 64, FALSE, FALSE));
-	g_assert_true(output_core_write(core, data, sizeof data));
-	g_assert_true(output_core_pump_once(core));
-	thread = g_thread_new("alsa-playing", playing_race, &done);
-	for (i = 0; i < 2000; i++)
-	{
-		alsa_pause_begin(NULL);
-		alsa_unpause(NULL);
-	}
-	g_atomic_int_set(&done, TRUE);
-	g_thread_join(thread);
-	output_core_stop(core);
-	output_core_destroy(core);
-	core = NULL;
-	alsa_pcm = NULL;
-	alsa_can_pause = FALSE;
-	alsa_cfg_clear();
-}
-
 static void test_falls_back_to_software_volume_without_a_mixer(void)
 {
 	alsa_cfg_reset(G_MAXINT);
@@ -377,8 +329,12 @@ int main(int argc, char **argv)
 			test_pending_resume_keeps_queued_audio);
 	g_test_add_func("/alsa-volume/fallback-resume-keeps-queued-audio",
 			test_fallback_resume_keeps_queued_audio);
-	g_test_add_func("/alsa-volume/short-track-eof-reaches-device",
-			test_short_track_eof_reaches_device);
+	g_test_add_func("/alsa-volume/threshold-short-track-eof",
+			test_threshold_short_track_eof);
+	g_test_add_func("/alsa-volume/threshold-transition",
+			test_threshold_transition);
+	g_test_add_func("/alsa-volume/pending-resume-snapshot-race",
+			test_pending_resume_snapshot_race);
 	g_test_add_func("/alsa-volume/threaded-playing-pause-snapshot",
 			test_threaded_playing_pause_snapshot);
 
