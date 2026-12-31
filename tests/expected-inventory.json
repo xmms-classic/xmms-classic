@@ -655,7 +655,9 @@
         "/alsa-volume/fallback-resume-keeps-queued-audio",
         "/alsa-volume/falls-back-without-mixer",
         "/alsa-volume/pending-resume-keeps-queued-audio",
-        "/alsa-volume/soft-volume-at-device-write"
+        "/alsa-volume/short-track-eof-reaches-device",
+        "/alsa-volume/soft-volume-at-device-write",
+        "/alsa-volume/threaded-playing-pause-snapshot"
       ]
     },
     "test-app-icon": {
@@ -2040,6 +2042,7 @@
         "/ffaudio/broken-optional-tag",
         "/ffaudio/damaged-required",
         "/ffaudio/stuck-output-eof",
+        "/ffaudio/prebuffer-release-eof",
         "/ffaudio/drain-controls",
         "/ffaudio/reject",
         "/ffaudio/config/defaults",
@@ -2603,6 +2606,7 @@
         "/ffaudio/network/local-only",
         "/ffaudio/network/ogg-single-request",
         "/ffaudio/network/plugin/format-transition-pause",
+        "/ffaudio/network/plugin/format-transition-prebuffer",
         "/ffaudio/network/plugin/http-playback",
         "/ffaudio/network/plugin/https-bad-cert",
         "/ffaudio/network/plugin/https-bad-hostname",
@@ -3358,6 +3362,8 @@
         "/output-core/output-time",
         "/output-core/pause-and-unpause",
         "/output-core/prebuffer-gates-writes",
+        "/output-core/prebuffer-release-eof",
+        "/output-core/prebuffer-release-transition",
         "/output-core/realtime-write",
         "/output-core/remove-pre-buffer",
         "/output-core/reopen-before-process",

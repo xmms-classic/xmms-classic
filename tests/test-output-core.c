@@ -126,6 +126,71 @@ static void test_prebuffer_gates_writes(void)
 	fixture_free(f);
 }
 
+static void check_prebuffer_release(int bytes)
+{
+	Fixture *f = fixture_new();
+	char data[8192];
+
+	memset(data, 0x5a, bytes);
+	fixture_start(f, 16384, 8192, 0, 512, FALSE);
+	output_core_set_effects(f->core, NULL, NULL);
+
+	g_assert_true(output_core_write(f->core, data, bytes));
+	g_assert_false(output_core_pump_once(f->core));
+	g_assert_cmpuint(f->written->len, ==, 0);
+	output_core_free(f->core);
+	output_core_free(f->core);
+	g_assert_false(output_core_is_prebuffering(f->core));
+	drain(f);
+	g_assert_cmpuint(f->written->len, ==, bytes);
+	g_assert_cmpmem(f->written->data, bytes, data, bytes);
+
+	fixture_free(f);
+}
+
+static void test_prebuffer_release_eof(void)
+{
+	check_prebuffer_release(2048);
+	check_prebuffer_release(8192);
+}
+
+static void check_prebuffer_transition(int bytes)
+{
+	Fixture *f = fixture_new();
+	char old_data[8192];
+	char new_data[512];
+
+	memset(old_data, 0x33, bytes);
+	memset(new_data, 0x44, sizeof new_data);
+	fixture_start(f, 16384, 8192, 0, 512, FALSE);
+
+	g_assert_true(output_core_write(f->core, old_data, bytes));
+	g_assert_false(output_core_pump_once(f->core));
+	output_core_free(f->core);
+	output_core_free(f->core);
+	drain(f);
+	g_assert_cmpuint(f->written->len, ==, bytes);
+
+	output_core_flush(f->core, 0, FALSE, TRUE, TRUE);
+	g_assert_true(output_core_is_prebuffering(f->core));
+	f->effect_format = fmt16(22050, 2);
+	g_assert_true(output_core_write(f->core, new_data, sizeof new_data));
+	g_assert_cmpint(f->reopen_calls, ==, 1);
+	g_assert_false(output_core_pump_once(f->core));
+	output_core_free(f->core);
+	output_core_free(f->core);
+	drain(f);
+	g_assert_cmpuint(f->written->len, ==, bytes + sizeof new_data);
+
+	fixture_free(f);
+}
+
+static void test_prebuffer_release_transition(void)
+{
+	check_prebuffer_transition(2048);
+	check_prebuffer_transition(8192);
+}
+
 static void test_write_and_drain(void)
 {
 	Fixture *f = fixture_new();
@@ -373,7 +438,8 @@ static void test_threaded_pause_transition(void)
 	g_assert_true(output_core_write(core, data, sizeof(data)));
 
 	output_core_pause(core, TRUE);
-	g_assert_true(wait_for_paused(core, TRUE));
+	g_assert_true(wait_for_flag(&t.pause_calls));
+	g_assert_true(output_core_is_paused(core));
 	pause_calls = g_atomic_int_get(&t.pause_calls);
 	g_assert_cmpint(pause_calls, ==, 1);
 
@@ -405,6 +471,10 @@ int main(int argc, char **argv)
 	g_test_add_func("/output-core/remove-pre-buffer", test_remove_prebuffer);
 	g_test_add_func("/output-core/prebuffer-gates-writes",
 			test_prebuffer_gates_writes);
+	g_test_add_func("/output-core/prebuffer-release-eof",
+			test_prebuffer_release_eof);
+	g_test_add_func("/output-core/prebuffer-release-transition",
+			test_prebuffer_release_transition);
 	g_test_add_func("/output-core/write-and-drain", test_write_and_drain);
 	g_test_add_func("/output-core/pause-and-unpause",
 			test_pause_and_unpause);
