@@ -619,7 +619,7 @@ class LoopbackServer:
 
 def run_one(helper, out_dir, trial_id, module_name, module_path, fixture_key,
             fixture, mode, processing, extra_args, url, env_base, timeout=120,
-            plugin_dirs=None):
+            plugin_dirs=None, explicit_modules=None):
     trial_dir = out_dir / "raw"
     log_dir = out_dir / "logs"
     trial_dir.mkdir(parents=True, exist_ok=True)
@@ -672,7 +672,8 @@ def run_one(helper, out_dir, trial_id, module_name, module_path, fixture_key,
     if extra_args.get("write_pcm"):
         args += ["--write-pcm", extra_args["write_pcm"]]
 
-    prefixes = redaction_prefixes(out_dir, plugin_dirs)
+    prefixes = redaction_prefixes(
+        out_dir, plugin_dirs, explicit_modules)
     home = Path(tempfile.mkdtemp(prefix="bench-home-", dir=out_dir / "homes"))
     env = dict(env_base)
     env.update({
@@ -877,7 +878,20 @@ def redact_value(value, prefixes):
     return value
 
 
-def redaction_prefixes(out_dir, plugin_dirs=None):
+def explicit_module_dirs(module_items):
+    directories = []
+    for item in module_items or []:
+        if not isinstance(item, str) or "=" not in item:
+            continue
+        _, path = item.split("=", 1)
+        if path:
+            directories.append(Path(path).resolve().parent)
+    return directories
+
+
+def redaction_prefixes(out_dir, plugin_dirs=None, module_items=None,
+                       fixtures_dir=None, tree=None, snap=None,
+                       combined=None):
     candidates = [
         (str(ROOT), "<checkout>"),
         (str(Path.home()), "<home>"),
@@ -888,9 +902,26 @@ def redaction_prefixes(out_dir, plugin_dirs=None):
         if directory:
             candidates.append(
                 (str(Path(directory).resolve()), "<plugin-dir>"))
+    for directory in explicit_module_dirs(module_items):
+        if directory != directory.parent:
+            candidates.append((str(directory), "<plugin-dir>"))
+    if fixtures_dir:
+        directory = Path(fixtures_dir).resolve()
+        if directory != directory.parent:
+            candidates.append((str(directory), "<fixtures>"))
+    for value, marker in ((tree, "<tree-dir>"), (snap, "<snap-dir>")):
+        if value:
+            parent = Path(value).resolve().parent
+            if parent != parent.parent:
+                candidates.append((str(parent), marker))
+    if combined:
+        parent = Path(combined).resolve().parent
+        if parent != parent.parent:
+            candidates.append((str(parent), "<out>"))
     prefixes = []
     seen = set()
-    for old, new in candidates:
+    for old, new in sorted(candidates, key=lambda item: len(item[0]),
+                           reverse=True):
         if old and old not in seen:
             seen.add(old)
             prefixes.append((old, new))
@@ -1064,7 +1095,7 @@ def cmd_fixtures(args):
 def cmd_footprint(args):
     prefixes = redaction_prefixes(
         Path(args.out).resolve().parent if args.out else None,
-        args.plugin_dir)
+        args.plugin_dir, args.module, tree=args.tree, snap=args.snap)
     env = dict(os.environ)
     libxmms = libxmms_dir()
     env["LD_LIBRARY_PATH"] = str(libxmms) + (
@@ -1110,7 +1141,9 @@ def cmd_run(args):
     if not modules:
         raise RuntimeError("no matching modules selected")
     helper = build_helper(out_dir)
-    prefixes = redaction_prefixes(out_dir, args.plugin_dir)
+    prefixes = redaction_prefixes(
+        out_dir, args.plugin_dir, args.module,
+        fixtures_dir=args.fixtures, snap=args.snap, combined=args.combined)
     environment = redact_value(collect_environment(), prefixes)
     env = dict(os.environ)
     for key in ("MAKEFLAGS", "MFLAGS", "CFLAGS", "CPPFLAGS", "LDFLAGS",
@@ -1159,7 +1192,8 @@ def cmd_run(args):
         raw = run_one(helper, out_dir, trial_id, module_name, module_path,
                       fixture_key, fixture, mode, processing, args_extra,
                       url, env, timeout=args.timeout,
-                      plugin_dirs=args.plugin_dir)
+                      plugin_dirs=args.plugin_dir,
+                      explicit_modules=args.module)
         raw["measurement"] = measurement
         raw["rep"] = rep
         if eq_meta:
@@ -1404,13 +1438,19 @@ def main():
     except Exception as exc:
         out_arg = getattr(args, "out", None)
         out_dir = None
+        command = getattr(args, "command", None)
         if out_arg is not None:
             out_path = Path(out_arg).resolve()
-            out_dir = (out_path.parent
-                       if getattr(args, "command", None) == "footprint"
-                       else out_path)
+            out_dir = out_path.parent if command == "footprint" else out_path
+        elif command == "fixtures" and getattr(args, "dir", None):
+            out_dir = Path(args.dir).resolve()
         prefixes = redaction_prefixes(
-            out_dir, getattr(args, "plugin_dir", None))
+            out_dir, getattr(args, "plugin_dir", None),
+            getattr(args, "module", None),
+            fixtures_dir=getattr(args, "fixtures", None),
+            tree=getattr(args, "tree", None),
+            snap=getattr(args, "snap", None),
+            combined=getattr(args, "combined", None))
         print(f"bench-input: {redact_string(str(exc), prefixes)}",
               file=sys.stderr)
         return 1

@@ -674,6 +674,163 @@ else
 fi
 
 if python3 - "$srcdir" <<'PY'
+import contextlib
+import importlib.util
+import io
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+root = Path(sys.argv[1]).resolve()
+spec = importlib.util.spec_from_file_location(
+    "bench_input", root / "tools" / "bench-input.py")
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+home = Path.home()
+with tempfile.TemporaryDirectory(
+        prefix="xmms-bench-explicit-module-", dir="/tmp") as temp:
+    temp_dir = Path(temp).resolve()
+    private_dir = temp_dir / "private-name" / "external-plugins"
+    private_dir.mkdir(parents=True)
+    module_path = private_dir / "libffaudio.so"
+    module_path.write_bytes(b"fake")
+    out = temp_dir / "out.json"
+
+    mod.libxmms_dir = lambda: temp_dir / "libxmms"
+    mod.collect_environment = lambda: {
+        "cwd": str(root), "home": str(home / "private")}
+
+    def fake_footprint(paths, env, cache, tree=None, snap=None,
+                       base_paths=None):
+        resolved = str(Path(paths[0]).resolve())
+        return {
+            "modules": {resolved: {"bytes": 1}},
+            "dependency_closure": [{"path": str(private_dir / "dep.so")}],
+            "tree": {"path": str(tree)} if tree else None,
+            "snap": {"path": str(snap)} if snap else None,
+        }
+
+    mod.footprint_for_files = fake_footprint
+    old_argv = sys.argv
+    try:
+        sys.argv = ["bench-input.py", "footprint",
+                    "--module", f"ffaudio={module_path}",
+                    "--out", str(out)]
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        with contextlib.redirect_stdout(stdout), \
+                contextlib.redirect_stderr(stderr):
+            rc = mod.main()
+        assert rc == 0, (rc, stdout.getvalue(), stderr.getvalue())
+        text = out.read_text()
+        data = json.loads(text)
+        assert data["modules"]["ffaudio"]["modules"] == {
+            "<plugin-dir>/libffaudio.so": {"bytes": 1}}, data
+        assert data["modules"]["ffaudio"]["dependency_closure"] == [
+            {"path": "<plugin-dir>/dep.so"}], data
+        for forbidden in (str(private_dir), "private-name", str(temp_dir),
+                          str(home)):
+            assert forbidden not in text, (forbidden, text)
+        assert "<plugin-dir>/libffaudio.so" in text, text
+
+        sys.argv = ["bench-input.py", "footprint",
+                    "--module", f"ffaudio={module_path}"]
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        with contextlib.redirect_stdout(stdout), \
+                contextlib.redirect_stderr(stderr):
+            rc = mod.main()
+        printed = stdout.getvalue() + stderr.getvalue()
+        assert rc == 0, (rc, printed)
+        for forbidden in (str(private_dir), "private-name", str(temp_dir),
+                          str(home)):
+            assert forbidden not in printed, (forbidden, printed)
+        assert "<plugin-dir>/libffaudio.so" in printed, printed
+
+        def failing_footprint(paths, env, cache, tree=None, snap=None,
+                              base_paths=None):
+            raise RuntimeError(f"cannot inspect {paths[0]}")
+
+        mod.footprint_for_files = failing_footprint
+        sys.argv = ["bench-input.py", "footprint",
+                    "--module", f"ffaudio={module_path}"]
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        with contextlib.redirect_stdout(stdout), \
+                contextlib.redirect_stderr(stderr):
+            rc = mod.main()
+        failure = stdout.getvalue() + stderr.getvalue()
+        assert rc == 1, (rc, failure)
+        for forbidden in (str(private_dir), "private-name", str(temp_dir),
+                          str(home)):
+            assert forbidden not in failure, (forbidden, failure)
+        assert "<plugin-dir>/libffaudio.so" in failure, failure
+
+        fixture = {
+            "name": "bench.wav",
+            "sha256": "0" * 64,
+            "documented_sha256": "0" * 64,
+            "documented_hash_match": True,
+            "license": "synthetic",
+            "bytes": 1,
+            "path": str(private_dir / "bench.wav"),
+            "reference_pcm": {"path": str(private_dir / "bench.wav")},
+        }
+        mod.ensure_fixtures = lambda directory, force=False, allow_mismatch=False: {
+            "wav": fixture}
+        mod.build_helper = lambda out_dir: root / "build" / "bench-input"
+        mod.collect_environment = lambda: {
+            "cwd": str(root), "home": str(home / "private")}
+
+        def failing_run(command, env=None, stdout=None, stderr=None,
+                        timeout=None):
+            result_path = Path(command[command.index("--json") + 1])
+            result_path.write_text(json.dumps({
+                "ok": False,
+                "error": f"cannot load {module_path} from {private_dir}",
+            }))
+            stdout.write(f"log {module_path} {private_dir}\n".encode())
+
+            class Completed:
+                returncode = 1
+
+            return Completed()
+
+        mod.subprocess.run = failing_run
+        run_out = temp_dir / "run-out"
+        sys.argv = [
+            "bench-input.py", "run",
+            "--fixtures", str(temp_dir / "fixtures"),
+            "--out", str(run_out),
+            "--module", f"wav={module_path}",
+            "--modes", "unpaced", "--reps", "1", "--no-warmup",
+        ]
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        with contextlib.redirect_stdout(stdout), \
+                contextlib.redirect_stderr(stderr):
+            rc = mod.main()
+        failure = stdout.getvalue() + stderr.getvalue()
+        assert rc == 1, (rc, failure)
+        raw_files = list((run_out / "raw").glob("*.json"))
+        assert raw_files, list(run_out.rglob("*"))
+        raw_text = raw_files[0].read_text()
+        for text in (failure, raw_text):
+            for forbidden in (str(private_dir), "private-name", str(temp_dir),
+                              str(home)):
+                assert forbidden not in text, (forbidden, text)
+            assert "<plugin-dir>/libffaudio.so" in text, text
+    finally:
+        sys.argv = old_argv
+PY
+then
+	ok "redacts explicit module paths in footprint and run failures"
+else
+	not_ok "redacts explicit module paths in footprint and run failures"
+fi
+
+if python3 - "$srcdir" <<'PY'
 import base64
 import json
 import os
