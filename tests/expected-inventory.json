@@ -667,6 +667,7 @@
         "/alsa-volume/paused-tail-holds-position",
         "/alsa-volume/pending-resume-keeps-queued-audio",
         "/alsa-volume/pending-resume-snapshot-race",
+        "/alsa-volume/recovered-device-resumes-polling",
         "/alsa-volume/short-tail-holds-position",
         "/alsa-volume/soft-volume-at-device-write",
         "/alsa-volume/stale-fallback-holds-position",

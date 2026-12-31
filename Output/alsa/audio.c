@@ -184,10 +184,9 @@ static int alsa_device_buffer_used(void *ctx)
 		    snd_pcm_state(alsa_pcm) == SND_PCM_STATE_SETUP ||
 		    snd_pcm_state(alsa_pcm) == SND_PCM_STATE_DISCONNECTED)
 		{
-			/* The worker may be waiting on a device that will
-			   never be writable again; remember the terminal
-			   error so the wait lets the failing write publish
-			   the failure. */
+			/* Remember the terminal error so the wait lets the
+			   failing write publish the failure. Errors re-latch
+			   it; a successful measurement clears it. */
 			if (err == -ENODEV || err == -EBADFD)
 				alsa_gone = TRUE;
 			used = OUTPUT_CORE_DEVICE_GONE;
@@ -197,6 +196,7 @@ static int alsa_device_buffer_used(void *ctx)
 			/* A successful negative delay is an unusable
 			   measurement, not an empty device: keep it unknown
 			   so it cannot reach the gone-byte sentinel. */
+			alsa_gone = FALSE;
 			used = snd_pcm_frames_to_bytes(alsa_pcm, delay);
 		}
 	}
