@@ -59,10 +59,14 @@ ffaudio so its stored equalizer is active before the first decoded chunk.
 `footprint` measures module bytes, the `ldd` dependency closure, the owning
 DPKG packages and their installed sizes, an optional staged tree, and an
 optional compressed `.snap` artifact. Package bytes are summed on the same
-host/package basis for comparison. All JSON and terminal outputs, including
-intermediate helper result files, replace the repository root, `$HOME`, plugin
-directories and output paths with `<checkout>`, `<home>`, `<plugin-dir>` and
-`<out>` so personal and checkout paths are not recorded in tracked evidence.
+host/package basis for comparison. All JSON, terminal and failure outputs,
+including intermediate helper result files, replace the repository root,
+`$HOME`, plugin directories (including parent directories of explicit
+`--module NAME=PATH` paths), fixture directories, staged tree and Snap parent
+directories, and output paths with `<checkout>`, `<home>`, `<plugin-dir>`,
+`<fixtures>`, `<tree-dir>`, `<snap-dir>` and `<out>` so personal and checkout
+paths are not recorded in tracked evidence. Module and artifact basenames are
+kept.
 
 ## Fixtures and provenance
 
