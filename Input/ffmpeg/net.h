@@ -4,6 +4,8 @@
 #include "input.h"
 #include <glib.h>
 
+typedef void (*FfHttpMetadataCallback)(gpointer user_data, const gchar *title);
+
 typedef struct
 {
 	gint buffer_kb;
@@ -17,6 +19,8 @@ typedef struct
 	guint timeout_ms;
 	const char *ca_file;
 	const char *dns_server;
+	FfHttpMetadataCallback metadata_callback;
+	gpointer metadata_userdata;
 } FfHttpOptions;
 
 typedef struct FfNetConn FfNetConn;

@@ -39,5 +39,7 @@ FfHttpServer *server_start(const FfHttpServerOptions *options);
 void check_result_success(int ret);
 void ffaudio_register_network_tls_tests(void);
 void ffaudio_register_network_stall_tests(void);
+void ffaudio_register_network_radio_tests(void);
+void ffaudio_register_network_radio_plugin_tests(void);
 
 #endif

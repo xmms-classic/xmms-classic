@@ -1,11 +1,9 @@
-#include <gtk/gtk.h>
-#include <libavutil/avutil.h>
-#include <libavutil/common.h>
 #include "config.h"
 #include "metadata.h"
 #include "configure.h"
 #include "equalizer.h"
 #include "network.h"
+#include "plugin-utils.h"
 #include "policy.h"
 #include "replaygain.h"
 #include "eq_db.h"
@@ -55,39 +53,6 @@ void ffaudio_store_eq(int on, gfloat preamp_db, const gfloat *bands_db)
 	g_mutex_unlock(&eq_lock);
 }
 
-static void ffaudio_quantize(const float *src, gint16 *dst, int count)
-{
-	for (int i = 0; i < count; i++)
-		dst[i] = av_clip_int16(lrintf(src[i] * 32768.0f));
-}
-
-static void ffaudio_config_init_plugin(void)
-{
-	ff_audio_config_migrate();
-}
-
-static void ffaudio_about(void)
-{
-	g_autofree char *version = g_strdup_printf("FFmpeg %s", av_version_info());
-
-	gtk_show_about_dialog(NULL, "program-name", FFAUDIO_DESCRIPTION,
-			      "version", version, NULL);
-}
-
-static void ffaudio_apply_replaygain(const FfPcm *pcm)
-{
-	int count = pcm->frames * pcm->channels;
-
-	if (!replaygain.active || count < 1)
-		return;
-	/* Applied exactly once per decoded chunk, before EQ and before
-	 * the output quantization, so gain is never doubled. */
-	if (pcm->fsamples)
-		ff_replaygain_apply_float(&replaygain, pcm->fsamples, count);
-	else
-		ff_replaygain_apply(&replaygain, pcm->samples, count);
-}
-
 static void ffaudio_write(const FfPcm *pcm)
 {
 	OutputPlugin *out = plugin.output;
@@ -97,7 +62,7 @@ static void ffaudio_write(const FfPcm *pcm)
 
 	if (pcm->frames < 1 || pcm->channels < 1 || pcm->channels > 2)
 		return;
-	ffaudio_apply_replaygain(pcm);
+	ffaudio_apply_replaygain(&replaygain, pcm);
 	g_mutex_lock(&eq_lock);
 	gboolean eq_on_snapshot = eq_on;
 	float eq_preamp_snapshot = eq_preamp;
@@ -181,6 +146,21 @@ static void ffaudio_write(const FfPcm *pcm)
 	}
 }
 
+static void ffaudio_apply_stream_title(void)
+{
+	if (!source)
+		return;
+	gchar *title = ffaudio_take_stream_title();
+
+	if (!title)
+		return;
+	playlist_set_info_identity(playback_identity, title,
+				   ff_metadata_duration_int(source->duration_ms),
+				   ff_metadata_bitrate_int(source->bitrate_bps),
+				   source->sample_rate, source->channels);
+	g_free(title);
+}
+
 static void ffaudio_decode(FfDecoder *decoder)
 {
 	while (playing)
@@ -219,7 +199,10 @@ static void ffaudio_decode(FfDecoder *decoder)
 		    pcm.sample_rate != source->sample_rate)
 			eof = TRUE;
 		else
+		{
+			ffaudio_apply_stream_title();
 			ffaudio_write(&pcm);
+		}
 	}
 }
 
@@ -239,7 +222,8 @@ static gpointer ffaudio_worker(gpointer data)
 
 	if (request->network)
 		ret = ffaudio_open_network(request->path, &request->config,
-					   &cancel, &input);
+					   &cancel, ffaudio_metadata_handler,
+					   NULL, &input);
 	else
 		ret = ff_input_open(request->path, &ffaudio_policy, &cancel,
 				    &input);
@@ -308,6 +292,7 @@ static void ffaudio_stop(void)
 		source = NULL;
 	}
 	g_clear_pointer(&current_path, g_free);
+	ffaudio_clear_stream_title();
 	if (close_output)
 		plugin.output->close_audio();
 }
@@ -360,7 +345,11 @@ static void ffaudio_start_output(void)
 	rg_config.replaygain_mode = config.replaygain_mode;
 	replaygain = ff_replaygain_setup(&rg_config, input->format,
 					 input->stream_index);
-	g_autofree char *title = ffaudio_title(&input->tags, path, &config);
+	g_autofree char *network_title = ffaudio_take_stream_title();
+	g_autofree char *formatted = ffaudio_title(&input->tags, path,
+						   &config);
+	const char *title = network_title ? network_title : formatted;
+
 	ff_audio_config_clear(&config);
 	g_mutex_lock(&lock);
 	gboolean committed = opening;
@@ -427,7 +416,11 @@ static void ffaudio_pause(short value)
 static void ffaudio_seek(int seconds)
 {
 	g_mutex_lock(&lock);
-	if (playing || opening)
+	gboolean seekable = playing ? source && source->duration_ms >= 0 :
+		opening && !(current_path &&
+			     ffaudio_is_network_url(current_path));
+
+	if (seekable)
 	{
 		seek_ms = CLAMP((gint64)seconds * 1000, 0, G_MAXINT);
 		g_cond_signal(&changed);

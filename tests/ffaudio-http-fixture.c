@@ -389,3 +389,21 @@ gboolean ff_http_server_wait_requests(FfHttpServer *server, guint count,
 	}
 	return TRUE;
 }
+
+gboolean ff_http_server_wait_idle(FfHttpServer *server, guint timeout_ms)
+{
+	gint64 deadline = g_get_monotonic_time() +
+		(gint64) timeout_ms * 1000;
+
+	for (;;)
+	{
+		g_mutex_lock(&server->lock);
+		gboolean idle = server->active_fd < 0;
+		g_mutex_unlock(&server->lock);
+		if (idle)
+			return TRUE;
+		if (g_get_monotonic_time() >= deadline)
+			return FALSE;
+		g_usleep(2000);
+	}
+}

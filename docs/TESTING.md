@@ -83,7 +83,10 @@ The audio recipes build the selected profile and then use
   HTTP proxies and HTTPS CONNECT tunnels, stalled DNS/connect/headers/
   prebuffer/reads, truncation, disconnect, retry and EOF, plugin startup and
   paused stops, no-network selection/metadata, and cleanup without a leaked
-  worker. `test-ffaudio` also covers preference defaults, legacy upgrade,
+  worker. Offline loopback radio stations cover HTTP/HTTPS ICY titles,
+  bounded malformed metadata, unknown duration, disabled seeks, pause,
+  reconnect limits, error reporting, file switches and shutdown cleanup.
+  `test-ffaudio` also covers preference defaults, legacy upgrade,
   repeated migration, rollback preservation and title overrides;
   `test-ffaudio-configure` exercises the GTK4 dialog, and
   `test-ffaudio-ownership` checks enabled and disabled input ownership for

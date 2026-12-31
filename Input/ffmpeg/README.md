@@ -26,9 +26,13 @@ bounded probes report duration and bitrate from container headers instead of
 leaving them unknown.
 
 The network transport lives in `net.c`, `dns.c`, `tls.c`, `http.c`,
-`http_body.c` and `http_request.c`, and is built only for ffaudio and its
-tests. It requires the GIO TLS runtime module (`glib-networking`) for HTTPS.
-`Input/ffmpeg/local.c` remains the isolated regular-file reader.
+`http_body.c`, `http_icy.c` and `http_request.c`, and is built only for
+ffaudio and its tests. It requires the GIO TLS runtime module
+(`glib-networking`) for HTTPS, requests ICY metadata, strips bounded metadata
+blocks before AVIO reads, reports unknown-length streams as size `-1`,
+reconnects ICY streams at most twice, and disables nonzero seeks when the
+length is unknown. `Input/ffmpeg/local.c` remains the isolated regular-file
+reader.
 
 `ff_decoder_open` borrows exclusive use of an open `AVFormatContext` and
 the selected audio stream. Tests can supply their own demuxer. Its owner

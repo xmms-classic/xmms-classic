@@ -5431,6 +5431,8 @@ if have_ffaudio
     files(
       'test-ffaudio-network.c',
       'test-ffaudio-network-plugin.c',
+      'test-ffaudio-network-radio.c',
+      'test-ffaudio-network-radio-plugin.c',
       'test-ffaudio-network-tls.c',
       'test-ffaudio-network-stall.c',
       'ffaudio-http-fixture.c',
