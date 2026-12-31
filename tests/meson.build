@@ -6026,6 +6026,43 @@ else
   )
 endif
 
+if have_ffmpeg and have_aac
+  exe = executable(
+    'test-audio-sanitizer',
+    files('test-audio-sanitizer.c', 'input-harness.c') + audio_fixture_sources,
+    include_directories: test_include_dirs,
+    dependencies: common_deps + [ffmpeg_network_dep] + dl_deps + m_deps,
+    link_with: [aac_policy, libxmms],
+    export_dynamic: true,
+    link_args: ['-Wl,--no-as-needed'],
+    c_args: test_common_c_args + [
+      '-DFFAUDIO_MODULE="' + (have_ffaudio ? ffaudio_plugin.full_path() : '') + '"',
+      '-DAAC_MODULE="' + aac_plugin.full_path() + '"',
+    ],
+    install: false,
+  )
+  test(
+    'test-audio-sanitizer',
+    test_runner,
+    args: [tests_build_dir / 'test-audio-sanitizer'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['audio-stress'],
+    depends: [exe, aac_stage] + (have_ffaudio ? [ffaudio_stage] : []),
+    timeout: test_timeout,
+  )
+else
+  test(
+    'test-audio-sanitizer',
+    test_runner,
+    args: ['--skip', 'test-audio-sanitizer: SKIP (AAC policy unavailable)'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['audio-stress'],
+    timeout: test_timeout,
+  )
+endif
+
 exe = executable(
   'test-input-plugin',
   files('test-input-plugin.c', 'input-harness.c'),

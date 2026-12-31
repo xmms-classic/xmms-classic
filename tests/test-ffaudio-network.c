@@ -62,7 +62,7 @@ GByteArray *ffaudio_network_mp3(guint frames)
 	AudioFixturePcm spec = audio_fixture_tone_clip(48000, frames, 1,
 						       440.0);
 	GError *error = NULL;
-	gchar *path = audio_fixture_encode_custom(
+	g_autofree gchar *path = audio_fixture_encode_custom(
 		ctx, &spec, "station.mp3", "libmp3lame",
 		"-c:a libmp3lame -b:a 64k -write_xing 0 -f mp3", NULL,
 		&error);

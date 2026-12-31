@@ -82,10 +82,14 @@ static void test_import_during_playback(void)
 	g_assert_cmpstr(current_title(), ==, "Host - Second");
 	g_assert_true(pump_until(2, 3, FALSE));
 	g_assert_cmpstr(current_title(), ==, "Host - Imported");
-	g_assert_cmpstr(playlist_get_filename(2), ==, first_imported);
+	g_autofree gchar *got = playlist_get_filename(2);
+
+	g_assert_cmpstr(got, ==, first_imported);
 	g_assert_true(pump_import_without_eof(2 + total, 10000));
 	g_assert_cmpint(get_playlist_length(), ==, (gint) (2 + total));
-	g_assert_cmpstr(playlist_get_filename(2), ==, first_imported);
+	g_clear_pointer(&got, g_free);
+	got = playlist_get_filename(2);
+	g_assert_cmpstr(got, ==, first_imported);
 	teardown_host(plugin);
 	g_byte_array_unref(first_pcm);
 	g_byte_array_unref(second_pcm);
@@ -156,8 +160,9 @@ static void test_import_eof_before_first_batch(void)
 	g_assert_true(resumed);
 	g_assert_cmpint(get_playlist_length(), >, 1);
 	g_assert_cmpint(get_playlist_position(), ==, 1);
-	g_assert_cmpstr(playlist_get_filename(get_playlist_position()), ==,
-			first_imported);
+	g_autofree gchar *got = playlist_get_filename(get_playlist_position());
+
+	g_assert_cmpstr(got, ==, first_imported);
 	g_assert_cmpstr(current_title(), ==, "Host - Imported");
 	teardown_host(plugin);
 	g_byte_array_unref(last_pcm);

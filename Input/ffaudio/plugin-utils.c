@@ -8,7 +8,7 @@
 
 #define FFAUDIO_DESCRIPTION "FFmpeg Audio Player"
 
-G_LOCK_DEFINE_STATIC(stream_title_lock);
+static GMutex stream_title_lock;
 static gchar *stream_title;
 static gboolean stream_title_pending;
 
@@ -51,31 +51,31 @@ void ffaudio_metadata_handler(gpointer user_data, const gchar *title)
 	(void)user_data;
 	if (!title || !*title)
 		return;
-	G_LOCK(stream_title_lock);
+	g_mutex_lock(&stream_title_lock);
 	g_free(stream_title);
 	stream_title = g_strdup(title);
 	stream_title_pending = TRUE;
-	G_UNLOCK(stream_title_lock);
+	g_mutex_unlock(&stream_title_lock);
 }
 
 gchar *ffaudio_take_stream_title(void)
 {
 	gchar *title = NULL;
 
-	G_LOCK(stream_title_lock);
+	g_mutex_lock(&stream_title_lock);
 	if (stream_title_pending)
 	{
 		title = g_steal_pointer(&stream_title);
 		stream_title_pending = FALSE;
 	}
-	G_UNLOCK(stream_title_lock);
+	g_mutex_unlock(&stream_title_lock);
 	return title;
 }
 
 void ffaudio_clear_stream_title(void)
 {
-	G_LOCK(stream_title_lock);
+	g_mutex_lock(&stream_title_lock);
 	g_clear_pointer(&stream_title, g_free);
 	stream_title_pending = FALSE;
-	G_UNLOCK(stream_title_lock);
+	g_mutex_unlock(&stream_title_lock);
 }

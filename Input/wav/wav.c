@@ -32,7 +32,7 @@
 #include <pthread.h>
 #include <math.h>
 
-static InputPlugin wav_ip;
+static InputPlugin wav_ip; static gchar wav_description[256];
 
 #define	WAVE_FORMAT_PCM        0x0001
 #define WAVE_FORMAT_IEEE_FLOAT 0x0003
@@ -60,7 +60,8 @@ static gboolean audio_error = FALSE;
 
 InputPlugin *get_iplugin_info(void)
 {
-	wav_ip.description = g_strdup_printf(_("Wave Player %s"), VERSION);
+	g_snprintf(wav_description, sizeof wav_description, _("Wave Player %s"), VERSION);
+	wav_ip.description = wav_description;
 	return &wav_ip;
 }
 
@@ -126,6 +127,7 @@ static char *get_title(gchar *filename)
 
 	g_free(temp);
 	g_free(path);
+	g_free(input->file_path);
 	g_free(input);
 
 	return title;
