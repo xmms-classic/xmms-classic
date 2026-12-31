@@ -32,4 +32,6 @@ gchar *disk_writer_naming_build_path(const gchar *output_dir,
 				     gint pos,
 				     gboolean use_suffix);
 
+gchar *disk_writer_naming_indexed_path(const gchar *path, guint index);
+
 #endif

@@ -101,22 +101,38 @@ static void test_disk_writer_save(void)
 	g_assert_cmpint(plugin->open_audio(FMT_S16_LE, 44100, 2), !=, 0);
 	plugin->write_audio(silence, sizeof silence);
 	plugin->close_audio();
+	gint16 changed[1024];
+	for (gsize i = 0; i < G_N_ELEMENTS(changed); i++)
+		changed[i] = 0x1234;
+	g_assert_cmpint(plugin->open_audio(FMT_S16_LE, 48000, 1), !=, 0);
+	plugin->write_audio(changed, sizeof changed);
+	plugin->close_audio();
 	wav_path = g_build_filename(plugin_save_dir, "silent.mp3.wav", NULL);
+	gchar *variant_path = g_build_filename(plugin_save_dir,
+					       "silent.mp3-1.wav", NULL);
+	gchar *variant = NULL;
+	gsize variant_length = 0;
 	gboolean read_ok = g_file_get_contents(wav_path, &contents, &length,
 					       NULL);
 
 	g_assert_true(read_ok);
 	g_assert_cmpuint(length, >=, 44 + sizeof silence);
 	g_assert_cmpint(memcmp(contents, "RIFF", 4), ==, 0);
-	{
-		gsize i;
-
-		for (i = 44; i < 44 + sizeof silence; i++)
-			g_assert_cmpuint((guchar) contents[i], ==, 0);
-	}
+	for (gsize i = 44; i < 44 + sizeof silence; i++)
+		g_assert_cmpuint((guchar) contents[i], ==, 0);
+	read_ok = g_file_get_contents(variant_path, &variant,
+				      &variant_length, NULL);
+	g_assert_true(read_ok);
+	g_assert_cmpuint(variant_length, >=, 44 + sizeof changed);
+	g_assert_cmpint(memcmp(variant, "RIFF", 4), ==, 0);
+	for (gsize i = 44; i < 44 + sizeof changed; i++)
+		g_assert_cmpuint((guchar) variant[i], ==, i % 2 ? 0x12 : 0x34);
 	g_free(contents);
+	g_free(variant);
 	g_unlink(wav_path);
+	g_unlink(variant_path);
 	g_free(wav_path);
+	g_free(variant_path);
 
 	contents = plugin_config_contents();
 	g_assert_cmpint(g_chmod(plugin_save_dir, 0500), ==, 0);

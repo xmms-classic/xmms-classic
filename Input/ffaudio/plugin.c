@@ -202,9 +202,9 @@ static void ffaudio_decode(FfDecoder *decoder)
 				continue;
 			int time = MAX(plugin.output->output_time(), 0);
 			plugin.output->close_audio();
-			if (!plugin.output->open_audio(FMT_S16_NE,
-						       pcm.sample_rate,
-						       pcm.channels))
+			output_opened = plugin.output->open_audio(
+				FMT_S16_NE, pcm.sample_rate, pcm.channels);
+			if (!output_opened)
 			{
 				output_error = eof = TRUE;
 				playing = FALSE;
@@ -221,7 +221,6 @@ static void ffaudio_decode(FfDecoder *decoder)
 		ffaudio_write(&pcm);
 	}
 }
-
 typedef struct
 {
 	gchar *path;

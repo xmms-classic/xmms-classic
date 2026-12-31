@@ -94,7 +94,9 @@ static void migrate_sources(ConfigFile *cfg)
 		const MigrationSource *source = &migration_sources[i];
 		gchar *value = NULL;
 
-		if (migrated && g_strcmp0(source->key, "disable_id3v2") != 0)
+		if (migrated &&
+		    g_strcmp0(source->key, "disable_id3v2") != 0 &&
+		    g_strcmp0(source->key, "cast_title_streaming") != 0)
 			continue;
 		if (!xmms_cfg_read_string(cfg, (gchar *) source->section,
 					  (gchar *) source->legacy_key, &value))

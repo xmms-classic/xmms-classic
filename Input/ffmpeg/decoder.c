@@ -304,8 +304,18 @@ int ff_decoder_read(FfDecoder *decoder, FfPcm *pcm)
 		if (channels < 1 || channels > 2 || rate <= 0 ||
 		    frame->nb_samples <= 0)
 			return AVERROR_INVALIDDATA;
+		if (rate != decoder->rate)
+		{
+			decoder->next_sample = av_rescale(decoder->next_sample,
+							  rate, decoder->rate);
+			decoder->target = av_rescale(decoder->target, rate,
+						     decoder->rate);
+			if (decoder->end_sample >= 0)
+				decoder->end_sample = av_rescale(
+					decoder->end_sample, rate, decoder->rate);
+			decoder->rate = rate;
+		}
 		decoder->channels = channels;
-		decoder->rate = rate;
 		samples = (AVRational){ 1, rate };
 
 		gboolean at_start = decoder->target == 0 &&

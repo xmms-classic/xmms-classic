@@ -5475,6 +5475,7 @@ if have_ffaudio
       'test-ffaudio-network-save.c',
       'test-ffaudio-network-radio.c',
       'test-ffaudio-network-radio-plugin.c',
+      'test-ffaudio-network-metadata.c',
       'test-ffaudio-network-reconnect.c',
       'test-ffaudio-network-tls.c',
       'test-ffaudio-network-stall.c',
