@@ -4651,33 +4651,44 @@ test(
   depends: [exe, xmms_classic], timeout: test_timeout, is_parallel: false,
 )
 
-exe = executable(
-  'test-skin-paint',
-  files(
-    'test-skin-paint.c',
-    'test-x11-capture.c',
-  ),
-  include_directories: test_include_dirs,
-  dependencies: common_deps + [x11_dep, xtst_deps, threads_dep] + m_deps,
-  link_with: [libxmms, test_spawn_objects],
-  c_args: test_common_c_args + have_config + [
-    '-DXMMS_BINARY="' + xmms_binary + '"',
-  ],
-  install: false,
-)
-test(
-  'test-skin-paint',
-  test_runner,
-  args: [tests_build_dir / 'test-skin-paint'],
-  env: test_env,
-  workdir: tests_build_dir,
-  suite: ['ui', 'pixel', 'integration'],
-  depends: [exe, xmms_classic, disk_writer_plugin] + (
-    have_ffaudio ? [ffaudio_stage] : []
-  ),
-  timeout: test_timeout,
-  is_parallel: false,
-)
+if have_ffaudio
+  exe = executable(
+    'test-skin-paint',
+    files(
+      'test-skin-paint.c',
+      'test-x11-capture.c',
+    ),
+    include_directories: test_include_dirs,
+    dependencies: common_deps + [x11_dep, xtst_deps, threads_dep] + m_deps,
+    link_with: [libxmms, test_spawn_objects],
+    c_args: test_common_c_args + have_config + [
+      '-DXMMS_BINARY="' + xmms_binary + '"',
+    ],
+    install: false,
+  )
+  test(
+    'test-skin-paint',
+    test_runner,
+    args: [tests_build_dir / 'test-skin-paint'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['ui', 'pixel', 'integration'],
+    depends: [exe, xmms_classic, disk_writer_plugin, ffaudio_stage],
+    timeout: test_timeout,
+    is_parallel: false,
+  )
+else
+  test(
+    'test-skin-paint',
+    test_runner,
+    args: ['--skip', 'test-skin-paint: SKIP (ffaudio plugin omitted)'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['ui', 'pixel', 'integration'],
+    timeout: test_timeout,
+    is_parallel: false,
+  )
+endif
 
 exe = executable(
   'test-jtf-search-ui',
@@ -5210,6 +5221,7 @@ exe = executable(
     '-DAUDIO_LIBRARY_FIXTURE_DIR="' + audio_library_fixture_dir + '"',
     '-DAUDIO_LIBRARY_REAL_PLUGIN_DIR="' + (build_root / 'plugins' / 'Input') + '"',
     '-DAUDIO_LIBRARY_BINARY="' + xmms_audio_library.full_path() + '"',
+    '-DAUDIO_LIBRARY_HAVE_FFAUDIO=' + (have_ffaudio ? '1' : '0'),
   ],
   install: false,
 )
@@ -5720,7 +5732,7 @@ if have_ffaudio
     export_dynamic: true,
     c_args: test_common_c_args + [
       '-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"',
-    ],
+    ] + (have_oggvorbis_comments ? ['-DHAVE_VORBIS_EDITOR=1'] : []),
     install: false,
   )
   test(

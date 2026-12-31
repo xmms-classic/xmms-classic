@@ -7,6 +7,10 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#ifndef AUDIO_LIBRARY_HAVE_FFAUDIO
+#define AUDIO_LIBRARY_HAVE_FFAUDIO 0
+#endif
+
 static gint string_compare(gconstpointer a, gconstpointer b)
 {
 	return g_strcmp0(*(const char *const *) a, *(const char *const *) b);
@@ -243,8 +247,10 @@ static void check_scan_fixture(void)
 	g_assert_true(audio_library_scan(root, &options, &report, &error));
 	g_assert_no_error(error);
 	g_assert_cmpuint(report.probed, ==, 6);
-	g_assert_cmpuint(report.fully_decoded, ==, 2);
-	g_assert_cmpuint(report.unsupported, ==, 1);
+	g_assert_cmpuint(report.fully_decoded, ==,
+			 1 + AUDIO_LIBRARY_HAVE_FFAUDIO);
+	g_assert_cmpuint(report.unsupported, ==,
+			 2 - AUDIO_LIBRARY_HAVE_FFAUDIO);
 	g_assert_cmpuint(report.metadata_failures, ==, 1);
 	g_assert_cmpuint(report.decode_errors, ==, 1);
 	g_assert_cmpuint(report.stalls, ==, 1);

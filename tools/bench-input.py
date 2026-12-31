@@ -757,6 +757,128 @@ def stats(values):
     }
 
 
+def comparison_sides(sides, mode):
+    trial_hashes = {
+        label: list(hashes) for label, hashes in sorted(sides.items())
+    }
+    unique = {}
+    variable = []
+    missing = False
+    for label, hashes in trial_hashes.items():
+        values = sorted({h for h in hashes if h is not None})
+        unique[label] = values
+        if not values or any(h is None for h in hashes):
+            missing = True
+        if len(values) > 1:
+            variable.append(label)
+    all_hashes = {h for values in unique.values() for h in values}
+    stable = not variable and not missing
+    identical = stable and len(all_hashes) == 1
+    if variable:
+        status = "variable"
+    elif missing:
+        status = "incomplete"
+    elif identical:
+        status = "identical"
+    else:
+        status = "different"
+    return {
+        "mode": mode,
+        "identical": identical,
+        "stable": stable,
+        "status": status,
+        "variable": variable,
+        "trials": {label: len(hashes)
+                   for label, hashes in trial_hashes.items()},
+        "sha256": unique,
+        "trial_sha256": trial_hashes,
+    }
+
+
+def build_comparisons(measured):
+    pcm_comparisons = []
+    by_fixture = {}
+    for trial in measured:
+        if trial["mode"] == "unpaced" and trial["processing"] == "none":
+            by_fixture.setdefault(trial["fixture"], {}).setdefault(
+                trial["module"], []).append(
+                    trial["result"].get("pcm_sha256"))
+    for fixture, modules in sorted(by_fixture.items()):
+        if len(modules) > 1:
+            entry = {"fixture": fixture, "modules": sorted(modules)}
+            entry.update(comparison_sides(modules, "unpaced"))
+            pcm_comparisons.append(entry)
+    eq_pcm_comparisons = []
+    eq_by_fixture = {}
+    eq_by_module = {}
+    for trial in measured:
+        if trial["processing"] != "eq":
+            continue
+        meta = trial.get("eq") or {}
+        degree = trial["result"].get("pcm_sha256")
+        key = (trial["fixture"], meta.get("curve"), meta.get("interface"),
+               trial["mode"])
+        eq_by_fixture.setdefault(key, {}).setdefault(
+            trial["module"], []).append(degree)
+        key = (trial["fixture"], meta.get("curve"), trial["module"],
+               trial["mode"])
+        eq_by_module.setdefault(key, {}).setdefault(
+            meta.get("interface"), []).append(degree)
+    for (fixture, curve, interface, mode), sides in sorted(
+            eq_by_fixture.items()):
+        if len(sides) > 1:
+            entry = {
+                "fixture": fixture, "curve": curve,
+                "interface": interface, "mode": mode,
+                "modules": sorted(sides),
+            }
+            entry.update(comparison_sides(sides, mode))
+            eq_pcm_comparisons.append(entry)
+    for (fixture, curve, module, mode), sides in sorted(
+            eq_by_module.items()):
+        if len(sides) > 1:
+            entry = {
+                "fixture": fixture, "curve": curve, "module": module,
+                "mode": mode, "interfaces": sorted(sides),
+            }
+            entry.update(comparison_sides(sides, mode))
+            eq_pcm_comparisons.append(entry)
+    return pcm_comparisons, eq_pcm_comparisons
+
+
+def redact_string(value, prefixes):
+    for old, new in prefixes:
+        value = value.replace(old, new)
+    return value
+
+
+def redact_value(value, prefixes):
+    if isinstance(value, dict):
+        return {redact_string(key, prefixes) if isinstance(key, str) else key:
+                redact_value(item, prefixes)
+                for key, item in value.items()}
+    if isinstance(value, list):
+        return [redact_value(item, prefixes) for item in value]
+    if isinstance(value, str):
+        return redact_string(value, prefixes)
+    return value
+
+
+def redaction_prefixes(out_dir):
+    candidates = [
+        (str(ROOT), "<checkout>"),
+        (str(Path.home()), "<home>"),
+        (str(Path(out_dir).resolve()), "<out>"),
+    ]
+    prefixes = []
+    seen = set()
+    for old, new in candidates:
+        if old and old not in seen:
+            seen.add(old)
+            prefixes.append((old, new))
+    return prefixes
+
+
 def summarize(trials, environment, fixtures, footprint, extra_notes=None, parameters=None):
     measured = [t for t in trials if t.get("measurement") == "measured"
                 and t.get("exit_code") == 0 and t.get("result")
@@ -841,53 +963,7 @@ def summarize(trials, environment, fixtures, footprint, extra_notes=None, parame
             "duration_ok_all": all(t["result"].get("duration_ok") for t in items),
         }
         group_list.append(entry)
-    pcm_comparisons = []
-    by_fixture = {}
-    for trial in measured:
-        if trial["mode"] == "unpaced" and trial["processing"] == "none":
-            by_fixture.setdefault(trial["fixture"], {}).setdefault(
-                trial["module"], trial)
-    for fixture, modules in sorted(by_fixture.items()):
-        if len(modules) > 1:
-            hashes = {m: t["result"].get("pcm_sha256") for m, t in modules.items()}
-            pcm_comparisons.append({
-                "fixture": fixture,
-                "modules": sorted(modules),
-                "identical": len(set(hashes.values())) == 1,
-                "sha256": hashes,
-            })
-    eq_pcm_comparisons = []
-    eq_measured = [t for t in measured if t["processing"] == "eq"]
-    eq_by_fixture = {}
-    eq_by_module = {}
-    for trial in eq_measured:
-        meta = trial.get("eq") or {}
-        degree = trial["result"].get("pcm_sha256")
-        key = (trial["fixture"], meta.get("curve"), meta.get("interface"),
-               trial["mode"])
-        eq_by_fixture.setdefault(key, {})[trial["module"]] = degree
-        key = (trial["fixture"], meta.get("curve"), trial["module"],
-               trial["mode"])
-        eq_by_module.setdefault(key, {})[meta.get("interface")] = degree
-    for (fixture, curve, interface, mode), hashes in sorted(
-            eq_by_fixture.items()):
-        if len(hashes) > 1:
-            eq_pcm_comparisons.append({
-                "fixture": fixture, "curve": curve,
-                "interface": interface, "mode": mode,
-                "modules": sorted(hashes),
-                "identical": len(set(hashes.values())) == 1,
-                "sha256": hashes,
-            })
-    for (fixture, curve, module, mode), hashes in sorted(
-            eq_by_module.items()):
-        if len(hashes) > 1:
-            eq_pcm_comparisons.append({
-                "fixture": fixture, "curve": curve, "module": module,
-                "mode": mode, "interfaces": sorted(hashes),
-                "identical": len(set(hashes.values())) == 1,
-                "sha256": hashes,
-            })
+    pcm_comparisons, eq_pcm_comparisons = build_comparisons(measured)
     checks = {}
     for entry in group_list:
         st = entry["stats"]
@@ -1003,7 +1079,8 @@ def cmd_run(args):
     if not modules:
         raise RuntimeError("no matching modules selected")
     helper = build_helper(out_dir)
-    environment = collect_environment()
+    prefixes = redaction_prefixes(out_dir)
+    environment = redact_value(collect_environment(), prefixes)
     env = dict(os.environ)
     for key in ("MAKEFLAGS", "MFLAGS", "CFLAGS", "CPPFLAGS", "LDFLAGS",
                 "CC", "CXX", "XMMS_BUILD_JOBS", "XMMS_BUILD_PRIORITY"):
@@ -1059,6 +1136,7 @@ def cmd_run(args):
                 "before_play" if module_name == "ffaudio" else "after_play")
             raw["eq"]["band_hz"] = (raw.get("result") or {}).get(
                 "eq_band_hz")
+        raw = redact_value(raw, prefixes)
         (out_dir / "raw" / f"{trial_id}.json").write_text(
             json.dumps(raw, indent=2) + "\n")
         trials.append(raw)
@@ -1199,13 +1277,15 @@ def cmd_run(args):
         "allow_pcm_mismatch": args.allow_pcm_mismatch,
     }
     environment["load_average_end"] = [round(v, 2) for v in os.getloadavg()]
-    summary = summarize(trials, environment, fixtures, footprint,
-                        extra_notes=args.note, parameters=parameters)
+    summary = redact_value(
+        summarize(trials, environment, fixtures, footprint,
+                  extra_notes=args.note, parameters=parameters), prefixes)
     (out_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     (out_dir / "environment.json").write_text(
         json.dumps(environment, indent=2) + "\n")
     combined = dict(summary)
     combined["trials"] = trials
+    combined = redact_value(combined, prefixes)
     (out_dir / "combined.json").write_text(json.dumps(combined, indent=2) + "\n")
     if args.combined:
         Path(args.combined).write_text(json.dumps(combined, indent=2) + "\n")
