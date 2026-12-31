@@ -1,7 +1,8 @@
 # Workflow parity fixes, 2026-12-31
 
 Branch `fix/tqz-workflows`, based on integration
-`6b280e7fbccfea3d27c3fe011c07ea692b23105d`.
+`6b280e7fbccfea3d27c3fe011c07ea692b23105d` and merged with integration
+`06c14479` and `c6f8e713` before the final checks.
 
 ## Findings addressed
 
@@ -59,7 +60,7 @@ offline stage used FFmpeg 8.1.2 on the host.
 | Encoding guard | `sh tools/ci-steps.sh encoding-guard` | Passed |
 | Static guards | `sh tools/ci-steps.sh file-length-guard`, `sh tools/ci-steps.sh comment-ratio-guard` | Passed |
 | Pinned C lint | `just pinned lint` | Passed (Cppcheck 2.13.0; 24 reviewed suppressions active) |
-| Final preflight | `just preflight` | Passed in 483 s: 62 selected tests (34 core, 18 audio-fast, 10 packaging), 806 required TAP cases, 0 optional skips; quarantined `test-scale-seams` failed non-blockingly as in the known baseline |
+| Final preflight | `just preflight` | Passed in 397 s on the merged revision: 62 selected tests (34 core, 18 audio-fast, 10 packaging), 812 required TAP cases, 0 optional skips; quarantined `test-scale-seams` failed non-blockingly as in the known baseline |
 | Native staged radio | `python3 tools/verify-staged-radio.py /tmp/opencode/tqz-native-stage --seconds 2.5` | `ok - staged-radio/http: 1 request(s)`, `ok - staged-radio/https: 1 request(s)` |
 
 ## Remaining gaps and risks
