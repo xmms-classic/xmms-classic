@@ -77,6 +77,7 @@ static int parse_response_header(FfHttpStream *stream, ResponseInfo *info)
 	info->content_length = -1;
 	info->range_start = -1;
 	info->range_total = -1;
+	info->icy_metaint = 0;
 	gchar *cursor = end + 2;
 
 	while (*cursor)
@@ -134,6 +135,22 @@ static int parse_response_header(FfHttpStream *stream, ResponseInfo *info)
 			 g_ascii_strncasecmp(cursor, "Content-Range", 13) == 0)
 			parse_content_range(value, &info->range_start,
 					    &info->range_total);
+		else if (name_len == 11 &&
+			 g_ascii_strncasecmp(cursor, "icy-metaint", 11) == 0)
+		{
+			gint64 metaint = 0;
+
+			if (!parse_i64(value, &metaint) || metaint <= 0 ||
+			    metaint > ICY_METAINT_MAX)
+				return AVERROR(EINVAL);
+			info->icy_metaint = metaint;
+		}
+		else if (name_len == 8 &&
+			 g_ascii_strncasecmp(cursor, "icy-name", 8) == 0)
+		{
+			g_free(info->icy_name);
+			info->icy_name = g_strndup(value, ICY_TITLE_MAX);
+		}
 		cursor = next + 2;
 	}
 	return 0;
@@ -143,6 +160,8 @@ void http_free_response_info(ResponseInfo *info)
 {
 	g_free(info->location);
 	info->location = NULL;
+	g_free(info->icy_name);
+	info->icy_name = NULL;
 }
 
 int http_read_response_headers(FfHttpStream *stream, gint64 deadline,
@@ -373,6 +392,7 @@ int http_open_request(FfHttpStream *stream, GUri *uri, gint64 deadline,
 	append_host_header(request, uri);
 	g_string_append(request, "User-Agent: XMMS Classic\r\n");
 	g_string_append(request, "Accept: */*\r\n");
+	g_string_append(request, "Icy-MetaData: 1\r\n");
 	g_string_append(request, "Connection: close\r\n");
 	if (range_start > 0)
 		g_string_append_printf(request,

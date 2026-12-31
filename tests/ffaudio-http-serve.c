@@ -48,12 +48,29 @@ static long long parse_range_start(const char *request)
 	return range ? start : -1;
 }
 
-static gboolean send_http_body(ServerConn *conn, const guint8 *body, gsize len,
+static gboolean write_icy_headers(FfHttpServer *server, ServerConn *conn)
+{
+	if (server->options.icy_metaint > 0 &&
+	    !conn_printf(conn, "icy-metaint: %u\r\n",
+			 server->options.icy_metaint))
+		return FALSE;
+	if (server->options.icy_name &&
+	    !conn_printf(conn, "icy-name: %s\r\n",
+			 server->options.icy_name))
+		return FALSE;
+	return conn_write(conn, "Connection: close\r\n");
+}
+
+static gboolean send_http_body(FfHttpServer *server, ServerConn *conn,
+			       const guint8 *body, gsize len,
 			       long long range_start)
 {
 	gsize offset = 0;
 	const char *status = "200 OK";
 
+	/* Live ICY streams restart at an interval boundary, not a byte range. */
+	if (server->options.icy_metaint > 0)
+		range_start = 0;
 	if (range_start > 0 && (guint64) range_start < len)
 	{
 		offset = (gsize) range_start;
@@ -72,19 +89,21 @@ static gboolean send_http_body(ServerConn *conn, const guint8 *body, gsize len,
 			 "Content-Range: bytes %zu-%zu/%zu\r\n",
 			 offset, len - 1, len))
 		return FALSE;
-	if (!conn_printf(conn,
-			 "Content-Length: %zu\r\nConnection: close\r\n\r\n",
-			 len - offset))
+	if (!conn_printf(conn, "Content-Length: %zu\r\n", len - offset) ||
+	    !write_icy_headers(server, conn) ||
+	    !conn_write(conn, "\r\n"))
 		return FALSE;
 	return conn_write_all(conn, body + offset, len - offset);
 }
 
-static gboolean send_chunked(ServerConn *conn, const guint8 *body, gsize len,
+static gboolean send_chunked(FfHttpServer *server, ServerConn *conn,
+			     const guint8 *body, gsize len,
 			     gboolean truncated)
 {
 	if (!conn_write(conn,
-		"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n"
-		"Connection: close\r\n\r\n"))
+		"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n") ||
+	    !write_icy_headers(server, conn) ||
+	    !conn_write(conn, "\r\n"))
 		return FALSE;
 	gsize offset = 0;
 
@@ -256,7 +275,7 @@ void serve_request(FfHttpServer *server, ServerConn *conn,
 				"Proxy-Authenticate: Basic realm=\"test\"\r\n"
 				"Content-Length: 0\r\nConnection: close\r\n\r\n");
 		else
-			send_http_body(conn, server->options.body,
+			send_http_body(server, conn, server->options.body,
 				       server->options.body_len, range_start);
 		g_free(path);
 		return;
@@ -283,9 +302,66 @@ void serve_request(FfHttpServer *server, ServerConn *conn,
 		if (g_atomic_int_add(&server->retry_attempts, 1) == 0)
 			;
 		else
-			send_http_body(conn, server->options.body,
+			send_http_body(server, conn, server->options.body,
 				       server->options.body_len, range_start);
 	}
+	else if (!strcmp(path, "/reconnect"))
+	{
+		if (g_atomic_int_add(&server->retry_attempts, 1) == 0)
+		{
+			conn_printf(conn,
+				"HTTP/1.1 200 OK\r\nContent-Length: %zu\r\n",
+				server->options.body_len);
+			write_icy_headers(server, conn);
+			conn_write(conn, "\r\n");
+		}
+		else
+			send_http_body(server, conn, server->options.body,
+				       server->options.body_len, range_start);
+	}
+	else if (!strcmp(path, "/reconnect-continue"))
+	{
+		gsize split = MIN(server->options.stall_after,
+				  server->options.body_len);
+
+		if (g_atomic_int_add(&server->retry_attempts, 1) == 0)
+		{
+			conn_printf(conn,
+				"HTTP/1.1 200 OK\r\nContent-Length: %zu\r\n",
+				server->options.body_len);
+			write_icy_headers(server, conn);
+			conn_write(conn, "\r\n");
+			conn_write_all(conn, server->options.body, split);
+		}
+		else
+		{
+			conn_printf(conn,
+				"HTTP/1.1 200 OK\r\nContent-Length: %zu\r\n",
+				server->options.body_len - split);
+			write_icy_headers(server, conn);
+			conn_write(conn, "\r\n");
+			conn_write_all(conn, server->options.body + split,
+				       server->options.body_len - split);
+		}
+	}
+	else if (!strcmp(path, "/reconnect-limit"))
+	{
+		conn_printf(conn,
+			"HTTP/1.1 200 OK\r\nContent-Length: %zu\r\n",
+			server->options.body_len + 512);
+		write_icy_headers(server, conn);
+		conn_write(conn, "\r\n");
+		conn_write_all(conn, server->options.body,
+			       server->options.body_len);
+	}
+	else if (!strcmp(path, "/not-found"))
+		conn_write(conn,
+			"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n"
+			"Connection: close\r\n\r\n");
+	else if (!strcmp(path, "/icy-invalid"))
+		conn_write(conn,
+			"HTTP/1.1 200 OK\r\nicy-metaint: 999999999999999999999\r\n"
+			"Content-Length: 0\r\nConnection: close\r\n\r\n");
 	else if (!strcmp(path, "/redirect-abs"))
 		conn_printf(conn,
 			"HTTP/1.1 302 Found\r\nLocation: http://127.0.0.1:%u/ok"
@@ -306,9 +382,10 @@ void serve_request(FfHttpServer *server, ServerConn *conn,
 	else if (!strcmp(path, "/truncated"))
 	{
 		conn_printf(conn,
-			"HTTP/1.1 200 OK\r\nContent-Length: %zu\r\n"
-			"Connection: close\r\n\r\n",
+			"HTTP/1.1 200 OK\r\nContent-Length: %zu\r\n",
 			server->options.body_len + 512);
+		write_icy_headers(server, conn);
+		conn_write(conn, "\r\n");
 		conn_write_all(conn, server->options.body,
 			       server->options.body_len);
 	}
@@ -320,35 +397,39 @@ void serve_request(FfHttpServer *server, ServerConn *conn,
 		gsize send_len = server->options.body_len;
 
 		conn_printf(conn,
-			"HTTP/1.1 200 OK\r\nContent-Length: %zu\r\n"
-			"Connection: close\r\n\r\n", send_len);
+			"HTTP/1.1 200 OK\r\nContent-Length: %zu\r\n",
+			send_len);
+		write_icy_headers(server, conn);
+		conn_write(conn, "\r\n");
 		conn_write_all(conn, server->options.body, stall);
 		wait_for_stop(server, conn);
 	}
 	else if (!strcmp(path, "/chunked"))
-		send_chunked(conn, server->options.body,
+		send_chunked(server, conn, server->options.body,
 			     server->options.body_len, FALSE);
 	else if (!strcmp(path, "/chunked-truncated"))
-		send_chunked(conn, server->options.body,
+		send_chunked(server, conn, server->options.body,
 			     server->options.body_len, TRUE);
 	else if (!strcmp(path, "/close-delimited"))
 	{
-		conn_write(conn, "HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n");
+		conn_write(conn, "HTTP/1.1 200 OK\r\n");
+		write_icy_headers(server, conn);
+		conn_write(conn, "\r\n");
 		conn_write_all(conn, server->options.body,
 			       server->options.body_len);
 	}
 	else if (!strcmp(path, "/delay"))
 	{
 		delay_ms(server, server->options.delay_ms ?: 200);
-		send_http_body(conn, server->options.body,
+		send_http_body(server, conn, server->options.body,
 			       server->options.body_len, range_start);
 	}
 	else if (!strcmp(path, "/ok") || !strcmp(path, "/audio") ||
 		 !strcmp(path, "/stall-after"))
-		send_http_body(conn, server->options.body,
+		send_http_body(server, conn, server->options.body,
 			       server->options.body_len, range_start);
 	else
-		send_http_body(conn, server->options.body,
+		send_http_body(server, conn, server->options.body,
 			       server->options.body_len, range_start);
 	g_free(path);
 }

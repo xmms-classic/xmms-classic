@@ -55,6 +55,29 @@ GByteArray *ffaudio_network_wav(guint frames, guint channels)
 	return wav;
 }
 
+GByteArray *ffaudio_network_mp3(guint frames)
+{
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffaudio-network-mp3");
+	AudioFixturePcm spec = audio_fixture_tone_clip(48000, frames, 1,
+						       440.0);
+	GError *error = NULL;
+	gchar *path = audio_fixture_encode_custom(
+		ctx, &spec, "station.mp3", "libmp3lame",
+		"-c:a libmp3lame -b:a 64k -write_xing 0 -f mp3", NULL,
+		&error);
+
+	g_assert_no_error(error);
+	g_assert_nonnull(path);
+	gchar *data = NULL;
+	gsize length = 0;
+	gboolean read = g_file_get_contents(path, &data, &length, &error);
+
+	g_assert_no_error(error);
+	g_assert_true(read);
+	return g_byte_array_new_take((guint8 *)data, length);
+}
+
 FfHttpOptions default_options(void)
 {
 	FfHttpOptions options = {
@@ -217,6 +240,8 @@ int main(int argc, char **argv)
 	g_test_add_func("/ffaudio/network/local-only", test_local_only);
 	ffaudio_register_network_tls_tests();
 	ffaudio_register_network_stall_tests();
+	ffaudio_register_network_radio_tests();
 	ffaudio_register_network_plugin_tests();
+	ffaudio_register_network_radio_plugin_tests();
 	return g_test_run();
 }

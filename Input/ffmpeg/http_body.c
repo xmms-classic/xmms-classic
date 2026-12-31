@@ -79,15 +79,12 @@ static int pump_content_length(FfHttpStream *stream, gint64 deadline)
 	}
 	gsize raw_avail = stream->raw_len - stream->raw_pos;
 	guint64 remaining = (guint64) stream->body_remaining;
-	gsize take = MIN(space, raw_avail);
+	gsize limit = (gsize) MIN((guint64) raw_avail, remaining);
+	gsize took = http_icy_append(stream, stream->raw + stream->raw_pos,
+				     limit);
 
-	if ((guint64) take > remaining)
-		take = (gsize) remaining;
-	memcpy(stream->buffer + stream->end, stream->raw + stream->raw_pos,
-	       take);
-	stream->raw_pos += take;
-	stream->end += take;
-	stream->body_remaining -= (gint64) take;
+	stream->raw_pos += took;
+	stream->body_remaining -= (gint64) took;
 	if (stream->body_remaining == 0)
 		stream->response_done = TRUE;
 	return 1;
@@ -112,12 +109,11 @@ static int pump_close_delimited(FfHttpStream *stream, gint64 deadline)
 			return 1;
 		}
 	}
-	gsize take = MIN(space, stream->raw_len - stream->raw_pos);
+	gsize limit = stream->raw_len - stream->raw_pos;
+	gsize took = http_icy_append(stream, stream->raw + stream->raw_pos,
+				     limit);
 
-	memcpy(stream->buffer + stream->end, stream->raw + stream->raw_pos,
-	       take);
-	stream->raw_pos += take;
-	stream->end += take;
+	stream->raw_pos += took;
 	return 1;
 }
 
@@ -210,16 +206,14 @@ static int pump_chunked(FfHttpStream *stream, gint64 deadline)
 				if (ret == 0)
 					return AVERROR(EIO);
 			}
-			gsize take = MIN(space,
-					 stream->raw_len - stream->raw_pos);
+			gsize limit = (gsize) MIN(
+				(guint64)(stream->raw_len - stream->raw_pos),
+				stream->chunk_left);
+			gsize took = http_icy_append(
+				stream, stream->raw + stream->raw_pos, limit);
 
-			if ((guint64) take > stream->chunk_left)
-				take = (gsize) stream->chunk_left;
-			memcpy(stream->buffer + stream->end,
-			       stream->raw + stream->raw_pos, take);
-			stream->raw_pos += take;
-			stream->end += take;
-			stream->chunk_left -= take;
+			stream->raw_pos += took;
+			stream->chunk_left -= took;
 			if (stream->chunk_left == 0)
 				stream->chunk_state = CHUNK_CRLF;
 			break;
@@ -307,6 +301,25 @@ int http_finish_open_response(FfHttpStream *stream, GUri *uri,
 	stream->total_length = info->content_length;
 	if (info->range_total >= 0)
 		stream->total_length = info->range_total;
+	if (info->icy_metaint > 0)
+	{
+		stream->icy_metaint = info->icy_metaint;
+		stream->icy_audio_left = (guint64)info->icy_metaint;
+		stream->icy_seen = TRUE;
+		g_free(stream->icy_name);
+		stream->icy_name = g_strdup(info->icy_name);
+	}
+	if (info->icy_name && *info->icy_name && !stream->icy_title)
+	{
+		gchar *name = g_utf8_validate(info->icy_name, -1, NULL) ?
+			g_strdup(info->icy_name) :
+			g_utf8_make_valid(info->icy_name, -1);
+
+		g_strstrip(name);
+		if (*name)
+			http_icy_set_title(stream, name);
+		g_free(name);
+	}
 	if (stream->chunked)
 	{
 		stream->chunk_state = CHUNK_SIZE;

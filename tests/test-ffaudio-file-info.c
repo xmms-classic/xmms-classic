@@ -262,6 +262,20 @@ static void test_malformed(void)
 	g_assert_cmpstr(input_harness_info_field(dialog, "duration"), ==, "N/A");
 	g_assert_cmpstr(input_harness_info_field(dialog, "bitrate"), ==, "N/A");
 	input_harness_close_file_info(dialog);
+	bogus.duration_ms = 0;
+	bogus.bitrate_bps = 0;
+	codec_file_info_box("bad.m4a", &bogus);
+	dialog = find_info_dialog();
+	g_assert_cmpstr(input_harness_info_field(dialog, "duration"), ==, "N/A");
+	g_assert_cmpstr(input_harness_info_field(dialog, "bitrate"), ==, "N/A");
+	input_harness_close_file_info(dialog);
+	bogus.duration_ms = -1;
+	bogus.bitrate_bps = -1;
+	codec_file_info_box("bad.m4a", &bogus);
+	dialog = find_info_dialog();
+	g_assert_cmpstr(input_harness_info_field(dialog, "duration"), ==, "N/A");
+	g_assert_cmpstr(input_harness_info_field(dialog, "bitrate"), ==, "N/A");
+	input_harness_close_file_info(dialog);
 
 	g_autofree gchar *clean = make_aac(
 		ctx, "clean.m4a", "-c:a aac -f ipod", TRUE, &error);
@@ -286,11 +300,22 @@ static void test_malformed(void)
 	g_assert_no_error(error);
 	InputCapture audio;
 
-	input_harness_open(FFAUDIO_MODULE, &audio);
+	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
+
 	dialog = input_harness_file_info(path);
 	g_assert_cmpstr(input_harness_info_field(dialog, "duration"), ==, "N/A");
 	g_assert_cmpstr(input_harness_info_field(dialog, "bitrate"), ==, "N/A");
 	input_harness_close_file_info(dialog);
+	g_autofree gchar *title = NULL;
+	int length_ms = 0;
+
+	plugin->get_song_info(path, &title, &length_ms);
+	g_assert_cmpint(length_ms, ==, -1);
+	plugin->play_file(path);
+	g_assert_cmpint(input_harness_wait_end(), ==, -1);
+	plugin->stop();
+	g_assert_cmpint(audio.length, ==, -1);
+	g_assert_cmpint(audio.bitrate, ==, -1);
 	input_harness_close();
 }
 

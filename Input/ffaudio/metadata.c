@@ -53,7 +53,7 @@ void ffaudio_song_info(char *path, char **title, int *length)
 	ff_audio_config_load(&config);
 	*title = ffaudio_title(&input->tags, path, &config);
 	ff_audio_config_clear(&config);
-	*length = MIN(input->duration_ms, G_MAXINT);
+	*length = ff_metadata_duration_int(input->duration_ms);
 	ff_input_close(input);
 }
 

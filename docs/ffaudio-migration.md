@@ -395,8 +395,12 @@ read callback. Cancellation shuts down the active socket, and every exit
 frees the custom AVIO buffer and context. See
 [ADR 0015](adr/0015-ffaudio-network-transport.md) for the decision, tested
 limits and runtime requirements. Selection and metadata remain network-free.
-ICY metadata requests and automatic mid-stream reconnect remain for radio
-verification in `xmms-classic-tqz.14`.
+Loopback HTTP and HTTPS radio fixtures cover ICY station and `StreamTitle`
+updates, bounded malformed metadata, unknown duration, disabled seeks,
+reconnects capped at two attempts per stream, pauses, file switches, errors
+and shutdown cleanup; File Info remains local-only and reports unknown
+duration for network URLs. Live station checks remain opt-in through
+`just test-radio-live`.
 
 ## Build and validation
 
