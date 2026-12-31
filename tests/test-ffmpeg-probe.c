@@ -403,29 +403,36 @@ static void test_files(void)
 	corrupt_audio(path);
 
 	/* With a program config element, the demuxer may report zero channels. */
+	g_clear_pointer(&path, g_free);
 	path = generate(ctx, "pce.m4a", "-c:a aac -aac_pce 1 -f ipod", "aac");
 	check_playback(path);
 
+	g_clear_pointer(&path, g_free);
 	path = generate(ctx, "song.m4a", "-c:a alac -f mp4", "alac");
 	check_input(path, AV_CODEC_ID_ALAC, FALSE);
 	corrupt_audio(path);
 
+	g_clear_pointer(&path, g_free);
 	path = generate(ctx, "tagged.aac", "-c:a aac -write_id3v2 1 -f adts", "aac");
 	int truncated = truncate(path, 64 * 1024 * 1024);
 	g_assert_cmpint(truncated, ==, 0);
 	check_input(path, AV_CODEC_ID_AAC, TRUE);
 
+	g_clear_pointer(&path, g_free);
 	path = generate(ctx, "plain.aac", "-c:a aac -f adts", "aac");
 	g_assert_cmpint(ff_input_open(path, &aac_policy, NULL, &input), ==, 0);
 	g_assert_null(input->tags.title);
 	ff_input_close(input);
 
+	g_clear_pointer(&path, g_free);
 	path = generate(ctx, "song.mov", "-c:a aac -f mov", "aac");
 	reject(path);
 
+	g_clear_pointer(&path, g_free);
 	path = generate(ctx, "song.mkv", "-c:a aac -f matroska", "aac");
 	reject(path);
 
+	g_clear_pointer(&path, g_free);
 	path = generate(ctx, "ac3.m4a", "-c:a ac3 -f mp4", "ac3");
 	reject(path);
 
@@ -434,7 +441,7 @@ static void test_files(void)
 		AudioFixturePcm stereo = audio_fixture_tone_clip(44100, 44100, 2, 440.0);
 		GError *error = NULL;
 
-		gchar *multi = audio_fixture_encode_custom(
+		g_autofree gchar *multi = audio_fixture_encode_custom(
 			ctx, &stereo, "multi.m4a", "aac",
 			"-ac 6 -c:a aac -f mp4", NULL, &error);
 		g_assert_no_error(error);
@@ -447,7 +454,7 @@ static void test_files(void)
 		AudioFixturePcm stereo = audio_fixture_tone_clip(44100, 44100, 2, 440.0);
 		GError *error = NULL;
 
-		gchar *multi = audio_fixture_encode_custom(
+		g_autofree gchar *multi = audio_fixture_encode_custom(
 			ctx, &stereo, "multi.aac", "aac",
 			"-ac 6 -c:a aac -f adts", NULL, &error);
 		g_assert_no_error(error);
@@ -456,9 +463,11 @@ static void test_files(void)
 	}
 
 	audio_fixture_begin_case(ctx, "video");
+	g_clear_pointer(&path, g_free);
 	path = generate_video(ctx, "video.mp4");
 	reject(path);
 
+	g_clear_pointer(&path, g_free);
 	path = generate(ctx, "drm.m4a", "-c:a aac -encryption_scheme cenc-aes-ctr "
 		"-encryption_key 00112233445566778899aabbccddeeff "
 		"-encryption_kid 00112233445566778899aabbccddeeff -f mp4", "aac");

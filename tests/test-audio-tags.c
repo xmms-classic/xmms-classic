@@ -260,6 +260,7 @@ static void test_malformed_and_unsupported(void)
 	g_assert_true(ok);
 	ok = g_file_set_contents(truncated, contents, MIN(length, 24), NULL);
 	g_assert_true(ok);
+	g_clear_pointer(&contents, g_free);
 	ok = g_file_get_contents(flac, &contents, &length, NULL);
 	g_assert_true(ok);
 	ok = g_file_set_contents(trunc_flac, contents, MIN(length, 24), NULL);
