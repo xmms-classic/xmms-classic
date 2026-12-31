@@ -347,6 +347,10 @@ int main(int argc, char **argv)
 			test_threshold_final_transfer_output_time);
 	g_test_add_func("/alsa-volume/threshold-start-failure",
 			test_threshold_start_failure);
+	g_test_add_func("/alsa-volume/threshold-transfer-mid-query-time",
+			test_threshold_transfer_mid_query_time);
+	g_test_add_func("/alsa-volume/fail-publication-reports-failure",
+			test_fail_publication_reports_failure);
 	g_test_add_func("/alsa-volume/threshold-concurrent-flush-failure",
 			test_threshold_concurrent_flush_failure);
 	g_test_add_func("/alsa-volume/threshold-transition",

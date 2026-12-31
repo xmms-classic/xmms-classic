@@ -14,8 +14,8 @@ core owns the ring positions, prebuffer, pause and flush state machines,
 written/output accounting and the worker thread. `write_chunk(ctx, buf, len)`
 returns the bytes the device accepted; the core advances the read index and
 adds to `output_bytes`, so adapters no longer touch ring spans or counters.
-Zero or a negative return means the device took nothing: the core clears
-`going`, so a failed write stops the pipeline instead of retrying forever.
+Zero or a negative return means the device took nothing: the core publishes
+failure, so a failed write stops the pipeline instead of retrying forever.
 The adapter owns the device write and any device-side lock.
 
 The effect and convert stage moved producer-side behind
@@ -33,13 +33,14 @@ applies a pending flush, and writes one chunk when the ring is ready and the
 device accepts `wait_writable`. The loop sleeps only when a step made no
 progress, so tests can drive the same code without a thread.
 
-Ring indices, written/output counters, time offsets, prebuffer state and the
-pending flush request are protected by the core state lock. The worker updates
-`rd_index` and `output_bytes` together under that lock after `write_chunk`
-accepts bytes; the producer publishes `wr_index` under the same lock after
-copying into the ring. No device callback runs under the state lock. Pause
-state uses a separate lock, and the adapter's device mutex is always acquired
-before the core state lock when both are needed.
+Ring indices, written/output counters, time offsets, prebuffer state, the
+pending flush request and the transfer-in-flight flag are protected by the
+core state lock. The worker marks a transfer in flight before `write_chunk`
+and clears it while updating `rd_index` and `output_bytes` under that lock
+after the device accepts bytes; the producer publishes `wr_index` under the
+same lock after copying into the ring. No device callback runs under the
+state lock. Pause state uses a separate lock, and the adapter's device mutex
+is always acquired before the core state lock when both are needed.
 
 `output_core_playing()` reads ring occupancy under the state lock, releases
 it, then asks the device for its buffered byte estimate. A non-empty ring
@@ -48,27 +49,37 @@ finished its device write before publishing the read index, so the later
 device sample still sees the transferred audio.
 
 `output_core_output_time()` reads `output_bytes`, `output_time_offset` and
-the output bytes-per-second under the state lock before sampling the device
-delay outside the lock. If the snapshot includes a transfer, that transfer
-already reached the device before the counters were published; if the snapshot
-predates a concurrent transfer, the device delay only grows and the byte
-difference clamps at zero. A stale zero delay can therefore never be combined
-with newly published bytes.
+the output bytes-per-second under the state lock, samples the device delay
+outside the lock, then re-reads `output_bytes` and the transfer-in-flight
+flag under the state lock. A worker transfer between the byte snapshot and
+the delay sample would pair stale submitted bytes with a delay that already
+includes the transfer and move the reported time backward, so the core
+retries until no transfer straddled the delay sample. A reported time
+therefore always pairs the delay with the byte count the device had already
+been handed, and absent a seek, flush or failure the reported position never
+decreases. The byte difference clamps at zero only when the sampled delay
+exceeds the submitted bytes.
 
 A deferred flush posts its request under the state lock and waits until the
-worker applies it. `output_core_fail()` clears the pending flush together with
-the going flag, so a worker that fails during `after_drain` completes both the
-core wait and the ALSA wrapper's flush wait instead of leaving a pending flush
-that no worker will apply. Failure state remains set, and output-time callers
-continue to see `-2`.
+worker applies it. `output_core_fail()` publishes failure with one atomic
+status transition from going to failed, so an observer reads either a going
+core or a failed, stopped one; a query can never see stopped without the
+failure or report healthy playback once the failure has landed. Adapters
+that report failure as a distinct result read the status going-first and
+failed-second, so an observation of a stopped core is always followed by a
+failure check that sees the published failure. The pending flush is then
+cleared under the state lock, so a worker that fails during `after_drain`
+completes both the core wait and the ALSA wrapper's flush wait instead of
+leaving a pending flush that no worker will apply. Failure state remains set
+through stop, and output-time callers continue to see `-2`.
 
 ## Contracts
 
 - `output_core_start()` returns success. For non-realtime adapters it starts
   the worker thread; realtime adapters write inline and never get a thread.
   Tests pass `start_thread = FALSE` and call `output_core_pump_once()`.
-- `output_core_stop()` clears `going`, joins the worker, then calls
-  `close_device`. It does not play the ring out.
+- `output_core_stop()` marks a going core stopped, joins the worker, then
+  calls `close_device`. It does not play the ring out.
 - Sinks that must not lose buffered data call `output_core_drain()` before
   stop. It returns `TRUE` when the ring empties and `FALSE` when a failed
   write leaves audio undrained; Disk Writer drains so the final chunks reach

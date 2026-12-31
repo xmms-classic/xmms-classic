@@ -20,6 +20,8 @@
 
 #include "output_core_internal.h"
 
+void (*output_core_fail_probe)(void);
+
 static gboolean format_equal(const OutputCoreFormat *a,
 			     const OutputCoreFormat *b)
 {
@@ -118,8 +120,7 @@ gboolean output_core_start(output_core *core, int buffer_size,
 	core->flush = -1;
 	core->thread_started = FALSE;
 	pthread_mutex_unlock(&core->state_lock);
-	g_atomic_int_set(&core->going, TRUE);
-	g_atomic_int_set(&core->failed, FALSE);
+	g_atomic_int_set(&core->status, OUTPUT_CORE_GOING);
 	pthread_mutex_lock(&core->pause_lock);
 	core->paused = FALSE;
 	core->do_pause = FALSE;
@@ -131,7 +132,7 @@ gboolean output_core_start(output_core *core, int buffer_size,
 		if (pthread_create(&core->thread, NULL, output_core_loop,
 				   core) != 0)
 		{
-			g_atomic_int_set(&core->going, FALSE);
+			g_atomic_int_set(&core->status, OUTPUT_CORE_STOPPED);
 			return FALSE;
 		}
 		pthread_mutex_lock(&core->state_lock);
@@ -147,7 +148,8 @@ void output_core_stop(output_core *core)
 	if (!core)
 		return;
 
-	g_atomic_int_set(&core->going, FALSE);
+	if (!output_core_failed(core))
+		g_atomic_int_set(&core->status, OUTPUT_CORE_STOPPED);
 	pthread_mutex_lock(&core->state_lock);
 	gboolean started = core->thread_started;
 	pthread_mutex_unlock(&core->state_lock);
@@ -181,13 +183,13 @@ gboolean output_core_drain(output_core *core)
 	if (!started)
 	{
 		while (output_core_ring_used(core) > 0 &&
-		       g_atomic_int_get(&core->going))
+		       output_core_is_going(core))
 			output_core_pump_once(core);
 	}
 	else
 	{
 		while (output_core_ring_used(core) > 0 &&
-		       g_atomic_int_get(&core->going))
+		       output_core_is_going(core))
 			g_usleep(1000);
 	}
 
@@ -196,20 +198,21 @@ gboolean output_core_drain(output_core *core)
 
 int output_core_is_going(output_core *core)
 {
-	return core && g_atomic_int_get(&core->going);
+	return core && g_atomic_int_get(&core->status) == OUTPUT_CORE_GOING;
 }
 
 gboolean output_core_failed(output_core *core)
 {
-	return core && g_atomic_int_get(&core->failed);
+	return core && g_atomic_int_get(&core->status) == OUTPUT_CORE_FAILED;
 }
 
 void output_core_fail(output_core *core)
 {
 	if (!core)
 		return;
-	g_atomic_int_set(&core->going, FALSE);
-	g_atomic_int_set(&core->failed, TRUE);
+	g_atomic_int_set(&core->status, OUTPUT_CORE_FAILED);
+	if (output_core_fail_probe)
+		output_core_fail_probe();
 	pthread_mutex_lock(&core->state_lock);
 	core->flush = -1;
 	pthread_mutex_unlock(&core->state_lock);
@@ -247,7 +250,7 @@ gboolean output_core_write(output_core *core, const void *data, int len)
 	gpointer buf = (gpointer) data;
 	int out_len = len;
 
-	if (!core || !g_atomic_int_get(&core->going) || len <= 0)
+	if (!core || !output_core_is_going(core) || len <= 0)
 		return FALSE;
 
 	pthread_mutex_lock(&core->state_lock);
@@ -303,14 +306,18 @@ gboolean output_core_write(output_core *core, const void *data, int len)
 			return TRUE;
 		if (core->ops->write_chunk)
 		{
-			int written = core->ops->write_chunk(core->ctx, buf,
-							     out_len);
+			int written;
+
+			pthread_mutex_lock(&core->state_lock);
+			core->transfer_pending = TRUE;
+			pthread_mutex_unlock(&core->state_lock);
+			written = core->ops->write_chunk(core->ctx, buf,
+							 out_len);
+			pthread_mutex_lock(&core->state_lock);
 			if (written > 0)
-			{
-				pthread_mutex_lock(&core->state_lock);
 				core->output_bytes += (guint64) written;
-				pthread_mutex_unlock(&core->state_lock);
-			}
+			core->transfer_pending = FALSE;
+			pthread_mutex_unlock(&core->state_lock);
 		}
 		return TRUE;
 	}
@@ -415,14 +422,13 @@ void output_core_flush(output_core *core, int time, gboolean defer,
 {
 	guint64 written;
 
-	if (defer && g_atomic_int_get(&core->going))
+	if (defer && output_core_is_going(core))
 	{
 		gboolean posted = FALSE;
 		gboolean started;
 
 		pthread_mutex_lock(&core->state_lock);
-		if (g_atomic_int_get(&core->going) &&
-		    !g_atomic_int_get(&core->failed))
+		if (output_core_is_going(core))
 		{
 			core->flush = time;
 			core->flush_reset_ring = reset_ring;
@@ -440,8 +446,7 @@ void output_core_flush(output_core *core, int time, gboolean defer,
 				pthread_mutex_lock(&core->state_lock);
 				started = core->thread_started;
 				pending = core->flush != -1;
-				running = g_atomic_int_get(&core->going) &&
-					!g_atomic_int_get(&core->failed);
+				running = output_core_is_going(core);
 				pthread_mutex_unlock(&core->state_lock);
 				if (!started || !pending || !running)
 					return;

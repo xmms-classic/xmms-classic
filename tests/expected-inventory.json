@@ -346,6 +346,7 @@
       "audio": {
         "description": "Audio decoding, probing, metadata and simulated output",
         "tests": [
+          "test-output-coherence",
           "test-output-core",
           "test-output-drain",
           "test-output-convert",
@@ -653,6 +654,7 @@
         }
       ],
       "required_cases": [
+        "/alsa-volume/fail-publication-reports-failure",
         "/alsa-volume/fallback-resume-keeps-queued-audio",
         "/alsa-volume/falls-back-without-mixer",
         "/alsa-volume/pending-resume-keeps-queued-audio",
@@ -664,6 +666,7 @@
         "/alsa-volume/threshold-final-transfer-playing",
         "/alsa-volume/threshold-short-track-eof",
         "/alsa-volume/threshold-start-failure",
+        "/alsa-volume/threshold-transfer-mid-query-time",
         "/alsa-volume/threshold-transition"
       ]
     },
@@ -3339,6 +3342,20 @@
       ],
       "required_cases": [
         "/opengl/resize"
+      ]
+    },
+    "test-output-coherence": {
+      "suites": [
+        "audio",
+        "audio-full",
+        "audio-output",
+        "audio-standard",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/output-core/fail-publication-visible",
+        "/output-core/output-time-transfer-coherence"
       ]
     },
     "test-output-convert": {

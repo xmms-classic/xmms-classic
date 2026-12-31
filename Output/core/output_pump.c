@@ -25,13 +25,14 @@ static gboolean read_chunk(output_core *core, int budget)
 	gboolean wrote = FALSE;
 	int span, written;
 
-	while (budget > 0 && g_atomic_int_get(&core->going))
+	while (budget > 0 && output_core_is_going(core))
 	{
 		int rd;
 
 		pthread_mutex_lock(&core->state_lock);
 		rd = core->rd_index;
 		span = MIN(budget, core->buffer_size - rd);
+		core->transfer_pending = TRUE;
 		pthread_mutex_unlock(&core->state_lock);
 
 		written = core->ops->write_chunk(core->ctx,
@@ -39,12 +40,16 @@ static gboolean read_chunk(output_core *core, int budget)
 		if (written <= 0)
 		{
 			output_core_fail(core);
+			pthread_mutex_lock(&core->state_lock);
+			core->transfer_pending = FALSE;
+			pthread_mutex_unlock(&core->state_lock);
 			break;
 		}
 
 		pthread_mutex_lock(&core->state_lock);
 		core->rd_index = (rd + written) % core->buffer_size;
 		core->output_bytes += (guint64) written;
+		core->transfer_pending = FALSE;
 		pthread_mutex_unlock(&core->state_lock);
 		budget -= written;
 		wrote = TRUE;
@@ -124,7 +129,7 @@ void *output_core_loop(void *arg)
 {
 	output_core *core = arg;
 
-	while (g_atomic_int_get(&core->going))
+	while (output_core_is_going(core))
 	{
 		if (!output_core_pump_once(core))
 			g_usleep(10000);
@@ -182,7 +187,7 @@ int output_core_playing(output_core *core)
 	int ring_used;
 	int device_used = 0;
 
-	if (!g_atomic_int_get(&core->going))
+	if (!output_core_is_going(core))
 		return 0;
 	if (output_core_unpause_pending(core))
 		return TRUE;
@@ -205,16 +210,28 @@ int output_core_output_time(output_core *core)
 	int offset;
 	int bps;
 
-	if (!g_atomic_int_get(&core->going))
+	if (!output_core_is_going(core))
 		return 0;
 
-	pthread_mutex_lock(&core->state_lock);
-	output_bytes = core->output_bytes;
-	offset = core->output_time_offset;
-	bps = core->output.bps;
-	pthread_mutex_unlock(&core->state_lock);
-	if (core->ops->device_buffer_used)
-		device_used = core->ops->device_buffer_used(core->ctx);
+	for (;;)
+	{
+		gboolean coherent;
+
+		pthread_mutex_lock(&core->state_lock);
+		output_bytes = core->output_bytes;
+		offset = core->output_time_offset;
+		bps = core->output.bps;
+		pthread_mutex_unlock(&core->state_lock);
+		if (core->ops->device_buffer_used)
+			device_used = core->ops->device_buffer_used(core->ctx);
+		pthread_mutex_lock(&core->state_lock);
+		coherent = !core->transfer_pending &&
+			core->output_bytes == output_bytes;
+		pthread_mutex_unlock(&core->state_lock);
+		if (coherent)
+			break;
+	}
+
 	bytes = output_bytes < (guint64) device_used ?
 		0 : output_bytes - (guint64) device_used;
 	if (bps <= 0)
@@ -228,7 +245,7 @@ int output_core_written_time(output_core *core)
 	guint64 written;
 	int bps;
 
-	if (!g_atomic_int_get(&core->going))
+	if (!output_core_is_going(core))
 		return 0;
 	pthread_mutex_lock(&core->state_lock);
 	written = core->written;
