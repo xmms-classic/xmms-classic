@@ -43,6 +43,12 @@ gboolean ff_policy_accepts(const FfPolicy *policy, const AVInputFormat *format,
 
 gboolean ff_validate_mp4_boxes(AVIOContext *io);
 
+gint64 ff_metadata_duration_ms(gint64 duration, AVRational time_base);
+gint64 ff_metadata_format_duration_ms(gint64 duration);
+gint64 ff_metadata_bitrate_bps(gint64 bitrate);
+int ff_metadata_duration_int(gint64 duration_ms);
+int ff_metadata_bitrate_int(gint64 bitrate_bps);
+
 int ff_input_open(const char *path, const FfPolicy *policy, FfCancel *cancel,
 		  FfInput **out);
 void ff_input_close(FfInput *input);

@@ -249,8 +249,8 @@ int ff_decoder_read(FfDecoder *decoder, FfPcm *pcm)
 	AVFrame *frame = decoder->frame;
 	AVStream *stream = decoder->stream;
 	AVRational samples = { 1, decoder->rate };
-	gint64 start;
-	int skip, trailing, tail, ret;
+	gint64 start, skip64, trailing, tail;
+	int skip, ret;
 
 	*pcm = (FfPcm){ 0 };
 	for (;;)
@@ -274,6 +274,9 @@ int ff_decoder_read(FfDecoder *decoder, FfPcm *pcm)
 		    frame->sample_rate != decoder->rate || frame->nb_samples <= 0)
 			return AVERROR_INVALIDDATA;
 
+		gboolean at_start = decoder->target == 0 &&
+			decoder->next_sample == 0;
+
 		start = decoder->next_sample;
 		if (frame->best_effort_timestamp != AV_NOPTS_VALUE)
 			start = av_rescale_q(av_sat_sub64(frame->best_effort_timestamp,
@@ -290,9 +293,13 @@ int ff_decoder_read(FfDecoder *decoder, FfPcm *pcm)
 		if (decoder->next_sample <= decoder->target)
 			continue;
 		if (decoder->end_sample >= 0 && frame_end > decoder->end_sample)
-			tail = (int) MIN(frame_end - decoder->end_sample,
-					 (gint64) frame->nb_samples);
-		skip = start < decoder->target ? decoder->target - start : 0;
+			tail = MIN(frame_end - decoder->end_sample,
+				   (gint64) frame->nb_samples);
+		skip64 = start < decoder->target ?
+			av_sat_sub64(decoder->target, start) : 0;
+		/* A seek drops packet skip side data in some containers. */
+		if (at_start && start < 0 && stream->codecpar->initial_padding > 0)
+			skip64 = stream->codecpar->initial_padding;
 		/* MP3 gapless framing: the demuxer places pts before priming and
 		 * reports the padding that trails the stream duration. */
 		AVFrameSideData *gapless =
@@ -300,11 +307,15 @@ int ff_decoder_read(FfDecoder *decoder, FfPcm *pcm)
 
 		if (gapless && gapless->size >= 8)
 			trailing = AV_RL32(gapless->data + 4);
-		if (skip + trailing + tail >= (int)frame->nb_samples)
+		gint64 total = frame->nb_samples;
+
+		if (skip64 >= total || trailing > total - skip64 ||
+		    tail > total - skip64 - trailing)
 		{
 			av_frame_unref(frame);
 			continue;
 		}
+		skip = (int) skip64;
 		break;
 	}
 
@@ -315,15 +326,19 @@ int ff_decoder_read(FfDecoder *decoder, FfPcm *pcm)
 	if (ret < 0)
 		return ret;
 	if (pcm->samples)
-		pcm->samples += skip * pcm->channels;
+		pcm->samples += (gsize) skip * pcm->channels;
 	else
-		pcm->fsamples += skip * pcm->channels;
+		pcm->fsamples += (gsize) skip * pcm->channels;
 	pcm->frames -= skip;
 	if (trailing)
-		pcm->frames -= MIN(trailing, pcm->frames);
+		pcm->frames -= (int) MIN(trailing, (gint64) pcm->frames);
 	if (tail)
-		pcm->frames -= MIN(tail, pcm->frames);
-	pcm->position_ms = av_rescale_q(start + skip, samples, milliseconds);
+		pcm->frames -= (int) MIN(tail, (gint64) pcm->frames);
+	gint64 position_sample = av_sat_add64(start, skip);
+
+	if (position_sample < decoder->target)
+		position_sample = decoder->target;
+	pcm->position_ms = av_rescale_q(position_sample, samples, milliseconds);
 	return 0;
 }
 

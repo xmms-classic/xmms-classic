@@ -2522,7 +2522,11 @@
         "/ffmpeg/probe/policy",
         "/ffmpeg/probe/extra-policy",
         "/ffmpeg/probe/timescale",
-        "/ffmpeg/probe/log-routing"
+        "/ffmpeg/probe/log-routing",
+        "/ffmpeg/probe/bounds",
+        "/ffmpeg/probe/bounds/malformed",
+        "/ffmpeg/probe/bounds/live",
+        "/ffmpeg/probe/bounds/opus-timing"
       ]
     },
     "test-file-length-guard": {
