@@ -105,20 +105,20 @@ The audio recipes build the selected profile and then use
   `check-ffmpeg-results.py --require-suite audio-fast`
   rejects missing cases, test or case skips, duplicate identities and unlisted
   cases for inventory entries marked `exact_cases`.
-* Local standard (`audio-standard`, 27 tests). The fast tests plus
-  `test-output-core`, `test-output-drain`, `test-output-convert`,
-  `test-alsa-volume`, `test-alsa-mixer-probe`, `test-audio-library`,
-  `test-id3-edit`, and `test-disk-writer-naming`.
-* Local full (`audio-full`, 29 tests). The standard tests plus
+* Local standard (`audio-standard`, 28 tests). The fast tests plus
+  `test-output-core`, `test-output-coherence`, `test-output-drain`,
+  `test-output-convert`, `test-alsa-volume`, `test-alsa-mixer-probe`,
+  `test-audio-library`, `test-id3-edit`, and `test-disk-writer-naming`.
+* Local full (`audio-full`, 30 tests). The standard tests plus
   `test-ffaudio-bounded` and `test-ffmpeg-builds`. The bounded 30-second
   generated clip and its read-byte limits remain outside PR fast. The shared
   variation matrix runs in fast, standard, and full.
 * Damage (`audio-corrupt`, 6 tests). `test-audio-fixtures`,
   `test-vorbis-comments`, `test-ffaudio`, `test-ffaudio-playlist`,
   `test-ffaudio-variations`, and `test-audio-tags`.
-* Simulated output (`audio-output`, 5 tests). `test-audio-output`,
-  `test-ffaudio`, `test-ffaudio-playlist`, `test-output-core`, and
-  `test-output-drain`.
+* Simulated output (`audio-output`, 6 tests). `test-audio-output`,
+  `test-ffaudio`, `test-ffaudio-playlist`, `test-output-core`,
+  `test-output-coherence`, and `test-output-drain`.
 
 Meson suites select whole test executables, not individual GLib cases. The
 `.29` regressions and the shared generated media matrix use
