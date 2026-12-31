@@ -181,6 +181,10 @@ require_text docs/PACKAGING.md 'glib-networking' \
 	'packaging docs declare the Debian TLS test prerequisite'
 require_text tools/package-audit.py 'build_config_status' \
 	'package audit records missing or unparseable FFmpeg configuration'
+require_text docs/PACKAGING.md 'every linked FFmpeg SONAME' \
+	'packaging docs require complete FFmpeg dependency discovery'
+require_text docs/PACKAGING.md 'Unresolved or unavailable dependencies stay in the JSON report' \
+	'packaging docs require unresolved dependencies in the audit report'
 
 # Dynamic audit test with synthetic ELF modules and libraries.
 if ! command -v cc >/dev/null 2>&1 ||
@@ -192,6 +196,8 @@ if ! command -v cc >/dev/null 2>&1 ||
 	ok "package audit rejects non-free FFmpeg flags before the prefix (skipped: cc or readelf unavailable)"
 	ok "package audit rejects missing or unparseable FFmpeg configuration (skipped: cc or readelf unavailable)"
 	ok "package audit rejects mixed valid and malformed FFmpeg library configurations (skipped: cc or readelf unavailable)"
+	ok "package audit fails when one linked FFmpeg library is unresolved (skipped: cc or readelf unavailable)"
+	ok "package audit fails when all required FFmpeg libraries are unresolved (skipped: cc or readelf unavailable)"
 	ok "package smoke rejects all-zero captured PCM (skipped: cc or readelf unavailable)"
 	ok "package audit reports unavailable codec probes as partial or failed (skipped: cc or readelf unavailable)"
 	ok "package audit requires staged copyright notices (skipped: cc or readelf unavailable)"
@@ -581,12 +587,88 @@ PY
 	fi
 	rm -rf "$stage_mixed"
 
+	# Incomplete FFmpeg discovery must fail the audit and keep unresolved
+	# libraries in the report so missing license and config evidence cannot pass.
+	missing_one=$dir/stage-missing-one
+	cp -a "$stage" "$missing_one"
+	missing_libdir=$missing_one/usr/lib/x86_64-linux-gnu
+	mkdir -p "$dir/missing-soname-libs"
+	cc -shared -fPIC -Wl,-soname,libswresample.so.999 "$dir/stub.c" \
+		-o "$dir/missing-soname-libs/libswresample.so.999" || exit 1
+	cc -shared -fPIC -Wl,-soname,libffaudio.so "$dir/plugin.c" \
+		-L"$missing_libdir" -L"$dir/missing-soname-libs" \
+		-Wl,--no-as-needed -l:libavformat.so.60 \
+		-l:libavcodec.so.60 -l:libavutil.so.58 \
+		-l:libswresample.so.999 \
+		-o "$missing_libdir/xmms/Input/libffaudio.so" || exit 1
+	rc=0
+	out=$(python3 "$tools/package-audit.py" --format native --version 9.9.9 \
+		--stage "$missing_one" --report "$dir/missing-one.json" 2>&1) || rc=$?
+	if [ "$rc" -ne 0 ] &&
+		printf '%s\n' "$out" | grep -q 'libswresample.so.999' &&
+		python3 - "$dir/missing-one.json" <<'PY'
+import json, sys
+report = json.load(open(sys.argv[1]))
+assert report["status"] == "failed", report["status"]
+assert report["ffaudio"]["linked_ffmpeg"] is True, report["ffaudio"]
+assert "libswresample.so.999" in report["ffaudio"]["unresolved_ffmpeg"], report["ffaudio"]
+assert any("libswresample.so.999" in e for e in report["errors"]), report["errors"]
+PY
+	then
+		ok "package audit fails when one linked FFmpeg library is unresolved"
+	else
+		not_ok "package audit fails when one linked FFmpeg library is unresolved (rc $rc)"
+		printf '%s\n' "$out" >&2
+	fi
+	rm -rf "$missing_one"
+
+	all_unresolved=$dir/stage-all-unresolved
+	cp -a "$stage" "$all_unresolved"
+	all_unresolved_libdir=$all_unresolved/usr/lib/x86_64-linux-gnu
+	for lib in libavformat.so.999 libavcodec.so.999 \
+		libavutil.so.999 libswresample.so.999; do
+		cc -shared -fPIC -Wl,-soname,"$lib" "$dir/stub.c" \
+			-o "$dir/missing-soname-libs/$lib" || exit 1
+	done
+	cc -shared -fPIC -Wl,-soname,libffaudio.so "$dir/plugin.c" \
+		-L"$dir/missing-soname-libs" -Wl,--no-as-needed \
+		-l:libavformat.so.999 -l:libavcodec.so.999 \
+		-l:libavutil.so.999 -l:libswresample.so.999 \
+		-o "$all_unresolved_libdir/xmms/Input/libffaudio.so" || exit 1
+	rm -f "$all_unresolved_libdir"/libavformat.so.60 \
+		"$all_unresolved_libdir"/libavcodec.so.60 \
+		"$all_unresolved_libdir"/libavutil.so.58 \
+		"$all_unresolved_libdir"/libswresample.so.4
+	rc=0
+	out=$(python3 "$tools/package-audit.py" --format native --version 9.9.9 \
+		--stage "$all_unresolved" --report "$dir/all-unresolved.json" \
+		--allow-unavailable-codec-probe 2>&1) || rc=$?
+	if [ "$rc" -ne 0 ] &&
+		printf '%s\n' "$out" | grep -q 'build configuration' &&
+		python3 - "$dir/all-unresolved.json" <<'PY'
+import json, sys
+report = json.load(open(sys.argv[1]))
+assert report["status"] == "failed", report["status"]
+ffaudio = report["ffaudio"]
+assert ffaudio["linked_ffmpeg"] is True, ffaudio
+assert len(ffaudio["unresolved_ffmpeg"]) == 4, ffaudio
+assert all(dep["resolved"] is False for dep in ffaudio["ffmpeg_dependencies"]), ffaudio
+assert any("build configuration" in e for e in report["errors"]), report["errors"]
+PY
+	then
+		ok "package audit fails when all required FFmpeg libraries are unresolved"
+	else
+		not_ok "package audit fails when all required FFmpeg libraries are unresolved (rc $rc)"
+		printf '%s\n' "$out" >&2
+	fi
+	rm -rf "$all_unresolved" "$dir/missing-soname-libs"
+
 	# An unavailable codec probe is failed by default and partial, never
 	# passed, even when explicitly allowed.
 	stage_unavailable=$dir/stage-unavailable
 	cp -a "$stage" "$stage_unavailable"
-	printf 'not an ELF library\n' \
-		> "$stage_unavailable/usr/lib/x86_64-linux-gnu/libavcodec.so.60"
+	cc -shared -fPIC -Wl,-soname,libavcodec.so.60 "$dir/format.c" \
+		-o "$stage_unavailable/usr/lib/x86_64-linux-gnu/libavcodec.so.60" || exit 1
 	rc=0
 	out=$(python3 "$tools/package-audit.py" --format native --version 9.9.9 \
 		--stage "$stage_unavailable" --report "$dir/unavailable-failed.json" \
