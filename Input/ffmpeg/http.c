@@ -294,7 +294,11 @@ int ff_http_stream_read(FfHttpStream *stream, guint8 *buffer, int size)
 					{
 						ret = stream_reconnect(stream);
 						if (ret == 0)
+						{
+							deadline = g_get_monotonic_time() +
+								http_timeout_us(stream);
 							continue;
+						}
 					}
 					stream->error = ret;
 					return ret;

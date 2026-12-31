@@ -363,7 +363,7 @@ void serve_request(FfHttpServer *server, ServerConn *conn,
 				server->options.body_len);
 			write_icy_headers(server, conn);
 			conn_write(conn, "\r\n");
-			delay_ms(server, server->options.delay_ms ?: 200);
+			wait_for_stop(server, conn);
 		}
 		else
 			send_http_body(server, conn, server->options.body,
