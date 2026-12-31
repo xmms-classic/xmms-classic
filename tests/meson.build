@@ -5460,6 +5460,7 @@ if have_ffaudio
     files(
       'test-ffaudio-network.c',
       'test-ffaudio-network-plugin.c',
+      'test-ffaudio-network-save.c',
       'test-ffaudio-network-radio.c',
       'test-ffaudio-network-radio-plugin.c',
       'test-ffaudio-network-reconnect.c',
@@ -5702,6 +5703,7 @@ if have_ffaudio
     'test-ffaudio-file-info',
     files(
       'test-ffaudio-file-info.c',
+      'test-ffaudio-file-info-mp3.c',
       'test-ffaudio-file-info-ape.c',
       'test-ffaudio-wma-file-info.c',
       'test-ffaudio-fixture.c',

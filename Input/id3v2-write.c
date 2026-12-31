@@ -408,6 +408,10 @@ gboolean id3_edit_v2_write(const char *filename,
 		}
 		flags = data[pos + 8] << 8 | data[pos + 9];
 		field = id3v2_field_for_frame(data + pos);
+		if (field < 0 && !memcmp(data + pos, "TXXX", 4) &&
+		    id3_edit_txxx_comment(data + pos + ID3V2_FRAME_HEADER_SIZE,
+					  frame_size))
+			field = FIELD_COMMENT;
 		if (field >= 0 && rewrite.edited[field])
 		{
 			if (flags)

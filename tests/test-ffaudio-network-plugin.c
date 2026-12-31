@@ -189,6 +189,7 @@ static void test_plugin_http_playback(void)
 	g_byte_array_unref(wav);
 }
 
+
 static void test_plugin_proxy_config(void)
 {
 	clear_config();
