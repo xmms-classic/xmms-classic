@@ -1,11 +1,11 @@
 # mpg123 retirement verification, 2026-12-31
 
 Ticket `xmms-classic-tqz.27`. The retirement implementation and integration
-merge were tested at commit
-`062248f7` on branch `ticket/xmms-classic-tqz.27`, merging integration
-`dd4848427aad53d77212d3192c2917f1f626779f` (including the AAC retirement).
-The rollback revision with the legacy mpg123 plugin, tests and build targets
-intact is `669e4b298ad1d0599a8e0f7c76f03fe2ff3a94d9`.
+merge were tested at commit `ace40845` on branch
+`ticket/xmms-classic-tqz.27`, merging integration
+`7c59edc1c1c06680fb6307a6dc4257d938c4727b` (including the AAC and WAV
+retirements). The rollback revision with the legacy mpg123 plugin, tests and
+build targets intact is `669e4b298ad1d0599a8e0f7c76f03fe2ff3a94d9`.
 
 ## Implemented change
 
@@ -20,6 +20,9 @@ intact is `669e4b298ad1d0599a8e0f7c76f03fe2ff3a94d9`.
   `Input/id3v2-write.c` with `test-id3-edit`.
 - Updated documentation, format/equalizer matrix, packaging parity exception
   and measurements. zlib and other still-used dependencies remain required.
+- The integration merge preserves the AAC and WAV retirements, removes all
+  three legacy input modules from staged expectations, and keeps staged
+  absence checks for both `libwav.so` and `libmpg123.so`.
 
 ## Local checks
 
@@ -27,10 +30,14 @@ intact is `669e4b298ad1d0599a8e0f7c76f03fe2ff3a94d9`.
 | --- | --- | --- | --- |
 | Pinned C lint | `just pinned lint` | Podman pinned `ci-noble` image, Cppcheck 2.13.0 | Passed: reviewed suppressions match, all lint contract checks passed |
 | Minimal FFmpeg build and contract | `rm -rf build/minimal && XMMS_CI_JOBS=6 sh tools/ffmpeg-build-check.sh minimal build/minimal` | Host GCC 15.3.0, FFmpeg 8.1.2, Meson 1.10.1 | Passed: 11 executed, 2 required, 9 documented skips; staged install omits FFmpeg plugins and retired `libmpg123.so` |
-| Focused post-merge tests | `just test test-ffaudio test-input-eq-db test-config-sync test-abi-compat test-plugin-linkage test-id3-edit test-package-ffaudio test-package-commands test-ffmpeg-builds test-inventory test-build-parity test-package-recipes` | Host `debug` profile | 11/12 passed; `test-config-sync` hit `/config-sync/order-retry-failure` once under host load, then passed on focused rerun and in preflight |
-| Changed-code quality | `XMMS_QUALITY_BASE=dd484842 python3 tools/run-quality.py lint` | Host Cppcheck 2.21.0, Meson 1.10.1, Just 1.45.0 | Passed; Cppcheck baseline, Meson formatting and Just formatting passed |
+| Focused post-merge tests | `just test test-ffaudio test-input-eq-db test-config-sync test-abi-compat test-plugin-linkage test-id3-edit test-package-ffaudio test-package-commands test-ffmpeg-builds test-inventory test-build-parity test-package-recipes test-ffaudio-file-info test-ffaudio-ownership` | Host `debug` profile after the WAV merge | Passed 14/14 |
+| Changed-code quality | `XMMS_QUALITY_BASE=7c59edc1 python3 tools/run-quality.py lint` | Host Cppcheck 2.21.0, Meson 1.10.1, Just 1.45.0 | Passed; Cppcheck baseline, Meson formatting and Just formatting passed |
 | Encoding guard | `sh tools/ci-steps.sh encoding-guard` | Host Python 3.14.8 | Passed |
-| Final preflight | `XMMS_QUALITY_BASE=dd484842 just preflight` | Fresh `build/preflight`, GCC 15.3.0, FFmpeg 8.1.2 | Passed: 62 selected tests (34 core, 18 audio-fast, 10 packaging), 795 required TAP cases, 0 documented optional skips, elapsed 576 s |
+| Final preflight | `XMMS_QUALITY_BASE=7c59edc1 just preflight` | Fresh `build/preflight`, GCC 15.3.0, FFmpeg 8.1.2 | Passed: 62 selected tests (34 core, 18 audio-fast, 10 packaging), 801 required TAP cases, 0 documented optional skips, elapsed 479 s; the separate quarantined `test-scale-seams` check failed non-blockingly with a known window geometry assertion |
+
+An earlier focused post-AAC-merge run had 11/12 pass; `test-config-sync` hit
+`/config-sync/order-retry-failure` once under host load, then passed on focused
+rerun and in that merge's preflight.
 
 Skipped local tools: `clang-format`, `clang-tidy`, `shellcheck`, `shfmt` and
 `actionlint` are not installed on the host; the quality run reported these as
