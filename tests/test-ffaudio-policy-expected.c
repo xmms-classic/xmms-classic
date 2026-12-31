@@ -171,9 +171,18 @@ const ExpectedFormat ffaudio_policy_expected_formats[] = {
 		    "stereo; S16 decode path with ReplayGain applied once "
 		    "before EQ; decoded length runs up to 256 samples short "
 		    "of the source because FFmpeg's Vorbis decoder drops "
-		    "the final block before the last granule; Ogg Opus and "
-		    "Ogg FLAC share the container signature and stay "
-		    "rejected" },
+		    "the final block before the last granule; Ogg FLAC "
+		    "shares the container signature and stays rejected" },
+	{ .codec = "opus", .demuxer = "ogg", .codec_id = AV_CODEC_ID_OPUS,
+	  .cases = POLICY_ALL_CASES, .max_channels = 2,
+	  .header_duration = TRUE, .stereo_checked = TRUE,
+	  .limits = "Ogg Opus via libopus in .opus, .ogg and .oga, 48 kHz "
+		    "output; mono and stereo; pre-skip and end trim yield "
+		    "exact source sample counts; reported duration subtracts "
+		    "the container pre-skip; OpusHead output gain and "
+		    "ReplayGain fields each apply once before EQ; chained "
+		    "streams concatenate; unknown duration stays unknown; "
+		    "Ogg FLAC and multichannel rejected" },
 	{ .codec = "aac", .demuxer = "mov", .codec_id = AV_CODEC_ID_AAC,
 	  .cases = POLICY_ALL_CASES, .max_channels = 2,
 	  .header_duration = TRUE, .frame_slack = 1024,

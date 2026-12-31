@@ -557,7 +557,7 @@ The shared fixture table also records policy cases for MP2, Layer I and MPEG
 in WAV, AIFF, WavPack, Musepack SV7/SV8, AC-3 and E-AC-3. Offline generated
 fixtures cover eight little-endian RIFF/WAVE encodings, native FLAC, MP2,
 Layer I, MPEG in WAV, AIFF/AIFC, WavPack, Musepack SV7/SV8, AC-3 and E-AC-3,
-plus the existing MP3, Ogg Vorbis, MP4-family AAC/ALAC and ADTS AAC pairs;
+plus the existing MP3, Ogg Vorbis, Ogg Opus, MP4-family AAC/ALAC and ADTS AAC pairs;
 signed 8-bit and big-endian/RIFX WAV variants and MPEG Layer I in WAV are
 outside the claimed matrix. Fixture
 identity and TAP paths use demuxer and codec, so equal codec names in
@@ -598,6 +598,14 @@ ASF/WMA fixtures with the FFmpeg CLI. They check Unicode text, missing and
 empty fields, artist fallback, malformed and overflowing disc values,
 duplicate and invalid UTF-8 comments, and malformed containers. Duplicate
 comment fixtures are deterministic in-place edits of a generated FLAC file.
+
+Ogg Opus fixtures are encoded from deterministic S16 PCM with libopus through
+the local FFmpeg CLI. Tests derive chained streams by concatenating two
+generated files with distinct serial numbers, patch OpusHead output gain and
+zero audio page granules with a recomputed Ogg page CRC, and compare decode
+output against the FFmpeg 8.1.2 CLI. The header gain and unknown-duration
+mutations check each gain applies once and avoid duration overflow without
+storing binary fixtures.
 
 `tests/meson/run-test.sh` gives each test process a private `TMPDIR` and
 removes it on success, failure or termination. The fixture helper also removes

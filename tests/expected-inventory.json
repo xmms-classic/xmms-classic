@@ -2166,7 +2166,7 @@
         "/ffaudio/mp3/vbr-duration",
         "/ffaudio/vorbis/equalizer-with-replaygain",
         "/ffaudio/vorbis/four-formats",
-        "/ffaudio/vorbis/opus-rejected",
+        "/ffaudio/vorbis/ogg-flac-rejected",
         "/ffaudio/vorbis/replaygain-album-fallback",
         "/ffaudio/vorbis/replaygain-album-gain",
         "/ffaudio/vorbis/replaygain-aliases",
@@ -2327,7 +2327,26 @@
         "/ffaudio/musepack/sv7-malformed",
         "/ffaudio/musepack/sv7-truncated",
         "/ffaudio/musepack/sv8-malformed",
-        "/ffaudio/musepack/sv8-truncated"
+        "/ffaudio/musepack/sv8-truncated",
+        "/ffaudio/opus/extensions-vorbis",
+        "/ffaudio/opus/mono",
+        "/ffaudio/opus/stereo",
+        "/ffaudio/opus/transport",
+        "/ffaudio/opus/title-fallback",
+        "/ffaudio/opus/preskip-gain-endtrim",
+        "/ffaudio/opus/chained-streams",
+        "/ffaudio/opus/variations-reject",
+        "/ffaudio/opus/unknown-duration",
+        "/ffaudio/opus/header-gain-replaygain",
+        "/ffaudio/opus/eq-preamp-bypass",
+        "/ffaudio/opus/drain",
+        "/ffaudio/opus/output-error",
+        "/ffaudio/policy/ogg/opus/clean",
+        "/ffaudio/policy/ogg/opus/seek",
+        "/ffaudio/policy/ogg/opus/metadata",
+        "/ffaudio/policy/ogg/opus/variation",
+        "/ffaudio/policy/ogg/opus/rejection",
+        "/ffaudio/policy/ogg/opus/stereo"
       ]
     },
     "test-ffaudio-format-policy": {
@@ -2523,7 +2542,13 @@
         "/ffaudio/musepack/sv7-malformed",
         "/ffaudio/musepack/sv7-truncated",
         "/ffaudio/musepack/sv8-malformed",
-        "/ffaudio/musepack/sv8-truncated"
+        "/ffaudio/musepack/sv8-truncated",
+        "/ffaudio/policy/ogg/opus/clean",
+        "/ffaudio/policy/ogg/opus/seek",
+        "/ffaudio/policy/ogg/opus/metadata",
+        "/ffaudio/policy/ogg/opus/variation",
+        "/ffaudio/policy/ogg/opus/rejection",
+        "/ffaudio/policy/ogg/opus/stereo"
       ]
     },
     "test-ffaudio-network": {

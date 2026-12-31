@@ -47,10 +47,16 @@ gchar *ffaudio_fixture_encode_vorbis(AudioFixtureContext *ctx,
 				     const AudioFixturePcm *spec,
 				     const char *name, const char *tags,
 				     GError **error);
+gchar *ffaudio_fixture_encode_opus(AudioFixtureContext *ctx,
+				   const AudioFixturePcm *spec,
+				   const char *name, const char *tags,
+				   GError **error);
 GByteArray *ffaudio_fixture_id3v24_tag(void);
 void ffaudio_fixture_append_ape_tag(GByteArray *out);
 GByteArray *ffaudio_fixture_build_mpc7(guint frames);
 GByteArray *ffaudio_fixture_build_mpc8(guint frames, guint channels);
+gboolean ffaudio_fixture_set_opus_gain(GByteArray *bytes, gint16 gain);
+gboolean ffaudio_fixture_set_ogg_unknown_duration(GByteArray *bytes);
 gchar *ffaudio_fixture_generate(const FfAudioFixtureFormat *format,
 				AudioFixtureContext *ctx,
 				const AudioFixturePcm *spec, guint output_channels,
@@ -65,6 +71,9 @@ void ffaudio_register_edit_tests(void);
 void ffaudio_register_flac_tests(void);
 void ffaudio_register_mp3_tests(void);
 void ffaudio_register_vorbis_tests(void);
+void ffaudio_register_opus_tests(void);
+void ffaudio_register_opus_case_tests(void);
+void ffaudio_register_opus_effect_tests(void);
 void ffaudio_register_aac_tests(void);
 void ffaudio_register_replaygain_tests(void);
 void ffaudio_register_replaygain_legacy_tests(void);
