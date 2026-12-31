@@ -558,8 +558,7 @@ in WAV, AIFF, WavPack, Musepack SV7/SV8, AC-3, E-AC-3, Monkey's Audio
 APE and ASF/WMA v1/v2. Offline generated fixtures cover eight little-endian
 RIFF/WAVE encodings, native FLAC, MP2, Layer I, MPEG in WAV, AIFF/AIFC,
 WavPack, Musepack SV7/SV8, AC-3, E-AC-3, APE and ASF/WMA v1/v2, plus the
-existing MP3, Ogg Vorbis,
-MP4-family AAC/ALAC and ADTS AAC pairs;
+existing MP3, Ogg Vorbis, Ogg Opus, MP4-family AAC/ALAC and ADTS AAC pairs;
 signed 8-bit and big-endian/RIFX WAV variants and MPEG Layer I in WAV are
 outside the claimed matrix. Fixture
 identity and TAP paths use demuxer and codec, so equal codec names in
@@ -609,6 +608,14 @@ files, rejected WMA codec tags and multichannel headers, and patch ASF File
 Properties and Stream Properties fields to keep missing or oversized
 duration and malformed bitrate values bounded in title and read-only File
 Info.
+
+Ogg Opus fixtures are encoded from deterministic S16 PCM with libopus through
+the local FFmpeg CLI. Tests derive chained streams by concatenating two
+generated files with distinct serial numbers, patch OpusHead output gain and
+zero audio page granules with a recomputed Ogg page CRC, and compare decode
+output against the FFmpeg 8.1.2 CLI. The header gain and unknown-duration
+mutations check each gain applies once and avoid duration overflow without
+storing binary fixtures.
 
 `tests/meson/run-test.sh` gives each test process a private `TMPDIR` and
 removes it on success, failure or termination. The fixture helper also removes
@@ -673,30 +680,47 @@ uses FFmpeg 8.1.2 with the enabled CI matrix covering FFmpeg 6.1 and 8.x.
 
 `tools/ffmpeg-build-check.sh` runs the offline FFmpeg checks shared by CI and
 `just ci`. The `enabled` mode configures with `-Daac=enabled
--Dffaudio=enabled`, builds, and runs `audio-fast`, including the local-only
-probe, cancellation, decoder, generated fixtures, AAC, ffaudio, network, tags,
-artwork, ABI, plugin linkage, simulated output, playlist-model baseline, and
-real host playlist recovery.
-`tools/check-ffmpeg-results.py --require-suite audio-fast` derives the required
+-Dffaudio=enabled` and `--prefix=/usr --libdir=lib`, builds, and runs
+`audio-fast`, including the local-only probe, cancellation, decoder, generated
+fixtures, AAC, ffaudio, network, tags, artwork, ABI, plugin linkage, simulated
+output, playlist-model baseline, and real host playlist recovery. It also runs
+the independent `test-ffaudio-format-policy` contract. The enabled tests cover
+the native dB and stereo isolation equalizer suites, expected plugin exports,
+legacy callback fallback, all Winamp presets and ReplayGain with EQ.
+`tools/check-ffmpeg-results.py --require-suite audio-fast --require
+test-ffaudio-format-policy` combines both result logs, derives the required
 tests from the inventory and requires their TAP cases to pass with no skips.
-For `test-ffaudio`, `test-ffaudio-network` and
-`test-ffaudio-variations`, `exact_cases: true` also
-rejects every unlisted executed case. This is opt-in per inventory entry, so
-`test-audio-output` and other entries without the flag retain their intentional
-extra cases. Duplicate TAP identities are errors. The full inventory validator
-honors the same exact-case flag. The `minimal` mode
-disables AAC, ffaudio and the other optional plugins,
-verifies the build and staged install
-contain no FFmpeg plugin, provider or helper artifacts, and accepts only the
-documented optional skips while the ABI and linkage checks still pass.
+For `test-ffaudio`, `test-ffaudio-network`,
+`test-ffaudio-variations` and `test-ffaudio-format-policy`, `exact_cases: true`
+also rejects every unlisted executed case. This is opt-in per inventory entry,
+so `test-audio-output` and other entries without the flag retain their
+intentional extra cases. Duplicate TAP identities and duplicate test results
+are errors. The full inventory validator honors the same exact-case flag.
+
+The enabled mode then stages the plugin with `meson install` and verifies the
+installed player, `libxmms` SDK, ffaudio and AAC plugins, audio tag provider,
+`get_iplugin_eq_db_v1` header declaration and expected plugin exports. It
+checks `readelf -d` to keep FFmpeg out of the installed player and SDK, checks
+ffaudio links libavcodec without libFLAC, and runs the staged
+`xmms-classic --version` and `xmms-config --version` smoke checks. The
+`minimal` mode disables AAC, ffaudio and the other optional plugins, verifies
+the build and staged install contain no FFmpeg plugin, provider or helper
+artifacts, checks the installed player and SDK still have no FFmpeg linkage,
+and accepts only the documented unavailable-feature skips while the ABI and
+linkage checks still pass.
 
 CI runs the enabled check with FFmpeg 6.1 on Ubuntu 24.04 and with FFmpeg
 8.x on Ubuntu 26.04, plus the minimal check on Ubuntu 24.04. The configured
 pkg-config floors are the exact FFmpeg 6.1 library versions: libavformat
 60.16.100, libavcodec 60.31.102, libavutil 58.29.100 and libswresample
-4.12.100. The pinned CI image verifies the same floors and offline enabled
-and minimal Meson setups. `tools/ffmpeg-build-check.sh versions 6.1` (or
-`8`) checks the installed series and floors directly.
+4.12.100. The pinned `ci-noble` image builds and verifies the same enabled and
+minimal checks, including the staged plugin contract. Offline archive
+verification enables ffaudio, requires the ffaudio sources and published
+format documentation in the archive, verifies the staged plugin exports and
+linkage, and checks the player and SDK have no direct FFmpeg dependency.
+`tools/ffmpeg-build-check.sh versions 6.1` (or `8`) checks the installed
+series and floors directly. The published format matrix and equalizer
+availability by decoder are in [ffaudio-formats.md](ffaudio-formats.md).
 
 ## Test inventory and skips
 

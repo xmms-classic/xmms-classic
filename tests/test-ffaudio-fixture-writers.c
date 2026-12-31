@@ -375,6 +375,102 @@ GByteArray *ffaudio_fixture_build_mpc8(guint frames, guint channels)
 	return out;
 }
 
+static guint32 ogg_crc(const guint8 *data, gsize length)
+{
+	guint32 crc = 0;
+
+	for (gsize i = 0; i < length; i++)
+	{
+		crc ^= (guint32) data[i] << 24;
+		for (guint bit = 0; bit < 8; bit++)
+			crc = (crc & 0x80000000u) ?
+				(crc << 1) ^ 0x04c11db7u : crc << 1;
+	}
+	return crc;
+}
+
+gboolean ffaudio_fixture_set_opus_gain(GByteArray *bytes, gint16 gain)
+{
+	gsize pos = 0;
+
+	while (pos + 27 <= bytes->len)
+	{
+		if (memcmp(bytes->data + pos, "OggS", 4) != 0)
+			return FALSE;
+		guint segments = bytes->data[pos + 26];
+		if (pos + 27 + segments > bytes->len)
+			return FALSE;
+		gsize payload = 0;
+
+		for (guint i = 0; i < segments; i++)
+			payload += bytes->data[pos + 27 + i];
+		gsize end = pos + 27 + segments + payload;
+		if (end > bytes->len)
+			return FALSE;
+		gsize body = pos + 27 + segments;
+		for (gsize i = 0; i + 16 <= payload; i++)
+			if (memcmp(bytes->data + body + i, "OpusHead", 8) == 0 &&
+			    payload - i >= 19)
+			{
+				gsize at = body + i + 16;
+				bytes->data[at] = (guint8) ((guint16) gain & 0xff);
+				bytes->data[at + 1] = (guint8) (((guint16) gain >> 8) & 0xff);
+				memset(bytes->data + pos + 22, 0, 4);
+				guint32 crc = ogg_crc(bytes->data + pos, end - pos);
+				bytes->data[pos + 22] = crc & 0xff;
+				bytes->data[pos + 23] = (crc >> 8) & 0xff;
+				bytes->data[pos + 24] = (crc >> 16) & 0xff;
+				bytes->data[pos + 25] = (crc >> 24) & 0xff;
+				return TRUE;
+			}
+		pos = end;
+	}
+	return FALSE;
+}
+
+gboolean ffaudio_fixture_set_ogg_unknown_duration(GByteArray *bytes)
+{
+	gsize pos = 0;
+	guint audio_pages = 0;
+
+	while (pos + 27 <= bytes->len)
+	{
+		if (memcmp(bytes->data + pos, "OggS", 4) != 0)
+			return FALSE;
+		guint segments = bytes->data[pos + 26];
+
+		if (pos + 27 + segments > bytes->len)
+			return FALSE;
+		gsize payload = 0;
+
+		for (guint i = 0; i < segments; i++)
+			payload += bytes->data[pos + 27 + i];
+		gsize end = pos + 27 + segments + payload;
+
+		if (end > bytes->len)
+			return FALSE;
+		guint32 seq = bytes->data[pos + 18] |
+			bytes->data[pos + 19] << 8 |
+			bytes->data[pos + 20] << 16 |
+			bytes->data[pos + 21] << 24;
+
+		if (seq >= 2)
+		{
+			memset(bytes->data + pos + 6, 0, 8);
+			memset(bytes->data + pos + 22, 0, 4);
+			guint32 crc = ogg_crc(bytes->data + pos, end - pos);
+
+			bytes->data[pos + 22] = crc & 0xff;
+			bytes->data[pos + 23] = (crc >> 8) & 0xff;
+			bytes->data[pos + 24] = (crc >> 16) & 0xff;
+			bytes->data[pos + 25] = (crc >> 24) & 0xff;
+			audio_pages++;
+		}
+		pos = end;
+	}
+	return audio_pages > 0;
+}
+
 GByteArray *ffaudio_fixture_asf_metadata(const guint8 *data, gsize length,
 					 const char *key, guint16 stream,
 					 const char *value)

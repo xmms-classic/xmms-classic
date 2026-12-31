@@ -337,6 +337,12 @@ static void test_mp3_vorbis(void)
 		ctx, &spec, "plain.ogg", "libvorbis", "-c:a libvorbis -f ogg",
 		NULL, &error);
 	g_assert_no_error(error);
+	g_autofree gchar *opus = ffaudio_fixture_encode_opus(
+		ctx, &spec, "tagged.opus", ffaudio_fixture_flac_tags, &error);
+	g_assert_no_error(error);
+	g_autofree gchar *plain_opus = ffaudio_fixture_encode_opus(
+		ctx, &spec, "plain.opus", NULL, &error);
+	g_assert_no_error(error);
 	g_autofree gchar *mp3_data = NULL;
 	gsize mp3_length = 0;
 	gboolean read = g_file_get_contents(mp3, &mp3_data, &mp3_length, &error);
@@ -386,6 +392,23 @@ static void test_mp3_vorbis(void)
 	assert_untagged(dialog);
 	g_assert_cmpstr(input_harness_info_field(dialog, "duration"), ==, "0:01");
 	assert_bitrate_known(dialog);
+	input_harness_close_file_info(dialog);
+
+	dialog = input_harness_file_info(opus);
+	g_assert_true(input_harness_info_readonly(dialog));
+	assert_tagged(dialog);
+	g_assert_cmpstr(input_harness_info_field(dialog, "duration"), ==, "0:01");
+	assert_bitrate_known(dialog);
+	g_assert_cmpstr(input_harness_info_field(dialog, "rate"), ==, "48000 Hz");
+	g_assert_cmpstr(input_harness_info_field(dialog, "channels"), ==, "Mono");
+	input_harness_close_file_info(dialog);
+
+	dialog = input_harness_file_info(plain_opus);
+	g_assert_true(input_harness_info_readonly(dialog));
+	assert_untagged(dialog);
+	g_assert_cmpstr(input_harness_info_field(dialog, "duration"), ==, "0:01");
+	assert_bitrate_known(dialog);
+	g_assert_cmpstr(input_harness_info_field(dialog, "rate"), ==, "48000 Hz");
 	input_harness_close_file_info(dialog);
 	dialog = input_harness_file_info(bad_mp3);
 	g_assert_true(input_harness_info_readonly(dialog));

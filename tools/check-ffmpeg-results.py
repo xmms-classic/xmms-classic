@@ -32,26 +32,37 @@ def normalize_name(name):
     return name
 
 
-def load_results(path):
+def load_results(paths):
     results = {}
-    try:
-        lines = Path(path).read_text(encoding="utf-8").splitlines()
-    except OSError as exc:
-        raise SystemExit(f"ffmpeg-results: cannot read {path}: {exc}")
-    for lineno, raw in enumerate(lines, 1):
-        line = raw.strip()
-        if not line:
-            continue
+    if isinstance(paths, (str, Path)):
+        paths = [paths]
+    for path in paths:
         try:
-            entry = json.loads(line)
-        except json.JSONDecodeError as exc:
-            raise SystemExit(f"ffmpeg-results: {path}:{lineno}: invalid JSON: {exc}")
-        name = normalize_name(str(entry.get("name", "")))
-        if not name:
-            raise SystemExit(f"ffmpeg-results: {path}:{lineno}: missing test name")
-        results[name] = entry
+            lines = Path(path).read_text(encoding="utf-8").splitlines()
+        except OSError as exc:
+            raise SystemExit(f"ffmpeg-results: cannot read {path}: {exc}")
+        for lineno, raw in enumerate(lines, 1):
+            line = raw.strip()
+            if not line:
+                continue
+            try:
+                entry = json.loads(line)
+            except json.JSONDecodeError as exc:
+                raise SystemExit(
+                    f"ffmpeg-results: {path}:{lineno}: invalid JSON: {exc}"
+                )
+            name = normalize_name(str(entry.get("name", "")))
+            if not name:
+                raise SystemExit(
+                    f"ffmpeg-results: {path}:{lineno}: missing test name"
+                )
+            if name in results:
+                raise SystemExit(
+                    f"ffmpeg-results: duplicate executed test result {name}"
+                )
+            results[name] = entry
     if not results:
-        raise SystemExit(f"ffmpeg-results: {path} has no results")
+        raise SystemExit(f"ffmpeg-results: {paths} has no results")
     return results
 
 
@@ -147,7 +158,13 @@ def check_skip(name, entry, baseline_tests, feature_root, errors):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("mode", choices=["enabled", "minimal"])
-    parser.add_argument("--results", required=True, type=Path)
+    parser.add_argument(
+        "--results",
+        required=True,
+        action="append",
+        type=Path,
+        help="Meson JSON results log; repeat to combine split invocations",
+    )
     parser.add_argument("--baseline", type=Path, default=DEFAULT_BASELINE)
     parser.add_argument("--feature-root", type=Path)
     parser.add_argument("--require", action="append", default=[], metavar="TEST")

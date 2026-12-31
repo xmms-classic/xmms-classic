@@ -440,6 +440,9 @@ int main(int argc, char **argv)
 	ffaudio_register_flac_tests();
 	ffaudio_register_mp3_tests();
 	ffaudio_register_vorbis_tests();
+	ffaudio_register_opus_tests();
+	ffaudio_register_opus_case_tests();
+	ffaudio_register_opus_effect_tests();
 	ffaudio_register_replaygain_tests();
 	ffaudio_register_replaygain_legacy_tests();
 	ffaudio_register_eq_tests();

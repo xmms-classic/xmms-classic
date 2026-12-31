@@ -82,14 +82,17 @@ seeking where supported and safe rejection tests.
 
 The opt-in plugin claims local regular files by content, not by suffix. The
 production allowlist in `Input/ffaudio/policy.c` currently contains these
-pairs:
+pairs. The published per-pair matrix, equalizer availability by decoder,
+dependencies, license terms and tested limits are in
+[ffaudio-formats.md](ffaudio-formats.md). Every approved pair uses ffaudio's
+native decibel equalizer; the legacy decoder exceptions are listed there.
 
 | Container | Approved codecs | Identification and structural limits |
 | --- | --- | --- |
 | RIFF/WAVE (`wav`) | unsigned 8-bit PCM; signed little-endian 16/24/32-bit PCM; little-endian 32/64-bit float PCM; A-law; mu-law; MPEG Layer II; MPEG Layer III | `RIFF` and `WAVE` signature bytes; 256 KiB probe budget; at most two channels |
 | Native FLAC (`flac`) | FLAC | `fLaC` followed by a 34-byte STREAMINFO block; 4 MiB probe budget per demuxer open; at most two channels |
 | MPEG audio (`mp3`) | MPEG-1/2/2.5 Layer III; Layer II; Layer I | ID3v2 prefix or MPEG frame sync with a nonzero layer field; 4 MiB probe budget; at most two channels |
-| Ogg (`ogg`) | Vorbis | `OggS` capture pattern and page version 0; 256 KiB probe budget; at most two channels. Ogg Opus and Ogg FLAC share the signature and stay rejected |
+| Ogg (`ogg`) | Vorbis; Opus | `OggS` capture pattern and page version 0; 256 KiB probe budget; at most two channels. Ogg FLAC shares the signature and stays rejected |
 | MP4 family (`mov`) | AAC; ALAC | `ftyp` with major brand `M4A `, `M4B `, `M4V `, `mp41`, `mp42`, `isom`, `dash` or `iso[0-9]`; top-level `moov` and `mdat` plus a validated box tree; at most two channels |
 | ADTS (`aac`) | AAC | ADTS sync word with a valid layer, sample-rate index and frame length, at offset zero or after an ID3v2 tag of at most 32 KiB; 256 KiB probe budget; at most two channels |
 | AIFF (`aiff`) | big-endian signed 8/16/24/32-bit PCM; big-endian 32/64-bit float PCM; A-law; mu-law | `FORM` with `AIFF` or `AIFC` signature; 256 KiB probe budget; at most two channels |
@@ -102,11 +105,11 @@ pairs:
 | ASF/WMA (`asf`) | WMA v1; WMA v2 | 16-byte ASF Header Object GUID with a validated header object tree (at most 1024 objects); 4 MiB probe budget; content encryption objects rejected; at most two channels |
 
 The plugin rejects signed 8-bit and big-endian/RIFX WAV variants, MPEG Layer I
-in WAV, Ogg FLAC, Ogg Opus, MOV/QuickTime brands, little-endian or compressed
-AIFF codecs other than the approved AIFC entries, Monkey's Audio versions
-outside 3.80 through 3.99, unsupported APE bit depths, other codecs, more than
-two channels, malformed or unrelated data, and URI or network paths in the
-local reader.
+in WAV, Ogg FLAC, MOV/QuickTime brands, little-endian or compressed AIFF
+codecs other than the approved AIFC entries, Monkey's Audio versions outside
+3.80 through 3.99, unsupported APE bit depths, other codecs, more than two
+channels, malformed or unrelated data, and URI or network paths in the local
+reader.
 
 The ASF policy admits only the WMA v1 and v2 pairs with verified offline
 fixtures. WMA Pro, WMA Lossless and WMA Voice stay out of playback because
@@ -133,6 +136,27 @@ the plugin stays bounded either way. A truncated Vorbis page stream is
 refused, and malformed or unreadable streams report the filename fallback
 or unknown (`N/A`) title and File Info fields instead of hanging or
 overflowing. MP3 keeps its float path; Vorbis does not join it.
+
+Ogg Opus plays through the shared S16 path for `.opus`, `.ogg` and `.oga`
+files selected by content. The fixtures encode 48 kHz mono and stereo PCM with
+libopus through the FFmpeg CLI, then decode with the FFmpeg decoder. The
+OpusHead pre-skip of 312 samples and the final-granule trimming produce exact
+source sample counts and match the CLI within two S16 LSB; chained streams
+concatenate their logical streams (a two-chain fixture decodes 96000 frames).
+FFmpeg reports only the first chain's duration for a chained file, so reported
+duration remains that chain after pre-skip correction. Probe duration subtracts
+`initial_padding` for Opus in the stream or fallback format time base and
+returns unknown when duration is absent, zero or shorter than pre-skip, without
+overflow. A fixture whose audio page granules are zero reports unknown duration
+(`N/A` in File Info) and plays bounded audio. Trailing bytes after the last Ogg page keep the tags and
+decode the same PCM. Truncated Opus streams, six-channel Opus, unrelated
+containers and Ogg FLAC are rejected. OpusTags metadata feeds the shared title
+formatting and read-only File Info paths. The Opus fixture helper patches
+OpusHead output gain and Ogg page granules and recomputes the page CRC; the
+tests verify header gain and ReplayGain fields each apply once, including a
+nonzero equalizer preamp, and that equalizer bypass preserves both gains. The
+plugin links FFmpeg without a standalone libopus decoder. Local evidence uses
+FFmpeg 8.1.2; the enabled CI matrix defines FFmpeg 6.1 and 8.x jobs.
 
 Untagged MP3 files are recognized from MPEG-1/2/2.5 frame sync with a
 nonzero layer field, not only from an ID3v2 prefix. A malformed leading
@@ -342,7 +366,7 @@ mono FLAC at 48 kHz. The 24-bit case checks rounding at signed extremes without
 overflow. Other FLAC bit depths are not in the tested matrix. WAV variations
 are encoded from deterministic S16 source PCM; this is not a claim about every
 possible source depth or sample rate. MP2, MPEG-in-WAV, AIFF, WavPack, AC-3,
-E-AC-3 and ASF/WMA fixtures are encoded by the local FFmpeg CLI from
+E-AC-3, ASF/WMA and Opus fixtures are encoded by the local FFmpeg CLI from
 deterministic source PCM. ASF metadata and property mutations are
 deterministic byte-level edits of those files described in
 [TESTING](TESTING.md#generated-audio-fixtures). Layer I and Musepack SV7/SV8
@@ -355,9 +379,9 @@ Local policy-matrix evidence uses FFmpeg 8.1.2. The enabled CI matrix defines
 FFmpeg 6.1 and 8.x jobs; a new pair still needs passing evidence on the
 supported versions before it is advertised.
 
-Vorbis comments feed title formatting and the shared read-only File Info
-dialog. Missing tags fall back to the filename. FLAC uses the same FFmpeg
-helper as WAV and adds no libFLAC dependency. Headers and read-ahead count
+Vorbis comments and OpusTags feed title formatting and the shared read-only
+File Info dialog. Missing tags fall back to the filename. FLAC and Opus use the
+same FFmpeg helper as WAV and add no libFLAC or libopus dependency. Headers and read-ahead count
 toward each probe budget. Native FLAC receives a fresh 4 MiB budget on reopen;
 seeking past padding consumes no read budget.
 

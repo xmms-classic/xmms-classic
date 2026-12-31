@@ -19,7 +19,7 @@ jobs:
   build:
     name: Build and push ci-noble image
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Check out the image definition
         # actions/checkout v7.0.1
@@ -44,14 +44,8 @@ jobs:
             -v "$GITHUB_WORKSPACE:/src" -w /src \
             ghcr.io/xmms-classic/xmms-classic/ci-noble:latest bash -ec '
               sh tools/ffmpeg-build-check.sh versions 6.1
-              meson setup build/image-check \
-                -Dgtk-mcp=disabled --buildtype=debugoptimized \
-                --wrap-mode=nodownload -Daac=enabled -Dffaudio=enabled
-              meson setup build/image-minimal \
-                -Dgtk-mcp=disabled --buildtype=debugoptimized \
-                --wrap-mode=nodownload -Daac=disabled -Dffaudio=disabled \
-                -Dopengl=disabled -Dmikmod=disabled -Dvorbis=disabled \
-                -Dalsa=disabled
+              sh tools/ffmpeg-build-check.sh enabled build/image-enabled 6.1
+              sh tools/ffmpeg-build-check.sh minimal build/image-minimal
             '
 
       - name: Push the image
