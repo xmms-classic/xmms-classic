@@ -5,7 +5,6 @@
 #include "network.h"
 #include "plugin-utils.h"
 #include "policy.h"
-#include "id3-preference.h"
 #include "replaygain.h"
 #include "eq_db.h"
 #include "../ffmpeg/decoder.h"
@@ -352,7 +351,6 @@ static void ffaudio_start_output(void)
 		return;
 	}
 	ff_audio_config_load(&config);
-	ffaudio_apply_id3_preference(path, input, &config);
 	rg_config.use_replaygain = config.use_replaygain;
 	rg_config.use_anticlip = config.use_anticlip;
 	rg_config.use_booster = config.use_booster;
@@ -360,8 +358,8 @@ static void ffaudio_start_output(void)
 	replaygain = ff_replaygain_setup(&rg_config, input->format,
 					 input->stream_index);
 	g_autofree char *network_title = ffaudio_take_stream_title();
-	g_autofree char *formatted = ffaudio_title(&input->tags, path,
-						   &config);
+	g_autofree char *formatted = ffaudio_input_title(path, input,
+							 &config);
 	const char *title = network_title ? network_title : formatted;
 	ff_audio_config_clear(&config);
 	g_mutex_lock(&lock);

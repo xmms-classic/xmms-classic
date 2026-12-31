@@ -34,6 +34,13 @@ gchar *ffaudio_title(const InputTags *tags, const char *path,
 		tags, path, config->tag_override ? config->tag_format : NULL);
 }
 
+gchar *ffaudio_input_title(const char *path, FfInput *input,
+			   const FfAudioConfig *config)
+{
+	ffaudio_apply_id3_preference(path, input, config);
+	return ffaudio_title(&input->tags, path, config);
+}
+
 void ffaudio_song_info(char *path, char **title, int *length)
 {
 	*title = NULL;
