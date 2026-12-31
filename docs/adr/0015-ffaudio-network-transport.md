@@ -70,7 +70,7 @@ control over deadlines, buffering, redirects, proxy and cleanup.
 ## Tested limits and evidence (2026-12-31)
 
 `test-ffaudio-network` uses only loopback servers and fake loopback DNS, with
-no audio hardware or external network. All 59 cases pass on FFmpeg 8.1.2,
+no audio hardware or external network. All registered cases pass on FFmpeg 8.1.2,
 GLib 2.90 and glib-networking 2.90. Tested limits:
 
 - TLS verification accepts the test CA and rejects an untrusted certificate
