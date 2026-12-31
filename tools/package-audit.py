@@ -8,8 +8,9 @@ availability through the staged libavcodec/libavformat, installed and artifact
 sizes, and the license/source/update obligations recorded for the package
 format. It never claims a codec or license check passed when its inputs are
 unavailable: a missing codec probe fails the audit, or produces a partial
-report when explicitly allowed; license gaps, non-free FFmpeg builds, and
-missing staged notices also fail the audit.
+report when explicitly allowed; license gaps, non-free FFmpeg builds, missing
+or unparseable FFmpeg configure configuration, and missing staged notices also
+fail the audit.
 """
 from __future__ import annotations
 
@@ -19,6 +20,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -404,9 +406,36 @@ def resolve_library(stage: Path, needed_name: str, lib_dirs: list[Path]) -> Path
     return None
 
 
+def extract_ffmpeg_configs(data: bytes) -> tuple[list[str], bool]:
+    """Return complete configure strings and whether a malformed one appeared."""
+    configs: list[str] = []
+    saw_prefix = False
+    for match in re.finditer(rb"--prefix=[^\x00]*", data):
+        saw_prefix = True
+        raw = match.group(0)
+        try:
+            text = raw.decode("ascii")
+        except UnicodeDecodeError:
+            continue
+        if any(ord(char) < 32 or ord(char) > 126 for char in text):
+            continue
+        if not re.match(r"^--prefix=\S+(?: .*)?$", text):
+            continue
+        try:
+            tokens = shlex.split(text)
+        except ValueError:
+            continue
+        if not tokens or not tokens[0].startswith("--prefix="):
+            continue
+        if text not in configs:
+            configs.append(text)
+    return configs, saw_prefix
+
+
 def ffmpeg_runtime_info(paths: list[Path]) -> dict[str, object]:
     version = None
-    config = None
+    configs: list[str] = []
+    saw_prefix = False
     for path in paths:
         try:
             data = path.read_bytes()
@@ -416,15 +445,33 @@ def ffmpeg_runtime_info(paths: list[Path]) -> dict[str, object]:
             match = re.search(rb"FFmpeg version ([0-9][0-9A-Za-z.+:~-]*)", data)
             if match:
                 version = match.group(1).decode("ascii", "replace")
-        if config is None:
-            match = re.search(rb"--prefix=[^\x00]{20,2000}--enable-shared", data)
-            if match:
-                config = match.group(0).decode("ascii", "replace")
+        found, prefix_seen = extract_ffmpeg_configs(data)
+        saw_prefix = saw_prefix or prefix_seen
+        for config in found:
+            if config not in configs:
+                configs.append(config)
+    config = configs[0] if configs else None
+    if config is not None:
+        config_status = "ok"
+    elif saw_prefix:
+        config_status = "unparseable"
+    else:
+        config_status = "missing"
+    enable_gpl = False
+    nonfree: bool | None = None
+    if config is not None:
+        tokens = set(shlex.split(config))
+        enable_gpl = "--enable-gpl" in tokens
+        nonfree = any(
+            "--enable-nonfree" in set(shlex.split(candidate))
+            for candidate in configs
+        )
     return {
         "runtime_version": version,
         "build_config": config,
-        "enable_gpl": bool(config and "--enable-gpl" in config),
-        "nonfree": bool(config and "--enable-nonfree" in config),
+        "build_config_status": config_status,
+        "enable_gpl": enable_gpl,
+        "nonfree": nonfree,
     }
 
 
@@ -830,10 +877,17 @@ def audit(stage: Path, format_name: str, artifact: Path | None,
     ffmpeg_info = ffmpeg_runtime_info(resolved_ffmpeg) if resolved_ffmpeg else {
         "runtime_version": None,
         "build_config": None,
+        "build_config_status": "missing",
         "enable_gpl": False,
-        "nonfree": False,
+        "nonfree": None,
     }
-    if ffmpeg_info["nonfree"]:
+    if resolved_ffmpeg and ffmpeg_info["build_config_status"] != "ok":
+        errors.append(
+            "FFmpeg build configuration is "
+            f"{ffmpeg_info['build_config_status']}; cannot verify that "
+            "non-free components are disabled"
+        )
+    elif ffmpeg_info["nonfree"]:
         errors.append(
             "FFmpeg shared libraries were built with non-free components enabled"
         )

@@ -134,7 +134,9 @@ require_text tools/package.sh 'appimage-report.txt' \
 require_text tools/package-smoke.sh 'xvfb-run -a' \
 	'runs staged smoke checks on a headless Xvfb display'
 require_text tools/package-smoke.sh 'ALSA_CONFIG_PATH' \
-	'uses a silent ALSA null output for playback smoke checks'
+	'uses a file-backed ALSA null output for playback smoke checks'
+require_text tools/package-smoke.sh 'write_alsa_capture_config' \
+	'captures decoded PCM during smoke playback checks'
 require_text tools/package-smoke.sh 'type null' \
 	'configures the null ALSA PCM without a sound card'
 require_text tests/meson.build "'test-package-commands'" \
@@ -613,6 +615,13 @@ case ${1:-} in
 	-h|--help) printf 'usage\n' ;;
 	*)
 		printf 'read_bmp(): Error in BMP file: wrong type\n' >&2
+		if [ -n "${ALSA_CONFIG_PATH:-}" ] && [ -f "$ALSA_CONFIG_PATH" ]; then
+			pcm=$(sed -n 's/^[[:space:]]*file "\(.*\)"/\1/p' "$ALSA_CONFIG_PATH" | head -n 1)
+			if [ -n "$pcm" ]; then
+				dd if=/dev/zero bs=2048 count=1 2>/dev/null |
+					LC_ALL=C tr '\000' '\177' >> "$pcm"
+			fi
+		fi
 		sleep 30
 		;;
 esac
@@ -652,7 +661,7 @@ out=$(DISPLAY=:fixture XMMS_SMOKE_PLAYBACK_SECS=1 \
 	/bin/sh "$tools/package-smoke.sh" --version 0.1.0 \
 	--checks playback,discovery,helpers,skin "$stage" 2>&1) || rc=$?
 if [ "$rc" -eq 0 ] &&
-	printf '%s\n' "$out" | grep -q 'ok - playback: staged launcher accepted the WAV fixture' &&
+	printf '%s\n' "$out" | grep -q 'ok - playback:' &&
 	printf '%s\n' "$out" | grep -q 'ok - skin: zipped .wsz skin extracted and loaded' &&
 	printf '%s\n' "$out" | grep -q 'ok - discovery: staged plugins, library, data, and locale layout resolved' &&
 	printf '%s\n' "$out" | grep -q 'ok - helpers: staged binaries launch and report version 0.1.0'; then

@@ -45,7 +45,9 @@ check_versions()
 		die "ffprobe CLI not found in PATH"
 	command -v pkg-config >/dev/null 2>&1 ||
 		die "pkg-config not found in PATH"
-	version_line=$(ffmpeg -version | sed -n '1p')
+	version_output=$(ffmpeg -version) ||
+		die "ffmpeg CLI failed to report its version"
+	version_line=$(printf '%s\n' "$version_output" | sed -n '1p')
 	series=$(printf '%s\n' "$version_line" |
 		sed -n 's/^ffmpeg version \([0-9][0-9]*\.[0-9][0-9]*\).*/\1/p')
 	[ -n "$series" ] || die "cannot parse ffmpeg version: $version_line"
@@ -126,13 +128,21 @@ check_plugin()
 		echo "ffmpeg-build-check: missing $_check_label at $_check_file" >&2
 		return 1
 	}
-	_check_soname=$(readelf -d "$_check_file" 2>/dev/null |
+	if ! _check_dynamic=$(readelf -d "$_check_file" 2>/dev/null); then
+		echo "ffmpeg-build-check: cannot inspect $_check_label at $_check_file" >&2
+		return 1
+	fi
+	_check_soname=$(printf '%s\n' "$_check_dynamic" |
 		sed -n 's/.*(SONAME).*\[\(.*\)\].*/\1/p' | head -n 1)
 	if [ "$_check_soname" != "$(basename "$_check_file")" ]; then
 		echo "ffmpeg-build-check: $_check_label SONAME is '$_check_soname', expected '$(basename "$_check_file")'" >&2
 		return 1
 	fi
-	_check_actual=$(nm -D --defined-only "$_check_file" 2>/dev/null |
+	if ! _check_symbols=$(nm -D --defined-only "$_check_file" 2>/dev/null); then
+		echo "ffmpeg-build-check: cannot list symbols in $_check_label at $_check_file" >&2
+		return 1
+	fi
+	_check_actual=$(printf '%s\n' "$_check_symbols" |
 		awk 'NF >= 3 { print $3 }' | LC_ALL=C sort -u)
 	_check_expected=$(printf '%s\n' "$@" | LC_ALL=C sort -u)
 	if [ "$_check_actual" != "$_check_expected" ]; then
@@ -144,7 +154,10 @@ check_plugin()
 check_staged_common()
 {
 	_stage=$1
-	_version=$(tr -d '\r\n' < "$root/VERSION")
+	_version=$(tr -d '\r\n' < "$root/VERSION") || {
+		echo "ffmpeg-build-check: cannot read VERSION" >&2
+		return 1
+	}
 	for _relative in \
 		usr/bin/xmms-classic \
 		usr/bin/xmms-config \
@@ -170,20 +183,25 @@ check_staged_common()
 		echo "ffmpeg-build-check: staged install contains retired libmpg123.so" >&2
 		return 1
 	fi
-	check_no_ffmpeg "$_stage/usr/bin/xmms-classic" "installed player"
-	check_no_ffmpeg "$_stage/usr/lib/libxmms.so.1" "installed SDK libxmms"
+	check_no_ffmpeg "$_stage/usr/bin/xmms-classic" "installed player" ||
+		return 1
+	check_no_ffmpeg "$_stage/usr/lib/libxmms.so.1" "installed SDK libxmms" ||
+		return 1
 	if [ -e "$_stage/usr/lib/xmms/Input/libwav.so" ]; then
 		echo "ffmpeg-build-check: retired WAV input is present in the stage" >&2
 		return 1
 	fi
 	check_plugin "$_stage/usr/lib/xmms/Input/libtonegen.so" \
-		"installed tonegen input" get_iplugin_info
+		"installed tonegen input" get_iplugin_info || return 1
 	if [ -e "$_stage/usr/lib/xmms/Input/libvorbis.so" ]; then
 		echo "ffmpeg-build-check: retired Vorbis input plugin is installed" >&2
 		return 1
 	fi
 	_check_home=$_stage/.smoke-home
-	mkdir -p "$_check_home"
+	mkdir -p "$_check_home" || {
+		echo "ffmpeg-build-check: cannot create staged smoke home" >&2
+		return 1
+	}
 	_check_version_output=$(HOME="$_check_home" \
 		LD_LIBRARY_PATH="$_stage/usr/lib" \
 		"$_stage/usr/bin/xmms-classic" --version) || {
@@ -207,7 +225,7 @@ check_staged_common()
 verify_enabled_stage()
 {
 	_stage=$1
-	check_staged_common "$_stage"
+	check_staged_common "$_stage" || return 1
 	for _relative in \
 		usr/lib/xmms/Input/libffaudio.so \
 		usr/lib/xmms/libxmms-audio-tags.so; do
@@ -218,10 +236,11 @@ verify_enabled_stage()
 	done
 	check_plugin "$_stage/usr/lib/xmms/Input/libffaudio.so" \
 		"installed ffaudio input" \
-		get_iplugin_info get_iplugin_eq_db_v1
+		get_iplugin_info get_iplugin_eq_db_v1 || return 1
 	check_plugin "$_stage/usr/lib/xmms/libxmms-audio-tags.so" \
 		"installed audio tag provider" \
-		xmms_audio_artwork_provider_read xmms_audio_tags_provider_read
+		xmms_audio_artwork_provider_read xmms_audio_tags_provider_read ||
+		return 1
 	_ffaudio=$_stage/usr/lib/xmms/Input/libffaudio.so
 	if ! _ffaudio_dynamic=$(readelf -d "$_ffaudio" 2>/dev/null); then
 		echo "ffmpeg-build-check: cannot inspect installed ffaudio input" >&2
@@ -246,7 +265,7 @@ verify_enabled_stage()
 verify_minimal_stage()
 {
 	_stage=$1
-	check_staged_common "$_stage"
+	check_staged_common "$_stage" || return 1
 	for _relative in \
 		usr/lib/xmms/Input/libaac.so \
 		usr/lib/xmms/Input/libffaudio.so \

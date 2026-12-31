@@ -83,7 +83,8 @@ write_wav_fixture()
 	write_le16 8 "$_wav"
 	printf 'data' >> "$_wav"
 	write_le32 "$_data_bytes" "$_wav"
-	dd if=/dev/zero bs="$_data_bytes" count=1 >> "$_wav" 2>/dev/null
+	dd if=/dev/zero bs="$_data_bytes" count=1 2>/dev/null |
+		LC_ALL=C tr '\000' '\177' >> "$_wav"
 }
 
 write_wsz_fixture()
@@ -137,6 +138,36 @@ ctl.!default {
 EOF
 }
 
+write_alsa_capture_config()
+{
+	_alsa=$1
+	_pcm_file=$2
+	cat > "$_alsa" <<EOF
+pcm.!default {
+	type file
+	file "$_pcm_file"
+	format "raw"
+	slave.pcm {
+		type null
+	}
+}
+ctl.!default {
+	type null
+}
+EOF
+}
+
+pcm_ready()
+{
+	_pcm_file=$1
+	_pcm_min=$2
+	[ -s "$_pcm_file" ] || return 1
+	_pcm_size=$(wc -c < "$_pcm_file" | tr -d ' ')
+	[ "$_pcm_size" -ge "$_pcm_min" ] || return 1
+	LC_ALL=C od -An -tx1 "$_pcm_file" |
+		tr -d ' 0\n' | grep -q .
+}
+
 check_requested()
 {
 	case ",$checks," in
@@ -163,8 +194,9 @@ EOF
 			;;
 	esac
 	[ "$_secs" -gt 0 ] || _secs=1
+	_pcm=$tmp/playback-pcm.raw
 	_alsa_config=$tmp/alsa-null.conf
-	write_alsa_null_config "$_alsa_config"
+	write_alsa_capture_config "$_alsa_config" "$_pcm"
 	_rc=0
 	if command -v xvfb-run >/dev/null 2>&1; then
 		(
@@ -186,7 +218,14 @@ EOF
 		return
 	fi
 	if [ "$_rc" -eq 124 ]; then
-		ok "playback: staged launcher accepted the WAV fixture and stayed alive"
+		if pcm_ready "$_pcm" 64; then
+			ok "playback: staged launcher decoded the WAV fixture and wrote PCM"
+		else
+			not_ok "playback: launcher stayed alive but wrote no decoded PCM output"
+			if [ -s "$_log" ]; then
+				sed -n '1,20p' "$_log" >&2
+			fi
+		fi
 	else
 		not_ok "playback: staged launcher exited $_rc before the smoke window"
 		if [ -s "$_log" ]; then
@@ -630,7 +669,10 @@ alsa_cfg=$4
 wav=$5
 secs=$6
 
-mkdir -p "$base/home/.xmms" "$base/tmp" "$base/runtime"
+mkdir -p "$base/home/.xmms" "$base/tmp" "$base/runtime" \
+	"$base/config" "$base/snap-common" "$base/snap-data" "$base/snap-real"
+export SNAP_USER_COMMON="$base/snap-common" \
+	SNAP_USER_DATA="$base/snap-data" SNAP_REAL_HOME="$base/snap-real"
 if [ "$mode" = enabled ]; then
 	active=TRUE
 	preamp=6.0
@@ -667,6 +709,7 @@ if command -v xvfb-run >/dev/null 2>&1; then
 		xvfb-run -a timeout -k 2 "$secs" env \
 		HOME="$base/home" TMPDIR="$base/tmp" \
 		XDG_RUNTIME_DIR="$base/runtime" \
+		XDG_CONFIG_HOME="$base/config" \
 		XMMS_USER_DIR="$base/home/.xmms" \
 		"$launcher" "$wav" >"$base/player.log" 2>&1 || rc=$?
 elif [ -n "${DISPLAY:-}" ]; then
@@ -674,23 +717,29 @@ elif [ -n "${DISPLAY:-}" ]; then
 	ALSA_CONFIG_PATH="$alsa_cfg" timeout -k 2 "$secs" env \
 		HOME="$base/home" TMPDIR="$base/tmp" \
 		XDG_RUNTIME_DIR="$base/runtime" \
+		XDG_CONFIG_HOME="$base/config" \
 		XMMS_USER_DIR="$base/home/.xmms" \
 		"$launcher" "$wav" >"$base/player.log" 2>&1 || rc=$?
 else
 	exit 125
 fi
-[ "$rc" -eq 124 ] || exit "$rc"
-exit 0
+if [ "$rc" -eq 124 ]; then
+	exit 0
+fi
+echo "eq-session: player exited $rc before the smoke window" >&2
+exit 1
 EOF
 
 	_wav=$tmp/eq-fixture.wav
 	write_wav_fixture "$_wav"
-	_alsa_cfg=$tmp/eq-alsa.conf
-	write_alsa_null_config "$_alsa_cfg"
 	_secs=${XMMS_SMOKE_PLAYBACK_SECS:-2}
 	_eq_fail=0
 	for _mode in bypassed enabled; do
 		_base=$tmp/eq-$_mode
+		mkdir -p "$_base"
+		_alsa_cfg=$_base/alsa.conf
+		_pcm=$_base/pcm.raw
+		write_alsa_capture_config "$_alsa_cfg" "$_pcm"
 		_rc=0
 		/bin/sh "$_eq_inner" "$_mode" "$_base" "$launcher" \
 			"$_alsa_cfg" "$_wav" "$_secs" \
@@ -699,10 +748,18 @@ EOF
 			not_ok "eq: $_mode playback did not stay alive (exit $_rc)"
 			sed -n '1,20p' "$_base/player.log" 2>/dev/null >&2 || :
 			_eq_fail=1
+		elif ! pcm_ready "$_pcm" 64; then
+			not_ok "eq: $_mode playback wrote no decoded PCM output"
+			sed -n '1,20p' "$_base/player.log" 2>/dev/null >&2 || :
+			_eq_fail=1
 		fi
 	done
 	if [ "$_eq_fail" -eq 0 ]; then
-		ok "eq: staged launcher played offline WAV with bypassed and enabled equalizer"
+		if cmp -s "$tmp/eq-bypassed/pcm.raw" "$tmp/eq-enabled/pcm.raw"; then
+			not_ok "eq: enabled and bypassed modes produced identical PCM output"
+		else
+			ok "eq: staged launcher decoded WAV and changed PCM with the equalizer"
+		fi
 	fi
 }
 
@@ -731,7 +788,9 @@ check_legacy_plugin()
 	_legacy_tmp=$tmp/legacy-tmp
 	_legacy_runtime=$_legacy_home/runtime
 	_legacy_log=$tmp/legacy-player.log
-	mkdir -p -m 700 "$_legacy_home" "$_legacy_tmp" "$_legacy_runtime"
+	mkdir -p -m 700 "$_legacy_home" "$_legacy_tmp" "$_legacy_runtime" \
+		"$_legacy_home/common" "$_legacy_home/data" \
+		"$_legacy_home/real" "$_legacy_home/config"
 	cp -aL "$plugin_dir" "$_legacy_plugins" ||
 		{ not_ok "legacy-plugin: could not copy staged plugins"; return; }
 	if ! "$_unzip" -p "$_fixture" libtonegen.so \
@@ -748,8 +807,9 @@ check_legacy_plugin()
 		not_ok "legacy-plugin: legacy fixture does not export get_iplugin_info"
 		return
 	fi
+	_legacy_pcm=$tmp/legacy-pcm.raw
 	_alsa_cfg=$tmp/legacy-alsa.conf
-	write_alsa_null_config "$_alsa_cfg"
+	write_alsa_capture_config "$_alsa_cfg" "$_legacy_pcm"
 	_secs=${XMMS_SMOKE_PLAYBACK_SECS:-2}
 	_rc=0
 	if command -v xvfb-run >/dev/null 2>&1; then
@@ -760,6 +820,10 @@ check_legacy_plugin()
 				timeout -k 2 "$_secs" env \
 				HOME="$_legacy_home" TMPDIR="$_legacy_tmp" \
 				XDG_RUNTIME_DIR="$_legacy_runtime" \
+				XDG_CONFIG_HOME="$_legacy_home/config" \
+				SNAP_USER_COMMON="$_legacy_home/common" \
+				SNAP_USER_DATA="$_legacy_home/data" \
+				SNAP_REAL_HOME="$_legacy_home/real" \
 				XMMS_USER_DIR="$_legacy_home/.xmms" \
 				XMMS_PLUGIN_DIR="$_legacy_plugins" \
 				"$launcher" "tone://440" >"$_legacy_log" 2>&1
@@ -771,6 +835,10 @@ check_legacy_plugin()
 				timeout -k 2 "$_secs" env \
 				HOME="$_legacy_home" TMPDIR="$_legacy_tmp" \
 				XDG_RUNTIME_DIR="$_legacy_runtime" \
+				XDG_CONFIG_HOME="$_legacy_home/config" \
+				SNAP_USER_COMMON="$_legacy_home/common" \
+				SNAP_USER_DATA="$_legacy_home/data" \
+				SNAP_REAL_HOME="$_legacy_home/real" \
 				XMMS_USER_DIR="$_legacy_home/.xmms" \
 				XMMS_PLUGIN_DIR="$_legacy_plugins" \
 				"$launcher" "tone://440" >"$_legacy_log" 2>&1
@@ -780,7 +848,12 @@ check_legacy_plugin()
 		return
 	fi
 	if [ "$_rc" -eq 124 ]; then
-		ok "legacy-plugin: staged launcher kept the legacy tonegen plugin loaded"
+		if pcm_ready "$_legacy_pcm" 1024; then
+			ok "legacy-plugin: tonegen initialized and wrote decoded tone PCM"
+		else
+			not_ok "legacy-plugin: launcher stayed alive but tonegen wrote no PCM output"
+			sed -n '1,20p' "$_legacy_log" >&2
+		fi
 	else
 		not_ok "legacy-plugin: staged launcher exited $_rc with the legacy plugin"
 		sed -n '1,20p' "$_legacy_log" >&2
