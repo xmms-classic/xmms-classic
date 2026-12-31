@@ -147,7 +147,8 @@ cmd_tooling_tests()
 
 cmd_lint()
 {
-	sh tools/run-c-lint.sh
+	sh tools/run-c-lint.sh || exit $?
+	XMMS_C_LINT_BASELINE_DONE=1 sh tests/test-c-lint.sh "$root"
 }
 
 record_phase()

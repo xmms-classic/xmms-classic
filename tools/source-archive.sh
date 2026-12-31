@@ -274,7 +274,10 @@ verify_archive()
 			verify_tmp=
 		fi
 	}
-	trap verify_cleanup EXIT HUP INT TERM
+	trap verify_cleanup EXIT
+	trap 'exit 129' HUP
+	trap 'exit 130' INT
+	trap 'exit 143' TERM
 
 	phase_begin extraction
 	gzip -t "$verify_archive_path" || die "not a gzip archive: $verify_archive_path"

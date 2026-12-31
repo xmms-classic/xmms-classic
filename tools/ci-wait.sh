@@ -248,7 +248,10 @@ fi
 tmpdir=$(mktemp -d "${TMPDIR:-/tmp}/xmms-ci-wait.XXXXXX") ||
 	die "cannot create temporary directory"
 gh_err_file=$tmpdir/gh.err
-trap 'rm -rf "$tmpdir"' EXIT HUP INT TERM
+trap 'rm -rf "$tmpdir"' EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 start=$(date +%s)
 
 # Resolve the target commit so only runs of the current head are awaited.

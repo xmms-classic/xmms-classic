@@ -335,42 +335,49 @@ static void test_adaptive_effects(void)
 	gfloat stale_snow;
 	gfloat stale_light;
 	gfloat first_snow;
+	guint full_lights;
+	guint reduced_lights;
+	guint last_light;
 
 	g_assert_nonnull(model);
 	christmas_effects_init(&effects, model);
+	full_lights = effects.light_count;
+	reduced_lights = christmas_render_quality_count(
+		CHRISTMAS_QUALITY_REDUCED, full_lights);
+	last_light = full_lights - 1;
 	audio.time = 5.0f;
 	audio.energy = 0.4f;
 	christmas_effects_update_quality(&effects, &audio,
 					 CHRISTMAS_QUALITY_FULL);
 	g_assert_cmpuint(effects.active_snowflakes, ==,
 			 CHRISTMAS_SNOWFLAKE_COUNT);
-	g_assert_cmpuint(effects.active_lights, ==, 24);
+	g_assert_cmpuint(effects.active_lights, ==, full_lights);
 	first_snow = effects.snow_vertices[1];
 	stale_snow = effects.snow_vertices[150 * CHRISTMAS_SNOW_VERTICES_PER_FLAKE *
 					   CHRISTMAS_SNOW_FLOATS_PER_VERTEX + 1];
-	stale_light = effects.lights[23].intensity;
+	stale_light = effects.lights[last_light].intensity;
 	audio.time = 6.0f;
 	christmas_effects_update_quality(&effects, &audio,
 					 CHRISTMAS_QUALITY_REDUCED);
 	g_assert_cmpuint(effects.active_snowflakes, ==,
 			 CHRISTMAS_SNOWFLAKE_COUNT / 2);
-	g_assert_cmpuint(effects.active_lights, ==, 12);
+	g_assert_cmpuint(effects.active_lights, ==, reduced_lights);
 	g_assert_cmpint(effects.quality, ==, CHRISTMAS_QUALITY_REDUCED);
 	g_assert_cmpfloat(effects.snow_vertices[1], !=, first_snow);
 	g_assert_cmpfloat(effects.snow_vertices[150 * CHRISTMAS_SNOW_VERTICES_PER_FLAKE *
 					    CHRISTMAS_SNOW_FLOATS_PER_VERTEX + 1],
 			  ==, stale_snow);
-	g_assert_cmpfloat(effects.lights[23].intensity, ==, stale_light);
+	g_assert_cmpfloat(effects.lights[last_light].intensity, ==, stale_light);
 	audio.time = 7.0f;
 	christmas_effects_update_quality(&effects, &audio,
 					 CHRISTMAS_QUALITY_FULL);
 	g_assert_cmpuint(effects.active_snowflakes, ==,
 			 CHRISTMAS_SNOWFLAKE_COUNT);
-	g_assert_cmpuint(effects.active_lights, ==, 24);
+	g_assert_cmpuint(effects.active_lights, ==, full_lights);
 	g_assert_cmpfloat(effects.snow_vertices[150 * CHRISTMAS_SNOW_VERTICES_PER_FLAKE *
 					       CHRISTMAS_SNOW_FLOATS_PER_VERTEX + 1],
 			  !=, stale_snow);
-	g_assert_cmpfloat(effects.lights[23].intensity, !=, stale_light);
+	g_assert_cmpfloat(effects.lights[last_light].intensity, !=, stale_light);
 	christmas_effects_free(&effects);
 	christmas_model_free(model);
 }

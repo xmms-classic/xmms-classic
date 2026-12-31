@@ -393,7 +393,8 @@
           "test-ci-wait",
           "test-quality-tools",
           "test-dev-just",
-          "test-dev-scheduler"
+          "test-dev-scheduler",
+          "test-runner-timeout"
         ]
       },
       "build": {
@@ -3259,6 +3260,7 @@
         "/playlist-model/import-eof-arms-deferred-play",
         "/playlist-model/import-eof-no-advance-stops",
         "/playlist-model/import-stop-cancels-deferred",
+        "/playlist-model/import-explicit-play-cancels-deferred",
         "/playlist-model/import-live-search",
         "/playlist-model/work-bulk-queue-priority",
         "/playlist-model/work-state-lifetime"
@@ -4021,6 +4023,7 @@
       "required_cases": [
         "/two-core-launch/enlarge-shared-edits",
         "/two-core-launch/first-run-eq-migration",
+        "/two-core-launch/ordered-shared-edits",
         "/two-core-launch/prefs-apply-reconcile",
         "/two-core-launch/save-restart-both-orders",
         "/two-core-launch/separate-window-placement",

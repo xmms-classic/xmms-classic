@@ -59,13 +59,15 @@ static void test_eof_no_advance_does_not_resume(void)
 {
 	gchar *root;
 	GPtrArray *files = NULL;
+	GList *expected;
 	guint total;
 
 	reset_state();
 	cfg.no_playlist_advance = TRUE;
 	add_entry("/base/last.mp3", "last", -1);
 	root = import_tree_make(150, &files);
-	total = g_list_length(import_tree_expected_paths(files));
+	expected = import_tree_expected_paths(files);
+	total = g_list_length(expected);
 	playlist_ins_dir(root, -1, TRUE);
 	playlist_play();
 	g_assert_true(fake_input_playing);
@@ -73,6 +75,7 @@ static void test_eof_no_advance_does_not_resume(void)
 	g_assert_false(fake_input_playing);
 	g_assert_true(import_test_pump_until_length(total + 1, 5000));
 	g_assert_false(fake_input_playing);
+	g_list_free_full(expected, g_free);
 	g_ptr_array_free(files, TRUE);
 	test_remove_tree(root);
 	g_free(root);
@@ -83,11 +86,13 @@ static void test_stop_cancels_deferred_play(void)
 {
 	gchar *root;
 	GPtrArray *files = NULL;
+	GList *expected;
 	guint total;
 
 	reset_state();
 	root = import_tree_make(150, &files);
-	total = g_list_length(import_tree_expected_paths(files));
+	expected = import_tree_expected_paths(files);
+	total = g_list_length(expected);
 	playlist_ins_dir(root, -1, TRUE);
 	playlist_play();
 	playlist_import_cancel_deferred_play();
@@ -104,6 +109,37 @@ static void test_stop_cancels_deferred_play(void)
 	playlist_import_cancel_deferred_play();
 	g_assert_true(import_test_pump_until_length(total + 1, 5000));
 	g_assert_false(fake_input_playing);
+	g_list_free_full(expected, g_free);
+	g_ptr_array_free(files, TRUE);
+	test_remove_tree(root);
+	g_free(root);
+	reset_state();
+}
+
+static void test_explicit_play_cancels_deferred_play(void)
+{
+	gchar *root;
+	GPtrArray *files = NULL;
+	GList *expected;
+	guint total;
+
+	reset_state();
+	add_entry("/base/last.mp3", "last", -1);
+	root = import_tree_make(150, &files);
+	expected = import_tree_expected_paths(files);
+	total = g_list_length(expected);
+	playlist_ins_dir(root, -1, TRUE);
+	playlist_play();
+	g_assert_true(fake_input_playing);
+	playlist_eof_reached();
+	g_assert_false(fake_input_playing);
+	playlist_play();
+	g_assert_true(fake_input_playing);
+	g_assert_true(import_test_pump_until_length(total + 1, 5000));
+	g_assert_cmpint(get_playlist_position(), ==, 0);
+	g_assert_cmpstr(playlist_get_filename(get_playlist_position()), ==,
+			"/base/last.mp3");
+	g_list_free_full(expected, g_free);
 	g_ptr_array_free(files, TRUE);
 	test_remove_tree(root);
 	g_free(root);
@@ -118,4 +154,6 @@ void playlist_model_import_deferred_register_tests(void)
 			test_eof_no_advance_does_not_resume);
 	g_test_add_func("/playlist-model/import-stop-cancels-deferred",
 			test_stop_cancels_deferred_play);
+	g_test_add_func("/playlist-model/import-explicit-play-cancels-deferred",
+			test_explicit_play_cancels_deferred_play);
 }
