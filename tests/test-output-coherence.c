@@ -71,6 +71,224 @@ static void test_output_time_transfer_coherence(void)
 	g_byte_array_free(c.device, TRUE);
 }
 
+/* A sink without a device-delay callback: the query must snapshot the
+   last published position instead of spinning behind a blocked write. */
+static int snapshot_write_chunk(void *ctx, const char *buf, int len)
+{
+	(void) ctx;
+	(void) buf;
+	return len;
+}
+
+static const OutputCoreOps snapshot_ops = {
+	.write_chunk = snapshot_write_chunk,
+};
+
+static output_core *snapshot_start(const OutputCoreOps *ops, void *ctx)
+{
+	OutputCoreFormat fmt = fmt16(44100, 2);
+	output_core *core;
+
+	core = output_core_new(ops, ctx);
+	output_core_set_formats(core, &fmt, &fmt, &fmt);
+	g_assert_true(output_core_start(core, 65536, 0, 0, 8820, FALSE,
+					FALSE));
+	output_core_set_prebuffer(core, FALSE);
+	return core;
+}
+
+static void fill_played(output_core *core)
+{
+	char data[44100];
+
+	memset(data, 0, sizeof(data));
+	g_assert_true(output_core_write(core, data, sizeof data));
+	while (output_core_used(core) > 0)
+		g_assert_true(output_core_pump_once(core));
+	g_assert_cmpuint(output_core_output_bytes(core), ==, 44100);
+}
+
+static void test_output_time_blocked_write_snapshot_body(void)
+{
+	output_core *core;
+	gint64 start, elapsed;
+	int time;
+
+	core = snapshot_start(&snapshot_ops, NULL);
+	fill_played(core);
+
+	core->transfer_pending = TRUE;
+	start = g_get_monotonic_time();
+	time = output_core_output_time(core);
+	elapsed = g_get_monotonic_time() - start;
+	g_assert_cmpint(elapsed, <, 100 * 1000);
+	g_assert_cmpint(time, ==, 250);
+	core->transfer_pending = FALSE;
+
+	output_core_stop(core);
+	output_core_destroy(core);
+}
+
+static void test_output_time_blocked_write_snapshot(void)
+{
+	if (!g_test_subprocess())
+	{
+		g_test_trap_subprocess(NULL, 2 * G_TIME_SPAN_SECOND, 0);
+		g_test_trap_assert_passed();
+		return;
+	}
+
+	test_output_time_blocked_write_snapshot_body();
+}
+
+static int bounded_device_buffer_used(void *ctx)
+{
+	(void) ctx;
+	return 17640;
+}
+
+static const OutputCoreOps bounded_ops = {
+	.write_chunk = snapshot_write_chunk,
+	.device_buffer_used = bounded_device_buffer_used,
+};
+
+static void test_output_time_blocked_device_write_bounded_body(void)
+{
+	output_core *core;
+	gint64 start, elapsed;
+	int time;
+
+	core = snapshot_start(&bounded_ops, NULL);
+	fill_played(core);
+	g_assert_cmpint(output_core_output_time(core), ==, 150);
+
+	core->transfer_pending = TRUE;
+	start = g_get_monotonic_time();
+	time = output_core_output_time(core);
+	elapsed = g_get_monotonic_time() - start;
+	g_assert_cmpint(elapsed, <, 100 * 1000);
+	g_assert_cmpint(time, ==, 150);
+	core->transfer_pending = FALSE;
+
+	output_core_stop(core);
+	output_core_destroy(core);
+}
+
+static void test_output_time_blocked_device_write_bounded(void)
+{
+	if (!g_test_subprocess())
+	{
+		g_test_trap_subprocess(NULL, 2 * G_TIME_SPAN_SECOND, 0);
+		g_test_trap_assert_passed();
+		return;
+	}
+
+	test_output_time_blocked_device_write_bounded_body();
+}
+
+static int unknown_device_buffer_used(void *ctx)
+{
+	Fixture *f = ctx;
+
+	return f->device_buffer;
+}
+
+static const OutputCoreOps unknown_delay_ops = {
+	.write_chunk = snapshot_write_chunk,
+	.device_buffer_used = unknown_device_buffer_used,
+};
+
+static void test_output_time_unknown_delay_freezes(void)
+{
+	Fixture f = { 0 };
+	output_core *core;
+
+	f.device_buffer = 17640;
+	core = snapshot_start(&unknown_delay_ops, &f);
+	fill_played(core);
+	g_assert_cmpint(output_core_output_time(core), ==, 150);
+
+	f.device_buffer = -1;
+	g_assert_cmpint(output_core_output_time(core), ==, 150);
+	f.device_buffer = 17640;
+	g_assert_cmpint(output_core_output_time(core), ==, 150);
+
+	output_core_stop(core);
+	output_core_destroy(core);
+}
+
+typedef struct
+{
+	output_core *core;
+	int device_used;
+} FailQuery;
+
+static int fail_query_write_chunk(void *ctx, const char *buf, int len)
+{
+	(void) ctx;
+	(void) buf;
+	return len;
+}
+
+static int fail_query_device_buffer_used(void *ctx)
+{
+	FailQuery *fq = ctx;
+
+	output_core_fail(fq->core);
+	return fq->device_used;
+}
+
+static const OutputCoreOps fail_query_ops = {
+	.write_chunk = fail_query_write_chunk,
+	.device_buffer_used = fail_query_device_buffer_used,
+};
+
+static void test_output_time_failure_during_query(void)
+{
+	FailQuery fq = { 0 };
+	char data[8820];
+
+	memset(data, 0, sizeof(data));
+	fq.device_used = 4410;
+	fq.core = snapshot_start(&fail_query_ops, &fq);
+	g_assert_true(output_core_write(fq.core, data, sizeof data));
+	g_assert_true(output_core_pump_once(fq.core));
+
+	g_assert_cmpint(output_core_output_time(fq.core), ==, -2);
+	g_assert_true(output_core_failed(fq.core));
+
+	output_core_stop(fq.core);
+	output_core_destroy(fq.core);
+}
+
+static output_core *stop_probe_core;
+
+static void stop_probe_publishes_failure(void)
+{
+	output_core_fail(stop_probe_core);
+}
+
+static void test_stop_preserves_published_failure(void)
+{
+	Fixture *f = fixture_new();
+	char data[16];
+
+	memset(data, 0, sizeof(data));
+	fixture_start(f, 4096, 0, 0, 100, FALSE);
+	output_core_write(f->core, data, sizeof(data));
+
+	stop_probe_core = f->core;
+	output_core_stop_probe = stop_probe_publishes_failure;
+	output_core_stop(f->core);
+	output_core_stop_probe = NULL;
+	stop_probe_core = NULL;
+
+	g_assert_true(output_core_failed(f->core));
+	g_assert_false(output_core_is_going(f->core));
+
+	fixture_free(f);
+}
+
 static output_core *fail_probe_core;
 
 static void fail_probe_assert_visible(void)
@@ -111,6 +329,16 @@ int main(int argc, char **argv)
 			test_output_time_transfer_coherence);
 	g_test_add_func("/output-core/fail-publication-visible",
 			test_fail_publication_visible);
+	g_test_add_func("/output-core/output-time-blocked-write-snapshot",
+			test_output_time_blocked_write_snapshot);
+	g_test_add_func("/output-core/output-time-blocked-device-write-bounded",
+			test_output_time_blocked_device_write_bounded);
+	g_test_add_func("/output-core/output-time-unknown-delay-freezes",
+			test_output_time_unknown_delay_freezes);
+	g_test_add_func("/output-core/output-time-failure-during-query",
+			test_output_time_failure_during_query);
+	g_test_add_func("/output-core/stop-preserves-published-failure",
+			test_stop_preserves_published_failure);
 
 	return g_test_run();
 }

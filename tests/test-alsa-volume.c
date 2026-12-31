@@ -61,6 +61,10 @@ snd_pcm_sframes_t snd_pcm_writei(snd_pcm_t *pcm, const void *buffer,
 	{
 		int accepted = threshold_device_write(threshold_device, buffer,
 						      bytes);
+		if (accepted <= 0 &&
+		    threshold_device->state != SND_PCM_STATE_PREPARED &&
+		    threshold_device->state != SND_PCM_STATE_RUNNING)
+			return -EBADFD;
 		return accepted / threshold_device->frame_bytes;
 	}
 	g_assert_cmpuint(written_audio_len + bytes, <=,
@@ -328,6 +332,111 @@ static void test_soft_volume_applied_at_device_write(void)
 	alsa_cfg_clear();
 }
 
+static void threshold_fail_mid_query(void)
+{
+	threshold_before_device_delay = NULL;
+	threshold_device_drop(threshold_device);
+	output_core_fail(core);
+}
+
+static void test_failure_spanning_query_reports_failure(void)
+{
+	AlsaThresholdDevice device;
+	char data[44100];
+	int guard = 0;
+
+	memset(data, 0x5a, sizeof data);
+	threshold_device_init(&device, 44100, 2);
+	threshold_core_start_ops(&device, &threshold_race_ops);
+	g_assert_true(output_core_write(core, data, sizeof data));
+	output_core_free(core);
+	output_core_free(core);
+	while (output_core_used(core) > 0 && guard++ < 100)
+		g_assert_true(output_core_pump_once(core));
+	g_assert_cmpint(device.starts, ==, 1);
+	g_assert_true(threshold_device_play(&device, 17640));
+	g_assert_cmpint(alsa_get_output_time(), ==, 100);
+
+	threshold_before_device_delay = threshold_fail_mid_query;
+	g_assert_cmpint(alsa_get_output_time(), ==, -2);
+	threshold_before_device_delay = NULL;
+	g_assert_cmpint(alsa_get_output_time(), ==, -2);
+	g_assert_true(output_core_failed(core));
+	g_assert_false(output_core_is_going(core));
+	threshold_core_stop(&device);
+}
+
+static void test_paused_output_time_freezes(void)
+{
+	AlsaThresholdDevice device;
+	char data[44100];
+	int guard = 0;
+
+	memset(data, 0x5a, sizeof data);
+	threshold_device_init(&device, 44100, 2);
+	threshold_core_start(&device);
+	g_assert_true(output_core_write(core, data, sizeof data));
+	output_core_free(core);
+	output_core_free(core);
+	while (output_core_used(core) > 0 && guard++ < 100)
+		g_assert_true(output_core_pump_once(core));
+	g_assert_cmpint(device.state, ==, SND_PCM_STATE_RUNNING);
+	g_assert_true(threshold_device_play(&device, 17640));
+	g_assert_cmpint(alsa_get_output_time(), ==, 100);
+
+	alsa_pause(TRUE);
+	g_assert_true(output_core_pump_once(core));
+	g_assert_cmpint(device.state, ==, SND_PCM_STATE_PAUSED);
+	g_assert_cmpint(alsa_get_output_time(), ==, 100);
+
+	alsa_pause(FALSE);
+	g_assert_true(output_core_pump_once(core));
+	g_assert_cmpint(device.state, ==, SND_PCM_STATE_RUNNING);
+	g_assert_cmpint(alsa_get_output_time(), ==, 100);
+	g_assert_true(threshold_device_play_all(&device));
+	g_assert_cmpint(alsa_get_output_time(), ==, 250);
+
+	threshold_core_stop(&device);
+}
+
+static void test_dropped_device_holds_position(void)
+{
+	AlsaThresholdDevice device;
+	char data[97020];
+	int guard = 0;
+
+	memset(data, 0x5a, sizeof data);
+	threshold_device_init(&device, 44100, 2);
+	threshold_core_start(&device);
+	g_assert_true(output_core_write(core, data, sizeof data));
+	output_core_free(core);
+	output_core_free(core);
+	while (output_core_used(core) > 8820 && guard++ < 100)
+		g_assert_true(output_core_pump_once(core));
+	g_assert_cmpint(device.queued_bytes, ==, 88200);
+	g_assert_cmpint(device.starts, ==, 1);
+	g_assert_true(threshold_device_play(&device, 17640));
+	g_assert_cmpint(alsa_get_output_time(), ==, 100);
+
+	threshold_device_drop(&device);
+	g_assert_cmpint(alsa_get_output_time(), ==, 100);
+	g_assert_cmpint(alsa_get_output_time(), ==, 100);
+	/* The EOF decision compares the clocks: a frozen position behind
+	   the written clock keeps get_time() away from ordinary EOF. */
+	g_assert_cmpint(alsa_get_written_time(), ==, 550);
+	g_assert_cmpint(alsa_get_output_time() + 1, <,
+			alsa_get_written_time());
+
+	g_test_expect_message(NULL, G_LOG_LEVEL_WARNING,
+			      "*alsa_write_chunk*write error*");
+	while (output_core_used(core) > 0 && guard++ < 200)
+		output_core_pump_once(core);
+	g_test_assert_expected_messages();
+	g_assert_true(output_core_failed(core));
+	g_assert_cmpint(alsa_get_output_time(), ==, -2);
+	threshold_core_stop(&device);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -359,6 +468,12 @@ int main(int argc, char **argv)
 			test_pending_resume_snapshot_race);
 	g_test_add_func("/alsa-volume/threaded-playing-pause-snapshot",
 			test_threaded_playing_pause_snapshot);
+	g_test_add_func("/alsa-volume/failure-spanning-query-reports-failure",
+			test_failure_spanning_query_reports_failure);
+	g_test_add_func("/alsa-volume/paused-output-time-freezes",
+			test_paused_output_time_freezes);
+	g_test_add_func("/alsa-volume/dropped-device-holds-position",
+			test_dropped_device_holds_position);
 
 	return g_test_run();
 }

@@ -27,6 +27,7 @@ struct output_core
 	int rd_index;
 	int wr_index;
 	int output_time_offset;
+	int published_time;
 	int written_bps;
 	guint64 written;
 	guint64 output_bytes;
@@ -62,6 +63,7 @@ static inline int output_core_ring_used_locked(output_core *core)
 }
 
 extern void (*output_core_fail_probe)(void);
+extern void (*output_core_stop_probe)(void);
 
 gboolean output_core_pump_once(output_core *core);
 int output_core_ring_used(output_core *core);

@@ -130,7 +130,7 @@ static gboolean threshold_device_play(AlsaThresholdDevice *device, int bytes)
 		device->queued_bytes -= bytes;
 	}
 	if (device->queued_bytes == 0)
-		device->state = SND_PCM_STATE_SETUP;
+		device->state = SND_PCM_STATE_XRUN;
 	return TRUE;
 }
 

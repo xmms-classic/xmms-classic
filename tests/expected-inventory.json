@@ -654,9 +654,12 @@
         }
       ],
       "required_cases": [
+        "/alsa-volume/dropped-device-holds-position",
         "/alsa-volume/fail-publication-reports-failure",
+        "/alsa-volume/failure-spanning-query-reports-failure",
         "/alsa-volume/fallback-resume-keeps-queued-audio",
         "/alsa-volume/falls-back-without-mixer",
+        "/alsa-volume/paused-output-time-freezes",
         "/alsa-volume/pending-resume-keeps-queued-audio",
         "/alsa-volume/pending-resume-snapshot-race",
         "/alsa-volume/soft-volume-at-device-write",
@@ -3355,8 +3358,14 @@
       "policy": "required",
       "required_cases": [
         "/output-core/fail-publication-visible",
-        "/output-core/output-time-transfer-coherence"
-      ]
+        "/output-core/output-time-blocked-device-write-bounded",
+        "/output-core/output-time-blocked-write-snapshot",
+        "/output-core/output-time-failure-during-query",
+        "/output-core/output-time-transfer-coherence",
+        "/output-core/output-time-unknown-delay-freezes",
+        "/output-core/stop-preserves-published-failure"
+      ],
+      "exact_cases": true
     },
     "test-output-convert": {
       "suites": [

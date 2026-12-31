@@ -202,42 +202,108 @@ int output_core_playing(output_core *core)
 	return TRUE;
 }
 
+#define OUTPUT_TIME_ATTEMPTS 8
+#define OUTPUT_TIME_RETRY_US 500
+
+static int output_core_accept_time(output_core *core, guint64 output_bytes,
+				   guint64 device_used)
+{
+	guint64 played = output_bytes >= device_used ?
+		output_bytes - device_used : 0;
+	int time = core->output_time_offset;
+
+	if (core->output.bps > 0)
+		time += (int) (played * 1000 / core->output.bps);
+	core->published_time = time;
+	return time;
+}
+
+static int output_core_stored_time(output_core *core)
+{
+	int time;
+
+	pthread_mutex_lock(&core->state_lock);
+	time = core->published_time;
+	pthread_mutex_unlock(&core->state_lock);
+	return time;
+}
+
+/* Pairs the submitted byte count with the device delay. Sinks without a
+ * delay callback take one snapshot under the state lock: the worker
+ * publishes the counters together, so the snapshot is coherent even with a
+ * transfer in flight, and the query never waits behind a blocked device
+ * write. Device-backed outputs sample the delay outside the lock and
+ * revalidate the submitted bytes and transfer flag after the sample; a
+ * transfer that straddled the delay sample moves the retry forward a
+ * bounded number of times, and failure that lands during the query turns
+ * the result into -2. A device callback reports a negative estimate when
+ * it has no usable delay, and the exhausted or unusable query falls back
+ * to the last accepted position instead of pairing stale bytes with a
+ * delay that no longer describes the device. */
 int output_core_output_time(output_core *core)
 {
-	guint64 bytes;
-	guint64 output_bytes;
 	int device_used = 0;
-	int offset;
-	int bps;
+	int time = 0;
+	int attempt;
 
 	if (!output_core_is_going(core))
 		return 0;
 
-	for (;;)
+	if (core->ops->device_buffer_used == NULL)
 	{
-		gboolean coherent;
-
 		pthread_mutex_lock(&core->state_lock);
-		output_bytes = core->output_bytes;
-		offset = core->output_time_offset;
-		bps = core->output.bps;
+		if (g_atomic_int_get(&core->status) == OUTPUT_CORE_FAILED)
+		{
+			pthread_mutex_unlock(&core->state_lock);
+			return -2;
+		}
+		time = output_core_accept_time(core, core->output_bytes, 0);
 		pthread_mutex_unlock(&core->state_lock);
-		if (core->ops->device_buffer_used)
-			device_used = core->ops->device_buffer_used(core->ctx);
-		pthread_mutex_lock(&core->state_lock);
-		coherent = !core->transfer_pending &&
-			core->output_bytes == output_bytes;
-		pthread_mutex_unlock(&core->state_lock);
-		if (coherent)
-			break;
+		return time;
 	}
 
-	bytes = output_bytes < (guint64) device_used ?
-		0 : output_bytes - (guint64) device_used;
-	if (bps <= 0)
-		return offset;
+	for (attempt = 0; attempt < OUTPUT_TIME_ATTEMPTS; attempt++)
+	{
+		gboolean coherent = FALSE;
+		guint64 bytes;
 
-	return offset + ((bytes * 1000) / bps);
+		pthread_mutex_lock(&core->state_lock);
+		if (g_atomic_int_get(&core->status) == OUTPUT_CORE_FAILED)
+		{
+			pthread_mutex_unlock(&core->state_lock);
+			return -2;
+		}
+		bytes = core->output_bytes;
+		pthread_mutex_unlock(&core->state_lock);
+
+		device_used = core->ops->device_buffer_used(core->ctx);
+		if (device_used >= 0)
+		{
+			pthread_mutex_lock(&core->state_lock);
+			coherent = !core->transfer_pending &&
+				core->output_bytes == bytes;
+			if (coherent)
+			{
+				if (g_atomic_int_get(&core->status) ==
+				    OUTPUT_CORE_FAILED)
+				{
+					pthread_mutex_unlock(&core->state_lock);
+					return -2;
+				}
+				time = output_core_accept_time(core, bytes,
+							       (guint64) device_used);
+			}
+			else
+				time = core->published_time;
+			pthread_mutex_unlock(&core->state_lock);
+			if (coherent)
+				return time;
+		}
+		if (attempt + 1 < OUTPUT_TIME_ATTEMPTS)
+			g_usleep(OUTPUT_TIME_RETRY_US);
+	}
+
+	return output_core_stored_time(core);
 }
 
 int output_core_written_time(output_core *core)

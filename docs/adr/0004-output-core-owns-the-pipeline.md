@@ -48,38 +48,71 @@ already reports playing; when the ring snapshot is empty, the worker has
 finished its device write before publishing the read index, so the later
 device sample still sees the transferred audio.
 
-`output_core_output_time()` reads `output_bytes`, `output_time_offset` and
-the output bytes-per-second under the state lock, samples the device delay
-outside the lock, then re-reads `output_bytes` and the transfer-in-flight
-flag under the state lock. A worker transfer between the byte snapshot and
-the delay sample would pair stale submitted bytes with a delay that already
-includes the transfer and move the reported time backward, so the core
-retries until no transfer straddled the delay sample. A reported time
-therefore always pairs the delay with the byte count the device had already
-been handed, and absent a seek, flush or failure the reported position never
-decreases. The byte difference clamps at zero only when the sampled delay
-exceeds the submitted bytes.
+`output_core_output_time()` pairs the submitted byte count with the device
+delay. Sinks without a device-delay callback take one snapshot of
+`output_bytes` and the time offset under the state lock: the worker
+publishes the counters together, so the snapshot is coherent even when a
+transfer is in flight, and the query returns immediately instead of
+spinning behind a blocked device write. Device-backed outputs read
+`output_bytes` under the state lock, sample the device delay outside the
+lock, then re-read `output_bytes` and the transfer-in-flight flag under
+the state lock. A worker transfer between the byte snapshot and the delay
+sample would pair stale submitted bytes with a delay that already includes
+the transfer and move the reported time backward, so the core retries a
+bounded number of times with a short sleep between attempts. A device
+callback may report that it has no usable delay — ALSA returns a negative
+estimate while paused, after a drop, or when the delay call fails — and the
+core then keeps the last accepted position instead of pairing submitted
+bytes with a delay that no longer describes the device, so a paused or
+dropped device cannot report submitted-but-unplayed audio as played. The
+same last accepted position answers a query whose retries are exhausted,
+so a write blocked inside the device never spins the query. Every accepted
+sample revalidates the core status first: failure that lands during the
+query turns the result into `-2`. The core records the last accepted
+position and resets it when a flush applies, so seeks still move the
+position backward. Absent a seek, flush or failure the reported position
+never decreases, and on resume after a pause it continues from the frozen
+pre-pause value instead of jumping to the submitted byte count and falling
+back when the device reports its real delay again.
 
 A deferred flush posts its request under the state lock and waits until the
 worker applies it. `output_core_fail()` publishes failure with one atomic
 status transition from going to failed, so an observer reads either a going
 core or a failed, stopped one; a query can never see stopped without the
-failure or report healthy playback once the failure has landed. Adapters
-that report failure as a distinct result read the status going-first and
-failed-second, so an observation of a stopped core is always followed by a
-failure check that sees the published failure. The pending flush is then
+failure or report healthy playback once the failure has landed, and the
+time query revalidates the status before accepting a sample, so a failure
+that lands mid-query is reported instead of a position computed from a
+device that just went away. `output_core_stop()` moves a going core to
+stopped with a single atomic compare-and-exchange, so a failure published
+while stop decides survives: stop preserves an intervening failed status
+instead of overwriting it with stopped. The pending flush is then
 cleared under the state lock, so a worker that fails during `after_drain`
 completes both the core wait and the ALSA wrapper's flush wait instead of
 leaving a pending flush that no worker will apply. Failure state remains set
 through stop, and output-time callers continue to see `-2`.
+
+Adapters read the status before the time query, and the order differs:
+ALSA checks going first and failed second, so a stopped observation is
+always followed by a failure check, while Disk Writer checks failed first
+and lets the time query answer a stopped core with 0. Both orders keep
+`-2` visible once failure is published, because the time query itself
+revalidates the status before accepting a sample.
+
+The ffaudio EOF decision reports ordinary EOF only through these clocks: a
+pending device start leaves the position at the last played byte count, so
+the output and written clocks stay apart and get_time() keeps returning
+that position until the device drains the tail or the failure is published
+as `-2`; a genuinely completed drain converges the clocks and reports EOF.
 
 ## Contracts
 
 - `output_core_start()` returns success. For non-realtime adapters it starts
   the worker thread; realtime adapters write inline and never get a thread.
   Tests pass `start_thread = FALSE` and call `output_core_pump_once()`.
-- `output_core_stop()` marks a going core stopped, joins the worker, then
-  calls `close_device`. It does not play the ring out.
+- `output_core_stop()` moves a going core to stopped with a
+  compare-and-exchange that preserves a failure published by the worker in
+  the same window, joins the worker, then calls `close_device`. It does not
+  play the ring out.
 - Sinks that must not lose buffered data call `output_core_drain()` before
   stop. It returns `TRUE` when the ring empties and `FALSE` when a failed
   write leaves audio undrained; Disk Writer drains so the final chunks reach

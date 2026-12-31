@@ -200,10 +200,12 @@ static void alsa_flush_pcm(void *ctx)
 static int alsa_device_buffer_used(void *ctx)
 {
 	snd_pcm_sframes_t delay;
-	int used = 0;
+	int used = -1;
 	(void) ctx;
 	pthread_mutex_lock(&alsa_mutex);
-	if (alsa_pcm && !paused && !snd_pcm_delay(alsa_pcm, &delay))
+	if (alsa_pcm && !paused &&
+	    snd_pcm_state(alsa_pcm) != SND_PCM_STATE_SETUP &&
+	    !snd_pcm_delay(alsa_pcm, &delay))
 		used = snd_pcm_frames_to_bytes(alsa_pcm, delay);
 	pthread_mutex_unlock(&alsa_mutex);
 	return used;
@@ -213,10 +215,8 @@ int alsa_get_output_time(void)
 {
 	if (!core)
 		return 0;
-	if (!output_core_is_going(core))
+	if (!output_core_is_going(core) || output_core_failed(core))
 		return output_core_failed(core) ? -2 : 0;
-	if (output_core_failed(core))
-		return -2;
 	return alsa_pcm ? output_core_output_time(core) : 0;
 }
 
