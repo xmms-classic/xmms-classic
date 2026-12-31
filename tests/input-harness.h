@@ -24,6 +24,7 @@ typedef struct
 	gint clock_lag_ms;
 	gint fixed_output_ms;
 	gint fixed_written_ms;
+	gint output_failed;
 	gint draining;
 	gint check_vis;
 	gint drain_clock;

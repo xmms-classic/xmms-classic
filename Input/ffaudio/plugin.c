@@ -47,7 +47,6 @@ void ffaudio_store_eq(int on, gfloat preamp_db, const gfloat *bands_db)
 	eq_generation++;
 	g_mutex_unlock(&eq_lock);
 }
-
 static void ffaudio_write(const FfPcm *pcm)
 {
 	OutputPlugin *out = plugin.output;
@@ -135,7 +134,6 @@ static void ffaudio_write(const FfPcm *pcm)
 		offset += size;
 	}
 }
-
 static void ffaudio_apply_stream_title(void)
 {
 	if (!source) return;
@@ -148,7 +146,6 @@ static void ffaudio_apply_stream_title(void)
 				   source->sample_rate, source->channels);
 	g_free(title);
 }
-
 static void ffaudio_decode(FfDecoder *decoder)
 {
 	while (playing)
@@ -205,7 +202,15 @@ static void ffaudio_decode(FfDecoder *decoder)
 				g_mutex_lock(&lock);
 			}
 			if (!playing || seek_ms >= 0) continue;
-			int time = MAX(plugin.output->output_time(), 0);
+			int output_time = plugin.output->output_time();
+			if (output_time == -2)
+			{
+				output_error = eof = TRUE;
+				playing = FALSE;
+				g_cond_broadcast(&changed);
+				continue;
+			}
+			int time = MAX(output_time, 0);
 			plugin.output->close_audio();
 			output_opened = plugin.output->open_audio(
 				FMT_S16_NE, pcm.sample_rate, pcm.channels);
@@ -224,13 +229,7 @@ static void ffaudio_decode(FfDecoder *decoder)
 		ffaudio_write(&pcm);
 	}
 }
-typedef struct
-{
-	gchar *path;
-	gboolean network;
-	FfAudioConfig config;
-} FfPlayRequest;
-
+typedef struct { gchar *path; gboolean network; FfAudioConfig config; } FfPlayRequest;
 static gpointer ffaudio_worker(gpointer data)
 {
 	FfPlayRequest *request = data;
@@ -280,7 +279,6 @@ static gpointer ffaudio_worker(gpointer data)
 	ff_input_close(input);
 	return NULL;
 }
-
 static void ffaudio_stop(void)
 {
 	g_mutex_lock(&lock);
@@ -311,7 +309,6 @@ static void ffaudio_stop(void)
 	if (close_output)
 		plugin.output->close_audio();
 }
-
 static void ffaudio_start_output(void)
 {
 	FfInput *input;
@@ -382,7 +379,6 @@ static void ffaudio_start_output(void)
 	if (!committed)
 		plugin.output->close_audio();
 }
-
 static void ffaudio_play(char *path)
 {
 	ffaudio_stop();
@@ -412,7 +408,6 @@ static void ffaudio_play(char *path)
 		ffaudio_start_output();
 	}
 }
-
 static void ffaudio_pause(short value)
 {
 	g_mutex_lock(&lock);
@@ -424,7 +419,6 @@ static void ffaudio_pause(short value)
 	}
 	g_mutex_unlock(&lock);
 }
-
 static void ffaudio_seek(int seconds)
 {
 	g_mutex_lock(&lock);
@@ -440,7 +434,6 @@ static void ffaudio_seek(int seconds)
 	}
 	g_mutex_unlock(&lock);
 }
-
 static int ffaudio_time(void)
 {
 	g_mutex_lock(&lock);
@@ -453,7 +446,7 @@ static int ffaudio_time(void)
 	int time = output_error ? -2 : -1;
 	if (opening)
 		time = seek_ms >= 0 ? seek_ms : 0;
-	else if (playing)
+	else if (playing && !output_error)
 	{
 		if (seek_ms >= 0)
 			time = seek_ms;
@@ -463,15 +456,20 @@ static int ffaudio_time(void)
 		{
 			int output_time = plugin.output->output_time();
 			int written_time = plugin.output->written_time();
-			if (output_time <= 0 || written_time <= 0 ||
-			    output_time + 1 < written_time)
+			if (output_time == -2)
+				time = -2;
+			else if (output_time <= 0 || written_time <= 0 ||
+				 output_time + 1 < written_time)
 				time = MAX(output_time, 0);
 		}
+		else if (plugin.output->output_time() == -2)
+			time = -2;
+		if (time == -2)
+			output_error = TRUE;
 	}
 	g_mutex_unlock(&lock);
 	return time;
 }
-
 static InputPlugin plugin = {
 	.description = FFAUDIO_DESCRIPTION,
 	.init = ffaudio_config_init_plugin,
@@ -488,12 +486,10 @@ static InputPlugin plugin = {
 	.get_time = ffaudio_time,
 	.set_eq = ffaudio_eq_set_legacy,
 };
-
 InputPlugin *get_iplugin_info(void)
 {
 	return &plugin;
 }
-
 InputPlugin *ffaudio_eq_db_plugin(void)
 {
 	return &plugin;

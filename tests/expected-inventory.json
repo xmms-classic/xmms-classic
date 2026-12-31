@@ -642,6 +642,7 @@
         "unit"
       ],
       "policy": "optional",
+      "exact_cases": true,
       "skip_policies": [
         {
           "reason": "test-alsa-volume: SKIP (ALSA development files not available)",
@@ -658,7 +659,11 @@
         "/alsa-volume/pending-resume-snapshot-race",
         "/alsa-volume/soft-volume-at-device-write",
         "/alsa-volume/threaded-playing-pause-snapshot",
+        "/alsa-volume/threshold-concurrent-flush-failure",
+        "/alsa-volume/threshold-final-transfer-output-time",
+        "/alsa-volume/threshold-final-transfer-playing",
         "/alsa-volume/threshold-short-track-eof",
+        "/alsa-volume/threshold-start-failure",
         "/alsa-volume/threshold-transition"
       ]
     },
@@ -2038,6 +2043,7 @@
         "/ffaudio/wav/malformed-header",
         "/ffaudio/wav/eq-bypass-migrated-curve",
         "/ffaudio/output-error",
+        "/ffaudio/output-failure-after-eof",
         "/ffaudio/cancel",
         "/ffaudio/drain-311ms-500ms-buffer",
         "/ffaudio/trailing-data",

@@ -98,6 +98,7 @@ void ffaudio_register_format_tests(void);
 void ffaudio_register_seek_tests(void);
 void ffaudio_register_ape_format_tests(void);
 void ffaudio_register_ape_tests(void);
+void ffaudio_register_output_tests(void);
 void ffaudio_register_ape_file_info_test(void);
 void ffaudio_register_config_tests(void);
 

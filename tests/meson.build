@@ -5278,6 +5278,7 @@ if have_ffaudio
       'test-ffaudio-ape.c',
       'test-ffaudio-formats.c',
       'test-ffaudio-seek.c',
+      'test-ffaudio-output-eof.c',
       'input-harness.c',
       '../Input/ffaudio/config.c',
       '../Input/ffaudio/policy.c',

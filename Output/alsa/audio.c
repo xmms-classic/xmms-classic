@@ -180,7 +180,8 @@ void alsa_flush(int time)
 	if (!core)
 		return;
 	output_core_flush(core, time, TRUE, TRUE, TRUE);
-	while (output_core_flush_pending(core))
+	while (output_core_flush_pending(core) &&
+	       output_core_is_going(core) && !output_core_failed(core))
 		xmms_usleep(10000);
 }
 

@@ -30,11 +30,37 @@ instead of writing mismatched samples. Tests inject a no-op effect adapter.
 `output_core_pump_once()` is the single step shared by the worker loop and
 unit tests. In order it clears prebuffer, applies a pending pause or unpause,
 applies a pending flush, and writes one chunk when the ring is ready and the
-device accepts `wait_writable`. Playback and output-time queries sample the
-device-buffer estimate locally after reading ring occupancy, so no shared delay
-field is updated by both the worker and status callers. The loop sleeps only
-when a step made no progress, so tests can drive the same code without a
-thread.
+device accepts `wait_writable`. The loop sleeps only when a step made no
+progress, so tests can drive the same code without a thread.
+
+Ring indices, written/output counters, time offsets, prebuffer state and the
+pending flush request are protected by the core state lock. The worker updates
+`rd_index` and `output_bytes` together under that lock after `write_chunk`
+accepts bytes; the producer publishes `wr_index` under the same lock after
+copying into the ring. No device callback runs under the state lock. Pause
+state uses a separate lock, and the adapter's device mutex is always acquired
+before the core state lock when both are needed.
+
+`output_core_playing()` reads ring occupancy under the state lock, releases
+it, then asks the device for its buffered byte estimate. A non-empty ring
+already reports playing; when the ring snapshot is empty, the worker has
+finished its device write before publishing the read index, so the later
+device sample still sees the transferred audio.
+
+`output_core_output_time()` reads `output_bytes`, `output_time_offset` and
+the output bytes-per-second under the state lock before sampling the device
+delay outside the lock. If the snapshot includes a transfer, that transfer
+already reached the device before the counters were published; if the snapshot
+predates a concurrent transfer, the device delay only grows and the byte
+difference clamps at zero. A stale zero delay can therefore never be combined
+with newly published bytes.
+
+A deferred flush posts its request under the state lock and waits until the
+worker applies it. `output_core_fail()` clears the pending flush together with
+the going flag, so a worker that fails during `after_drain` completes both the
+core wait and the ALSA wrapper's flush wait instead of leaving a pending flush
+that no worker will apply. Failure state remains set, and output-time callers
+continue to see `-2`.
 
 ## Contracts
 
@@ -62,9 +88,10 @@ thread.
 - **Make the core include `plugin.h` and call the effect plugin directly** —
   rejected. The core would depend on the plugin ABI and could no longer be
   unit tested without the xmms-classic executable. The injected ops keep the seam.
-- **Lock the whole ring** — rejected as unnecessary. The existing
-  single-producer/single-consumer index scheme stays; adapters serialise the
-  device with their own lock.
+- **Lock the whole ring across device writes** — rejected as unnecessary. The
+  single-producer/single-consumer index scheme stays, protected only around
+  index and counter publication; adapters serialise the device with their own
+  lock and callbacks run outside the core lock.
 
 ## Consequences
 
@@ -74,6 +101,7 @@ thread.
 - Disk Writer uses the shared ring, worker, written/output time and conversion
   helper. It converts to the WAV target format through `output_core_convert`
   and drains before finalising the header.
-- The ring indices remain plain integers read by the worker and written by
-  the producer. `Output/core` does not add a ring lock; the invariant is one
-  producer and one consumer, as before.
+- The ring indices remain single-producer/single-consumer positions, now
+  published and sampled under the core state lock along with the accounting
+  counters. The lock is held only for short state snapshots and updates, never
+  across device callbacks or the realtime write itself.
