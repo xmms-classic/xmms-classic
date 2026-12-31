@@ -42,6 +42,15 @@ same lock after copying into the ring. No device callback runs under the
 state lock. Pause state uses a separate lock, and the adapter's device mutex
 is always acquired before the core state lock when both are needed.
 
+A drain that empties the ring while the device sits PREPARED with queued
+audio below its start threshold starts that device. The start decision
+samples the delay and retries a transient failure instead of stranding the
+track unstarted, and a query that still cannot decide defers to the bounded
+start path — two attempts, then the device is dropped and failure is
+published — so a failed measurement cannot freeze a short track in
+PREPARED. A successful non-positive delay keeps a genuinely empty device
+unstarted, so a drain that already finished stays genuine.
+
 `output_core_playing()` is the completion signal: on an active, healthy
 core it returns false only on a genuine full drain — a going core with no
 pending pause or unpause, an empty ring, and a device that positively
@@ -68,12 +77,20 @@ estimate while paused, after a drop, or when the delay call fails — and
 the core then keeps the last accepted position instead of pairing submitted
 bytes with a delay that no longer describes the device, so a paused or
 dropped device cannot report submitted-but-unplayed audio as played. A
-callback may also report the device gone for good — a disconnected,
-dropped or permanently failed sink answers the `OUTPUT_CORE_DEVICE_GONE`
-sentinel; with nothing outstanding the core publishes failure instead of
-waiting for a drain that cannot happen, and with audio still queued or in
-flight the report stays an unknown estimate while the next failing write
-publishes it. The same last accepted position answers a query whose
+successful but negative delay measurement is unusable the same way: the
+adapter keeps it an unknown estimate before byte conversion, so it can
+never land in the gone sentinel's byte domain and read as failure on a
+healthy device. A callback may also report the device gone for good — a
+disconnected, dropped or permanently failed sink answers the
+`OUTPUT_CORE_DEVICE_GONE` sentinel; with nothing outstanding the core
+publishes failure instead of waiting for a drain that cannot happen, and
+with audio still queued or in flight the report stays an unknown estimate
+until the failure is published. That publication does not wait for the
+device to become writable on its own: the adapter reports ready for the
+explicit dead states, and it remembers a terminal delay error (`-ENODEV`
+or `-EBADFD`) so the wait reports ready and the next failing write
+publishes the failure instead of the worker polling a Running device that
+will never drain. The same last accepted position answers a query whose
 retries are exhausted, so a write blocked inside the device never spins
 the query. Every return path revalidates the core status: the entry check,
 the snapshot, each attempt and the exhausted-retry fallback all answer
@@ -82,11 +99,13 @@ query is never reported as a position. The core records the last accepted
 position and resets it when a flush applies, so seeks still move the
 position backward. While the ring or the device still holds audio, an
 accepted position at or past the written time is pulled back to the
-written time minus one, and the exhausted-retry fallback applies the same
-rule to the stored position whenever a transfer is in flight, the ring
-holds bytes, or the device has not positively reported an empty buffer:
-the clocks converge only once nothing is queued, and absent a seek, flush
-or failure the reported position never decreases.
+written time minus one. Acceptance is the only emptiness proof: a coherent
+sample whose device delay is positively zero while the ring is empty
+publishes the position unclamped, but a rejected sample — a worker
+transfer that landed between the snapshot and the recheck, or an unknown
+estimate — cannot establish device emptiness, so the exhausted-retry
+fallback always holds the stored position below the written clock, and
+absent a seek, flush or failure the reported position never decreases.
 
 Pause behavior differs by device. With hardware pause support the device
 retains its buffered audio and the reported position freezes for the
@@ -135,15 +154,17 @@ genuine full drain — an empty ring and a device that positively consumed
 its audio, never while paused, dropped, suspended, pending-failure or
 otherwise unmeasurable — and true completion is that false claim. While
 the output still claims playback, the clocks finish the track only when
-the reported position reaches the written clock, which the core's accept
-and stored rules make mean nothing was queued at the last accepted sample
-and nothing was outstanding at the stored fallback; a position held or
-frozen behind the written clock by a pending start, a dropped device or
-an unplayed tail cannot converge into EOF, and get_time() keeps
-returning that position until the device drains the tail or the failure
-is published as `-2`. Reaching the written clock with a still-playing
-claim remains the stuck-output recovery: an output that lies about
-draining cannot block track completion.
+the reported position reaches or passes the written clock, which the
+accept rule makes mean a validated coherent sample found the device
+positively empty with an empty ring; the exhausted-retry fallback never
+converges, it holds the stored position below the written clock. A
+position held or frozen behind the written clock by a pending start, a
+dropped device or an unplayed tail cannot converge into EOF, and
+get_time() keeps returning that position until the device drains the
+tail or the failure is published as `-2`. A position at or beyond the
+written clock with a still-playing claim remains the stuck-output
+recovery: an output that lies about draining cannot block track
+completion.
 
 ## Contracts
 
@@ -162,9 +183,10 @@ draining cannot block track completion.
   core, false only on an unpaused core with an empty ring and a device
   that positively reports nothing buffered. Stopped and failed cores
   report false as well. Adapters expose the same honesty through
-  `buffer_playing()`, the time clocks converge only once nothing is
-  queued — an accepted sample or a stored fallback with nothing
-  outstanding — so a paused, dropped or unmeasurable device never looks
+  `buffer_playing()`, the time clocks converge only on a validated
+  accepted sample with a positively empty device and an empty ring, while
+  a rejected sample or an exhausted query keeps the position below the
+  written clock — so a paused, dropped or unmeasurable device never looks
   like completion, a device gone for good publishes failure even with an
   empty ring, and failure keeps `-2` precedence on every query path.
 - A deferred `output_core_flush()` waits for the worker to apply it. Applying
