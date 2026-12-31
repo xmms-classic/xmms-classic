@@ -1,6 +1,7 @@
 #ifndef ALSA_THRESHOLD_FIXTURE_H
 #define ALSA_THRESHOLD_FIXTURE_H
 
+#include <errno.h>
 #include <glib.h>
 #include <string.h>
 
@@ -13,6 +14,8 @@ typedef struct
 	int threshold_bytes;
 	int queued_bytes;
 	int starts;
+	int start_calls;
+	int start_failures;
 	guint8 *queue;
 	GByteArray *played;
 } AlsaThresholdDevice;
@@ -78,6 +81,12 @@ static int threshold_device_write(AlsaThresholdDevice *device,
 
 static int threshold_device_start(AlsaThresholdDevice *device)
 {
+	device->start_calls++;
+	if (device->start_failures > 0)
+	{
+		device->start_failures--;
+		return -EIO;
+	}
 	if (device->state == SND_PCM_STATE_PREPARED &&
 	    device->queued_bytes > 0)
 	{

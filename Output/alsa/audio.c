@@ -404,12 +404,28 @@ static void alsa_unpause(void *ctx)
 static void alsa_after_drain(void *ctx)
 {
 	snd_pcm_sframes_t delay;
+	int err = 0;
+	int attempt;
 	(void) ctx;
 	pthread_mutex_lock(&alsa_mutex);
 	if (alsa_pcm &&
 	    snd_pcm_state(alsa_pcm) == SND_PCM_STATE_PREPARED &&
 	    !snd_pcm_delay(alsa_pcm, &delay) && delay > 0)
-		snd_pcm_start(alsa_pcm);
+	{
+		for (attempt = 0; attempt < 2; attempt++)
+		{
+			err = snd_pcm_start(alsa_pcm);
+			if (err >= 0)
+				break;
+		}
+		if (err < 0)
+		{
+			g_warning("alsa_after_drain(): snd_pcm_start() failed: %s",
+				  snd_strerror(-err));
+			snd_pcm_drop(alsa_pcm);
+			output_core_fail(core);
+		}
+	}
 	pthread_mutex_unlock(&alsa_mutex);
 }
 

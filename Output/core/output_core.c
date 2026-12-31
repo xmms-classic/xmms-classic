@@ -43,7 +43,7 @@ output_core *output_core_new(const OutputCoreOps *ops, void *ctx)
 	output_core *core;
 
 	core = g_malloc0(sizeof(*core));
-	g_mutex_init(&core->pause_lock);
+	pthread_mutex_init(&core->pause_lock, NULL);
 	core->ops = ops;
 	core->ctx = ctx;
 	core->flush = -1;
@@ -57,7 +57,7 @@ void output_core_destroy(output_core *core)
 		return;
 
 	g_free(core->buffer);
-	g_mutex_clear(&core->pause_lock);
+	pthread_mutex_destroy(&core->pause_lock);
 	g_free(core);
 }
 
@@ -111,18 +111,17 @@ gboolean output_core_start(output_core *core, int buffer_size,
 
 	core->rd_index = 0;
 	core->wr_index = 0;
-	core->device_buffer_used = 0;
 	core->output_time_offset = 0;
 	core->written = 0;
 	core->output_bytes = 0;
 	g_atomic_int_set(&core->going, TRUE);
 	g_atomic_int_set(&core->failed, FALSE);
 	core->prebuffer = TRUE;
-	g_mutex_lock(&core->pause_lock);
+	pthread_mutex_lock(&core->pause_lock);
 	core->paused = FALSE;
 	core->do_pause = FALSE;
 	core->unpause = FALSE;
-	g_mutex_unlock(&core->pause_lock);
+	pthread_mutex_unlock(&core->pause_lock);
 	core->remove_prebuffer = FALSE;
 	core->flush = -1;
 	core->thread_started = FALSE;
@@ -190,6 +189,14 @@ int output_core_is_going(output_core *core)
 gboolean output_core_failed(output_core *core)
 {
 	return core && g_atomic_int_get(&core->failed);
+}
+
+void output_core_fail(output_core *core)
+{
+	if (!core)
+		return;
+	g_atomic_int_set(&core->going, FALSE);
+	g_atomic_int_set(&core->failed, TRUE);
 }
 
 int output_core_bytes_per_second(OutputSampleKind kind, int rate, int channels)
@@ -316,14 +323,17 @@ int output_core_free(output_core *core)
 
 int output_core_playing(output_core *core)
 {
+	int ring_used;
+	int device_used = 0;
+
 	if (!g_atomic_int_get(&core->going))
 		return 0;
 	if (output_core_unpause_pending(core))
 		return TRUE;
+	ring_used = output_core_ring_used(core);
 	if (core->ops->device_buffer_used)
-		core->device_buffer_used =
-			core->ops->device_buffer_used(core->ctx);
-	if (!output_core_ring_used(core) && core->device_buffer_used <= 0)
+		device_used = core->ops->device_buffer_used(core->ctx);
+	if (ring_used <= 0 && device_used <= 0)
 		return FALSE;
 
 	return TRUE;
@@ -332,15 +342,15 @@ int output_core_playing(output_core *core)
 int output_core_output_time(output_core *core)
 {
 	guint64 bytes;
+	int device_used = 0;
 
 	if (!g_atomic_int_get(&core->going))
 		return 0;
 
 	if (core->ops->device_buffer_used)
-		core->device_buffer_used =
-			core->ops->device_buffer_used(core->ctx);
-	bytes = core->output_bytes < (guint64) core->device_buffer_used ?
-		0 : core->output_bytes - core->device_buffer_used;
+		device_used = core->ops->device_buffer_used(core->ctx);
+	bytes = core->output_bytes < (guint64) device_used ?
+		0 : core->output_bytes - (guint64) device_used;
 
 	return core->output_time_offset +
 		((bytes * 1000) / core->output.bps);
@@ -365,7 +375,7 @@ guint64 output_core_output_bytes(output_core *core)
 
 void output_core_pause(output_core *core, short p)
 {
-	g_mutex_lock(&core->pause_lock);
+	pthread_mutex_lock(&core->pause_lock);
 	if (!core->realtime)
 	{
 		if (p == TRUE)
@@ -375,7 +385,7 @@ void output_core_pause(output_core *core, short p)
 	}
 	else
 		core->paused = p;
-	g_mutex_unlock(&core->pause_lock);
+	pthread_mutex_unlock(&core->pause_lock);
 }
 
 gboolean output_core_pause_tick(output_core *core)
@@ -383,7 +393,7 @@ gboolean output_core_pause_tick(output_core *core)
 	gboolean do_pause = FALSE;
 	gboolean unpause = FALSE;
 
-	g_mutex_lock(&core->pause_lock);
+	pthread_mutex_lock(&core->pause_lock);
 	if (core->do_pause && !core->paused)
 	{
 		core->do_pause = FALSE;
@@ -392,7 +402,7 @@ gboolean output_core_pause_tick(output_core *core)
 	}
 	else if (core->unpause && core->paused)
 		unpause = TRUE;
-	g_mutex_unlock(&core->pause_lock);
+	pthread_mutex_unlock(&core->pause_lock);
 
 	if (do_pause)
 	{
@@ -404,10 +414,10 @@ gboolean output_core_pause_tick(output_core *core)
 	{
 		if (core->ops->unpause)
 			core->ops->unpause(core->ctx);
-		g_mutex_lock(&core->pause_lock);
+		pthread_mutex_lock(&core->pause_lock);
 		core->paused = FALSE;
 		core->unpause = FALSE;
-		g_mutex_unlock(&core->pause_lock);
+		pthread_mutex_unlock(&core->pause_lock);
 		return TRUE;
 	}
 
@@ -420,9 +430,9 @@ gboolean output_core_unpause_pending(output_core *core)
 
 	if (!core)
 		return FALSE;
-	g_mutex_lock(&core->pause_lock);
+	pthread_mutex_lock(&core->pause_lock);
 	pending = core->paused && core->unpause;
-	g_mutex_unlock(&core->pause_lock);
+	pthread_mutex_unlock(&core->pause_lock);
 	return pending;
 }
 
@@ -481,8 +491,8 @@ gboolean output_core_is_paused(output_core *core)
 {
 	gboolean paused;
 
-	g_mutex_lock(&core->pause_lock);
+	pthread_mutex_lock(&core->pause_lock);
 	paused = core->paused;
-	g_mutex_unlock(&core->pause_lock);
+	pthread_mutex_unlock(&core->pause_lock);
 	return paused;
 }

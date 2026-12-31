@@ -19,7 +19,6 @@ struct output_core
 	int chunk_size;
 	int rd_index;
 	int wr_index;
-	int device_buffer_used;
 	int output_time_offset;
 	int written_bps;
 	guint64 written;
@@ -27,7 +26,7 @@ struct output_core
 
 	gint going;
 	gint failed;
-	GMutex pause_lock;
+	pthread_mutex_t pause_lock;
 	gboolean prebuffer;
 	gboolean paused;
 	gboolean do_pause;
