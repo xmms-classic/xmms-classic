@@ -655,9 +655,11 @@
         "/alsa-volume/fallback-resume-keeps-queued-audio",
         "/alsa-volume/falls-back-without-mixer",
         "/alsa-volume/pending-resume-keeps-queued-audio",
-        "/alsa-volume/short-track-eof-reaches-device",
+        "/alsa-volume/pending-resume-snapshot-race",
         "/alsa-volume/soft-volume-at-device-write",
-        "/alsa-volume/threaded-playing-pause-snapshot"
+        "/alsa-volume/threaded-playing-pause-snapshot",
+        "/alsa-volume/threshold-short-track-eof",
+        "/alsa-volume/threshold-transition"
       ]
     },
     "test-app-icon": {
