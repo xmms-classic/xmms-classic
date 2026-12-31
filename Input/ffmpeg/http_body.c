@@ -313,11 +313,9 @@ int http_finish_open_response(FfHttpStream *stream, GUri *uri,
 		http_icy_reset(stream);
 	if (info->icy_name && *info->icy_name && !stream->icy_title)
 	{
-		gchar *name = g_utf8_validate(info->icy_name, -1, NULL) ?
-			g_strdup(info->icy_name) :
-			g_utf8_make_valid(info->icy_name, -1);
+		gchar *name = http_icy_clean_text(info->icy_name,
+						  strlen(info->icy_name));
 
-		g_strstrip(name);
 		if (*name)
 			http_icy_set_title(stream, name);
 		g_free(name);
@@ -350,7 +348,7 @@ int http_finish_open_response(FfHttpStream *stream, GUri *uri,
 			stream->position = range_start;
 		}
 	}
-	stream->buffer_offset = stream->position;
+	stream->buffer_offset = stream->position - (gint64)stream->begin;
 	if (prebuffer && stream->prebuffer > 0)
 	{
 		while (http_available(stream) < stream->prebuffer &&

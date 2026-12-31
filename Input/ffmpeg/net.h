@@ -14,6 +14,7 @@ typedef struct
 	const char *proxy_host;
 	gint proxy_port;
 	gboolean proxy_use_auth;
+	gboolean disable_icy_metadata;
 	const char *proxy_user;
 	const char *proxy_pass;
 	guint timeout_ms;

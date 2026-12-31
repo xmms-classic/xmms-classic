@@ -20,6 +20,7 @@ static const MigrationSource migration_sources[] = {
 	{ "http_buffer_size", "MPG123", "http_buffer_size" },
 	{ "http_prebuffer", "vorbis", "http_prebuffer" },
 	{ "http_prebuffer", "MPG123", "http_prebuffer" },
+	{ "cast_title_streaming", "MPG123", "cast_title_streaming" },
 	{ "use_proxy", "vorbis", "use_proxy" },
 	{ "use_proxy", "MPG123", "use_proxy" },
 	{ "proxy_host", "vorbis", "proxy_host" },
@@ -49,6 +50,7 @@ void ff_audio_config_init(FfAudioConfig *config)
 	config->replaygain_mode = FFAUDIO_REPLAYGAIN_TRACK;
 	config->http_buffer_size = 128;
 	config->http_prebuffer = 25;
+	config->cast_title_streaming = TRUE;
 	config->proxy_host = g_strdup("localhost");
 	config->proxy_port = 8080;
 	config->save_http_path = g_strdup(g_get_home_dir());
@@ -153,6 +155,9 @@ void ff_audio_config_load(FfAudioConfig *config)
 			  &config->http_buffer_size);
 	xmms_cfg_read_int(cfg, FFAUDIO_CONFIG_SECTION, "http_prebuffer",
 			  &config->http_prebuffer);
+	xmms_cfg_read_boolean(cfg, FFAUDIO_CONFIG_SECTION,
+			      "cast_title_streaming",
+			      &config->cast_title_streaming);
 	xmms_cfg_read_boolean(cfg, FFAUDIO_CONFIG_SECTION, "use_proxy",
 			      &config->use_proxy);
 	read_string(cfg, "proxy_host", &config->proxy_host, FALSE);
@@ -213,6 +218,9 @@ void ff_audio_config_save(const FfAudioConfig *config)
 				    "http_buffer_size", config->http_buffer_size);
 	input_config_update_set_int(&update, FFAUDIO_CONFIG_SECTION,
 				    "http_prebuffer", config->http_prebuffer);
+	input_config_update_set_bool(&update, FFAUDIO_CONFIG_SECTION,
+				     "cast_title_streaming",
+				     config->cast_title_streaming);
 	input_config_update_set_bool(&update, FFAUDIO_CONFIG_SECTION,
 				     "use_proxy", config->use_proxy);
 	input_config_update_set_string(&update, FFAUDIO_CONFIG_SECTION,

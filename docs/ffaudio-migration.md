@@ -315,7 +315,8 @@ the `ffaudio` configuration section. On load, missing keys are migrated once
 from the legacy `vorbis` and `MPG123` sections, preferring `vorbis` per key,
 and existing `ffaudio` keys are never overwritten. Migration preserves every
 legacy key and section for rollback, including the legacy ReplayGain keys
-`use_replaygain`, `replaygain_mode`, `use_anticlip` and `use_booster`; all
+`use_replaygain`, `replaygain_mode`, `use_anticlip` and `use_booster` and
+the `MPG123` `cast_title_streaming` preference; all
 preferences default to off or their legacy defaults, so ReplayGain defaults
 to off and untouched audio passes through. When enabled, gain and codec
 output are applied exactly once per chunk before the equalizer, the booster
@@ -326,8 +327,9 @@ recorded legacy Vorbis ratios from revision `c63fa80` and verify ReplayGain
 stays distinct from the equalizer preamp.
 
 The ffaudio GTK4 configuration dialog exposes Streaming preferences (buffer
-size, pre-buffer, proxy host/port/authentication and stream saving), Title
-override/format, and ReplayGain controls. When stream saving is enabled, the
+size, pre-buffer, SHOUT/Icecast title streaming, proxy
+host/port/authentication and stream saving), Title override/format, and
+ReplayGain controls. When stream saving is enabled, the
 network reader writes each contiguous audio-body byte once to the configured
 path, after chunk decoding and ICY metadata removal. The filename is derived
 from the URL's last path segment or host, gets `-1`, `-2` and later suffixes
@@ -566,10 +568,13 @@ frees the custom AVIO buffer and context. See
 [ADR 0015](adr/0015-ffaudio-network-transport.md) for the decision, tested
 limits and runtime requirements. Selection and metadata remain network-free.
 Loopback HTTP and HTTPS radio fixtures cover ICY station and `StreamTitle`
-updates, bounded malformed metadata, unknown duration, disabled seeks,
-reconnects capped at two attempts per stream, pauses, file switches, errors
-and shutdown cleanup; File Info remains local-only and reports unknown
-duration for network URLs. The custom HTTP reader retains consumed response
+updates, legacy `ICY 200 OK` status lines, apostrophe parsing, title-streaming
+opt-out, bounded malformed metadata, unknown duration, disabled forward seeks
+including buffered targets, reconnects capped at two attempts per stream,
+pauses, file switches, errors, ignored range seeks and shutdown cleanup. MPEG
+streams whose sample rate or channel count changes reopen the output at the
+new format and continue playback. File Info remains local-only and reports
+unknown duration for network URLs. The custom HTTP reader retains consumed response
 data so FFmpeg's Ogg header seeks reuse the initial response instead of
 issuing repeated delayed requests; the loopback Ogg startup case verifies one
 request. `tools/verify-staged-radio.py STAGE` starts loopback HTTP and HTTPS
