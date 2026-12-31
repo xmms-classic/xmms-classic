@@ -13,6 +13,7 @@ typedef enum
 	FFAUDIO_GENERATOR_MP2_ID3,
 	FFAUDIO_GENERATOR_MPC7,
 	FFAUDIO_GENERATOR_MPC8,
+	FFAUDIO_GENERATOR_APE,
 } FfAudioFixtureGenerator;
 
 typedef struct
@@ -57,6 +58,11 @@ GByteArray *ffaudio_fixture_build_mpc7(guint frames);
 GByteArray *ffaudio_fixture_build_mpc8(guint frames, guint channels);
 gboolean ffaudio_fixture_set_opus_gain(GByteArray *bytes, gint16 gain);
 gboolean ffaudio_fixture_set_ogg_unknown_duration(GByteArray *bytes);
+GByteArray *ffaudio_fixture_build_ape(guint frames, guint channels,
+				      guint version, guint bps);
+GByteArray *ffaudio_fixture_asf_metadata(const guint8 *data, gsize length,
+					 const char *key, guint16 stream,
+					 const char *value);
 gchar *ffaudio_fixture_generate(const FfAudioFixtureFormat *format,
 				AudioFixtureContext *ctx,
 				const AudioFixturePcm *spec, guint output_channels,
@@ -85,8 +91,12 @@ void ffaudio_rg_clear(void);
 void ffaudio_register_eq_tests(void);
 void ffaudio_register_eq_native_tests(void);
 void ffaudio_register_eq_band_tests(void);
+void ffaudio_register_wma_tests(void);
 void ffaudio_register_policy_tests(void);
 void ffaudio_register_format_tests(void);
+void ffaudio_register_ape_format_tests(void);
+void ffaudio_register_ape_tests(void);
+void ffaudio_register_ape_file_info_test(void);
 void ffaudio_register_config_tests(void);
 
 #endif

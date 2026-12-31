@@ -174,6 +174,36 @@ gchar *ffaudio_fixture_generate(const FfAudioFixtureFormat *format,
 					       audio_fixture_rerun_command(ctx));
 			return ok ? path : NULL;
 		}
+	case FFAUDIO_GENERATOR_APE:
+		if (spec->sample_rate != 48000 || spec->channels != output_channels ||
+		    output_channels < 1 || output_channels > 2)
+		{
+			g_set_error(error, G_FILE_ERROR, G_FILE_ERROR_INVAL,
+				    "deterministic Monkey's Audio APE supports 48 kHz mono or stereo");
+			return NULL;
+		}
+		{
+			GByteArray *bytes = ffaudio_fixture_build_ape(spec->frames,
+							       output_channels, 3990, 16);
+
+			if (!bytes)
+			{
+				g_set_error(error, G_FILE_ERROR, G_FILE_ERROR_INVAL,
+					    "cannot build Monkey's Audio fixture");
+				return NULL;
+			}
+			if (tags)
+				ffaudio_fixture_append_ape_tag(bytes);
+			gchar *path = NULL;
+			gboolean ok = write_case_bytes(ctx, name, bytes, &path,
+						       error);
+
+			g_byte_array_unref(bytes);
+			if (ok)
+				g_test_message("audio-fixture: recipe=\"deterministic Monkey's Audio APE 3.99 silent frames 48 kHz\"; tool=\"byte-writer\"; seed=none; mutation=none; rerun=\"%s\"",
+					       audio_fixture_rerun_command(ctx));
+			return ok ? path : NULL;
+		}
 	default:
 		break;
 	}

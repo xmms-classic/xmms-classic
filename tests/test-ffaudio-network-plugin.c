@@ -162,12 +162,16 @@ static void test_plugin_http_playback(void)
 	gchar *title = NULL;
 	int length = 0;
 
+	gint64 claim_start = g_get_monotonic_time();
 	g_assert_true(plugin->is_our_file(url));
 	plugin->get_song_info(url, &title, &length);
+	gint64 claim_elapsed = g_get_monotonic_time() - claim_start;
+	g_assert_cmpint(claim_elapsed, <, 250 * G_TIME_SPAN_MILLISECOND);
 	g_assert_nonnull(title);
 	g_assert_nonnull(strstr(title, "delay"));
 	g_assert_cmpint(length, ==, -1);
 	g_assert_cmpuint(ff_http_server_requests(server), ==, 0);
+	g_assert_cmpuint(ff_http_server_connections(server), ==, 0);
 	g_free(title);
 	gint64 start = g_get_monotonic_time();
 
@@ -265,6 +269,7 @@ static void test_plugin_startup_stop(void)
 	plugin->stop();
 	gint64 stop_ms = (g_get_monotonic_time() - start) / 1000;
 
+	g_test_message("network stop %ld ms", (long) stop_ms);
 	g_assert_cmpint(stop_ms, <, 1000);
 	g_assert_cmpint(audio.opens, ==, 0);
 	g_assert_cmpuint(audio.pcm->len, ==, 0);
@@ -296,6 +301,7 @@ static void test_plugin_unload_cleanup(void)
 	input_harness_close();
 	gint64 cleanup_ms = (g_get_monotonic_time() - start) / 1000;
 
+	g_test_message("network unload %ld ms", (long) cleanup_ms);
 	g_assert_cmpint(cleanup_ms, <, 1000);
 	wait_no_ffaudio_threads(1000);
 	ff_http_server_stop(server);
@@ -334,6 +340,7 @@ static void test_plugin_pause_stalled_read_stop(void)
 	plugin->stop();
 	gint64 stop_ms = (g_get_monotonic_time() - start) / 1000;
 
+	g_test_message("network stop %ld ms", (long) stop_ms);
 	g_assert_cmpint(stop_ms, <, 1000);
 	g_assert_cmpint(audio.closes, ==, 1);
 	wait_no_ffaudio_threads(1000);

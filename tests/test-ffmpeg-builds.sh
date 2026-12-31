@@ -69,6 +69,7 @@ for file in \
 	.github/workflows/ci-image.yml \
 	docs/BUILDING.md \
 	docs/TESTING.md \
+	docs/ffaudio-formats.md \
 	docs/ffaudio-migration.md; do
 	require_file "$file"
 done
@@ -131,6 +132,46 @@ require_text tools/ffmpeg-build-check.sh 'ffmpeg-build-check: enabled FFmpeg che
 	'reports enabled success'
 require_text tools/ffmpeg-build-check.sh 'ffmpeg-build-check: minimal FFmpeg checks passed' \
 	'reports minimal success'
+require_text tools/ffmpeg-build-check.sh 'test-ffaudio-format-policy' \
+	'runs the independent format contract in enabled builds'
+require_text tools/ffmpeg-build-check.sh '--require test-ffaudio-format-policy' \
+	'requires the format contract result in enabled builds'
+require_text tools/ffmpeg-build-check.sh 'meson install' \
+	'stages plugin installation during FFmpeg checks'
+require_text tools/ffmpeg-build-check.sh 'usr/lib/xmms/Input/libffaudio.so' \
+	'verifies the staged ffaudio plugin'
+require_text tools/ffmpeg-build-check.sh 'get_iplugin_eq_db_v1' \
+	'verifies the equalizer plugin export in staging'
+require_text tools/ffmpeg-build-check.sh 'readelf -d' \
+	'checks player and SDK linkage'
+require_text tools/ffmpeg-build-check.sh 'libxmms.so' \
+	'checks the installed SDK library'
+require_text tools/ffmpeg-build-check.sh 'xmms-classic --version' \
+	'smoke checks the staged player'
+require_absent_text tools/ffmpeg-build-check.sh 'configure.in' \
+	'does not reintroduce Autotools configure checks'
+require_absent_text tools/ffmpeg-build-check.sh 'Makefile.am' \
+	'does not reintroduce Autotools build files'
+
+for eq_case in \
+	/ffaudio/eq/native-gains \
+	/ffaudio/eq/native-channel-isolation \
+	/ffaudio/mp3/eq-channel-isolation \
+	/ffaudio/eq/legacy-callback-parity \
+	/ffaudio/eq-db-extension \
+	/mpg123/eq/native-response \
+	/ffaudio/vorbis/equalizer-with-replaygain \
+	/ffaudio/vorbis/equalizer-mono-bypass \
+	/ffaudio/vorbis/replaygain-legacy-parity; do
+	require_text tests/expected-inventory.json "\"$eq_case\"" \
+		"requires the equalizer case $eq_case in enabled builds"
+done
+require_text tests/expected-inventory.json '"exact_cases": true' \
+	'enforces exact ffaudio TAP cases'
+require_text tests/test-ffaudio-eq-native.c 'test_native_channel_isolation_stream' \
+	'covers stereo isolation with native dB gains'
+require_text tests/test-ffaudio-eq.c 'test_eq_db_extension' \
+	'covers the optional equalizer plugin export'
 
 require_text tools/ci-steps.sh 'ffmpeg-enabled)' \
 	'exposes the enabled FFmpeg step in shared CI'
@@ -160,21 +201,52 @@ require_text ci/Dockerfile 'libavformat-dev' \
 	'installs libavformat development files in the pinned image'
 require_text ci/Dockerfile 'pkg-config --atleast-version=60.16.100 libavformat' \
 	'verifies the FFmpeg 6.1 floors while building the image'
+require_text ci/Dockerfile 'glib-networking' \
+	'installs the HTTPS runtime dependency in the pinned image'
 require_text .github/workflows/ci-image.yml 'ffmpeg-build-check.sh versions 6.1' \
 	'verifies FFmpeg 6.1 when building the image'
-require_text .github/workflows/ci-image.yml 'Daac=enabled -Dffaudio=enabled' \
-	'verifies FFmpeg-enabled setup in the image'
-require_text .github/workflows/ci-image.yml 'Daac=disabled -Dffaudio=disabled' \
-	'verifies FFmpeg-minimal setup in the image'
+require_text .github/workflows/ci-image.yml 'ffmpeg-build-check.sh enabled build/image-enabled' \
+	'runs the enabled build check in the pinned image'
+require_text .github/workflows/ci-image.yml 'ffmpeg-build-check.sh minimal build/image-minimal' \
+	'runs the minimal build check in the pinned image'
+
+require_text tools/source-archive.sh 'libffaudio.so' \
+	'verifies the staged ffaudio plugin in the offline archive'
+require_text tools/source-archive.sh 'get_iplugin_eq_db_v1' \
+	'verifies the equalizer plugin export in the offline archive'
+require_text tools/source-archive.sh 'check_no_ffmpeg' \
+	'verifies player and SDK linkage in the offline archive'
+require_text tools/source-archive.sh 'Input/ffaudio/policy.c' \
+	'requires ffaudio sources in the offline archive'
+require_text .github/workflows/release-gates.yml 'tools/source-archive.sh' \
+	'keeps offline archive verification in release gates'
 
 require_text docs/TESTING.md 'ffmpeg-build-check.sh' \
 	'documents the FFmpeg build checks'
 require_text docs/TESTING.md 'FFmpeg 6.1' \
 	'documents FFmpeg 6.1 and 8.x coverage'
+require_text docs/TESTING.md 'test-ffaudio-format-policy' \
+	'documents format contracts in enabled checks'
 require_text docs/BUILDING.md 'libswresample-dev' \
 	'documents the FFmpeg development packages'
+require_text docs/BUILDING.md 'ffaudio-formats.md' \
+	'links the published format matrix'
+require_text docs/ffaudio-formats.md 'Equalizer availability by decoder' \
+	'publishes equalizer availability by decoder'
+require_text docs/ffaudio-formats.md '-Dffaudio=enabled' \
+	'documents the ffaudio opt-in switch'
+require_text docs/ffaudio-formats.md '60.16.100' \
+	'documents the FFmpeg dependency floors'
+require_text docs/ffaudio-formats.md 'GPL-2.0-or-later' \
+	'documents license terms'
+require_text docs/ffaudio-formats.md 'Tested limits' \
+	'documents tested format limits'
 require_text docs/ffaudio-migration.md '60.16.100' \
 	'records the verified FFmpeg 6.1 floors'
+require_text docs/ffaudio-migration.md 'ffaudio-formats.md' \
+	'links the published format matrix'
+require_text docs/architecture/equalizer-migration.md 'test-ffaudio-format-policy' \
+	'records CI equalizer and format coverage'
 require_text tests/expected-inventory.json '"test-ffmpeg-builds"' \
 	'records the FFmpeg build contract test in the inventory'
 
@@ -224,6 +296,37 @@ if [ "$rc" -ne 0 ] && printf '%s\n' "$out" | grep -q 'audio-missing'; then
 	ok "result checker rejects an empty required suite"
 else
 	not_ok "result checker rejects an empty required suite (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+cat > "$dir/two-suite-baseline.json" <<'JSON'
+{"tests":{"test-ffmpeg-decoder":{"suites":["audio-fast"],"required_cases":["/ffmpeg/decoder/pcm","/ffmpeg/decoder/cancel"]},"test-ffaudio-format-policy":{"suites":["audio-fast"],"required_cases":["/ffaudio/policy/coverage"]}}}
+JSON
+cat > "$dir/format-policy-pass.json" <<'JSON'
+{"name":"test-ffaudio-format-policy","result":"OK","stdout":"1..1\nok 1 /ffaudio/policy/coverage\n","stderr":""}
+JSON
+rc=0
+out=$(python3 "$checker" enabled \
+	--results "$dir/enabled-pass.json" \
+	--results "$dir/format-policy-pass.json" \
+	--baseline "$dir/two-suite-baseline.json" \
+	--require-suite audio-fast \
+	--require test-ffaudio-format-policy 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] && printf '%s\n' "$out" | grep -q 'enabled results verified'; then
+	ok "result checker accepts merged enabled and format contract results"
+else
+	not_ok "result checker accepts merged enabled and format contract results (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+rc=0
+out=$(python3 "$checker" enabled --results "$dir/enabled-pass.json" \
+	--baseline "$dir/two-suite-baseline.json" \
+	--require-suite audio-fast \
+	--require test-ffaudio-format-policy 2>&1) || rc=$?
+if [ "$rc" -ne 0 ] && printf '%s\n' "$out" | grep -q 'test-ffaudio-format-policy: missing executed result'; then
+	ok "result checker requires the format contract result"
+else
+	not_ok "result checker requires the format contract result (rc $rc)"
 	printf '%s\n' "$out" >&2
 fi
 

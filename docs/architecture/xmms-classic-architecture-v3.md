@@ -92,6 +92,10 @@ During playback the decoder thread converts samples and runs producer-side outpu
 
 The `ffaudio` Input plugin is opt-in and disabled by default in Meson. Built with FFmpeg support, it [allowlists formats](https://github.com/xmms-classic/xmms-classic/blob/main/Input/ffaudio/policy.c) after probing both container and codec: WAVE, native FLAC, MP3 (Layer III), Ogg Vorbis, Ogg Opus, ADTS AAC, and AAC or ALAC in MP4 such as M4A. It produces signed 16-bit mono or stereo PCM at the source sample rate. Ogg FLAC and multichannel audio are outside this list.
 
+ASF/WMA playback covers WMA v1 and v2 with validated ASF header objects,
+rejected content encryption objects and rejected video streams. WMA Pro,
+Lossless and Voice remain metadata-only and multichannel ASF is rejected.
+
 A shared [tag and artwork reader](https://github.com/xmms-classic/xmms-classic/blob/main/docs/audio-tags.md) reads metadata independently of which plugin plays the file. It can read an Opus title and embedded cover independently of the playback plugin. Before decoding embedded images it checks headers and accepts up to 4 MiB compressed and 4096 × 4096 pixels. MP3 and Vorbis tag writers leave audio bytes untouched.
 
 For network streams, `ffaudio` uses its own [AVIO network reader](https://github.com/xmms-classic/xmms-classic/blob/main/docs/adr/0015-ffaudio-network-transport.md) on a worker for DNS lookup, TCP connection, HTTPS certificate and hostname checks, redirects and proxy settings, supplying bytes to FFmpeg through callbacks. Stop cancels lookup and connection stages as well as streaming, and unload joins the worker before the plugin library can be closed.

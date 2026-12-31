@@ -51,11 +51,13 @@ for file in \
 	tests/expected-inventory.json \
 	docs/TESTING.md \
 	docs/measurements/2026-12-31-audio-stress.md \
+	docs/measurements/2026-12-31-sanitizer-failure-injection.md \
 	tools/nightly-report.py \
 	tools/nightly-status.sh \
 	tools/nightly-stress.sh \
 	tools/nightly-audio-stress.py \
 	tests/test-audio-stress.c \
+	tests/test-audio-sanitizer.c \
 	tests/test-nightly-report.sh \
 	tests/test-nightly-workflow.sh; do
 	if test -f "$srcdir/$file"; then
@@ -121,6 +123,14 @@ require_text tests/test-audio-stress.c 'injected-io-and-partial-init' \
 	'exercises injected allocation and partial-init failures'
 require_text tests/test-audio-stress.c 'fixture-corruption' \
 	'exercises seeded malformed header, tag and tail corruption'
+require_text tests/test-audio-sanitizer.c 'allocation-failures' \
+	'exercises partial allocation cleanup for decoder and AVIO state'
+require_text tests/test-audio-sanitizer.c 'repeated-lifecycle' \
+	'exercises repeated seek, pause, drain, switching, unload and shutdown'
+require_text tests/test-audio-output.c '250 * G_TIME_SPAN_MILLISECOND' \
+	'enforces the 250 ms local stop target'
+require_text tests/test-ffaudio-network-plugin.c 'ff_http_server_connections(server), ==, 0' \
+	'checks selection and metadata avoid network connections'
 require_text .github/workflows/nightly.yml 'timeout-minutes: 60' \
 	'bounds the nightly stress job runtime'
 require_text .github/workflows/nightly.yml 'python3 tools/nightly-report.py' \
@@ -205,6 +215,8 @@ assert stress_checks[0].get("local_repro") == "sh tools/nightly-stress.sh", (
     "stress check local_repro changed")
 extra = night.get("extended_audio_stress")
 assert isinstance(extra, dict), "extended audio stress metadata missing"
+assert extra.get("sanitizer_ticket") == "xmms-classic-tqz.22", (
+    "extended audio stress metadata must track xmms-classic-tqz.22")
 for field in ("tool", "local_repro", "seed", "budget_seconds",
               "target_window_minutes", "measured_local_seconds"):
     assert extra.get(field) not in (None, ""), (
@@ -238,6 +250,12 @@ require_text docs/TESTING.md 'xmms-classic-tqz.34' \
 	'documents extended audio stress tracking'
 require_text docs/TESTING.md 'Extended audio stress and sanitizers' \
 	'documents the extended audio stress suite'
+require_text docs/TESTING.md 'xmms-classic-tqz.22' \
+	'documents sanitizer failure-injection tracking'
+require_text docs/TESTING.md '250 ms local' \
+	'documents the local stop target'
+require_text docs/TESTING.md 'no GTK-thread network' \
+	'documents the network I/O thread check'
 require_text docs/TESTING.md 'XMMS_AUDIO_STRESS_SEED' \
 	'documents the stress seed override'
 require_text docs/TESTING.md 'tools/nightly-audio-stress.py' \
@@ -278,6 +296,13 @@ assert "send_eagain" in plan["coverage"]
 assert "allocation_and_partial_init" in plan["coverage"]
 assert "late_corrupt_aac_mp4_tails" in plan["coverage"]
 assert "truncated_transport_responses" in plan["coverage"]
+assert "lifecycle_seek_pause_drain_switch_unload_shutdown" in plan["coverage"]
+assert "stop_targets" in plan["coverage"]
+assert "gtk_thread_no_network" in plan["coverage"]
+assert "test-audio-sanitizer" in plan["environment"]["test_matrix"]
+assert "test-ffaudio-variations" in plan["environment"]["test_matrix"]
+assert "test-audio-output" in plan["environment"]["test_matrix"]
+assert "test-ffaudio-ownership" in plan["environment"]["test_matrix"]
 print("ok - stress plan records seed, recipe, versions, bounds and repro")
 PY
 

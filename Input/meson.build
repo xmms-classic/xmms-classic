@@ -194,6 +194,8 @@ if have_ffmpeg
         'ffaudio/config.c',
         'ffaudio/configure.c',
         'ffaudio/policy.c',
+        'ffaudio/policy-ape.c',
+        'ffaudio/policy-asf.c',
         'ffaudio/equalizer.c',
         'ffaudio/replaygain.c',
         'file-info.c',

@@ -1,5 +1,20 @@
 # Reviewed LeakSanitizer suppressions for `just asan`.
 # Passed through LSAN_OPTIONS=suppressions=...; format is leak:<symbol>.
 # Suppress only a specific reviewed allocation site or test/library pattern,
-# never disable leak detection. No baseline suppressions are active for the
-# bounded smoke suite.
+# never disable leak detection.
+#
+# xmms_cfg_get_default_filename deliberately retains old filename pointers for
+# the process lifetime (tests/test-config-sync-startup.c).
+leak:xmms_cfg_get_default_filename
+#
+# Headless GTK/fontconfig/EGL tests call gtk_init() and exit without tearing
+# down library-global font, layout and display caches. Without these matches,
+# test-ffaudio-ownership and test-ffaudio-variations cannot join the sanitizer
+# matrix; project allocations remain visible.
+leak:libfontconfig.so*
+leak:libpango-1.0.so*
+leak:libpangoft2-1.0.so*
+leak:libpangocairo-1.0.so*
+leak:libgtk-4.so*
+leak:libEGL_mesa.so*
+leak:libgallium*

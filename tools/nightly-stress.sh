@@ -1,7 +1,8 @@
 #!/bin/sh
 # Run bounded nightly stress checks: the compiled smoke suite under AddressSanitizer
 # and UndefinedBehaviorSanitizer, then the extended audio stress and sanitizer
-# matrix from tools/nightly-audio-stress.py (xmms-classic-tqz.34).
+# matrix from tools/nightly-audio-stress.py (xmms-classic-tqz.34, extended by
+# xmms-classic-tqz.22).
 set -u
 
 script_dir=$(CDPATH='' cd -- "$(dirname "$0")" && pwd -P)

@@ -554,10 +554,11 @@ output #241 regressions, bounded reads, encryption rejection, and local-only
 protocol checks remain in their original selections.
 
 The shared fixture table also records policy cases for MP2, Layer I and MPEG
-in WAV, AIFF, WavPack, Musepack SV7/SV8, AC-3 and E-AC-3. Offline generated
-fixtures cover eight little-endian RIFF/WAVE encodings, native FLAC, MP2,
-Layer I, MPEG in WAV, AIFF/AIFC, WavPack, Musepack SV7/SV8, AC-3 and E-AC-3,
-plus the existing MP3, Ogg Vorbis, Ogg Opus, MP4-family AAC/ALAC and ADTS AAC pairs;
+in WAV, AIFF, WavPack, Musepack SV7/SV8, AC-3, E-AC-3, Monkey's Audio
+APE and ASF/WMA v1/v2. Offline generated fixtures cover eight little-endian
+RIFF/WAVE encodings, native FLAC, MP2, Layer I, MPEG in WAV, AIFF/AIFC,
+WavPack, Musepack SV7/SV8, AC-3, E-AC-3, APE and ASF/WMA v1/v2, plus the
+existing MP3, Ogg Vorbis, Ogg Opus, MP4-family AAC/ALAC and ADTS AAC pairs;
 signed 8-bit and big-endian/RIFX WAV variants and MPEG Layer I in WAV are
 outside the claimed matrix. Fixture
 identity and TAP paths use demuxer and codec, so equal codec names in
@@ -598,6 +599,15 @@ ASF/WMA fixtures with the FFmpeg CLI. They check Unicode text, missing and
 empty fields, artist fallback, malformed and overflowing disc values,
 duplicate and invalid UTF-8 comments, and malformed containers. Duplicate
 comment fixtures are deterministic in-place edits of a generated FLAC file.
+ASF native-key fixtures are generated with the FFmpeg CLI and checked for
+`title`, `artist`, `author`, `album`, `WM/AlbumTitle`, `track`,
+`WM/PartOfSet`, `genre`, `WM/Year`, `comment` and `composer`. The WMA tests
+also insert deterministic ASF Metadata Library descriptors on stream 0 and
+stream 1, reject content encryption objects, video-only and audio/video ASF
+files, rejected WMA codec tags and multichannel headers, and patch ASF File
+Properties and Stream Properties fields to keep missing or oversized
+duration and malformed bitrate values bounded in title and read-only File
+Info.
 
 Ogg Opus fixtures are encoded from deterministic S16 PCM with libopus through
 the local FFmpeg CLI. Tests derive chained streams by concatenating two
@@ -630,7 +640,8 @@ required case must fail rather than report an unsupported encoder as a skip.
 ### Deterministic decode-only fixtures
 
 The decode-only pairs use deterministic byte-level writers in
-[`tests/test-ffaudio-fixture-writers.c`](../tests/test-ffaudio-fixture-writers.c).
+[`tests/test-ffaudio-fixture-writers.c`](../tests/test-ffaudio-fixture-writers.c)
+and [`tests/test-ffaudio-ape-fixture.c`](../tests/test-ffaudio-ape-fixture.c).
 The policy matrix logs the writer recipe, reference FFmpeg version, mutation,
 seed and rerun command for each case; no binary fixture is committed.
 
@@ -640,41 +651,76 @@ seed and rerun command for each case; no binary fixture is committed.
 | Musepack SV7, 48 kHz stereo, 1 s | `MP+` version `0x07`, 42-frame little-endian count, 16-byte extradata (48 kHz rate bits, zero max bands, last frame length 1152), 42 continuous 4-byte-word frames with max bands 0; optional APEv2 tag | FFmpeg 8.1.2 `mpc7` decoder; 48384 stereo frames of silence (193536 zero bytes), SHA-256 `8de5e216df7365778a9df2a50922cc390a2a900c1854ce3c1d19b1da882722e1` |
 | Musepack SV8, 48 kHz mono, 1 s | `MPCK` plus SH, SO/ST seek table, 42 keyframe AP chunks (max band 0) and SE chunks; SH samples 48384; optional APEv2 tag | FFmpeg 8.1.2 `mpc8` decoder; 48384 mono frames of silence (96768 zero bytes), SHA-256 `128470c7b90385bf32e5de0e625c1a1827cc26eb1b4d9732c08ddfd353b7a3c7` |
 | Musepack SV8, 48 kHz stereo, 1 s | Same as mono with SH channel nibble set to stereo | FFmpeg 8.1.2 `mpc8` decoder; 48384 stereo frames of silence (193536 zero bytes), SHA-256 `8de5e216df7365778a9df2a50922cc390a2a900c1854ce3c1d19b1da882722e1` |
+| Monkey's Audio APE 3.80-3.99, 48 kHz mono or stereo, 1 s | `MAC ` header with deterministic silent frames: version 3.80-3.82 OOK array zeros, 3.86-3.89 OOK per-sample zeros, 3.90-3.99 pure-silence frame flags; optional APEv2 footer tag | FFmpeg 8.1.2 `ape` decoder; 48000 mono frames of silence (96000 zero bytes), SHA-256 `55873fecc61a79e87ca550c7072e38ccdd7ecb600ace286fe4717952a97c42b0`; 48000 stereo frames (192000 zero bytes), SHA-256 `ea0787f65f73b0013d03b359490e3125211b28ad5c1502ffb1544c0ded4192f5` |
 
 The two-second cases double the frame count. The trailing-data mutation appends
 313 bytes with seed `0x29`; Musepack malformed/truncated cases corrupt the SH
 version or SV7 extradata and halve the fixture, then require rejection or a
-bounded terminal error. Reference decoder commands and expected PCM hashes were
-recorded with FFmpeg 8.1.2.
+bounded terminal error. APE cases cover versions 3.80 through 3.99, 8/16/24-bit
+headers, unsupported 32-bit headers, malformed header fields and truncated
+files; they decode silence with the FFmpeg 8.1.2 `ape` decoder. Reference
+decoder commands and expected PCM hashes were recorded with FFmpeg 8.1.2.
+
+ASF/WMA fixtures use deterministic S16 PCM encoded by the local FFmpeg CLI
+with `wmav1` or `wmav2` at 48 kHz in `asf`, with optional metadata. The
+48 kHz mono and stereo reference decodes 47104 frames for a one-second
+source and is compared with FFmpeg 8.1.2; the tests allow up to 1024 frames
+of shortfall and 8192 frames of seek alignment. Native ASF metadata fixtures
+insert a Metadata Library object (GUID from the ASF specification) with one
+UTF-16LE descriptor and update the header object count and size. Missing or
+oversized duration patches the ASF File Properties play/send duration and
+preroll fields; malformed bitrate patches the Stream Properties WAVE format
+average-bytes-per-second field. Encryption rejection inserts the ASF
+Content Encryption or Extended Content Encryption object into the header;
+video rejection encodes ASF with WMV2 video, and rejected WMA variants patch
+the stream format tag. No binary fixtures are stored, and the local evidence
+uses FFmpeg 8.1.2 with the enabled CI matrix covering FFmpeg 6.1 and 8.x.
 
 ## FFmpeg build checks
 
 `tools/ffmpeg-build-check.sh` runs the offline FFmpeg checks shared by CI and
 `just ci`. The `enabled` mode configures with `-Daac=enabled
--Dffaudio=enabled`, builds, and runs `audio-fast`, including the local-only
-probe, cancellation, decoder, generated fixtures, AAC, ffaudio, network, tags,
-artwork, ABI, plugin linkage, simulated output, playlist-model baseline, and
-real host playlist recovery.
-`tools/check-ffmpeg-results.py --require-suite audio-fast` derives the required
+-Dffaudio=enabled` and `--prefix=/usr --libdir=lib`, builds, and runs
+`audio-fast`, including the local-only probe, cancellation, decoder, generated
+fixtures, AAC, ffaudio, network, tags, artwork, ABI, plugin linkage, simulated
+output, playlist-model baseline, and real host playlist recovery. It also runs
+the independent `test-ffaudio-format-policy` contract. The enabled tests cover
+the native dB and stereo isolation equalizer suites, expected plugin exports,
+legacy callback fallback, all Winamp presets and ReplayGain with EQ.
+`tools/check-ffmpeg-results.py --require-suite audio-fast --require
+test-ffaudio-format-policy` combines both result logs, derives the required
 tests from the inventory and requires their TAP cases to pass with no skips.
-For `test-ffaudio`, `test-ffaudio-network` and
-`test-ffaudio-variations`, `exact_cases: true` also
-rejects every unlisted executed case. This is opt-in per inventory entry, so
-`test-audio-output` and other entries without the flag retain their intentional
-extra cases. Duplicate TAP identities are errors. The full inventory validator
-honors the same exact-case flag. The `minimal` mode
-disables AAC, ffaudio and the other optional plugins,
-verifies the build and staged install
-contain no FFmpeg plugin, provider or helper artifacts, and accepts only the
-documented optional skips while the ABI and linkage checks still pass.
+For `test-ffaudio`, `test-ffaudio-network`,
+`test-ffaudio-variations` and `test-ffaudio-format-policy`, `exact_cases: true`
+also rejects every unlisted executed case. This is opt-in per inventory entry,
+so `test-audio-output` and other entries without the flag retain their
+intentional extra cases. Duplicate TAP identities and duplicate test results
+are errors. The full inventory validator honors the same exact-case flag.
+
+The enabled mode then stages the plugin with `meson install` and verifies the
+installed player, `libxmms` SDK, ffaudio and AAC plugins, audio tag provider,
+`get_iplugin_eq_db_v1` header declaration and expected plugin exports. It
+checks `readelf -d` to keep FFmpeg out of the installed player and SDK, checks
+ffaudio links libavcodec without libFLAC, and runs the staged
+`xmms-classic --version` and `xmms-config --version` smoke checks. The
+`minimal` mode disables AAC, ffaudio and the other optional plugins, verifies
+the build and staged install contain no FFmpeg plugin, provider or helper
+artifacts, checks the installed player and SDK still have no FFmpeg linkage,
+and accepts only the documented unavailable-feature skips while the ABI and
+linkage checks still pass.
 
 CI runs the enabled check with FFmpeg 6.1 on Ubuntu 24.04 and with FFmpeg
 8.x on Ubuntu 26.04, plus the minimal check on Ubuntu 24.04. The configured
 pkg-config floors are the exact FFmpeg 6.1 library versions: libavformat
 60.16.100, libavcodec 60.31.102, libavutil 58.29.100 and libswresample
-4.12.100. The pinned CI image verifies the same floors and offline enabled
-and minimal Meson setups. `tools/ffmpeg-build-check.sh versions 6.1` (or
-`8`) checks the installed series and floors directly.
+4.12.100. The pinned `ci-noble` image builds and verifies the same enabled and
+minimal checks, including the staged plugin contract. Offline archive
+verification enables ffaudio, requires the ffaudio sources and published
+format documentation in the archive, verifies the staged plugin exports and
+linkage, and checks the player and SDK have no direct FFmpeg dependency.
+`tools/ffmpeg-build-check.sh versions 6.1` (or `8`) checks the installed
+series and floors directly. The published format matrix and equalizer
+availability by decoder are in [ffaudio-formats.md](ffaudio-formats.md).
 
 ## Test inventory and skips
 
@@ -881,24 +927,38 @@ and local FFmpeg CLI fixtures from `tests/audio-fixture.h`; seeded edits add
 trailing data, broken optional tags and damaged required structures. No
 personal media, external hosts, publications or binary fixtures are used.
 
-The `audio-stress` Meson test `test-audio-stress` covers seeded fixture
+The `audio-stress` Meson tests cover the sanitizer failure-injection paths
+tracked by `xmms-classic-tqz.22`. `test-audio-stress` covers seeded fixture
 corruption, repeated decoder open/seek/close cycles, injected AVIO
 allocation-like (`ENOMEM`), `EIO`, `EAGAIN` and truncation failures during
 partial initialization, and deterministic non-blocking send `EAGAIN` timeouts
-and cancellation. `test-ffaudio-format-policy` runs the independent format
+and cancellation. `test-audio-sanitizer` sweeps `av_max_alloc` limits across
+local AVIO buffer allocation, custom input opening and decoder
+packet/frame/codec/resampler conversion, checks partial-state cleanup on each
+early exit, and repeats plugin pause, seek, drain, switching, unload and
+shutdown lifecycles. `test-ffaudio-format-policy` runs the independent format
 policy matrix, Musepack seeking and malformed/truncated cases under the same
-sanitizers. The nightly matrix also runs the existing malformed header/tag,
-AAC/MP4 late-corrupt tail, local HTTP truncation/stall and ASan/LSan or UBSan
-tests with the same seed. `send EAGAIN` stress found and covers the
-`ff_net_write` wait error path.
+sanitizers. The nightly matrix also runs malformed header/tag metadata,
+`test-ffaudio-variations` late-corrupt AAC/MP4 tails, local HTTP truncation
+and stalled connections, `test-audio-output` blocked-output and
+seek-while-draining cases, `test-ffaudio-playlist` pause/switch/EOF cases,
+and `test-ffaudio-ownership` repeated plugin load, disable and unload with
+ASan/LSan or UBSan. Local stop assertions enforce the 250 ms local target and
+the network tests enforce the 1 s network stop target; selection and metadata
+tests assert zero loopback connections and stalled-header playback returns
+before network I/O, verifying no GTK-thread network I/O. `send EAGAIN` stress
+found and covers the `ff_net_write` wait error path. Local stop-target and
+sanitizer evidence is kept separate from pinned CI evidence in
+[the sanitizer failure-injection measurement](measurements/2026-12-31-sanitizer-failure-injection.md).
 
 Bounds are explicit: a 2700-second overall budget and 900-second per-command
 deadline (both safety limits, not performance thresholds), 2 MiB tail-capped
 logs, a 64 MiB output budget, private `TMPDIR` and sanitizer build trees
 removed on success or failure, and child process groups terminated on timeout
 or failure. The nightly target window is 30 to 60 minutes; it is recorded in
-[the 2026-12-31 measurement](measurements/2026-12-31-audio-stress.md) and is not
-enforced as a performance gate. Performance benchmarks stay separate and
+[the 2026-12-31 measurement](measurements/2026-12-31-audio-stress.md) and
+[the sanitizer evidence](measurements/2026-12-31-sanitizer-failure-injection.md)
+and is not enforced as a performance gate. Performance benchmarks stay separate and
 optional (`just bench-build`, `tools/bench-input.py`).
 
 <a id="nightly-coverage-and-restoring-pr-coverage"></a>
@@ -937,8 +997,9 @@ stress checks. Rollback is limited to removing the added jobs and
 `nightly` metadata in `tests/expected-inventory.json`, and
 `tools/nightly-report.py`, `tools/nightly-status.sh`,
 `tools/nightly-stress.sh`, `tools/nightly-audio-stress.py`,
-`tests/test-audio-stress.c`, its Meson registration and inventory entry, and
-`tests/test-nightly-*.sh`; the existing GCC full, archive, Clang cache,
+`tests/test-audio-stress.c`, `tests/test-audio-sanitizer.c`, their Meson
+registrations and inventory entries, and `tests/test-nightly-*.sh`; the
+existing GCC full, archive, Clang cache,
 quarantine and deferred-selection behaviour remain intact, and PR selection is
 unchanged.
 

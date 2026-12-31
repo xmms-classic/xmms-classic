@@ -151,5 +151,7 @@ never an entire runtime or suite.
 | `tools/tsan-suppressions.txt` | `TSAN_OPTIONS` in `just tsan` | TSan race/thread-check rules |
 | `tools/valgrind-suppressions.supp` | `--suppressions` in `just valgrind` | Valgrind suppression blocks |
 
-No baseline suppression entries are active for the smoke suite. Review and
-justify any addition in its pull request.
+No baseline suppression entries are active for the bounded smoke suite.
+Reviewed LSan entries cover the documented process-lifetime config filename
+cache and GTK/fontconfig/EGL process caches from headless GUI tests. Review
+and justify any addition in its pull request.

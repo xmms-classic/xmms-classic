@@ -283,6 +283,19 @@ lineage is unverified.
     workloads. Publish migration, restore and downgrade guidance with the
     updated manual, public contracts and changelog.
 
+## CI coverage
+
+The enabled Meson jobs run `test-ffaudio` with the native dB and stereo
+isolation suites, expected `get_iplugin_eq_db_v1` plugin exports, the permanent
+legacy callback fallback, all Winamp presets and ReplayGain combined with EQ.
+They also run the independent `test-ffaudio-format-policy` contract and reject
+missing required cases, unlisted exact cases and unexpected test or TAP skips.
+Staged installs verify the `libffaudio.so` and `libmpg123.so` exports and the
+installed `xmms/plugin.h` declaration. Minimal jobs keep the legacy mpg123
+equalizer and fallback available while confirming ffaudio is omitted. The
+published equalizer availability by decoder is in
+[ffaudio-formats.md](../ffaudio-formats.md#equalizer-availability-by-decoder).
+
 ## Verification evidence
 
 These local checks were run on the integration tip with GCC 15.3.0, Meson

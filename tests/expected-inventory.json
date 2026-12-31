@@ -106,7 +106,7 @@
         "id": "stress",
         "job": "Nightly stress and sanitizers (ubuntu-24.04)",
         "coverage": "stress",
-        "description": "Extended audio stress and ASan/LSan/UBSan matrix: seeded fixture corruption, late AAC/MP4 tails, malformed headers/tags, truncated transport responses, injected allocation/partial-init failures and send EAGAIN stress; bounded runtime, storage and logs",
+        "description": "Extended audio stress and ASan/LSan/UBSan matrix: seeded fixture corruption, late AAC/MP4 tails, malformed headers/tags, truncated transport responses, injected allocation/partial-init failures, repeated seek/pause/drain/switch/unload/shutdown lifecycles, local 250 ms and network 1 s stop targets, no-GTK-thread network checks and send EAGAIN stress; bounded runtime, storage and logs",
         "owner": "Tuomo Tuunanen",
         "tracking_issue": "xmms-classic-tqz.34",
         "artifact": "nightly-stress-logs",
@@ -129,12 +129,13 @@
       "description": "Extended audio stress, corruption, repetition and sanitizer matrices",
       "owner": "Tuomo Tuunanen",
       "tracking_issue": "xmms-classic-tqz.34",
+      "sanitizer_ticket": "xmms-classic-tqz.22",
       "tool": "tools/nightly-audio-stress.py",
       "local_repro": "sh tools/nightly-stress.sh",
       "seed": "0x240",
       "budget_seconds": 2700,
       "target_window_minutes": "30-60",
-      "measured_local_seconds": 59
+      "measured_local_seconds": 110
     }
   },
   "pr": {
@@ -814,7 +815,25 @@
         "/audio-tags/missing-tags",
         "/audio-tags/malformed",
         "/audio-tags/unavailable-coverviewerxp",
-        "/audio-tags/metadata-fields-edges"
+        "/audio-tags/metadata-fields-edges",
+        "/audio-tags/asf-native-keys"
+      ]
+    },
+    "test-audio-sanitizer": {
+      "suites": [
+        "audio-stress"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-audio-sanitizer: SKIP (AAC policy unavailable)",
+          "absent_artifacts": [
+            "Input/libaac-policy.a"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/audio-sanitizer/allocation-failures"
       ]
     },
     "test-audio-stress": {
@@ -2324,6 +2343,26 @@
         "/ffaudio/policy/eac3/eac3/variation",
         "/ffaudio/policy/eac3/eac3/rejection",
         "/ffaudio/policy/eac3/eac3/stereo",
+        "/ffaudio/wma/mono",
+        "/ffaudio/wma/stereo",
+        "/ffaudio/wma/transport",
+        "/ffaudio/wma/drain",
+        "/ffaudio/wma/output-error",
+        "/ffaudio/wma/title-fallback",
+        "/ffaudio/wma/metadata",
+        "/ffaudio/wma/reject",
+        "/ffaudio/policy/asf/wmav1/clean",
+        "/ffaudio/policy/asf/wmav1/seek",
+        "/ffaudio/policy/asf/wmav1/metadata",
+        "/ffaudio/policy/asf/wmav1/variation",
+        "/ffaudio/policy/asf/wmav1/rejection",
+        "/ffaudio/policy/asf/wmav1/stereo",
+        "/ffaudio/policy/asf/wmav2/clean",
+        "/ffaudio/policy/asf/wmav2/seek",
+        "/ffaudio/policy/asf/wmav2/metadata",
+        "/ffaudio/policy/asf/wmav2/variation",
+        "/ffaudio/policy/asf/wmav2/rejection",
+        "/ffaudio/policy/asf/wmav2/stereo",
         "/ffaudio/musepack/sv7-malformed",
         "/ffaudio/musepack/sv7-truncated",
         "/ffaudio/musepack/sv8-malformed",
@@ -2346,7 +2385,22 @@
         "/ffaudio/policy/ogg/opus/metadata",
         "/ffaudio/policy/ogg/opus/variation",
         "/ffaudio/policy/ogg/opus/rejection",
-        "/ffaudio/policy/ogg/opus/stereo"
+        "/ffaudio/policy/ogg/opus/stereo",
+        "/ffaudio/ape/mono",
+        "/ffaudio/ape/stereo",
+        "/ffaudio/ape/title-fallback",
+        "/ffaudio/ape/drain",
+        "/ffaudio/ape/output-error",
+        "/ffaudio/ape/controls",
+        "/ffaudio/ape/local-only",
+        "/ffaudio/policy/ape-format/versions",
+        "/ffaudio/policy/ape-format/bit-depths",
+        "/ffaudio/policy/ape-format/malformed",
+        "/ffaudio/policy/ape/ape/clean",
+        "/ffaudio/policy/ape/ape/seek",
+        "/ffaudio/policy/ape/ape/metadata",
+        "/ffaudio/policy/ape/ape/variation",
+        "/ffaudio/policy/ape/ape/rejection"
       ]
     },
     "test-ffaudio-format-policy": {
@@ -2539,6 +2593,18 @@
         "/ffaudio/policy/eac3/eac3/variation",
         "/ffaudio/policy/eac3/eac3/rejection",
         "/ffaudio/policy/eac3/eac3/stereo",
+        "/ffaudio/policy/asf/wmav1/clean",
+        "/ffaudio/policy/asf/wmav1/seek",
+        "/ffaudio/policy/asf/wmav1/metadata",
+        "/ffaudio/policy/asf/wmav1/variation",
+        "/ffaudio/policy/asf/wmav1/rejection",
+        "/ffaudio/policy/asf/wmav1/stereo",
+        "/ffaudio/policy/asf/wmav2/clean",
+        "/ffaudio/policy/asf/wmav2/seek",
+        "/ffaudio/policy/asf/wmav2/metadata",
+        "/ffaudio/policy/asf/wmav2/variation",
+        "/ffaudio/policy/asf/wmav2/rejection",
+        "/ffaudio/policy/asf/wmav2/stereo",
         "/ffaudio/musepack/sv7-malformed",
         "/ffaudio/musepack/sv7-truncated",
         "/ffaudio/musepack/sv8-malformed",
@@ -2548,7 +2614,15 @@
         "/ffaudio/policy/ogg/opus/metadata",
         "/ffaudio/policy/ogg/opus/variation",
         "/ffaudio/policy/ogg/opus/rejection",
-        "/ffaudio/policy/ogg/opus/stereo"
+        "/ffaudio/policy/ogg/opus/stereo",
+        "/ffaudio/policy/ape-format/versions",
+        "/ffaudio/policy/ape-format/bit-depths",
+        "/ffaudio/policy/ape-format/malformed",
+        "/ffaudio/policy/ape/ape/clean",
+        "/ffaudio/policy/ape/ape/seek",
+        "/ffaudio/policy/ape/ape/metadata",
+        "/ffaudio/policy/ape/ape/variation",
+        "/ffaudio/policy/ape/ape/rejection"
       ]
     },
     "test-ffaudio-network": {
@@ -2735,7 +2809,9 @@
         "/ffaudio-file-info/flac",
         "/ffaudio-file-info/aac",
         "/ffaudio-file-info/malformed",
-        "/ffaudio-file-info/mp3-vorbis"
+        "/ffaudio-file-info/mp3-vorbis",
+        "/ffaudio-file-info/ape",
+        "/ffaudio-file-info/wma"
       ]
     },
     "test-ffaudio-bounded": {

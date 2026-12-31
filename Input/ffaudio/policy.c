@@ -15,6 +15,8 @@
 #define FFAUDIO_DEMUXER_MPC8 "mpc8"
 #define FFAUDIO_DEMUXER_AC3 "ac3"
 #define FFAUDIO_DEMUXER_EAC3 "eac3"
+#define FFAUDIO_DEMUXER_APE "ape"
+#define FFAUDIO_DEMUXER_ASF "asf"
 
 static const guint8 wav_header[12] = {
 	'R', 'I', 'F', 'F', 0, 0, 0, 0, 'W', 'A', 'V', 'E'
@@ -44,18 +46,10 @@ static const guint8 mp4_mask[12] = {
 static const guint8 mp4_iso_mask[12] = {
 	0, 0, 0, 0, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xf0
 };
-static const guint8 mp4_m4a[12] = {
-	0, 0, 0, 0, 'f', 't', 'y', 'p', 'M', '4', 'A', ' '
-};
-static const guint8 mp4_m4b[12] = {
-	0, 0, 0, 0, 'f', 't', 'y', 'p', 'M', '4', 'B', ' '
-};
-static const guint8 mp4_m4v[12] = {
-	0, 0, 0, 0, 'f', 't', 'y', 'p', 'M', '4', 'V', ' '
-};
-static const guint8 mp4_mp41[12] = {
-	0, 0, 0, 0, 'f', 't', 'y', 'p', 'm', 'p', '4', '1'
-};
+static const guint8 mp4_m4a[12] = { 0, 0, 0, 0, 'f', 't', 'y', 'p', 'M', '4', 'A', ' ' };
+static const guint8 mp4_m4b[12] = { 0, 0, 0, 0, 'f', 't', 'y', 'p', 'M', '4', 'B', ' ' };
+static const guint8 mp4_m4v[12] = { 0, 0, 0, 0, 'f', 't', 'y', 'p', 'M', '4', 'V', ' ' };
+static const guint8 mp4_mp41[12] = { 0, 0, 0, 0, 'f', 't', 'y', 'p', 'm', 'p', '4', '1' };
 static const guint8 mp4_mp42[12] = {
 	0, 0, 0, 0, 'f', 't', 'y', 'p', 'm', 'p', '4', '2'
 };
@@ -86,6 +80,16 @@ static const guint8 mpc8_header[4] = { 'M', 'P', 'C', 'K' };
 static const guint8 mpc8_mask[4] = { 0xff, 0xff, 0xff, 0xff };
 static const guint8 ac3_sync[2] = { 0x0b, 0x77 };
 static const guint8 ac3_sync_mask[2] = { 0xff, 0xff };
+static const guint8 ape_header[4] = { 'M', 'A', 'C', ' ' };
+static const guint8 ape_header_mask[4] = { 0xff, 0xff, 0xff, 0xff };
+static const guint8 asf_header[16] = {
+	0x30, 0x26, 0xb2, 0x75, 0x8e, 0x66, 0xcf, 0x11,
+	0xa6, 0xd9, 0x00, 0xaa, 0x00, 0x62, 0xce, 0x6c
+};
+static const guint8 asf_header_mask[16] = {
+	0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+	0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff
+};
 
 const FfAudioContainerPolicy ffaudio_containers[] = {
 	{
@@ -245,6 +249,18 @@ const FfAudioContainerPolicy ffaudio_containers[] = {
 		.check = FFAUDIO_CHECK_EAC3,
 	},
 	{
+		.demuxer = FFAUDIO_DEMUXER_APE, .header = ape_header,
+		.header_mask = ape_header_mask, .header_size = sizeof ape_header,
+		.probe_limit = FFAUDIO_APE_PROBE_LIMIT, .bounded = TRUE,
+		.header_duration = TRUE, .check = FFAUDIO_CHECK_APE,
+	},
+	{
+		.demuxer = FFAUDIO_DEMUXER_ASF, .header = asf_header,
+		.header_mask = asf_header_mask, .header_size = sizeof asf_header,
+		.probe_limit = FFAUDIO_ASF_PROBE_LIMIT, .bounded = TRUE,
+		.header_duration = TRUE, .check = FFAUDIO_CHECK_ASF,
+	},
+	{
 		.demuxer = FFAUDIO_DEMUXER_MOV,
 		.header = mp4_m4a,
 		.header_mask = mp4_mask,
@@ -349,8 +365,11 @@ const FfFormatPolicy ffaudio_formats[] = {
 	{ FFAUDIO_DEMUXER_MPC8, AV_CODEC_ID_MUSEPACK8, 2 },
 	{ FFAUDIO_DEMUXER_AC3, AV_CODEC_ID_AC3, 2 },
 	{ FFAUDIO_DEMUXER_EAC3, AV_CODEC_ID_EAC3, 2 },
+	{ FFAUDIO_DEMUXER_APE, AV_CODEC_ID_APE, 2 },
 	{ FFAUDIO_DEMUXER_OGG, AV_CODEC_ID_VORBIS, 2 },
 	{ FFAUDIO_DEMUXER_OGG, AV_CODEC_ID_OPUS, 2 },
+	{ FFAUDIO_DEMUXER_ASF, AV_CODEC_ID_WMAV1, 2 },
+	{ FFAUDIO_DEMUXER_ASF, AV_CODEC_ID_WMAV2, 2 },
 	{ FFAUDIO_DEMUXER_MOV, AV_CODEC_ID_AAC, 2 },
 	{ FFAUDIO_DEMUXER_MOV, AV_CODEC_ID_ALAC, 2 },
 	{ FFAUDIO_DEMUXER_AAC, AV_CODEC_ID_AAC, 2 },
@@ -404,16 +423,17 @@ static gboolean ac3_codec_match(const guint8 *header, gboolean eac3)
 static const AVInputFormat *ffaudio_identify(AVIOContext *io, gboolean *bounded,
 					     gint64 *probe_limit)
 {
-	guint8 header[12];
+	guint8 header[16];
+	int got = avio_read(io, header, sizeof header);
 
-	if (avio_read(io, header, sizeof header) != sizeof header)
+	if (got < 12)
 		return NULL;
 	for (guint i = 0; i < ffaudio_container_count; i++)
 	{
 		const FfAudioContainerPolicy *container = &ffaudio_containers[i];
 		gboolean matches = TRUE;
 
-		if (container->header_size > sizeof header)
+		if (container->header_size > (gsize) got)
 			continue;
 		for (gsize j = 0; j < container->header_size; j++)
 			if ((header[j] & container->header_mask[j]) !=
@@ -436,6 +456,9 @@ static const AVInputFormat *ffaudio_identify(AVIOContext *io, gboolean *bounded,
 		if (container->check == FFAUDIO_CHECK_EAC3 &&
 		    !ac3_codec_match(header, TRUE))
 			continue;
+		if (container->check == FFAUDIO_CHECK_APE &&
+		    !ff_ape_header_supported(io, header))
+			continue;
 		const AVInputFormat *format =
 			av_find_input_format(container->demuxer);
 
@@ -453,6 +476,8 @@ static gboolean ffaudio_validate(AVIOContext *io, const AVInputFormat *format)
 {
 	if (format == av_find_input_format("mov"))
 		return ff_validate_mp4_boxes(io);
+	if (format == av_find_input_format("asf"))
+		return ff_validate_asf_header(io);
 	return TRUE;
 }
 
