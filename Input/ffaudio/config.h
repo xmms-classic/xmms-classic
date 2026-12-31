@@ -24,6 +24,7 @@ typedef struct
 	gboolean save_http_stream;
 	gchar *save_http_path;
 	gboolean tag_override;
+	gboolean disable_id3v2;
 	gchar *tag_format;
 } FfAudioConfig;
 

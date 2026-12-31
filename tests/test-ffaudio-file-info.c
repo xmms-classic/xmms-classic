@@ -481,7 +481,6 @@ static void test_mp3_vorbis(void)
 }
 
 void ffaudio_register_wma_file_info_tests(void);
-
 int main(int argc, char **argv)
 {
 	setlocale(LC_ALL, "C");
@@ -489,6 +488,7 @@ int main(int argc, char **argv)
 	g_setenv("GSK_RENDERER", "cairo", TRUE);
 	gtk_init();
 	g_test_init(&argc, &argv, G_TEST_OPTION_ISOLATE_DIRS, NULL);
+	ffaudio_vorbis_config_dir();
 	ffaudio_register_ape_file_info_test();
 	g_test_add_func("/ffaudio-file-info/flac", test_flac);
 	g_test_add_func("/ffaudio-file-info/aac", test_aac);

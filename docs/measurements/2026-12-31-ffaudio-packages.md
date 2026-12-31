@@ -137,6 +137,40 @@ The AppImage checker also verified through `/proc` maps that the relocated
 binary loads `libffaudio.so` and FFmpeg shared libraries from the AppDir, not
 from the host.
 
+## FFmpeg 6.1 post-fix runtime verification
+
+The historical root-container run below recorded the pre-fix
+`check_opus_skip` failure (`pcm.position_ms == 7`) on noble FFmpeg 6.1.1.
+Commit `548eddc9` fixed the WebM Opus pre-skip origin in
+`Input/ffmpeg/decoder.c`. On the current review tree, a fresh out-of-tree build
+in the existing Ubuntu 24.04 package image was run with:
+
+```sh
+podman run --rm -v "$PWD:/src:ro" -v /tmp/opencode/f1-build:/build \
+  -w /src localhost/xmms-classic-deb:24.04-ffmpeg bash -ec '
+  meson setup /build /src --wrap-mode=nodownload --prefix=/usr --libdir=lib \
+    -Dgtk-mcp=disabled --buildtype=debugoptimized -Daac=enabled \
+    -Dffaudio=enabled
+  meson compile -C /build -j6
+  meson test -C /build test-ffmpeg-decoder test-ffaudio test-ffaudio-network \
+    test-ffaudio-playlist test-ffaudio-file-info test-ffaudio-configure \
+    --print-errorlogs'
+```
+
+Environment: `localhost/xmms-classic-deb:24.04-ffmpeg` image ID
+`d11129b99719`, Ubuntu 24.04, GCC 13.3.0, Meson 1.3.2, Ninja 1.11.1,
+FFmpeg and `libav*-dev`/`libswresample-dev` `7:6.1.1-3ubuntu5`, GLib 2.80.0,
+GTK 4.14.5. Result: five of six focused tests passed, including
+`test-ffmpeg-decoder` (both WebM and Ogg Opus pre-skip cases),
+`test-ffaudio`, `test-ffaudio-playlist`, `test-ffaudio-file-info` and
+`test-ffaudio-configure`. `test-ffaudio-network` passed its non-TLS cases
+(including the four new save seek/reconnect cases) and then failed
+`/ffaudio/network/tls/verify` because that package image has no
+`glib-networking` TLS backend (`GDummyTlsBackend`); this is an image
+prerequisite gap, not the decoder or saving behavior. This post-fix check
+verifies the runtime fix only; it does not replace the package test-suite
+follow-up.
+
 ## Gaps, skips and risks
 
 - `just package snap` first failed inside the Snapcraft container with
@@ -147,17 +181,20 @@ from the host.
   `breeze-cursor-theme_6.7.5-0ubuntu1_all.deb` in the Snapcraft file cache.
   The final Snap passed `check-snap.sh` and the audit; CI with direct archive
   access still needs to rehearse `just package snap` unchanged.
-- The DEB was built with `DEB_BUILD_OPTIONS=nocheck`. The full Debian package
-  test suite reproduced failures inside the root noble container:
-  `test-plugin-config-saves*` expects `chmod 0500` to reject writes while
-  running as root, and `test-ffmpeg-decoder` failed `check_opus_skip` with
-  `pcm.position_ms == 7` instead of `0` on noble FFmpeg 6.1.1. Two other
+- The DEB was built with `DEB_BUILD_OPTIONS=nocheck`. The historical full
+  Debian package test suite reproduced failures inside the root noble
+  container: `test-plugin-config-saves*` expects `chmod 0500` to reject writes
+  while running as root, and `test-ffmpeg-decoder` failed `check_opus_skip`
+  with `pcm.position_ms == 7` instead of `0` on noble FFmpeg 6.1.1. Two other
   focused failures (`test-config-sync`, `test-ffaudio-network`) were observed
   in the same root-container run but their printed diagnostics were truncated;
-  their cause remains unknown. These are not fixed here. The release package
-  job runs in the same root container without `DEB_BUILD_OPTIONS=nocheck`, so
-  it is a follow-up risk before tagging a release. Package smoke and the
-  enabled host preflight cover the shipping behavior.
+  their cause remains unknown. The Opus pre-skip failure was fixed afterward
+  in `548eddc9` and verified on the current tree as recorded above; the root
+  permission assumptions and the other two historical failures were not
+  reproduced or fixed here. The release package job runs in the same root
+  container without `DEB_BUILD_OPTIONS=nocheck`, so it remains a follow-up
+  risk before tagging a release. Package smoke and the enabled host preflight
+  cover the shipping behavior.
 - Snapcraft's linter reported unused staged libraries and a large payload:
   the compressed Snap is 200,548,352 bytes and installed size 674,719,387
   bytes, mostly from the FFmpeg dependency closure. Pruning unused staged

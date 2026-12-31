@@ -2638,6 +2638,10 @@
         "/ffaudio/network/redirect/relative",
         "/ffaudio/network/retry",
         "/ffaudio/network/save-stream",
+        "/ffaudio/network/save-stream-backward-seek",
+        "/ffaudio/network/save-stream-buffered-seek",
+        "/ffaudio/network/save-stream-range-seek",
+        "/ffaudio/network/save-stream-reconnect",
         "/ffaudio/network/tls/bad-cert",
         "/ffaudio/network/tls/bad-hostname",
         "/ffaudio/network/tls/verify"

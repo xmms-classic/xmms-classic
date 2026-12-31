@@ -88,7 +88,6 @@ void http_save_audio(FfHttpStream *stream, const guint8 *src, gsize length)
 			stream->save_fd = -1;
 			return;
 		}
-		stream->save_offset += wrote;
 		src += wrote;
 		length -= (gsize)wrote;
 	}

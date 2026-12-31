@@ -331,9 +331,17 @@ override/format, and ReplayGain controls. When stream saving is enabled, the
 network reader writes each contiguous audio-body byte once to the configured
 path, after chunk decoding and ICY metadata removal. The filename is derived
 from the URL's last path segment or host, gets `-1`, `-2` and later suffixes
-on collision, and gets `.stream` when it has no extension. Network tests cover
-plain HTTP saving, ICY body filtering, collision suffixes and plugin config
+on collision, and gets `.stream` when it has no extension. A saved-stream cursor advances independently of stream seeks: buffered
+forward seeks resume after the skipped range, backward reads do not duplicate
+bytes already saved, non-buffered range seeks resume after the new target,
+and an ICY reconnect resets the cursor so the new response body is saved in
+full. Network tests cover plain HTTP saving, ICY body filtering, collision
+suffixes, buffered/backward/range seeks, reconnect saving and plugin config
 wiring (`/ffaudio/network/save-stream`,
+`/ffaudio/network/save-stream-buffered-seek`,
+`/ffaudio/network/save-stream-backward-seek`,
+`/ffaudio/network/save-stream-range-seek`,
+`/ffaudio/network/save-stream-reconnect`,
 `/ffaudio/network/radio/icy-stream-save` and
 `/ffaudio/network/plugin/save-stream`). The classic equalizer and volume
 controls remain in their existing windows. The `test-ffaudio-configure` and
@@ -522,7 +530,11 @@ ID3v1 fallback and removal, audio-byte preservation and failed writes. ffaudio
 links those writers into its editable MP3 File Info dialog for local `mp3`
 demuxer files; `/ffaudio-file-info/mp3-editor` saves changes, replaces a
 FFmpeg-style `TXXX` comment frame with `COMM`, and verifies the reopened
-fields. Local Ogg Vorbis keeps its editable comment dialog; other formats and
+fields. The migrated `disable_id3v2` / `[MPG123] disable_id3v2` preference is
+exposed as **Disable ID3v2 tags** and makes the editor write only ID3v1,
+matching legacy behavior; `/ffaudio-file-info/mp3-editor-disable-id3v2`
+verifies that save path. Local Ogg Vorbis keeps its editable comment dialog;
+other formats and
 network URLs use the shared read-only File Info view. The legacy mpg123 File
 Info dialog retired with the plugin, while its editable MP3 behavior is
 restored through ffaudio. The CoverViewerXP plugin

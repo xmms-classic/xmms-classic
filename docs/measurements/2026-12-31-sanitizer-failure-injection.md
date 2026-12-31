@@ -58,6 +58,21 @@ fontconfig, pango, GTK layout/init and Mesa EGL allocation symbols plus the
 documented process-lifetime config filename cache; module-wide library
 patterns were removed so project allocations stay visible.
 
+## Review follow-up (fix/tqz-review2)
+
+A later review run found an intermittent ASan scheduling failure in
+`test-ffaudio-playlist` at `test_vis_feed_pause_and_decode_ahead`: the test
+compared `vis->len` with `pcm->len` after waiting only for `writes >= 1` while
+the decoder could still emit the next block. The test now stops the decoder
+before comparing the captured lengths and repeats the pause/resume lifecycle
+three times; it does not weaken the length assertions. The documented command
+was rerun with `--out-dir /tmp/opencode/audio-stress-review2` on the current
+tree: all ten phases passed, exit 0, 197.2 s (ASan matrix 99.8 s, UBSan matrix
+61.1 s). A separate ASan repeat run,
+`meson test -C build/asan test-ffaudio-playlist --no-rebuild --repeat 10`,
+passed 10/10. The 30 to 60 minute nightly window remains a CI planning upper
+bound only; no long nightly run was simulated or enforced as a threshold.
+
 ## Stop and cleanup completion
 
 Local and network stop, cancellation and cleanup cases assert completed output,

@@ -26,8 +26,11 @@ Branch `fix/tqz-workflows`, based on integration
   `/ffaudio/network/save-stream` checks plain HTTP bytes and `-1` collision
   suffixes; `/ffaudio/network/radio/icy-stream-save` checks ICY stripping;
   `/ffaudio/network/plugin/save-stream` checks the ffaudio config path end to
-  end. The event recorder keeps the original path and leaves selections
-  network-free.
+  end. Follow-up review tests add buffered forward/backward seek, non-buffered
+  range seek and ICY reconnect saving, verifying the saved cursor resumes
+  after a forward gap, skips duplicate backward reads and resets for a new
+  reconnected body. The event recorder keeps the original path and leaves
+  selections network-free.
 - **HTTP/HTTPS staged radio evidence (Spec L1).** `tools/verify-staged-radio.py
   STAGE` starts loopback HTTP and HTTPS ICY stations and launches a staged
   launcher under Xvfb with isolated settings and a null ALSA output. It
@@ -73,4 +76,7 @@ offline stage used FFmpeg 8.1.2 on the host.
   signed-off retirement budgets in the performance report remain open release
   gates; this workflow fix does not approve them.
 - Pinned FFmpeg 6.1 runtime runs and the opt-in public live-station check were
-  not executed on this host.
+  not executed on this host. A later Ubuntu 24.04 container check of the
+  FFmpeg 6.1.1 post-fix decoder tree is recorded in
+  [the package validation report](2026-12-31-ffaudio-packages.md); the live
+  station check remains opt-in and external.

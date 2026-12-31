@@ -1,5 +1,7 @@
 #include <locale.h>
 #include <string.h>
+#include <glib/gstdio.h>
+#include <libxmms/configfile.h>
 #include "audio-fixture.h"
 #include "input-harness.h"
 #include "test-ffaudio-fixture.h"
@@ -99,7 +101,69 @@ static void test_mp3_editor(void)
 	input_harness_close();
 }
 
+static void test_mp3_editor_disable_id3v2(void)
+{
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffaudio-file-info-id3-v1");
+	GError *error = NULL;
+	AudioFixturePcm spec = audio_fixture_tone_clip(48000, 48000, 1, 440.0);
+
+	audio_fixture_begin_case(ctx, "disable-id3v2");
+	g_autofree gchar *mp3 = ffaudio_fixture_encode_mp3(
+		ctx, &spec, "id3v1.mp3", ffaudio_fixture_flac_tags, &error);
+	g_assert_no_error(error);
+	g_autofree gchar *path = g_build_filename(
+		ffaudio_vorbis_config_dir(), "config", NULL);
+	ConfigFile *cfg = xmms_cfg_new();
+
+	xmms_cfg_write_boolean(cfg, "ffaudio", "disable_id3v2", TRUE);
+	g_assert_true(xmms_cfg_write_file(cfg, path));
+	xmms_cfg_free(cfg);
+	g_autofree gchar *original = NULL;
+	gsize original_len = 0;
+
+	gboolean read_original = g_file_get_contents(mp3, &original,
+						      &original_len, NULL);
+
+	g_assert_true(read_original);
+	gsize audio_end = original_len;
+
+	if (original_len >= 128 &&
+	    memcmp(original + original_len - 128, "TAG", 3) == 0)
+		audio_end -= 128;
+	InputCapture audio;
+	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
+	GtkWidget *dialog = input_harness_file_info(mp3);
+
+	g_assert_nonnull(dialog);
+	set_entry(dialog, "file-info-title", "Only V1");
+	set_entry(dialog, "file-info-artist", "Legacy");
+	set_entry(dialog, "file-info-year", "2026");
+	click_button(dialog, "file-info-save");
+	g_assert_null(file_info_test_find_window("file-info"));
+	g_autofree gchar *saved = NULL;
+	gsize saved_len = 0;
+
+	gboolean read_saved = g_file_get_contents(mp3, &saved, &saved_len,
+						   NULL);
+
+	g_assert_true(read_saved);
+	g_assert_cmpuint(saved_len, ==, audio_end + 128);
+	g_assert_cmpmem(saved, audio_end, original, audio_end);
+	g_assert_cmpmem(saved + audio_end, 3, "TAG", 3);
+	g_autofree gchar *v1_title = g_strndup(saved + audio_end + 3, 30);
+
+	g_assert_cmpstr(v1_title, ==, "Only V1");
+	g_autofree gchar *v1_artist = g_strndup(saved + audio_end + 33, 30);
+
+	g_assert_cmpstr(v1_artist, ==, "Legacy");
+	g_unlink(path);
+	input_harness_close();
+}
+
 void ffaudio_register_mp3_file_info_test(void)
 {
 	g_test_add_func("/ffaudio-file-info/mp3-editor", test_mp3_editor);
+	g_test_add_func("/ffaudio-file-info/mp3-editor-disable-id3v2",
+			test_mp3_editor_disable_id3v2);
 }
