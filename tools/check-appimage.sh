@@ -147,6 +147,7 @@ launch_and_verify_maps()
 		usr/lib/libgtk-4.so.1
 		usr/lib/libglib-2.0.so.0
 		usr/lib/xmms/Output/libALSA.so
+		usr/lib/xmms/Input/libffaudio.so
 		usr/lib/xmms/Input/libwav.so
 		usr/lib/xmms/Input/libmpg123.so
 		usr/lib/xmms/Input/libvorbis.so
@@ -185,6 +186,12 @@ launch_and_verify_maps()
 	if [ -n "$foreign" ]; then
 		stop_player
 		fail "$label loaded libxmms outside the relocated AppDir: $foreign"
+	fi
+	foreign_ffmpeg=$(grep -E 'lib(avformat|avcodec|avutil|swresample)\.so' "$maps" |
+		grep -Fv -- "$appdir/" || :)
+	if [ -n "$foreign_ffmpeg" ]; then
+		stop_player
+		fail "$label loaded FFmpeg outside the relocated AppDir: $foreign_ffmpeg"
 	fi
 	stop_player
 	echo "check-appimage: $label loaded bundled libraries and plugins from the relocated path"
@@ -229,6 +236,7 @@ for entry in \
 	usr/lib/x86_64-linux-gnu/alsa-lib/libasound_module_pcm_pulse.so \
 	usr/lib/x86_64-linux-gnu/alsa-lib/libasound_module_ctl_pulse.so \
 	usr/lib/xmms/Output/libALSA.so \
+	usr/lib/xmms/Input/libffaudio.so \
 	usr/lib/xmms/Input/libmpg123.so \
 	usr/lib/xmms/Input/libvorbis.so \
 	usr/lib/xmms/Input/libmikmod.so \
@@ -267,6 +275,12 @@ for lib in libgtk-4.so.1 libglib-2.0.so.0 libgdk_pixbuf-2.0.so.0 libasound.so.2;
 	[ -e "$appdir/usr/lib/$lib" ] ||
 		fail "bundled runtime library missing: $lib"
 done
+for lib in libavformat libavcodec libavutil libswresample; do
+	compgen -G "$appdir/usr/lib/$lib.so.*" >/dev/null ||
+		fail "bundled FFmpeg library missing: $lib"
+done
+compgen -G "$appdir/usr/lib/xmms/libxmms-audio-tags.so" >/dev/null ||
+	fail "bundled audio tags provider missing from the payload"
 compgen -G "$appdir/usr/lib/libpulse.so.*" >/dev/null ||
 	fail "bundled PulseAudio client library missing"
 compgen -G "$appdir/usr/lib/libpulsecommon-*.so" >/dev/null ||
@@ -418,7 +432,8 @@ version_output="$(
 
 smoke_output="$(
 	"$root/tools/package-smoke.sh" --version "$declared_version" \
-		--checks playback,discovery,helpers,skin,cvr-default "$appdir" 2>&1
+		--checks playback,discovery,helpers,skin,cvr-default,ffaudio,eq,legacy-plugin \
+		"$appdir" 2>&1
 )" || {
 	printf '%s\n' "$smoke_output" >&2
 	fail "package smoke checks failed"

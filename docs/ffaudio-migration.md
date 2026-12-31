@@ -487,12 +487,19 @@ Ubuntu 26.04, plus an FFmpeg-minimal build without FFmpeg development
 packages, fails unexpected skips, and keeps the public ABI free of FFmpeg.
 The active build is Meson only; keep staged installs, ABI checks and offline
 archives covered there.
-Update Debian Build-Depends, AppImage staging and `snap/snapcraft.yaml` for
-core24 when packaging enables FFmpeg. Verify Noble's `libavformat60`,
-`libavcodec60`, `libavutil58` and `libswresample4` against the actual staged
-binaries. Inspect transitive licenses, notices, source obligations and
-security rebuilds for each package. No bundled fork or direct filter, device
-or scaling dependency.
+Packaging enables `-Daac=enabled -Dffaudio=enabled` in the Debian, AppImage
+and strict core24 Snap recipes. Debian `Build-Depends` include
+`libavcodec-dev`, `libavformat-dev`, `libavutil-dev` and `libswresample-dev`
+and the runtime package takes FFmpeg through distribution `Depends`; the
+AppImage builder installs the same Ubuntu 24.04 development packages and
+bundles the ldd-resolved shared libraries; the Snap stages Ubuntu 24.04's
+`libavformat60`, `libavcodec60`, `libavutil58` and `libswresample4`.
+`tools/package-audit.py` inspects the actual staged binaries, versions,
+licenses, source obligations, footprint and codec availability, and
+`tools/package-smoke.sh` checks the staged EQ exports, enabled/bypassed
+equalizer playback and legacy plugin load in each artifact. See
+[PACKAGING.md](PACKAGING.md#ffaudio-package-audit). No bundled fork or direct
+filter, device or scaling dependency is used.
 
 1. Record legacy measurements before import. Preserve source provenance.
 2. Exercise WAV, FLAC, MP3 with EQ and Vorbis with ReplayGain in that

@@ -3512,6 +3512,12 @@
       ],
       "policy": "required"
     },
+    "test-package-ffaudio": {
+      "suites": [
+        "packaging"
+      ],
+      "policy": "required"
+    },
     "test-package-gate": {
       "suites": [
         "packaging"

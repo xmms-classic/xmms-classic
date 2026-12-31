@@ -53,19 +53,34 @@ if [ "${XMMS_APPIMAGE_IN_CONTAINER:-}" != 1 ] && ! is_ubuntu_2404; then
 		exit 1
 	fi
 	image=xmms-classic-appimage:24.04
-	if ! "$engine" image inspect "$image" >/dev/null 2>&1; then
+	image_ready=0
+	if "$engine" image inspect "$image" >/dev/null 2>&1 &&
+		"$engine" run --rm --network=none "$image" sh -c '
+			command -v meson >/dev/null 2>&1 &&
+			command -v ninja >/dev/null 2>&1 &&
+			command -v ffmpeg >/dev/null 2>&1 &&
+			pkg-config --exists libavformat &&
+			pkg-config --exists libavcodec &&
+			pkg-config --exists libavutil &&
+			pkg-config --exists libswresample
+		' >/dev/null 2>&1; then
+		image_ready=1
+	fi
+	if [ "$image_ready" -ne 1 ]; then
 		printf '%s\n' \
 			'FROM ubuntu:24.04' \
 			'ENV DEBIAN_FRONTEND=noninteractive' \
 			'RUN apt-get update \' \
 			' && apt-get install -y --no-install-recommends \' \
 			'    adwaita-icon-theme binutils build-essential ca-certificates curl \' \
-			'    desktop-file-utils file fonts-dejavu-core gettext libasound2-dev \' \
-			'    libasound2-plugins libegl-dev libgl-dev libglib2.0-bin libgtk-4-dev \' \
-			'    libmikmod-dev libpulse0 libsm-dev libvorbis-dev libwayland-dev \' \
-			'    libx11-dev libxext-dev libxtst-dev libxxf86vm-dev librsvg2-common meson \' \
-			'    ninja-build pkg-config shared-mime-info unzip xauth xfonts-base \' \
-			'    xfonts-utils xvfb zlib1g-dev \' \
+			'    desktop-file-utils ffmpeg file fonts-dejavu-core gettext \' \
+			'    libasound2-dev libasound2-plugins libavcodec-dev libavformat-dev \' \
+			'    libavutil-dev \' \
+			'    libegl-dev libgl-dev libglib2.0-bin libgtk-4-dev \' \
+			'    libmikmod-dev libpulse0 libsm-dev libswresample-dev libvorbis-dev \' \
+			'    libwayland-dev libx11-dev libxext-dev libxtst-dev libxxf86vm-dev \' \
+			'    librsvg2-common meson ninja-build pkg-config shared-mime-info unzip \' \
+			'    xauth xfonts-base xfonts-utils xvfb zlib1g-dev \' \
 			' && rm -rf /var/lib/apt/lists/*' |
 			"$engine" build -q -t "$image" -
 	fi
@@ -154,7 +169,8 @@ mkdir -p "$appdir"
 	cd "$source_dir"
 	meson setup build --prefix=/usr --libdir=lib \
 		--buildtype=debugoptimized --wrap-mode=nodownload \
-		-Dgtk-mcp=disabled -Dportable=true
+		-Dgtk-mcp=disabled -Dportable=true \
+		-Daac=enabled -Dffaudio=enabled
 	meson compile -C build -j"$(nproc)"
 	DESTDIR="$appdir" meson install -C build --no-rebuild
 )

@@ -54,13 +54,15 @@ format_tools()
 	case $1 in
 		deb)
 			printf '%s\n' \
-				'cc dpkg dpkg-architecture dpkg-buildpackage dpkg-deb dpkg-query ldd lintian meson ninja pkg-config readelf tar timeout xvfb-run'
+				'cc dpkg dpkg-architecture dpkg-buildpackage dpkg-deb dpkg-query ldd lintian meson ninja pkg-config python3 readelf tar timeout unzip xvfb-run'
 			;;
 		appimage)
-			printf '%s\n' 'file ldd meson ninja pkg-config sha256sum tar unzip'
+			printf '%s\n' \
+				'file ldd meson ninja pkg-config python3 readelf sha256sum tar unzip'
 			;;
 		snap)
-			printf '%s\n' 'snapcraft sha256sum unsquashfs'
+			printf '%s\n' \
+				'snapcraft python3 readelf sha256sum unsquashfs unzip'
 			;;
 	esac
 }
@@ -78,6 +80,8 @@ apt_package_for()
 		readelf) printf '%s\n' binutils ;;
 		sha256sum|timeout) printf '%s\n' coreutils ;;
 		xvfb-run) printf '%s\n' xvfb ;;
+		python3) printf '%s\n' python3 ;;
+		unzip) printf '%s\n' unzip ;;
 		*) printf '%s\n' "$1" ;;
 	esac
 }
@@ -197,6 +201,28 @@ ensure_layout()
 	done
 }
 
+run_package_audit()
+{
+	_pa_audit_fmt=$1
+	_pa_audit_artifact=$2
+	_pa_audit_version=$(tr -d '\r\n' < "$root/VERSION")
+	_pa_audit_report=$dist_dir/reports/${_pa_audit_fmt}-report.json
+	_pa_audit_revision=
+	if command -v git >/dev/null 2>&1 &&
+		git -C "$root" rev-parse --verify HEAD >/dev/null 2>&1; then
+		_pa_audit_revision=$(git -C "$root" rev-parse HEAD)
+	fi
+	set -- --format "$_pa_audit_fmt" --artifact "$_pa_audit_artifact" \
+		--version "$_pa_audit_version" --report "$_pa_audit_report"
+	if [ -n "$_pa_audit_revision" ]; then
+		set -- "$@" --source-revision "$_pa_audit_revision"
+	fi
+	if [ "$_pa_audit_fmt" = deb ]; then
+		set -- "$@" --allow-unavailable-codec-probe
+	fi
+	python3 "$root/tools/package-audit.py" "$@"
+}
+
 package_appimage()
 {
 	_pa_version=$(tr -d '\r\n' < "$root/VERSION")
@@ -228,6 +254,8 @@ package_appimage()
 		die "appimage check failed"
 	fi
 	cat "$_pa_report"
+	run_package_audit appimage "$dist_dir/appimage/$_pa_name" ||
+		die "appimage audit failed"
 }
 
 package_snap()
@@ -253,6 +281,8 @@ package_snap()
 		die "snap check failed"
 	fi
 	cat "$_ps_report"
+	run_package_audit snap "$dist_dir/snap/$_ps_name" ||
+		die "snap audit failed"
 }
 
 package_deb()
@@ -267,6 +297,17 @@ package_deb()
 		/bin/sh "$root/tools/build-deb.sh" "$_pd_version" "$_pd_archive" \
 			"$dist_dir/deb" "$root/packaging"
 	)
+	_pd_runtime=
+	for _pd_deb in "$dist_dir/deb"/xmms-classic_*.deb; do
+		[ -f "$_pd_deb" ] || continue
+		case $_pd_deb in
+			*xmms-classic-dev_*) continue ;;
+		esac
+		_pd_runtime=$_pd_deb
+		break
+	done
+	[ -n "$_pd_runtime" ] || die "deb build did not produce the runtime package"
+	run_package_audit deb "$_pd_runtime" || die "deb audit failed"
 }
 
 package_recipe()

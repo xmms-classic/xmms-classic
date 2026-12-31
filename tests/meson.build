@@ -853,6 +853,18 @@ test(
   timeout: test_timeout_long,
 )
 test(
+  'test-package-ffaudio',
+  test_runner,
+  args: test_timeout_long_args + [
+    tests_source_dir / 'test-package-ffaudio.sh',
+    source_root,
+  ],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['packaging'],
+  timeout: test_timeout_long,
+)
+test(
   'test-package-gate',
   test_runner,
   args: [tests_source_dir / 'test-package-gate.sh', source_root],
