@@ -107,8 +107,9 @@ static void test_indexed_paths(void)
 static void assert_file_contents(const gchar *path, const gchar *expected)
 {
 	g_autofree gchar *contents = NULL;
+	gboolean ok = g_file_get_contents(path, &contents, NULL, NULL);
 
-	g_assert_true(g_file_get_contents(path, &contents, NULL, NULL));
+	g_assert_true(ok);
 	g_assert_cmpstr(contents, ==, expected);
 }
 
@@ -120,23 +121,33 @@ static void test_exclusive_collision(void)
 	g_autofree gchar *second = disk_writer_naming_indexed_path(first, 1);
 	g_autofree gchar *third = disk_writer_naming_indexed_path(first, 2);
 	g_autofree gchar *opened = NULL;
+	gboolean written_first = g_file_set_contents(first, "keep", -1, NULL);
+	gboolean written_second = g_file_set_contents(second, "older", -1,
+						      NULL);
 	FILE *file;
+	int write_result, close_result, unlink_result, rmdir_result;
 
 	g_assert_nonnull(dir);
-	g_assert_true(g_file_set_contents(first, "keep", -1, NULL));
-	g_assert_true(g_file_set_contents(second, "older", -1, NULL));
+	g_assert_true(written_first);
+	g_assert_true(written_second);
 	file = disk_writer_naming_open_exclusive(first, &opened);
 	g_assert_nonnull(file);
 	g_assert_cmpstr(opened, ==, third);
-	g_assert_cmpint(fputs("new", file), >=, 0);
-	g_assert_cmpint(fclose(file), ==, 0);
+	write_result = fputs("new", file);
+	g_assert_cmpint(write_result, >=, 0);
+	close_result = fclose(file);
+	g_assert_cmpint(close_result, ==, 0);
 	assert_file_contents(first, "keep");
 	assert_file_contents(second, "older");
 	assert_file_contents(third, "new");
-	g_assert_cmpint(g_unlink(first), ==, 0);
-	g_assert_cmpint(g_unlink(second), ==, 0);
-	g_assert_cmpint(g_unlink(third), ==, 0);
-	g_assert_cmpint(g_rmdir(dir), ==, 0);
+	unlink_result = g_unlink(first);
+	g_assert_cmpint(unlink_result, ==, 0);
+	unlink_result = g_unlink(second);
+	g_assert_cmpint(unlink_result, ==, 0);
+	unlink_result = g_unlink(third);
+	g_assert_cmpint(unlink_result, ==, 0);
+	rmdir_result = g_rmdir(dir);
+	g_assert_cmpint(rmdir_result, ==, 0);
 }
 
 typedef struct
@@ -172,8 +183,11 @@ static gpointer race_open(gpointer data)
 	job->ok = file != NULL;
 	if (file)
 	{
-		g_assert_cmpint(fputs(job->payload, file), >=, 0);
-		g_assert_cmpint(fclose(file), ==, 0);
+		int write_result = fputs(job->payload, file);
+		int close_result = fclose(file);
+
+		g_assert_cmpint(write_result, >=, 0);
+		g_assert_cmpint(close_result, ==, 0);
 	}
 	return NULL;
 }
@@ -192,6 +206,8 @@ static void test_exclusive_race(void)
 	GThread *threads[2];
 	g_autofree gchar *contents0 = NULL;
 	g_autofree gchar *contents1 = NULL;
+	gboolean read0, read1;
+	int unlink_result, rmdir_result;
 
 	g_assert_nonnull(dir);
 	g_mutex_init(&state.mutex);
@@ -217,17 +233,20 @@ static void test_exclusive_race(void)
 		      g_strcmp0(jobs[0].opened, second) == 0);
 	g_assert_true(g_strcmp0(jobs[1].opened, first) == 0 ||
 		      g_strcmp0(jobs[1].opened, second) == 0);
-	g_assert_true(g_file_get_contents(jobs[0].opened, &contents0, NULL,
-					  NULL));
-	g_assert_true(g_file_get_contents(jobs[1].opened, &contents1, NULL,
-					  NULL));
+	read0 = g_file_get_contents(jobs[0].opened, &contents0, NULL, NULL);
+	read1 = g_file_get_contents(jobs[1].opened, &contents1, NULL, NULL);
+	g_assert_true(read0);
+	g_assert_true(read1);
 	g_assert_true((g_strcmp0(contents0, "alpha") == 0 &&
 		       g_strcmp0(contents1, "beta") == 0) ||
 		      (g_strcmp0(contents0, "beta") == 0 &&
 		       g_strcmp0(contents1, "alpha") == 0));
-	g_assert_cmpint(g_unlink(jobs[0].opened), ==, 0);
-	g_assert_cmpint(g_unlink(jobs[1].opened), ==, 0);
-	g_assert_cmpint(g_rmdir(dir), ==, 0);
+	unlink_result = g_unlink(jobs[0].opened);
+	g_assert_cmpint(unlink_result, ==, 0);
+	unlink_result = g_unlink(jobs[1].opened);
+	g_assert_cmpint(unlink_result, ==, 0);
+	rmdir_result = g_rmdir(dir);
+	g_assert_cmpint(rmdir_result, ==, 0);
 	g_free(jobs[0].opened);
 	g_free(jobs[1].opened);
 	g_cond_clear(&state.cond);

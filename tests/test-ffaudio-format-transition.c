@@ -13,8 +13,9 @@ static gchar *write_format_change_file(void)
 
 	g_assert_nonnull(dir);
 	path = g_build_filename(dir, "change.mp3", NULL);
-	g_assert_true(g_file_set_contents(path, (const gchar *) mp3->data,
-					  (gssize) mp3->len, NULL));
+	gboolean written = g_file_set_contents(path, (const gchar *) mp3->data,
+					       (gssize) mp3->len, NULL);
+	g_assert_true(written);
 	g_byte_array_unref(mp3);
 	return path;
 }
@@ -22,9 +23,11 @@ static gchar *write_format_change_file(void)
 static void remove_format_change_file(const gchar *path)
 {
 	g_autofree gchar *dir = g_path_get_dirname(path);
+	int result = g_unlink(path);
 
-	g_assert_cmpint(g_unlink(path), ==, 0);
-	g_assert_cmpint(g_rmdir(dir), ==, 0);
+	g_assert_cmpint(result, ==, 0);
+	result = g_rmdir(dir);
+	g_assert_cmpint(result, ==, 0);
 }
 
 static void start_paused_transition(InputPlugin *plugin, InputCapture *audio,
