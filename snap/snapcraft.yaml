@@ -115,6 +115,12 @@ parts:
       meson compile -C build -j"$(nproc)"
       DESTDIR="$CRAFT_PART_INSTALL" meson install -C build --no-rebuild
 
+      install -d -m 755 "$CRAFT_PART_INSTALL/usr/share/doc/xmms-classic"
+      install -m 644 "$CRAFT_PART_SRC/COPYING" \
+        "$CRAFT_PART_INSTALL/usr/share/doc/xmms-classic/COPYING"
+      install -m 644 "$CRAFT_PART_SRC/packaging/debian/copyright" \
+        "$CRAFT_PART_INSTALL/usr/share/doc/xmms-classic/copyright"
+
       rm -rf "$CRAFT_PART_INSTALL/usr/include" \
         "$CRAFT_PART_INSTALL/usr/lib/pkgconfig" \
         "$CRAFT_PART_INSTALL/usr/share/gettext" \

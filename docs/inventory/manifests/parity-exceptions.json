@@ -1,7 +1,7 @@
 {
   "version": 1,
   "phase_zero_revision": "bc17519",
-  "description": "Reviewed differences between Meson staged installs and the stored phase 0 Autotools manifests. Unlisted differences fail tools/check-build-parity.py.",
+  "description": "Reviewed differences between Meson staged installs and the stored phase 0 Autotools manifests. Unlisted differences fail tools/check-build-parity.py. Retirement entries record staged-path differences integrated on the current branch; retirement approval gates (benchmark budgets, changed MPEG equalizer presets and post-retirement package validation) remain open.",
   "exceptions": [
     {
       "id": "libtool-metadata-removed",
@@ -40,21 +40,13 @@
       "approved": true
     },
     {
-      "id": "aac-plugin-added-after-phase-zero",
-      "operation": "added",
-      "patterns": [
-        "*/xmms/Input/libaac.so"
-      ],
-      "reason": "The optional AAC/ALAC input plugin landed after the phase 0 inventory and is enabled when FFmpeg is available on this host.",
-      "approved": true
-    },
-    {
       "id": "mpg123-plugin-retired",
       "operation": "removed",
       "patterns": [
         "*/xmms/Input/libmpg123.so"
       ],
-      "reason": "Ticket xmms-classic-tqz.27 retires the legacy mpg123 input plugin; rollback revision 669e4b298ad1d0599a8e0f7c76f03fe2ff3a94d9 retains it.",
+      "reason": "Ticket xmms-classic-tqz.27 integrates the legacy mpg123 input plugin removal on the current branch; rollback revision 669e4b298ad1d0599a8e0f7c76f03fe2ff3a94d9 retains it. This manifest exception is approved for the staged-path difference; retirement sign-off for budget, MPEG equalizer presets and post-retirement package validation remains open.",
+      "status": "integrated-on-branch; retirement gates open",
       "approved": true
     },
     {
@@ -63,7 +55,18 @@
       "patterns": [
         "*/xmms/Input/libwav.so"
       ],
-      "reason": "The legacy WAV input plugin is retired by xmms-classic-tqz.25; ffaudio provides WAV playback in standard builds.",
+      "reason": "Ticket xmms-classic-tqz.25 integrates the legacy WAV input plugin removal on the current branch; ffaudio provides WAV playback in standard builds. This manifest exception is approved for the staged-path difference; retirement sign-off for budget and post-retirement package validation remains open.",
+      "status": "integrated-on-branch; retirement gates open",
+      "approved": true
+    },
+    {
+      "id": "vorbis-plugin-retired",
+      "operation": "removed",
+      "patterns": [
+        "*/xmms/Input/libvorbis.so"
+      ],
+      "reason": "Ticket xmms-classic-tqz.26 integrates the legacy Vorbis input plugin removal on the current branch with rollback revision 669e4b298ad1d0599a8e0f7c76f03fe2ff3a94d9; ffaudio provides Ogg Vorbis playback and retains the comment editor. This manifest exception is approved for the staged-path difference; retirement sign-off for budget, loopback radio and post-retirement package validation remains open.",
+      "status": "integrated-on-branch; retirement gates open",
       "approved": true
     },
     {
@@ -75,6 +78,16 @@
         "*/share/icons/hicolor/*/apps/*.png"
       ],
       "reason": "Meson installs the desktop entries and hicolor icons from packaging/ directly. Autotools leaves those files to the Debian recipe, so the captured phase 0 release manifest stopped before packaging added them.",
+      "approved": true
+    },
+    {
+      "id": "project-notices-installed",
+      "operation": "added",
+      "patterns": [
+        "*/share/doc/xmms-classic/COPYING",
+        "*/share/doc/xmms-classic/copyright"
+      ],
+      "reason": "Meson installs the project COPYING and Debian copyright/Audacious notice under share/doc/xmms-classic so every staged package and native install carries the required license notices.",
       "approved": true
     }
   ],

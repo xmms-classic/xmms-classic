@@ -211,9 +211,11 @@ an amplitude multiplier. The peaking coefficients use `10^(dB/20)` for the
 linear gain and its square root `A` internally, matching the requested gain in
 decibels at the filter center.
 
-The legacy AAC, WAV, mpg123 and Vorbis input plugins were retired, so AAC in
-MP4, ALAC, ADTS AAC, WAV, MPEG audio and local/network Ogg Vorbis use ffaudio's
-native decibel equalizer and no longer report `EQ UNAVAILABLE:`. The legacy CD,
+The legacy AAC, WAV, mpg123 and Vorbis input plugins are removed from the
+current tree (the removals are integrated on the branch with release approval
+gates still open), so AAC in MP4, ALAC, ADTS AAC, WAV, MPEG audio and
+local/network Ogg Vorbis use ffaudio's native decibel equalizer and no longer
+report `EQ UNAVAILABLE:`. The legacy CD,
 MikMod and tone inputs have no equalizer callback, so which plugin claims a
 track still affects the response and availability of EQ for the remaining
 legacy formats. For Vorbis, ReplayGain, anticlip and the booster stay on the
@@ -300,9 +302,9 @@ legacy callback fallback, all Winamp presets and ReplayGain combined with EQ.
 They also run the independent `test-ffaudio-format-policy` contract and reject
 missing required cases, unlisted exact cases and unexpected test or TAP skips.
 Staged installs verify the `libffaudio.so` exports, the absence of the
-retired `libwav.so` and `libmpg123.so`, and the installed `xmms/plugin.h`
-declaration. Minimal jobs confirm ffaudio and the retired WAV/MPEG decoders
-are omitted. The
+retired `libaac.so`, `libwav.so`, `libmpg123.so` and `libvorbis.so`, and the
+installed `xmms/plugin.h` declaration. Minimal jobs confirm ffaudio and the
+retired AAC/WAV/MPEG/Vorbis decoders are omitted. The
 published equalizer availability by decoder is in
 [ffaudio-formats.md](../ffaudio-formats.md#equalizer-availability-by-decoder).
 
@@ -325,8 +327,9 @@ Skipped local tools and dependencies at report time were `clang`,
 `clang-format`, `clang-tidy`, `valgrind`, `shellcheck`, `shfmt`,
 `actionlint`, libmikmod development files, and Ogg Vorbis development files.
 Those checks are not covered locally; `just lint` reports the available ones
-and their install hints. The Ogg Vorbis plugin itself was not built, so the
-Vorbis EQ/ReplayGain cases that require it are local missing coverage. No
+and their install hints. The Vorbis comment editor was not built locally, so
+the Vorbis comment and ReplayGain cases that require it are local missing
+coverage. No
 pinned-image CI run or GitHub Actions run was performed from this child
 worktree, so pinned CI evidence and remote FFmpeg 6.1 coverage remain unknown
 until the batch PR runs.
@@ -345,15 +348,17 @@ until the batch PR runs.
   migrated automatically, and an explicit save can replace it only after the
   backup rule is satisfied.
 - Legacy remote and input-plugin APIs remain in legacy units and lose up to
-  0.0412 dB at the saturated ±12 dB endpoints. The MP3 decoder still applies
-  equalization only to Layer III, and decoders without equalization bypass it
-  with `EQ UNAVAILABLE:` feedback during playback.
+  0.0412 dB at the saturated ±12 dB endpoints. The retired mpg123 decoder
+  applied equalization only to Layer III; ffaudio applies the shared
+  equalizer to MPEG Layers I-III. Decoders without equalization bypass it with
+  `EQ UNAVAILABLE:` feedback during playback.
 - The retired mpg123 frequency reference was sample-rate dependent and
   interpolated between fixed bins; the FFmpeg reference is nominal. The
   pre-retirement measurements are in
-  [the mpg123 equalizer parity report](../measurements/2026-12-31-mpg123-eq-parity.md);
-  the changed preset responses still require explicit human approval.
-- Ticket `xmms-classic-tqz.27` retires mpg123 with rollback revision
-  `669e4b298ad1d0599a8e0f7c76f03fe2ff3a94d9`. Legacy `MPG123` settings are
-  migrated into `ffaudio` and preserved for rollback; ID3 writers remain in
-  `Input/id3-edit.c` and `Input/id3v2-write.c` without decoder dependencies.
+  [the mpg123 equalizer parity report](../measurements/2026-12-31-mpg123-eq-parity.md).
+- Ticket `xmms-classic-tqz.27` integrated the mpg123 retirement on the current
+  branch with rollback revision `669e4b298ad1d0599a8e0f7c76f03fe2ff3a94d9`;
+  the changed preset responses still require explicit human approval. Legacy
+  `MPG123` settings are migrated into `ffaudio` and preserved for rollback;
+  ID3 writers remain in `Input/id3-edit.c` and `Input/id3v2-write.c` without
+  decoder dependencies.

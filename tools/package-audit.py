@@ -7,7 +7,9 @@ FFmpeg shared-library linkage, embedded distro package versions, actual codec
 availability through the staged libavcodec/libavformat, installed and artifact
 sizes, and the license/source/update obligations recorded for the package
 format. It never claims a codec or license check passed when its inputs are
-unavailable; the report records an explicit unavailable reason instead.
+unavailable: a missing codec probe fails the audit, or produces a partial
+report when explicitly allowed; license gaps, non-free FFmpeg builds, and
+missing staged notices also fail the audit.
 """
 from __future__ import annotations
 
@@ -35,6 +37,7 @@ FFMPEG_NEEDED = [
     "libavutil",
     "libswresample",
 ]
+REQUIRED_PROJECT_NOTICE = "usr/share/doc/xmms-classic/copyright"
 EXPECTED_DEMUXERS = [
     "wav", "flac", "mp3", "ogg", "mov", "aac", "aiff", "wv", "mpc",
     "mpc8", "ac3", "eac3", "ape", "asf",
@@ -291,9 +294,30 @@ def package_notes(path: Path) -> list[dict[str, str]]:
     return notes
 
 
+def staged_notice_paths(root: Path, name: str) -> list[Path]:
+    return [
+        root / "usr" / "share" / "doc" / name / "copyright",
+        root / "usr" / "local" / "share" / "doc" / name / "copyright",
+    ]
+
+
+def staged_notice_available(root: Path, name: str) -> bool:
+    for candidate in staged_notice_paths(root, name):
+        try:
+            if candidate.is_file() and candidate.stat().st_size > 0:
+                return True
+        except OSError:
+            continue
+    return False
+
+
 def copyright_licenses(name: str, copyright_root: Path) -> list[str]:
-    candidate = copyright_root / "usr" / "share" / "doc" / name / "copyright"
-    if not candidate.is_file():
+    candidate = next(
+        (path for path in staged_notice_paths(copyright_root, name)
+         if path.is_file()),
+        None,
+    )
+    if candidate is None:
         return []
     licenses = []
     for line in candidate.read_text(encoding="utf-8", errors="replace").splitlines():
@@ -608,6 +632,8 @@ def audit(stage: Path, format_name: str, artifact: Path | None,
     plugin_exports: dict[str, list[str]] = {}
     plugin_details: dict[str, dict[str, object]] = {}
     errors: list[str] = []
+    if not staged_notice_available(stage, "xmms-classic"):
+        errors.append(f"missing required staged notice: {REQUIRED_PROJECT_NOTICE}")
     for relative, expected in EXPECTED_PLUGIN_EXPORTS.items():
         path = plugin_dir / relative
         if not path.is_file():
@@ -625,13 +651,14 @@ def audit(stage: Path, format_name: str, artifact: Path | None,
         for symbol in expected:
             if symbol not in exports:
                 errors.append(f"{relative} does not export {symbol}")
-    for retired in ("Input/libwav.so", "Input/libvorbis.so"):
-        if (plugin_dir / retired).is_file():
+    for retired in (
+        "Input/libaac.so",
+        "Input/libmpg123.so",
+        "Input/libvorbis.so",
+        "Input/libwav.so",
+    ):
+        if (plugin_dir / retired).exists():
             errors.append(f"retired staged plugin is present: {retired}")
-
-    retired_mpg123 = plugin_dir / "Input/libmpg123.so"
-    if retired_mpg123.exists():
-        errors.append("retired staged plugin present: Input/libmpg123.so")
 
     ffaudio_path = plugin_dir / "Input/libffaudio.so"
     linked_ffmpeg = False
@@ -806,6 +833,10 @@ def audit(stage: Path, format_name: str, artifact: Path | None,
         "enable_gpl": False,
         "nonfree": False,
     }
+    if ffmpeg_info["nonfree"]:
+        errors.append(
+            "FFmpeg shared libraries were built with non-free components enabled"
+        )
     if ffmpeg_info["runtime_version"]:
         for key, entry in list(packages_by_note.items()):
             if not entry.get("_soname") or entry.get("version"):
@@ -838,6 +869,21 @@ def audit(stage: Path, format_name: str, artifact: Path | None,
         entry["source_kind"] = license_info["source_kind"]
         if "gap" in license_info:
             entry["license_gap"] = license_info["gap"]
+            errors.append(
+                f"license gap for package {entry['name']}: {license_info['gap']}"
+            )
+        staged_files = [
+            str(item) for item in entry["files"]
+            if not str(item).startswith("resolved:")
+        ]
+        if staged_files and not staged_notice_available(
+            stage, str(entry["name"])
+        ):
+            errors.append(
+                "missing staged copyright notice for bundled package "
+                f"{entry['name']}: "
+                f"usr/share/doc/{entry['name']}/copyright"
+            )
         entry["update_process"] = UPDATE_PROCESS[format_name]
         entry["source_obligation"] = (
             f"Corresponding source for Ubuntu/Debian package {entry['name']} "
@@ -860,6 +906,12 @@ def audit(stage: Path, format_name: str, artifact: Path | None,
         errors.append(
             f"codec availability probe unavailable: {codec_probe.get('reason')}"
         )
+    if errors:
+        status = "failed"
+    elif codec_probe["status"] == "unavailable":
+        status = "partial"
+    else:
+        status = "passed"
 
     metadata: dict[str, object] = {}
     artifact_record = None
@@ -908,7 +960,7 @@ def audit(stage: Path, format_name: str, artifact: Path | None,
         },
         "source_obligations": SOURCE_OBLIGATIONS,
         "update_process": UPDATE_PROCESS[format_name],
-        "status": "failed" if errors else "passed",
+        "status": status,
         "errors": errors,
     }
     return report
@@ -923,7 +975,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--report", type=Path, help="write JSON report")
     parser.add_argument("--version", default=None)
     parser.add_argument("--source-revision", default="")
-    parser.add_argument("--copyright-root", type=Path, default=Path("/"))
+    parser.add_argument("--copyright-root", type=Path, default=None)
     parser.add_argument("--allow-unavailable-codec-probe", action="store_true")
     parser.add_argument("--print", action="store_true",
                         help="print the JSON report to stdout")
@@ -953,13 +1005,18 @@ def main(argv: list[str]) -> int:
             artifact = artifact.resolve()
         if stage is not None:
             stage = stage.resolve()
+        copyright_root = (
+            args.copyright_root.resolve()
+            if args.copyright_root is not None
+            else stage
+        )
         report = audit(
             stage,
             args.format,
             artifact,
             version,
             args.source_revision,
-            args.copyright_root,
+            copyright_root,
             args.allow_unavailable_codec_probe,
         )
         text = json.dumps(report, indent=2, sort_keys=True) + "\n"

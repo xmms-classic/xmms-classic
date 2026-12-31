@@ -43,6 +43,19 @@ require_text()
 	fi
 }
 
+require_absent_text()
+{
+	file=$1
+	text=$2
+	description=$3
+	if test -f "$srcdir/$file" &&
+		! grep -F -- "$text" "$srcdir/$file" >/dev/null; then
+		ok "$description"
+	else
+		not_ok "$description"
+	fi
+}
+
 for file in \
 	packaging/debian/control \
 	packaging/debian/rules \
@@ -121,6 +134,10 @@ require_text tools/package-smoke.sh 'get_iplugin_eq_db_v1' \
 	'smoke helper checks the EQ extension export'
 require_text tools/package.sh 'tools/package-audit.py' \
 	'shared package command runs the package audit'
+require_absent_text tools/package.sh '--allow-unavailable-codec-probe' \
+	'DEB package audit never allows an unavailable codec probe'
+require_text tools/package.sh 'libavformat.so.60' \
+	'DEB package audit runs in a matching Ubuntu 24.04 environment'
 require_text docs/PACKAGING.md 'tools/package-audit.py' \
 	'packaging docs describe the package audit tool'
 require_text docs/PACKAGING.md 'ffaudio' \
@@ -132,12 +149,20 @@ require_text tools/verify-staged-radio.py 'staged-radio/{scheme}' \
 require_file docs/measurements/2026-12-31-workflow-parity.md
 require_text docs/measurements/2026-12-31-workflow-parity.md 'verify-staged-radio.py' \
 	'workflow evidence names the reproducible staged radio check'
+require_text docs/PACKAGING.md 'partial' \
+	'packaging docs describe the non-passing partial report status'
+require_text docs/PACKAGING.md 'staged notices' \
+	'packaging docs require staged copyright notices'
 
 # Dynamic audit test with synthetic ELF modules and libraries.
 if ! command -v cc >/dev/null 2>&1 ||
 	! command -v readelf >/dev/null 2>&1; then
 	ok "package audit synthetic ELF fixture (skipped: cc or readelf unavailable)"
 	ok "package audit reports missing ffaudio exports (skipped: cc or readelf unavailable)"
+	ok "package audit reads staged copyright notices and fails license gaps (skipped: cc or readelf unavailable)"
+	ok "package audit rejects non-free FFmpeg builds (skipped: cc or readelf unavailable)"
+	ok "package audit reports unavailable codec probes as partial or failed (skipped: cc or readelf unavailable)"
+	ok "package audit requires staged copyright notices (skipped: cc or readelf unavailable)"
 	ok "package smoke checks ffaudio exports and equalizer playback (skipped: cc or readelf unavailable)"
 else
 	dir=$(mktemp -d "${TMPDIR:-/tmp}/xmms-package-ffaudio.XXXXXX")
@@ -150,7 +175,12 @@ else
 		"$stage/usr/lib/x86_64-linux-gnu/xmms/Effect" \
 		"$stage/usr/lib/x86_64-linux-gnu/xmms/General" \
 		"$stage/usr/lib/x86_64-linux-gnu/xmms/Visualization" \
-		"$stage/usr/lib/x86_64-linux-gnu/xmms/VisClient"
+		"$stage/usr/lib/x86_64-linux-gnu/xmms/VisClient" \
+		"$stage/usr/share/doc/xmms-classic" "$stage/usr/share/doc/ffmpeg"
+	cp "$srcdir/packaging/debian/copyright" \
+		"$stage/usr/share/doc/xmms-classic/copyright"
+	cp "$srcdir/packaging/debian/copyright" \
+		"$stage/usr/share/doc/ffmpeg/copyright"
 
 	cat > "$dir/stub.c" <<'EOF'
 void *avcodec_find_decoder_by_name(const char *name)
@@ -209,8 +239,10 @@ assert report["plugin_exports"]["Input/libffaudio.so"] == [
     "get_iplugin_eq_db_v1",
     "get_iplugin_info",
 ]
+assert "Input/libaac.so" not in report["plugin_exports"]
 assert "Input/libwav.so" not in report["plugin_exports"]
 assert "Input/libmpg123.so" not in report["plugin_exports"]
+assert "Input/libvorbis.so" not in report["plugin_exports"]
 assert report["ffaudio"]["linked_ffmpeg"] is True
 probe = report["ffaudio"]["codec_probe"]
 assert probe["status"] == "passed", probe
@@ -247,6 +279,157 @@ EOF
 		printf '%s\n' "$out" >&2
 	fi
 	cp "$dir/libffaudio.so.good" "$plugindir/libffaudio.so"
+
+	# Staged notices are read from the stage by default, and bundled package
+	# notices are required; an unmapped package without a notice fails.
+	cat > "$dir/unknown.c" <<'EOF'
+static const char package_note[] __attribute__((used)) =
+	"{\"type\":\"deb\",\"os\":\"ubuntu\",\"name\":\"unmapped-dependency\","
+	"\"version\":\"1.0\",\"architecture\":\"amd64\"}";
+int unmapped_marker(void) { return 0; }
+EOF
+	cc -shared -fPIC -Wl,-soname,libunmapped.so.1 "$dir/unknown.c" \
+		-o "$libdir/libunmapped.so.1" || exit 1
+	mkdir -p "$stage/usr/share/doc/unmapped-dependency"
+	printf 'License: MIT\n' > "$stage/usr/share/doc/unmapped-dependency/copyright"
+	rc=0
+	python3 "$tools/package-audit.py" --format native --version 9.9.9 \
+		--stage "$stage" --report "$dir/staged-license.json" \
+		>/dev/null 2>&1 || rc=$?
+	if [ "$rc" -eq 0 ] &&
+		python3 - "$dir/staged-license.json" <<'PY'
+import json, sys
+report = json.load(open(sys.argv[1]))
+entry = next(p for p in report["packages"]
+             if p["name"] == "unmapped-dependency")
+assert entry["license"] == "MIT", entry
+assert entry["source_kind"] == "copyright-file", entry
+PY
+	then
+		ok "package audit reads staged copyright notices by default"
+	else
+		not_ok "package audit reads staged copyright notices by default (rc $rc)"
+		[ -f "$dir/staged-license.json" ] && cat "$dir/staged-license.json" >&2
+	fi
+	rm "$stage/usr/share/doc/unmapped-dependency/copyright"
+	rc=0
+	out=$(python3 "$tools/package-audit.py" --format native --version 9.9.9 \
+		--stage "$stage" --report "$dir/license-gap.json" 2>&1) || rc=$?
+	if [ "$rc" -ne 0 ] &&
+		printf '%s\n' "$out" | grep -q 'license gap for package unmapped-dependency' &&
+		python3 - "$dir/license-gap.json" <<'PY'
+import json, sys
+report = json.load(open(sys.argv[1]))
+assert report["status"] == "failed", report["status"]
+assert any("license gap for package unmapped-dependency" in e
+           for e in report["errors"]), report["errors"]
+PY
+	then
+		ok "package audit fails license gaps"
+	else
+		not_ok "package audit fails license gaps (rc $rc)"
+		printf '%s\n' "$out" >&2
+	fi
+	rm -f "$libdir/libunmapped.so.1"
+	rm -rf "$stage/usr/share/doc/unmapped-dependency"
+
+	# Missing required project notice fails the audit.
+	mv "$stage/usr/share/doc/xmms-classic/copyright" "$dir/project-copyright"
+	rc=0
+	out=$(python3 "$tools/package-audit.py" --format native --version 9.9.9 \
+		--stage "$stage" --report "$dir/missing-notice.json" 2>&1) || rc=$?
+	if [ "$rc" -ne 0 ] &&
+		printf '%s\n' "$out" | grep -q 'missing required staged notice' &&
+		python3 - "$dir/missing-notice.json" <<'PY'
+import json, sys
+report = json.load(open(sys.argv[1]))
+assert report["status"] == "failed", report["status"]
+assert any("missing required staged notice" in e
+           for e in report["errors"]), report["errors"]
+PY
+	then
+		ok "package audit requires the staged project notice"
+	else
+		not_ok "package audit requires the staged project notice (rc $rc)"
+		printf '%s\n' "$out" >&2
+	fi
+	mv "$dir/project-copyright" "$stage/usr/share/doc/xmms-classic/copyright"
+
+	# A non-free FFmpeg build must fail the audit.
+	cat > "$dir/nonfree_format.c" <<'EOF'
+static const char ffmpeg_config[] __attribute__((used)) =
+	"--prefix=/usr --enable-gpl --enable-nonfree --enable-shared";
+void *av_find_input_format(const char *name)
+{
+	(void)name;
+	return (void *)1;
+}
+EOF
+	cc -shared -fPIC -Wl,-soname,libavformat.so.60 "$dir/nonfree_format.c" \
+		-L"$libdir" -Wl,--no-as-needed -l:libavcodec.so.60 \
+		-o "$libdir/libavformat.so.60" || exit 1
+	rc=0
+	out=$(python3 "$tools/package-audit.py" --format native --version 9.9.9 \
+		--stage "$stage" --report "$dir/nonfree.json" 2>&1) || rc=$?
+	if [ "$rc" -ne 0 ] &&
+		printf '%s\n' "$out" | grep -q 'non-free' &&
+		python3 - "$dir/nonfree.json" <<'PY'
+import json, sys
+report = json.load(open(sys.argv[1]))
+assert report["status"] == "failed", report["status"]
+assert report["ffaudio"]["ffmpeg"]["nonfree"] is True
+PY
+	then
+		ok "package audit fails non-free FFmpeg builds"
+	else
+		not_ok "package audit fails non-free FFmpeg builds (rc $rc)"
+		printf '%s\n' "$out" >&2
+	fi
+	cc -shared -fPIC -Wl,-soname,libavformat.so.60 "$dir/format.c" \
+		-L"$libdir" -Wl,--no-as-needed -l:libavcodec.so.60 \
+		-o "$libdir/libavformat.so.60" || exit 1
+
+	# An unavailable codec probe is failed by default and partial, never
+	# passed, even when explicitly allowed.
+	stage_unavailable=$dir/stage-unavailable
+	cp -a "$stage" "$stage_unavailable"
+	printf 'not an ELF library\n' \
+		> "$stage_unavailable/usr/lib/x86_64-linux-gnu/libavcodec.so.60"
+	rc=0
+	out=$(python3 "$tools/package-audit.py" --format native --version 9.9.9 \
+		--stage "$stage_unavailable" --report "$dir/unavailable-failed.json" \
+		--allow-unavailable-codec-probe 2>&1) || rc=$?
+	if [ "$rc" -ne 0 ] &&
+		python3 - "$dir/unavailable-failed.json" <<'PY'
+import json, sys
+report = json.load(open(sys.argv[1]))
+assert report["status"] == "partial", report["status"]
+probe = report["ffaudio"]["codec_probe"]
+assert probe["status"] == "unavailable", probe
+PY
+	then
+		ok "package audit reports an allowed unavailable codec probe as partial, not passed"
+	else
+		not_ok "package audit reports an allowed unavailable codec probe as partial, not passed (rc $rc)"
+		printf '%s\n' "$out" >&2
+	fi
+	rc=0
+	out=$(python3 "$tools/package-audit.py" --format native --version 9.9.9 \
+		--stage "$stage_unavailable" --report "$dir/unavailable-failed.json" 2>&1) || rc=$?
+	if [ "$rc" -ne 0 ] &&
+		printf '%s\n' "$out" | grep -q 'codec availability probe unavailable' &&
+		python3 - "$dir/unavailable-failed.json" <<'PY'
+import json, sys
+report = json.load(open(sys.argv[1]))
+assert report["status"] == "failed", report["status"]
+PY
+	then
+		ok "package audit fails an unavailable codec probe by default"
+	else
+		not_ok "package audit fails an unavailable codec probe by default (rc $rc)"
+		printf '%s\n' "$out" >&2
+	fi
+	rm -rf "$stage_unavailable"
 
 	cat > "$stage/usr/bin/xmms-classic" <<'EOF'
 #!/bin/sh
