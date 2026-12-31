@@ -80,9 +80,10 @@ instead of a nonexistent Actions run URL.
   optional tools are not installed; ShellCheck, actionlint, Meson format
   and Just format checks ran with the available tools. Cppcheck's mandatory
   baseline passed.
-- In the pinned ci-noble package build, the optional FFmpeg/AAC plugin is
-  absent (the image has no FFmpeg development package), so its tests skip
-  there; the headless package container also skips `test-output-pacing`
+- In this historical rehearsal, the optional FFmpeg input was absent in the
+  pinned ci-noble package build (the image then had no FFmpeg development
+  package), so its tests skipped there; standard builds now require FFmpeg.
+  The headless package container also skips `test-output-pacing`
   because no output device can be opened. The host Autotools suite skips
   the existing `M_PERTURB` and decimal-comma locale cases. All skips are
   existing environment-conditional skips, not failures.

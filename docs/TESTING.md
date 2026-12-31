@@ -44,10 +44,10 @@ an outer `xvfb-run`. Tests that need X11 or Xvfb report an explicit skip when
 the display helper is unavailable.
 
 `just preflight` runs the deterministic offline final-revision check on the
-incremental `build/preflight/` profile: static guards, lint, an AAC/ffaudio
-enabled build, the shared PR selection (34 core tests plus the 20-test
-`audio-fast` suite) and the offline packaging contract suite, for 63 selected
-tests and their required TAP cases. It rejects missing prerequisites, failed
+incremental `build/preflight/` profile: static guards, lint, a ffaudio-enabled
+build, the shared PR selection (34 core tests plus the 18-test `audio-fast`
+suite) and the offline packaging contract suite, for 62 selected tests and
+their required TAP cases. It rejects missing prerequisites, failed
 checks, omitted cases and required or unexpected skips, while allowing
 documented optional feature skips only when the matching feature artifact is
 absent. It leaves user profiles untouched and keeps stress, live services and
@@ -61,25 +61,24 @@ The audio recipes build the selected profile and then use
 `audio-standard` and `audio-full`, and every standard test also has
 `audio-full`. This keeps local and PR commands on the same Meson test paths.
 
-* PR fast (`audio-fast`, 20 tests). Playback and probing:
+* PR fast (`audio-fast`, 18 tests). Playback and probing:
   `test-input-plugin`, `test-ffmpeg-probe`, `test-ffmpeg-decoder`,
-  `test-codec-file-info`, `test-ffaudio-file-info`, `test-ffaudio-configure`,
-  and `test-ffaudio-ownership`. Loopback HTTP/HTTPS cancellation is
+  `test-ffaudio-file-info`, `test-ffaudio-configure`, and
+  `test-ffaudio-ownership`. Loopback HTTP/HTTPS cancellation is
   `test-ffaudio-network`. Generated fixtures and
   representative damage are `test-audio-fixtures`, `test-vorbis-comments`,
-  `test-aac`, `test-ffaudio`, `test-ffaudio-variations`, and `test-audio-tags`.
-  AAC/ALAC/ADTS coverage includes the shared legacy/ffaudio harness, trailing
-  data with `moov` before and after `mdat`, truncated and invalid box trees,
-  encryption markers, DRM/video-only rejection, stream selection, `.m4v` and
-  attached pictures; File Info covers malformed duration and bitrate as
-  unknown.
+  `test-ffaudio`, `test-ffaudio-variations`, and `test-audio-tags`.
+  AAC/ALAC/ADTS coverage runs the ffaudio harness after legacy AAC retirement,
+  including trailing data with `moov` before and after `mdat`, truncated and
+  invalid box trees, encryption markers, DRM/video-only rejection, stream
+  selection, `.m4v`, attached pictures, equalizer bypass and an enabled
+  migrated curve; File Info covers malformed duration and bitrate as unknown.
   Simulated output: `test-audio-output`. Metadata and linkage:
   `test-audio-artwork`, `test-abi-compat`, and
   `test-plugin-linkage`. Playlist baselines and host recovery:
-  `test-playlist-model` and `test-ffaudio-playlist`. The AAC cases include the
-  #240 M4A trailing-data regression and the #241 stuck-output EOF and drain
-  regressions; ffaudio has the corresponding trailing-data and stuck-output
-  cases. `test-ffaudio-network` covers loopback TLS verification, redirects,
+  `test-playlist-model` and `test-ffaudio-playlist`. The ffaudio cases include
+  the #240 M4A trailing-data regression and the #241 stuck-output EOF and
+  drain regressions. `test-ffaudio-network` covers loopback TLS verification, redirects,
   HTTP proxies and HTTPS CONNECT tunnels, stalled DNS/connect/headers/
   prebuffer/reads, truncation, disconnect, retry and EOF, plugin startup and
   paused stops, no-network selection/metadata, and cleanup without a leaked
@@ -101,19 +100,19 @@ The audio recipes build the selected profile and then use
   `check-ffmpeg-results.py --require-suite audio-fast`
   rejects missing cases, test or case skips, duplicate identities and unlisted
   cases for inventory entries marked `exact_cases`.
-* Local standard (`audio-standard`, 31 tests). The fast tests plus
+* Local standard (`audio-standard`, 29 tests). The fast tests plus
   `test-output-core`, `test-output-drain`, `test-output-convert`,
   `test-alsa-volume`, `test-alsa-mixer-probe`, `test-audio-library`,
   `test-id3-edit`, `test-mpg123-file-duration`, `test-mpg123-fileinfo`,
   `test-mpg123-stream-position`, and `test-disk-writer-naming`.
-* Local full (`audio-full`, 33 tests). The standard tests plus
+* Local full (`audio-full`, 31 tests). The standard tests plus
   `test-ffaudio-bounded` and `test-ffmpeg-builds`. The bounded 30-second
   generated clip and its read-byte limits remain outside PR fast. The shared
   variation matrix runs in fast, standard, and full.
-* Damage (`audio-corrupt`, 7 tests). `test-audio-fixtures`,
-  `test-vorbis-comments`, `test-aac`, `test-ffaudio`, `test-ffaudio-playlist`,
+* Damage (`audio-corrupt`, 6 tests). `test-audio-fixtures`,
+  `test-vorbis-comments`, `test-ffaudio`, `test-ffaudio-playlist`,
   `test-ffaudio-variations`, and `test-audio-tags`.
-* Simulated output (`audio-output`, 6 tests). `test-audio-output`, `test-aac`,
+* Simulated output (`audio-output`, 5 tests). `test-audio-output`,
   `test-ffaudio`, `test-ffaudio-playlist`, `test-output-core`, and
   `test-output-drain`.
 
@@ -516,13 +515,14 @@ selection contract tests passed; the local strict PR audio run had one
 documented host Vorbis-comment skip and one transient `test-codec-file-info`
 SIGSEGV that passed immediately on rerun.
 
-The default `build/debug` profile disables opt-in ffaudio. Its runs skip
-`test-ffaudio`, `test-ffaudio-configure`, `test-ffaudio-file-info`,
-`test-ffaudio-network`, `test-ffaudio-ownership`, `test-ffaudio-playlist`,
-`test-ffaudio-variations`, and `test-ffaudio-format-policy` wherever selected;
-full also skips `test-ffaudio-bounded`. These are the
-documented optional-plugin skips. A focused `just test <name>` that selects a
-skipped opt-in-feature test prints the exact re-enable command, such as
+Standard builds enable ffaudio and require FFmpeg. A minimal build configured
+with `-Dffaudio=disabled` skips `test-ffaudio`, `test-ffaudio-configure`,
+`test-ffaudio-file-info`, `test-ffaudio-network`, `test-ffaudio-ownership`,
+`test-ffaudio-playlist`, `test-ffaudio-variations`, and
+`test-ffaudio-format-policy` wherever selected; full also skips
+`test-ffaudio-bounded`. These are the documented optional-plugin skips. A
+focused `just test <name>` that selects a skipped ffaudio test prints the exact
+re-enable command, such as
 `meson configure build/debug -Dffaudio=enabled`.
 Use
 `sh tools/ffmpeg-build-check.sh enabled build/audio-enabled` for the strict
@@ -549,9 +549,9 @@ entry uses `exact_cases`, and enabled fast CI requires all listed cases without
 skips.
 Recognition, title and fallback, duration, File Info, full and post-seek PCM,
 and EOF are compared. Truncated required audio must be rejected or reach
-bounded EOF without exceeding the reference PCM. Existing AAC/M4A #240 and
-output #241 regressions, bounded reads, encryption rejection, and local-only
-protocol checks remain in their original selections.
+bounded EOF without exceeding the reference PCM. The AAC/M4A #240 and output
+#241 regressions now run through ffaudio in its original selections; bounded
+reads, encryption rejection, and local-only protocol checks remain covered.
 
 The shared fixture table also records policy cases for MP2, Layer I and MPEG
 in WAV, AIFF, WavPack, Musepack SV7/SV8, AC-3, E-AC-3, Monkey's Audio
@@ -582,9 +582,9 @@ bounded recovery for damaged required data. Every edit verifies the intended
 container structure and logs the recipe, tool version, mutation, seed and
 rerun command.
 
-`tests/test-audio-fixtures` exercises the helper directly. `test-aac`,
-`test-ffaudio`, `test-ffaudio-file-info`, `test-vorbis-comments` and the M4A
-trailing-data regression use the same generated files, including a 311 ms clip
+`tests/test-audio-fixtures` exercises the helper directly. `test-ffaudio`,
+`test-ffaudio-file-info`, `test-vorbis-comments` and the M4A trailing-data
+regression use the same generated files, including a 311 ms clip
 drained through a 500 ms output buffer. `test-vorbis-comments` edits generated
 Ogg Vorbis fixtures through the standalone comment writer and checks Unicode
 round-trips, field removal, audio preservation and ReplayGain field
@@ -623,7 +623,7 @@ its case directory and root when a test finishes, so files stay limited to one
 case or a small playlist batch. FFmpeg-enabled CI jobs install the `ffmpeg`
 CLI, the libav development packages and `glib-networking`; a missing required
 encoder fails the test instead of skipping. Locally, install `ffmpeg` when
-running FFmpeg, AAC or ffaudio tests.
+running FFmpeg or ffaudio tests.
 
 Decode-only formats need an offline source, not a skip. The preferred
 alternative is a deterministic byte-level writer in the fixture helper: record
@@ -679,11 +679,11 @@ uses FFmpeg 8.1.2 with the enabled CI matrix covering FFmpeg 6.1 and 8.x.
 ## FFmpeg build checks
 
 `tools/ffmpeg-build-check.sh` runs the offline FFmpeg checks shared by CI and
-`just ci`. The `enabled` mode configures with `-Daac=enabled
--Dffaudio=enabled` and `--prefix=/usr --libdir=lib`, builds, and runs
-`audio-fast`, including the local-only probe, cancellation, decoder, generated
-fixtures, AAC, ffaudio, network, tags, artwork, ABI, plugin linkage, simulated
-output, playlist-model baseline, and real host playlist recovery. It also runs
+`just ci`. The `enabled` mode configures with `-Dffaudio=enabled` and
+`--prefix=/usr --libdir=lib`, builds, and runs `audio-fast`, including the
+local-only probe, cancellation, decoder, generated fixtures, ffaudio, network,
+tags, artwork, ABI, plugin linkage, simulated output, playlist-model baseline,
+and real host playlist recovery. It also runs
 the independent `test-ffaudio-format-policy` contract. The enabled tests cover
 the native dB and stereo isolation equalizer suites, expected plugin exports,
 legacy callback fallback, all Winamp presets and ReplayGain with EQ.
@@ -698,13 +698,13 @@ intentional extra cases. Duplicate TAP identities and duplicate test results
 are errors. The full inventory validator honors the same exact-case flag.
 
 The enabled mode then stages the plugin with `meson install` and verifies the
-installed player, `libxmms` SDK, ffaudio and AAC plugins, audio tag provider,
+installed player, `libxmms` SDK, ffaudio plugin, audio tag provider,
 `get_iplugin_eq_db_v1` header declaration and expected plugin exports. It
 checks `readelf -d` to keep FFmpeg out of the installed player and SDK, checks
 ffaudio links libavcodec without libFLAC, and runs the staged
 `xmms-classic --version` and `xmms-config --version` smoke checks. The
-`minimal` mode disables AAC, ffaudio and the other optional plugins, verifies
-the build and staged install contain no FFmpeg plugin, provider or helper
+`minimal` mode disables ffaudio and the other optional plugins, verifies the
+build and staged install contain no FFmpeg plugin, provider or helper
 artifacts, checks the installed player and SDK still have no FFmpeg linkage,
 and accepts only the documented unavailable-feature skips while the ABI and
 linkage checks still pass.
@@ -907,8 +907,8 @@ selected test and an unexecuted moved case, and checks that
 `tools/nightly-audio-stress.py`. The stress job in `nightly.yml` calls that
 wrapper with a 60-minute job timeout and uploads the short-lived
 `nightly-stress-logs` artifact. The script uses Meson only: it configures
-throwaway ASan and UBSan build trees with `aac` and `ffaudio` enabled and
-builds the selected test and plugin targets.
+throwaway ASan and UBSan build trees with `ffaudio` enabled and builds the
+selected test and plugin targets.
 
 Run the same suite locally with a fixed seed and recorded versions:
 

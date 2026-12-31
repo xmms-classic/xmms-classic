@@ -378,7 +378,7 @@ verify_archive()
 	(
 		cd "$verify_src" || exit 1
 		meson setup build --prefix=/usr --libdir=lib --buildtype=debugoptimized \
-			-Dgtk-mcp=disabled -Daac=enabled -Dffaudio=enabled \
+			-Dgtk-mcp=disabled -Dffaudio=enabled \
 			--wrap-mode=nodownload
 	) > "$verify_tmp/configure.log" 2>&1 || {
 		show_log "$verify_tmp/configure.log"
@@ -456,20 +456,6 @@ verify_archive()
 		[ -e "$verify_stage/$verify_path" ] || \
 			die "staged install is missing $verify_path"
 	done
-	verify_aac=$verify_stage/usr/lib/xmms/Input/libaac.so
-	if [ -f "$verify_src/build/plugins/Input/libaac.so" ]; then
-		[ -f "$verify_aac" ] || die "staged install is missing libaac.so"
-		# Meson rewrites the build-tree RUNPATH on install, so compare the
-		# exported dynamic symbols instead of raw file bytes.
-		nm -D --defined-only "$verify_src/build/plugins/Input/libaac.so" |
-			awk 'NF >= 3 { print $3 }' | LC_ALL=C sort > "$verify_tmp/aac-built.syms"
-		nm -D --defined-only "$verify_aac" |
-			awk 'NF >= 3 { print $3 }' | LC_ALL=C sort > "$verify_tmp/aac-installed.syms"
-		cmp -s "$verify_tmp/aac-built.syms" "$verify_tmp/aac-installed.syms" ||
-			die "installed libaac.so exports differ from the ABI-tested module"
-	elif [ -e "$verify_aac" ]; then
-		die "unexpected libaac.so in staged install"
-	fi
 	verify_ffaudio=$verify_stage/usr/lib/xmms/Input/libffaudio.so
 	if [ -f "$verify_src/build/plugins/Input/libffaudio.so" ]; then
 		[ -f "$verify_ffaudio" ] || \

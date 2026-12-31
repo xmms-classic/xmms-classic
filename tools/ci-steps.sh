@@ -176,7 +176,7 @@ cmd_meson_setup()
 	# Offline setup with the options both workflows used inline; a
 	# rerun reconfigures the same tree with the same compiler instead
 	# of failing on an already-configured directory.
-	set -- -Dgtk-mcp=disabled -Daac=enabled -Dffaudio=enabled \
+	set -- -Dgtk-mcp=disabled -Dffaudio=enabled \
 		--buildtype=debugoptimized --wrap-mode=nodownload
 	_started=$(date +%s)
 	printf 'ci-steps: phase=setup status=start dir=%s\n' "$_mdir"

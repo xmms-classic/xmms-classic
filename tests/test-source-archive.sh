@@ -202,8 +202,7 @@ write_fixture()
 	printf '0.1.0\n' > "$root/VERSION"
 	cat > "$root/meson_options.txt" <<'EOF'
 option('gtk-mcp', type: 'feature', value: 'auto')
-option('aac', type: 'feature', value: 'auto')
-option('ffaudio', type: 'feature', value: 'disabled')
+option('ffaudio', type: 'feature', value: 'enabled')
 EOF
 	printf '# fixture input build\n' > "$root/Input/meson.build"
 	printf '/* fixture ffaudio policy */\n' > "$root/Input/ffaudio/policy.c"

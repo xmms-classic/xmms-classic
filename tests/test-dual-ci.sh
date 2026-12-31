@@ -280,8 +280,8 @@ require_text tools/dev-ci.sh 'XMMS_TEST_SELECTION:-full' \
 	'keeps local CI unrestricted by default'
 require_text tools/ci-steps.sh 'meson-test-selection.sh' \
 	'routes PR and full selections through the shared helper'
-require_text tools/ci-steps.sh '-Daac=enabled -Dffaudio=enabled' \
-	'enables AAC and ffaudio in required CI profiles'
+require_text tools/ci-steps.sh '-Dffaudio=enabled' \
+	'enables ffaudio in required CI profiles'
 require_text tools/ci-steps.sh 'pr-audio-fast.json' \
 	'validates strict fast-audio results in combined PR runs'
 require_text tools/ci-steps.sh 'ci-audio-fast.json' \

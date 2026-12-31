@@ -79,7 +79,6 @@
           "test-ffmpeg-probe",
           "test-ffmpeg-decoder",
           "test-audio-fixtures",
-          "test-aac",
           "test-ffaudio",
           "test-ffaudio-playlist",
           "test-ffaudio-variations",
@@ -223,7 +222,6 @@
           "test-ffaudio",
           "test-ffaudio-variations",
           "test-ffaudio-network",
-          "test-aac",
           "test-audio-output",
           "test-plugin-linkage",
           "test-abi-compat"
@@ -597,50 +595,6 @@
     }
   },
   "tests": {
-    "test-aac": {
-      "suites": [
-        "audio",
-        "audio-corrupt",
-        "audio-fast",
-        "audio-full",
-        "audio-output",
-        "audio-standard",
-        "integration"
-      ],
-      "policy": "optional",
-      "skip_policies": [
-        {
-          "reason": "test-aac: SKIP (AAC plugin omitted)",
-          "absent_artifacts": [
-            "Input/libaac.so",
-            "plugins/Input/libaac.so"
-          ]
-        }
-      ],
-      "required_cases": [
-        "/aac/playback",
-        "/aac/alac",
-        "/aac/output-error",
-        "/aac/cancel",
-        "/aac/eof-with-stuck-output",
-        "/aac/drain-311ms-500ms-buffer",
-        "/aac/mp4",
-        "/aac/mp4-trailing-data",
-        "/aac/mp4-broken-optional-tag",
-        "/aac/mp4-damaged-required",
-        "/aac/adts",
-        "/aac/reject/malformed",
-        "/aac/reject/video",
-        "/aac/reject/drm",
-        "/aac/reject/codec",
-        "/aac/reject/container",
-        "/aac/reject/multichannel",
-        "/aac/reject/multichannel-adts",
-        "/aac/adts-late-corrupt",
-        "/aac/late-corrupt",
-        "/aac/mp4-box-rejections"
-      ]
-    },
     "test-abi-compat": {
       "suites": [
         "audio",
@@ -826,9 +780,9 @@
       "policy": "optional",
       "skip_policies": [
         {
-          "reason": "test-audio-sanitizer: SKIP (AAC policy unavailable)",
+          "reason": "test-audio-sanitizer: SKIP (FFmpeg unavailable)",
           "absent_artifacts": [
-            "Input/libaac-policy.a"
+            "Input/libinput-ffmpeg.a"
           ]
         }
       ],
@@ -844,9 +798,9 @@
       "exact_cases": true,
       "skip_policies": [
         {
-          "reason": "test-audio-stress: SKIP (AAC policy unavailable)",
+          "reason": "test-audio-stress: SKIP (FFmpeg unavailable)",
           "absent_artifacts": [
-            "Input/libaac-policy.a"
+            "Input/libinput-ffmpeg.a"
           ]
         }
       ],
@@ -1237,35 +1191,6 @@
         "/cvr-default-layout/measured-seam-scale-1-offsets",
         "/cvr-default-layout/small-workarea-clamping",
         "/cvr-default-layout/workarea-offset-centering"
-      ]
-    },
-    "test-codec-file-info": {
-      "suites": [
-        "audio",
-        "audio-fast",
-        "audio-full",
-        "audio-standard",
-        "integration",
-        "ui"
-      ],
-      "policy": "optional",
-      "skip_policies": [
-        {
-          "reason": "test-codec-file-info: SKIP (AAC plugin omitted)",
-          "absent_artifacts": [
-            "Input/libaac.so",
-            "plugins/Input/libaac.so"
-          ]
-        },
-        {
-          "reason": "SKIP: Xvfb is not available",
-          "missing_command": "Xvfb"
-        }
-      ],
-      "required_cases": [
-        "/codec-file-info/m4a",
-        "/codec-file-info/alac",
-        "/codec-file-info/adts"
       ]
     },
     "test-config-persist": {
@@ -2218,8 +2143,9 @@
         "/ffaudio/aac/adts",
         "/ffaudio/aac/broken-optional-tag",
         "/ffaudio/aac/damaged-required",
-        "/ffaudio/aac/failures-both",
-        "/ffaudio/aac/harness-both",
+        "/ffaudio/aac/equalizer",
+        "/ffaudio/aac/failures",
+        "/ffaudio/aac/harness",
         "/ffaudio/aac/late-corrupt-adts",
         "/ffaudio/aac/reject",
         "/ffaudio/aac/streams-m4v",
@@ -2925,9 +2851,9 @@
       "policy": "optional",
       "skip_policies": [
         {
-          "reason": "test-ffmpeg-probe: SKIP (AAC policy unavailable)",
+          "reason": "test-ffmpeg-probe: SKIP (FFmpeg unavailable)",
           "absent_artifacts": [
-            "Input/libaac-policy.a"
+            "Input/libinput-ffmpeg.a"
           ]
         }
       ],
