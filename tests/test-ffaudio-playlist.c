@@ -305,7 +305,7 @@ static void test_all_invalid_terminates(void)
 	setup_host(&plugin);
 	add_entry(first);
 	add_entry(second);
-	input_set_info_text(g_strdup("stale metadata"));
+	input_set_info_text("stale metadata");
 	playlist_play();
 	g_assert_true(pump_until(-1, 0, TRUE));
 	g_assert_cmpint(clears, ==, 1);
