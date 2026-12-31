@@ -40,6 +40,11 @@ audio stress and the new audio-sanitizer test.
 | UBSan derived seed 1 (`test-audio-stress`) | passed | 2.4 s |
 | UBSan derived seed 2 (`test-audio-stress`) | passed | 2.4 s |
 
+After merging integration tip `582ca4a796a3040446f619908690978f62ddb192`
+(WMA format work), the same command passed again in 110.2 s: ASan matrix
+45.4 s and UBSan matrix 30.1 s, with the same two derived seeds per
+sanitizer.
+
 The matrix passed repeated seek, pause, drain, switching, stalled loopback
 network, plugin unload and shutdown. `test-audio-sanitizer` sweeps
 `av_max_alloc` limits across local AVIO buffer allocation, custom AVIO input
