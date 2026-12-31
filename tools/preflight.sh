@@ -19,7 +19,7 @@ if [ "${1:-}" = --build-profile ]; then
 	_bp_dir=$1
 	_bp_root=$2
 	_bp_jobs=$3
-	_bp_setup_args='-Dgtk-mcp=disabled --buildtype=debugoptimized --wrap-mode=nodownload -Daac=enabled -Dffaudio=enabled'
+	_bp_setup_args='-Dgtk-mcp=disabled --buildtype=debugoptimized --wrap-mode=nodownload -Dffaudio=enabled'
 	export CCACHE_DISABLE=1
 	_bp_rc=0
 	if [ -f "$_bp_dir/build.ninja" ] ||
@@ -489,7 +489,6 @@ for label, names, path in groups:
             fail(f"{name}: test result is {status or 'missing'}")
 
 for feature, candidates in (
-    ("AAC", ("Input/libaac.so", "plugins/Input/libaac.so")),
     ("ffaudio", ("Input/libffaudio.so", "plugins/Input/libffaudio.so")),
 ):
     if not any((build_dir / relative).exists() for relative in candidates):

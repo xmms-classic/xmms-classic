@@ -112,10 +112,10 @@ if effect == "missing-test":
     full_log = [entry for entry in full_log if entry["name"] != "test-ctrlproto"]
 if effect == "fail-test":
     for entry in full_log:
-        if entry["name"] == "test-aac":
+        if entry["name"] == "test-ffaudio":
             entry["result"] = "FAIL"
-            entry["stdout"] = "not ok 1 /aac/disabled\n"
-            entry["stderr"] = "ERROR: simulated AAC regression\n"
+            entry["stdout"] = "not ok 1 /ffaudio/mono\n"
+            entry["stderr"] = "ERROR: simulated ffaudio regression\n"
             break
 if effect == "missing-case":
     for entry in full_log:
@@ -188,8 +188,8 @@ if [ "$rc" -eq 0 ] &&
 	require_out "$out" 'status: PASS' 'reports a green nightly run' &&
 	require_out "$out" 'revision: 1111111111111111111111111111111111111111' 'shows tested revision' &&
 	require_out "$out" 'last good revision: 2222222222222222222222222222222222222222' 'shows last good revision' &&
-	require_out "$out" 'selected tests: 226' 'shows selected test count' &&
-	require_out "$out" 'executed tests: 226' 'shows executed test count' &&
+	require_out "$out" 'selected tests: 227' 'shows selected test count' &&
+	require_out "$out" 'executed tests: 227' 'shows executed test count' &&
 	require_out "$out" 'selected cases:' 'shows selected case count' &&
 	require_out "$out" 'executed cases:' 'shows executed case count' &&
 	require_out "$out" 'moved cases verified:' 'shows moved case verification' &&
@@ -254,7 +254,7 @@ out=$(python3 "$report" --inventory "$inventory" \
 	--last-good-revision 2222222222222222222222222222222222222222 2>&1) || rc=$?
 if [ "$rc" -ne 0 ] &&
 	require_out "$out" 'kind: test-failure' 'reports a failed full-suite test' &&
-	require_out "$out" 'test: test-aac' 'names the failed test' &&
+	require_out "$out" 'test: test-ffaudio' 'names the failed test' &&
 	require_out "$out" 'evidence:' 'shows testlog evidence' &&
 	require_out "$out" 'owner:' 'shows an owner for the test failure' &&
 	require_out "$out" 'tracking:' 'shows a tracking path for the test failure'; then

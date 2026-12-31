@@ -259,8 +259,8 @@ meson test -C build/debug               # full suite (GUI tests start Xvfb)
 just lint                               # Cppcheck when C changed and optional checks
 ```
 
-`just preflight` builds `build/preflight/` incrementally with AAC and ffaudio
-enabled, runs the static guards, lint, the shared PR selection and the offline
+`just preflight` builds `build/preflight/` incrementally with ffaudio enabled,
+runs the static guards, lint, the shared PR selection and the offline
 packaging contract suite, and verifies selected results and enabled features
 instead of accepting silent optional skips. It needs the documented tools and
 never installs anything. Repeat only affected checks while iterating, then run

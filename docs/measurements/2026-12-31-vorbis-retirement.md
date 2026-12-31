@@ -1,6 +1,7 @@
 # Vorbis retirement report
 
-Tested branch: `ticket/xmms-classic-tqz.26` on integration base
+Tested branch: `ticket/xmms-classic-tqz.26`, merged with the AAC retirement
+on integration tip `dd484842` after starting from integration base
 `669e4b298ad1d0599a8e0f7c76f03fe2ff3a94d9`. That base is the last known good
 legacy Vorbis revision and the recorded rollback revision.
 

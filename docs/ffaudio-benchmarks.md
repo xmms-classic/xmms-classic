@@ -43,8 +43,10 @@ python3 tools/bench-input.py footprint \
 `build/debug/plugins/Input`); repeat it or
 pass `--module NAME=PATH`. `--processing eq` repeats with the plugin's
 `set_eq` callback when it exists (`--processing both` runs both). Legacy
-WAV, AAC and Vorbis input plugins do not expose input processing; mpg123 and
-the FFmpeg `ffaudio` plugin apply their ten-band EQ through that callback.
+The legacy WAV input plugin does not expose input processing; the retired AAC
+and Vorbis plugins had no EQ, so their equalizer coverage uses ffaudio only.
+mpg123 and the FFmpeg `ffaudio` plugin apply their ten-band EQ through that
+callback.
 After the decibel migration the callback still takes legacy units and converts
 internally, so historical trial units remain comparable. `--eq-interfaces
 legacy,native` selects the legacy callback and the optional

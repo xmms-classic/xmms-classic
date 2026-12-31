@@ -161,6 +161,10 @@ if command -v pkg-config >/dev/null 2>&1; then
 	check_pkg x11 '' libx11-dev
 	check_pkg xext '' libxext-dev
 	check_pkg zlib '' zlib1g-dev
+	check_pkg libavformat 60.16.100 libavformat-dev
+	check_pkg libavcodec 60.31.102 libavcodec-dev
+	check_pkg libavutil 58.29.100 libavutil-dev
+	check_pkg libswresample 4.12.100 libswresample-dev
 else
 	report_missing_required "pkg-config"
 	apt_required="$apt_required pkg-config"

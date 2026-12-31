@@ -84,8 +84,8 @@ require_text Input/meson.build "'libswresample': '4.12.100'" \
 	'enforces the FFmpeg 6.1 libswresample floor'
 require_text Input/meson.build 'FFmpeg 6.1 or newer' \
 	'reports the FFmpeg 6.1 requirement'
-require_text Input/meson.build 'if not get_option('"'"'aac'"'"').disabled() or not get_option('"'"'ffaudio'"'"').disabled()' \
-	'skips the FFmpeg probe when both features are disabled'
+require_text Input/meson.build 'if not get_option('"'"'ffaudio'"'"').disabled()' \
+	'skips the FFmpeg probe when ffaudio is disabled'
 require_text Input/meson.build 'have_ffmpeg = false' \
 	'starts with FFmpeg disabled in minimal configurations'
 require_absent_text meson.build 'vorbisfile' \
@@ -118,9 +118,9 @@ require_text tests/meson.build "audio_fixture_sources" \
 
 require_text tools/ffmpeg-build-check.sh 'ffmpeg-build-check.sh enabled' \
 	'documents the enabled build check'
-require_text tools/ffmpeg-build-check.sh 'Daac=enabled -Dffaudio=enabled' \
-	'enables AAC and ffaudio explicitly'
-require_text tools/ffmpeg-build-check.sh 'Daac=disabled -Dffaudio=disabled' \
+require_text tools/ffmpeg-build-check.sh '-Dffaudio=enabled' \
+	'enables ffaudio explicitly'
+require_text tools/ffmpeg-build-check.sh '-Dffaudio=disabled' \
 	'disables FFmpeg features for the minimal build'
 require_text tools/ffmpeg-build-check.sh 'check-ffmpeg-results.py enabled' \
 	'checks enabled test results for skips'
@@ -239,7 +239,7 @@ require_text docs/BUILDING.md 'ffaudio-formats.md' \
 require_text docs/ffaudio-formats.md 'Equalizer availability by decoder' \
 	'publishes equalizer availability by decoder'
 require_text docs/ffaudio-formats.md '-Dffaudio=enabled' \
-	'documents the ffaudio opt-in switch'
+	'documents the ffaudio enable switch'
 require_text docs/ffaudio-formats.md '60.16.100' \
 	'documents the FFmpeg dependency floors'
 require_text docs/ffaudio-formats.md 'GPL-2.0-or-later' \
@@ -514,13 +514,13 @@ fi
 
 mkdir -p "$dir/minimal-build"
 cat > "$dir/minimal-pass.json" <<'JSON'
-{"name":"test-aac","result":"SKIP","stdout":"","stderr":"test-aac: SKIP (AAC plugin omitted)\n"}
+{"name":"test-ffaudio","result":"SKIP","stdout":"","stderr":"test-ffaudio: SKIP (ffaudio plugin omitted)\n"}
 {"name":"test-abi-compat","result":"OK","stdout":"","stderr":""}
 JSON
 rc=0
 out=$(python3 "$checker" minimal --results "$dir/minimal-pass.json" \
 	--feature-root "$dir/minimal-build" \
-	--skip-test test-aac --require test-abi-compat 2>&1) || rc=$?
+	--skip-test test-ffaudio --require test-abi-compat 2>&1) || rc=$?
 if [ "$rc" -eq 0 ] && printf '%s\n' "$out" | grep -q 'minimal results verified'; then
 	ok "result checker accepts documented minimal skips"
 else
@@ -529,12 +529,12 @@ else
 fi
 
 cat > "$dir/minimal-bad-skip.json" <<'JSON'
-{"name":"test-aac","result":"SKIP","stdout":"","stderr":"test-aac: SKIP (not the documented reason)\n"}
+{"name":"test-ffaudio","result":"SKIP","stdout":"","stderr":"test-ffaudio: SKIP (not the documented reason)\n"}
 JSON
 rc=0
 out=$(python3 "$checker" minimal --results "$dir/minimal-bad-skip.json" \
 	--feature-root "$dir/minimal-build" \
-	--skip-test test-aac 2>&1) || rc=$?
+	--skip-test test-ffaudio 2>&1) || rc=$?
 if [ "$rc" -ne 0 ] && printf '%s\n' "$out" | grep -q "undocumented skip reason"; then
 	ok "result checker rejects an undocumented minimal skip"
 else

@@ -7,7 +7,7 @@
 #include <libavformat/avio.h>
 #include <libavutil/error.h>
 
-#include "Input/aac/policy.h"
+#include "Input/ffaudio/policy.h"
 #include "Input/ffmpeg/decoder.h"
 #include "Input/ffmpeg/io.h"
 #include "Input/ffmpeg/net_i.h"
@@ -165,7 +165,7 @@ static void open_memory_case(const GByteArray *data, gsize length,
 	AVIOContext *io = mem_io_new(data, length, fault, fail_at, chunk,
 				     cancel, &freed);
 	FfInput *input = NULL;
-	int ret = ff_input_open_io(io, &aac_policy, cancel, mem_io_close,
+	int ret = ff_input_open_io(io, &ffaudio_policy, cancel, mem_io_close,
 				   &input);
 
 	if (ret == 0)
@@ -232,7 +232,7 @@ static void test_fixture_corruption(void)
 		for (int repeat = 0; repeat < 4; repeat++)
 		{
 			FfInput *input = NULL;
-			int ret = ff_input_open(path, &aac_policy, NULL,
+			int ret = ff_input_open(path, &ffaudio_policy, NULL,
 						&input);
 			if (ret == 0)
 			{
@@ -288,7 +288,7 @@ static void test_injected_io_and_partial_init(void)
 	ff_decoder_close(NULL);
 	ff_net_close(NULL);
 	FfInput *input = NULL;
-	g_assert_cmpint(ff_input_open_io(NULL, &aac_policy, NULL, NULL,
+	g_assert_cmpint(ff_input_open_io(NULL, &ffaudio_policy, NULL, NULL,
 					 &input), ==, AVERROR(EINVAL));
 	g_assert_null(input);
 	{
@@ -296,7 +296,7 @@ static void test_injected_io_and_partial_init(void)
 		AVIOContext *io = mem_io_new(bytes, bytes->len,
 					     MEM_IO_NONE, 0, 0, NULL,
 					     &freed);
-		int ret = ff_input_open_io(io, &aac_policy, NULL,
+		int ret = ff_input_open_io(io, &ffaudio_policy, NULL,
 					   mem_io_close, &input);
 		g_assert_cmpint(ret, ==, 0);
 		g_assert_nonnull(input);
@@ -338,7 +338,7 @@ static void test_injected_io_and_partial_init(void)
 						     MEM_IO_NONE, 0, 0,
 						     &cancel, &freed);
 			ff_cancel_request(&cancel);
-			int ret = ff_input_open_io(io, &aac_policy, &cancel,
+			int ret = ff_input_open_io(io, &ffaudio_policy, &cancel,
 						   mem_io_close, &input);
 			g_assert_cmpint(ret, ==, AVERROR_EXIT);
 			g_assert_null(input);
@@ -347,7 +347,7 @@ static void test_injected_io_and_partial_init(void)
 		}
 	}
 	FfInput *opened = NULL;
-	g_assert_cmpint(ff_input_open(clean, &aac_policy, NULL, &opened), ==,
+	g_assert_cmpint(ff_input_open(clean, &ffaudio_policy, NULL, &opened), ==,
 			0);
 	for (int repeat = 0; repeat < 12; repeat++)
 	{
