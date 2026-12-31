@@ -515,9 +515,9 @@ SIGSEGV that passed immediately on rerun.
 
 The default `build/debug` profile disables opt-in ffaudio. Its runs skip
 `test-ffaudio`, `test-ffaudio-configure`, `test-ffaudio-file-info`,
-`test-ffaudio-network`, `test-ffaudio-ownership`, `test-ffaudio-playlist`, and
-`test-ffaudio-variations` wherever selected; full also skips
-`test-ffaudio-bounded`. These are the
+`test-ffaudio-network`, `test-ffaudio-ownership`, `test-ffaudio-playlist`,
+`test-ffaudio-variations`, and `test-ffaudio-format-policy` wherever selected;
+full also skips `test-ffaudio-bounded`. These are the
 documented optional-plugin skips. A focused `just test <name>` that selects a
 skipped opt-in-feature test prints the exact re-enable command, such as
 `meson configure build/debug -Dffaudio=enabled`.
@@ -540,18 +540,23 @@ and test-runner cleanup on success and failure.
 
 `test-ffaudio-variations` runs in fast, standard, and full and compares clean
 references with trailing padding, unknown optional chunks, misleading suffixes,
-and damaged optional metadata for every encoding in the shared ffaudio fixture
-table. Its inventory entry uses `exact_cases`, and enabled fast CI requires
-all listed cases without skips.
+and damaged optional metadata for each shared WAV PCM and native FLAC fixture;
+other container formats use their policy and format cases below. Its inventory
+entry uses `exact_cases`, and enabled fast CI requires all listed cases without
+skips.
 Recognition, title and fallback, duration, File Info, full and post-seek PCM,
 and EOF are compared. Truncated required audio must be rejected or reach
 bounded EOF without exceeding the reference PCM. Existing AAC/M4A #240 and
 output #241 regressions, bounded reads, encryption rejection, and local-only
 protocol checks remain in their original selections.
 
-The shared fixture table covers eight little-endian RIFF/WAVE encodings,
-native FLAC, MP3, Ogg Vorbis, MP4-family AAC/ALAC and ADTS AAC; signed 8-bit
-and big-endian/RIFX variants are outside the claimed matrix. Fixture
+The shared fixture table also records policy cases for MP2, Layer I and MPEG
+in WAV, AIFF, WavPack, Musepack SV7/SV8, AC-3 and E-AC-3. Offline generated
+fixtures cover eight little-endian RIFF/WAVE encodings, native FLAC, MP2,
+Layer I, MPEG in WAV, AIFF/AIFC, WavPack, Musepack SV7/SV8, AC-3 and E-AC-3,
+plus the existing MP3, Ogg Vorbis, MP4-family AAC/ALAC and ADTS AAC pairs;
+signed 8-bit and big-endian/RIFX WAV variants and MPEG Layer I in WAV are
+outside the claimed matrix. Fixture
 identity and TAP paths use demuxer and codec, so equal codec names in
 different containers cannot share a fixture or overwrite a result.
 The fast policy test separately records expected production pairs, header
@@ -610,6 +615,26 @@ expectations. Do not commit an unattributed binary or generate one from a
 personal music collection. Until one of these sources and all required cases
 exist, a decode-only pair stays out of the production allowlist; an enabled
 required case must fail rather than report an unsupported encoder as a skip.
+
+### Deterministic decode-only fixtures
+
+The decode-only pairs use deterministic byte-level writers in
+[`tests/test-ffaudio-fixture-writers.c`](../tests/test-ffaudio-fixture-writers.c).
+The policy matrix logs the writer recipe, reference FFmpeg version, mutation,
+seed and rerun command for each case; no binary fixture is committed.
+
+| Fixture | Generator specification | Reference decoder and expected PCM |
+| --- | --- | --- |
+| MPEG-1 Layer I, 48 kHz mono, 1 s | 125 frames of `ff ff 14 c0` followed by 28 zero bytes (32 kbps, 384 samples/frame, zero allocation); optional deterministic ID3v2.4 title/artist/album/track/date frames | FFmpeg 8.1.2 `mp1` decoder via `ffmpeg -i fixture -f s16le -`; 48000 frames of silence (96000 zero bytes), SHA-256 `55873fecc61a79e87ca550c7072e38ccdd7ecb600ace286fe4717952a97c42b0` |
+| Musepack SV7, 48 kHz stereo, 1 s | `MP+` version `0x07`, 42-frame little-endian count, 16-byte extradata (48 kHz rate bits, zero max bands, last frame length 1152), 42 continuous 4-byte-word frames with max bands 0; optional APEv2 tag | FFmpeg 8.1.2 `mpc7` decoder; 48384 stereo frames of silence (193536 zero bytes), SHA-256 `8de5e216df7365778a9df2a50922cc390a2a900c1854ce3c1d19b1da882722e1` |
+| Musepack SV8, 48 kHz mono, 1 s | `MPCK` plus SH, SO/ST seek table, 42 keyframe AP chunks (max band 0) and SE chunks; SH samples 48384; optional APEv2 tag | FFmpeg 8.1.2 `mpc8` decoder; 48384 mono frames of silence (96768 zero bytes), SHA-256 `128470c7b90385bf32e5de0e625c1a1827cc26eb1b4d9732c08ddfd353b7a3c7` |
+| Musepack SV8, 48 kHz stereo, 1 s | Same as mono with SH channel nibble set to stereo | FFmpeg 8.1.2 `mpc8` decoder; 48384 stereo frames of silence (193536 zero bytes), SHA-256 `8de5e216df7365778a9df2a50922cc390a2a900c1854ce3c1d19b1da882722e1` |
+
+The two-second cases double the frame count. The trailing-data mutation appends
+313 bytes with seed `0x29`; Musepack malformed/truncated cases corrupt the SH
+version or SV7 extradata and halve the fixture, then require rejection or a
+bounded terminal error. Reference decoder commands and expected PCM hashes were
+recorded with FFmpeg 8.1.2.
 
 ## FFmpeg build checks
 
@@ -849,9 +874,11 @@ The `audio-stress` Meson test `test-audio-stress` covers seeded fixture
 corruption, repeated decoder open/seek/close cycles, injected AVIO
 allocation-like (`ENOMEM`), `EIO`, `EAGAIN` and truncation failures during
 partial initialization, and deterministic non-blocking send `EAGAIN` timeouts
-and cancellation. The nightly matrix also runs the existing malformed
-header/tag, AAC/MP4 late-corrupt tail, local HTTP truncation/stall and ASan/LSan
-or UBSan tests with the same seed. `send EAGAIN` stress found and covers the
+and cancellation. `test-ffaudio-format-policy` runs the independent format
+policy matrix, Musepack seeking and malformed/truncated cases under the same
+sanitizers. The nightly matrix also runs the existing malformed header/tag,
+AAC/MP4 late-corrupt tail, local HTTP truncation/stall and ASan/LSan or UBSan
+tests with the same seed. `send EAGAIN` stress found and covers the
 `ff_net_write` wait error path.
 
 Bounds are explicit: a 2700-second overall budget and 900-second per-command

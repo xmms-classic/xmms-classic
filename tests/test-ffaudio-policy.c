@@ -7,6 +7,11 @@
 #define POLICY_FRAMES 48000
 #define POLICY_SEEK_MS 500
 
+static guint expected_channels(const ExpectedFormat *expected)
+{
+	return expected->channels ? expected->channels : 1;
+}
+
 static void begin_policy_case(AudioFixtureContext *ctx,
 			      const ExpectedFormat *expected)
 {
@@ -22,17 +27,14 @@ static gchar *generate(const ExpectedFormat *expected, AudioFixtureContext *ctx,
 	const FfAudioFixtureFormat *fixture = ffaudio_policy_find_fixture(expected);
 
 	g_assert_nonnull(fixture);
+	guint source_channels = output_channels <= 2 ? output_channels : 1;
 	AudioFixturePcm spec = audio_fixture_tone_clip(
-		POLICY_RATE, POLICY_FRAMES, 1, 440.0);
-	g_autofree gchar *options = g_strdup_printf(
-		"-ac %u %s", output_channels, fixture->options);
+		POLICY_RATE, POLICY_FRAMES, source_channels, 440.0);
 	g_autofree gchar *filename = g_strdup_printf("%s.%s", name,
 						     fixture->extension);
 
-	return audio_fixture_encode_custom(ctx, &spec, filename,
-					   fixture->encoder ?
-					   fixture->encoder : fixture->codec,
-					   options, ffaudio_fixture_tags, error);
+	return ffaudio_fixture_generate(fixture, ctx, &spec, output_channels,
+					filename, ffaudio_fixture_tags, error);
 }
 
 static FfInput *open_policy(const ExpectedFormat *expected, const char *path)
@@ -49,24 +51,8 @@ static FfInput *open_policy(const ExpectedFormat *expected, const char *path)
 
 	g_assert_cmpint(stream->codecpar->codec_id, ==, expected->codec_id);
 	g_assert_cmpint(input->sample_rate, ==, POLICY_RATE);
-	g_assert_cmpint(input->channels, ==, 1);
+	g_assert_cmpint(input->channels, ==, expected_channels(expected));
 	return input;
-}
-
-/* FLAC and MP3 keep decoding through trailing garbage and only fail at
- * the tail; when every real sample decoded byte for byte before the
- * error, the variation still counts as intact. */
-static gboolean bounded_late_error(const ExpectedFormat *expected, int error,
-				   gsize decoded, gsize reference)
-{
-	if (error != AVERROR_INVALIDDATA || reference == 0 ||
-	    decoded != reference)
-		return FALSE;
-	if (expected->codec_id == AV_CODEC_ID_FLAC &&
-	    !g_strcmp0(expected->demuxer, "flac"))
-		return TRUE;
-	return expected->codec_id == AV_CODEC_ID_MP3 &&
-		!g_strcmp0(expected->demuxer, "mp3");
 }
 
 static void append_pcm(GByteArray *result, const FfPcm *pcm)
@@ -95,11 +81,12 @@ static GByteArray *decode_policy(FfInput *input,
 	int *terminal_error)
 {
 	FfDecoder *decoder = NULL;
+	gint64 seek_ms = expected->seek_ms ? expected->seek_ms : POLICY_SEEK_MS;
 
 	g_assert_cmpint(ff_decoder_open(input->format, input->stream_index, NULL,
 					&decoder), ==, 0);
 	if (seek)
-		g_assert_cmpint(ff_decoder_seek(decoder, POLICY_SEEK_MS), ==, 0);
+		g_assert_cmpint(ff_decoder_seek(decoder, seek_ms), ==, 0);
 	GByteArray *result = g_byte_array_new();
 	gboolean first = TRUE;
 	gboolean done = FALSE;
@@ -110,7 +97,10 @@ static GByteArray *decode_policy(FfInput *input,
 		int ret = ff_decoder_read(decoder, &pcm);
 
 		if (ret == AVERROR_EOF ||
-		    bounded_late_error(expected, ret, result->len, bounded_bytes))
+		    ffaudio_policy_bounded_late_error(expected, ret, result->len,
+						       bounded_bytes) ||
+		    (expected->variation_bounded && bounded_bytes && ret < 0 &&
+		     result->len <= bounded_bytes))
 		{
 			if (terminal_error)
 				*terminal_error = ret;
@@ -118,12 +108,15 @@ static GByteArray *decode_policy(FfInput *input,
 			break;
 		}
 		g_assert_cmpint(ret, ==, 0);
-		g_assert_cmpint(pcm.channels, ==, 1);
+		g_assert_cmpint(pcm.channels, ==, expected_channels(expected));
 		g_assert_cmpint(pcm.sample_rate, ==, POLICY_RATE);
 		g_assert_cmpint(pcm.frames, >, 0);
 		if (seek && first)
 		{
-			g_assert_cmpint(pcm.position_ms, ==, POLICY_SEEK_MS);
+			gint64 difference = ABS(pcm.position_ms - seek_ms);
+
+			g_assert_cmpint(difference, <=,
+					(gint64)expected->seek_position_slack_ms);
 			first = FALSE;
 		}
 		append_pcm(result, &pcm);
@@ -183,7 +176,8 @@ static void test_clean(gconstpointer data)
 	GError *error = NULL;
 
 	begin_policy_case(ctx, expected);
-	g_autofree gchar *path = generate(expected, ctx, "clean", 1, &error);
+	g_autofree gchar *path = generate(expected, ctx, "clean",
+					  expected_channels(expected), &error);
 
 	g_assert_no_error(error);
 	g_assert_nonnull(path);
@@ -191,8 +185,8 @@ static void test_clean(gconstpointer data)
 	GByteArray *pcm = decode_policy(input, expected, FALSE, 0, NULL);
 
 	g_assert_cmpuint(pcm->len, >=,
-			 (POLICY_FRAMES - expected->frame_slack) *
-			 sizeof(gint16));
+			 (gsize) (POLICY_FRAMES - expected->frame_slack) *
+			 expected_channels(expected) * sizeof(gint16));
 	assert_clean_reference(ctx, path, expected, pcm);
 	g_byte_array_unref(pcm);
 	ff_input_close(input);
@@ -206,7 +200,8 @@ static void test_seek(gconstpointer data)
 	GError *error = NULL;
 
 	begin_policy_case(ctx, expected);
-	g_autofree gchar *path = generate(expected, ctx, "seek", 1, &error);
+	g_autofree gchar *path = generate(expected, ctx, "seek",
+					  expected_channels(expected), &error);
 
 	g_assert_no_error(error);
 	g_assert_nonnull(path);
@@ -214,25 +209,30 @@ static void test_seek(gconstpointer data)
 	FfInput *sought_input = open_policy(expected, path);
 	GByteArray *reference = decode_policy(reference_input, expected, FALSE, 0, NULL);
 	GByteArray *sought = decode_policy(sought_input, expected, TRUE, 0, NULL);
-	const gsize expected_offset =
-		(POLICY_RATE * POLICY_SEEK_MS / 1000) * sizeof(gint16);
+	guint channels = expected_channels(expected);
+	guint seek_slack = expected->seek_slack_frames ?
+		expected->seek_slack_frames : 2048;
+	const gsize sample_bytes = channels * sizeof(gint16);
+	guint seek_ms = expected->seek_ms ? expected->seek_ms : POLICY_SEEK_MS;
+	const gsize expected_offset = (POLICY_RATE * seek_ms / 1000) * sample_bytes;
 
 	g_assert_cmpuint(sought->len, <=, reference->len);
 	gsize offset = reference->len - sought->len;
-	g_assert_cmpuint(offset, >=, expected_offset - 2048 * sizeof(gint16));
-	g_assert_cmpuint(offset, <=, expected_offset + 2048 * sizeof(gint16));
+	g_assert_cmpuint(offset, >=, expected_offset - seek_slack * sample_bytes);
+	g_assert_cmpuint(offset, <=, expected_offset + seek_slack * sample_bytes);
 	/* Layer III borrows bits across frames, so the first two frames
 	 * decoded after a flush can differ slightly from a continuous
 	 * decode; compare from the next frame on, where both paths share
 	 * the same reservoir history. */
 	gsize frame_skip = 0;
-	int tolerance = 2;
+	int tolerance = expected->seek_tolerance ?
+		expected->seek_tolerance : 2;
 
 	if (expected->codec_id == AV_CODEC_ID_MP3)
-		frame_skip = 2 * 1152 * sizeof(gint16);
+		frame_skip = 2 * 1152 * sample_bytes;
 	else if (expected->codec_id == AV_CODEC_ID_AAC)
 	{
-		frame_skip = 1024 * sizeof(gint16);
+		frame_skip = 1024 * sample_bytes;
 		tolerance = 128;
 	}
 	g_assert_cmpuint(sought->len, >, frame_skip);
@@ -253,17 +253,29 @@ static void test_metadata(gconstpointer data)
 	GError *error = NULL;
 
 	begin_policy_case(ctx, expected);
-	g_autofree gchar *path = generate(expected, ctx, "metadata", 1, &error);
+	g_autofree gchar *path = generate(expected, ctx, "metadata",
+					  expected_channels(expected), &error);
 
 	g_assert_no_error(error);
 	g_assert_nonnull(path);
 	FfInput *input = open_policy(expected, path);
 
-	g_assert_cmpstr(input->tags.artist, ==, "Trio");
-	g_assert_cmpstr(input->tags.title, ==, "Rain");
-	g_assert_cmpstr(input->tags.album, ==, "Weather");
-	g_assert_cmpint(input->tags.track, ==, 3);
-	g_assert_cmpint(input->tags.year, ==, 2025);
+	if (expected->untagged)
+	{
+		g_assert_null(input->tags.artist);
+		g_assert_null(input->tags.title);
+		g_assert_null(input->tags.album);
+		g_assert_cmpint(input->tags.track, ==, 0);
+		g_assert_cmpint(input->tags.year, ==, 0);
+	}
+	else
+	{
+		g_assert_cmpstr(input->tags.artist, ==, "Trio");
+		g_assert_cmpstr(input->tags.title, ==, "Rain");
+		g_assert_cmpstr(input->tags.album, ==, "Weather");
+		g_assert_cmpint(input->tags.track, ==, 3);
+		g_assert_cmpint(input->tags.year, ==, 2025);
+	}
 	if (expected->header_duration)
 	{
 		/* FFmpeg 6.1 reports MP3 one frame over; 8.x is exact. */
@@ -324,7 +336,8 @@ static void test_variation(gconstpointer data)
 	GError *error = NULL;
 
 	begin_policy_case(ctx, expected);
-	g_autofree gchar *clean = generate(expected, ctx, "clean", 1, &error);
+	g_autofree gchar *clean = generate(expected, ctx, "clean",
+					   expected_channels(expected), &error);
 
 	g_assert_no_error(error);
 	g_assert_nonnull(clean);
@@ -336,13 +349,32 @@ static void test_variation(gconstpointer data)
 	GByteArray *variation_pcm = decode_policy(variation_input, expected, FALSE,
 						  clean_pcm->len, &variation_error);
 
-	g_assert_cmpstr(variation_input->tags.title, ==, "Rain");
-	g_assert_true(variation_error == AVERROR_EOF ||
-		      bounded_late_error(expected, variation_error,
-					 variation_pcm->len, clean_pcm->len));
-	g_assert_cmpuint(variation_pcm->len, ==, clean_pcm->len);
-	g_assert_cmpmem(variation_pcm->data, variation_pcm->len,
-			clean_pcm->data, clean_pcm->len);
+	g_assert_cmpstr(variation_input->tags.title, ==,
+			expected->untagged || expected->trailing_loses_tags ?
+			NULL : "Rain");
+	if (expected->variation_bounded)
+	{
+		gsize frame_bytes = 1536 * expected_channels(expected) *
+			sizeof(gint16);
+
+		g_assert_cmpint(variation_error, <, 0);
+		g_assert_true(variation_error != AVERROR_EOF);
+		g_assert_cmpuint(variation_pcm->len, <=, clean_pcm->len);
+		g_assert_cmpuint(clean_pcm->len - variation_pcm->len, <=,
+				 2 * frame_bytes);
+		g_assert_cmpmem(variation_pcm->data, variation_pcm->len,
+				clean_pcm->data, variation_pcm->len);
+	}
+	else
+	{
+		g_assert_true(variation_error == AVERROR_EOF ||
+			      ffaudio_policy_bounded_late_error(expected,
+				variation_error, variation_pcm->len,
+				clean_pcm->len));
+		g_assert_cmpuint(variation_pcm->len, ==, clean_pcm->len);
+		g_assert_cmpmem(variation_pcm->data, variation_pcm->len,
+				clean_pcm->data, clean_pcm->len);
+	}
 	g_byte_array_unref(clean_pcm);
 	g_byte_array_unref(variation_pcm);
 	ff_input_close(clean_input);
@@ -367,7 +399,8 @@ static void test_rejection(gconstpointer data)
 		g_test_message("ffaudio-policy: %s cannot encode six channels; "
 			       "rejection uses a truncated fixture instead",
 			       expected->codec);
-		g_autofree gchar *clean = generate(expected, ctx, "clean", 1, &error);
+		g_autofree gchar *clean = generate(expected, ctx, "clean",
+			expected_channels(expected), &error);
 
 		g_assert_no_error(error);
 		g_assert_nonnull(clean);
@@ -378,7 +411,11 @@ static void test_rejection(gconstpointer data)
 
 		g_assert_true(read);
 		g_assert_no_error(error);
-		g_assert_cmpuint(length, >, 64);
+		g_assert_cmpuint(length, >, 24);
+		gsize truncated_length = expected->codec_id ==
+			AV_CODEC_ID_MUSEPACK7 ? 24 : 64;
+
+		g_assert_cmpuint(length, >, truncated_length);
 		const FfAudioFixtureFormat *fixture =
 			ffaudio_policy_find_fixture(expected);
 
@@ -386,7 +423,8 @@ static void test_rejection(gconstpointer data)
 		g_autofree gchar *name = g_strdup_printf("truncated.%s",
 							 fixture->extension);
 		path = g_build_filename(audio_fixture_case_dir(ctx), name, NULL);
-		gboolean written = g_file_set_contents(path, data, 64, &error);
+		gboolean written = g_file_set_contents(path, data,
+						       truncated_length, &error);
 
 		g_assert_true(written);
 		g_assert_no_error(error);
@@ -396,28 +434,6 @@ static void test_rejection(gconstpointer data)
 
 	g_assert_cmpint(ff_input_open(path, &ffaudio_policy, NULL, &input), <, 0);
 	g_assert_null(input);
-}
-
-static void test_late_error_policy(void)
-{
-	const ExpectedFormat *wav = ffaudio_policy_find_expected(
-		ffaudio_policy_expected_formats,
-		ffaudio_policy_expected_format_count, "wav", AV_CODEC_ID_PCM_S16LE);
-	const ExpectedFormat *flac = ffaudio_policy_find_expected(
-		ffaudio_policy_expected_formats,
-		ffaudio_policy_expected_format_count, "flac", AV_CODEC_ID_FLAC);
-	const ExpectedFormat *mp3 = ffaudio_policy_find_expected(
-		ffaudio_policy_expected_formats,
-		ffaudio_policy_expected_format_count, "mp3", AV_CODEC_ID_MP3);
-
-	g_assert_false(bounded_late_error(wav, AVERROR_INVALIDDATA, 100, 100));
-	g_assert_false(bounded_late_error(flac, AVERROR_INVALIDDATA, 99, 100));
-	g_assert_true(bounded_late_error(flac, AVERROR_INVALIDDATA, 100, 100));
-	g_assert_false(bounded_late_error(flac, AVERROR_INVALIDDATA, 101, 100));
-	g_assert_false(bounded_late_error(flac, AVERROR_EOF, 100, 100));
-	g_assert_true(bounded_late_error(mp3, AVERROR_INVALIDDATA, 100, 100));
-	g_assert_false(bounded_late_error(mp3, AVERROR_INVALIDDATA, 99, 100));
-	g_assert_false(bounded_late_error(mp3, AVERROR_EOF, 100, 100));
 }
 
 static void add_policy_case(const ExpectedFormat *expected, const char *name,
@@ -433,7 +449,6 @@ static void add_policy_case(const ExpectedFormat *expected, const char *name,
 void ffaudio_register_policy_tests(void)
 {
 	ffaudio_policy_register_coverage_tests();
-	g_test_add_func("/ffaudio/policy/late-error-policy", test_late_error_policy);
 	for (guint i = 0; i < ffaudio_policy_expected_format_count; i++)
 	{
 		const ExpectedFormat *expected = &ffaudio_policy_expected_formats[i];

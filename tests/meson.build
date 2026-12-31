@@ -5275,6 +5275,10 @@ if have_ffaudio
       '../Input/mpg123/equalizer.c',
       'test-ffaudio-policy.c',
       'test-ffaudio-policy-coverage.c',
+      'test-ffaudio-policy-expected.c',
+      'test-ffaudio-policy-fixtures.c',
+      'test-ffaudio-fixture-writers.c',
+      'test-ffaudio-formats.c',
       'input-harness.c',
       '../Input/ffaudio/config.c',
       '../Input/ffaudio/policy.c',
@@ -5306,7 +5310,48 @@ if have_ffaudio
     depends: [exe, ffaudio_stage, mpg123_plugin] + (have_aac ? [aac_stage] : []),
     timeout: test_timeout,
   )
+  exe = executable(
+    'test-ffaudio-format-policy',
+    files(
+      'test-ffaudio-format-policy.c',
+      'test-ffaudio-fixture.c',
+      'test-ffaudio-policy.c',
+      'test-ffaudio-policy-coverage.c',
+      'test-ffaudio-policy-expected.c',
+      'test-ffaudio-policy-fixtures.c',
+      'test-ffaudio-fixture-writers.c',
+      'test-ffaudio-formats.c',
+      '../Input/ffaudio/policy.c',
+    ) + audio_fixture_sources,
+    include_directories: test_include_dirs,
+    dependencies: common_deps + [ffmpeg_input_dep, gmodule_dep] + dl_deps + m_deps,
+    link_with: libxmms,
+    c_args: test_common_c_args,
+    install: false,
+  )
+  test(
+    'test-ffaudio-format-policy',
+    test_runner,
+    args: [tests_build_dir / 'test-ffaudio-format-policy'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['audio-stress'],
+    depends: [exe],
+    timeout: test_timeout,
+  )
 else
+  test(
+    'test-ffaudio-format-policy',
+    test_runner,
+    args: [
+      '--skip',
+      'test-ffaudio-format-policy: SKIP (ffaudio plugin omitted)',
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['audio-stress'],
+    timeout: test_timeout,
+  )
   test(
     'test-ffaudio',
     test_runner,

@@ -86,16 +86,24 @@ pairs:
 
 | Container | Approved codecs | Identification and structural limits |
 | --- | --- | --- |
-| RIFF/WAVE (`wav`) | unsigned 8-bit PCM; signed little-endian 16/24/32-bit PCM; little-endian 32/64-bit float PCM; A-law; mu-law | `RIFF` and `WAVE` signature bytes; 256 KiB probe budget; at most two channels |
+| RIFF/WAVE (`wav`) | unsigned 8-bit PCM; signed little-endian 16/24/32-bit PCM; little-endian 32/64-bit float PCM; A-law; mu-law; MPEG Layer II; MPEG Layer III | `RIFF` and `WAVE` signature bytes; 256 KiB probe budget; at most two channels |
 | Native FLAC (`flac`) | FLAC | `fLaC` followed by a 34-byte STREAMINFO block; 4 MiB probe budget per demuxer open; at most two channels |
-| MPEG audio (`mp3`) | MPEG-1/2/2.5 Layer III | ID3v2 prefix or MPEG frame sync with a nonzero layer field; 4 MiB probe budget; at most two channels |
+| MPEG audio (`mp3`) | MPEG-1/2/2.5 Layer III; Layer II; Layer I | ID3v2 prefix or MPEG frame sync with a nonzero layer field; 4 MiB probe budget; at most two channels |
 | Ogg (`ogg`) | Vorbis | `OggS` capture pattern and page version 0; 256 KiB probe budget; at most two channels. Ogg Opus and Ogg FLAC share the signature and stay rejected |
 | MP4 family (`mov`) | AAC; ALAC | `ftyp` with major brand `M4A `, `M4B `, `M4V `, `mp41`, `mp42`, `isom`, `dash` or `iso[0-9]`; top-level `moov` and `mdat` plus a validated box tree; at most two channels |
 | ADTS (`aac`) | AAC | ADTS sync word with a valid layer, sample-rate index and frame length, at offset zero or after an ID3v2 tag of at most 32 KiB; 256 KiB probe budget; at most two channels |
+| AIFF (`aiff`) | big-endian signed 8/16/24/32-bit PCM; big-endian 32/64-bit float PCM; A-law; mu-law | `FORM` with `AIFF` or `AIFC` signature; 256 KiB probe budget; at most two channels |
+| WavPack (`wv`) | WavPack | `wvpk` block header magic; 256 KiB probe budget; at most two channels |
+| Musepack SV7 (`mpc`) | Musepack SV7 | `MP+` followed by version `0x07` or `0x17`; 256 KiB probe budget; at most two channels; SV7 decoding is always stereo |
+| Musepack SV8 (`mpc8`) | Musepack SV8 | `MPCK` stream header magic; 256 KiB probe budget; at most two channels |
+| AC-3 (`ac3`) | AC-3 | `0x0b77` syncword with bitstream ID 1 through 10; 256 KiB probe budget; at most two channels |
+| E-AC-3 (`eac3`) | E-AC-3 | `0x0b77` syncword with bitstream ID 16 or higher; 256 KiB probe budget; at most two channels |
 
-The plugin rejects signed 8-bit and big-endian/RIFX variants, Ogg FLAC,
-Ogg Opus, MOV/QuickTime brands, other codecs, more than two channels,
-malformed or unrelated data, and URI or network paths in the local reader.
+The plugin rejects signed 8-bit and big-endian/RIFX WAV variants, MPEG Layer I
+in WAV, Ogg FLAC, Ogg Opus, MOV/QuickTime brands, little-endian or compressed
+AIFF codecs other than the approved AIFC entries, other codecs, more than two
+channels, malformed or unrelated data, and URI or network paths in the local
+reader.
 Selection claims valid `http://` and `https://` URLs without opening the
 network; metadata lookups stay local-only. Mono and stereo keep
 the source sample rate and produce native signed 16-bit PCM. The decoder and
@@ -146,6 +154,37 @@ Automatic stream selection picks the first approved audio stream, skipping an
 unsupported audio track such as AC-3. The specialized legacy AAC plugin stays
 available. DRM, video-only containers, unsupported codecs and containers,
 MOV brands and multichannel files are rejected.
+
+MPEG audio covers Layer I, Layer II and Layer III before mpg123
+retirement. Raw MPEG uses the `mp3` demuxer for all three layers and accepts
+deterministic ID3v2.4 metadata; MP2 and MP3 also play inside RIFF/WAVE with
+their WAVE format tags. MP3 keeps gapless trimming and its float output path.
+MP2, Layer I and MPEG-in-WAV have frame granularity rather than gapless
+trimming, so a one-second 48 kHz source yields 1.008 s for raw MP2, 1.024 s
+for MP3 in WAV and exact 1.000 s for the deterministic Layer I fixture; the
+WAV container reports its duration from the header while raw MP2 reports the
+frame-rounded duration. Layer I has no FFmpeg encoder, so its fixture is a
+deterministic byte-level writer; see [TESTING](TESTING.md#generated-audio-fixtures).
+
+AIFF and AIFC fixtures cover big-endian signed 8/16/24/32-bit PCM, big-endian
+32/64-bit float PCM, A-law and mu-law at 48 kHz in mono and stereo. They use
+`FORM` `AIFF`/`AIFC` headers, COMM duration and bitrate, and an ID3 chunk for
+title/artist/album/track/date metadata. WavPack fixtures are lossless, report
+header duration and format bitrate, and carry APEv2 tags. Musepack SV7 and
+SV8 use the `mpc` and `mpc8` demuxers, respectively. Their deterministic
+fixtures are silent (SV7 stereo, SV8 mono or stereo) with 42 frames = 1008 ms,
+APEv2 tags and, for SV8, an SO/ST seek table. SV7's 500 ms seek request lands
+at 768 ms because FFmpeg's `mpc` demuxer applies its 32-frame `DELAY_FRAMES`
+fallback near the start, so the policy matrix tests a 900 ms seek there;
+SV8's 500 ms seek lands within one 24 ms frame. Malformed version/extradata
+and truncated Musepack files are rejected or end with a bounded error.
+Trailing bytes after the APE tag lose the tags; SV8 returns a bounded late
+error after all samples. Raw AC-3 and E-AC-3 have no container tags, header
+duration or bitrate, so those fields stay unknown (`N/A` in File Info), and a
+one-second fixture decodes 1.024 s including frame padding. Their syncword is
+disambiguated by bitstream ID. A seek after a decoder reset allows up to 16
+S16 LSB, and 313 trailing bytes produce a bounded decoder error that drops at
+most the final frames rather than an equivalent stream.
 
 Seek after an AAC flush may differ from a continuous decode by up to 128 S16
 LSB in the last frame when the decoder's noise-substitution state resets;
@@ -200,39 +239,55 @@ loading the decoder plugin. Album artist, disc and composer fields remain
 out of scope until the schema decision in `xmms-classic-tqz.39`.
 
 For every approved pair, the fast independent policy matrix generates a
-48 kHz mono clip and checks clean playback, a 500 ms seek, title/artist/album/
-track/date metadata, a 313-byte trailing-data variation and six-channel
-rejection. Clean PCM is compared with the local FFmpeg CLI within two S16 LSB
-per sample. The seek comparison allows 2048 frames of codec packet alignment,
-the same tolerance for lossless and MP3 pairs, and the recorded AAC
-last-frame allowance after a decoder reset. Variation PCM must match the
-clean decode exactly. WAV decoder errors are fatal. A late FLAC invalid-data error is
-accepted only when the decoded byte count equals the clean reference byte
-count, which is the bounded-EOF condition; partial and overshooting errors are
-fatal. Vorbis fixtures are encoded with libvorbis because FFmpeg's native
-Vorbis encoder only produces stereo, and their clean comparison allows the
-decoder's final-block shortfall. Ogg container mutations live in the Vorbis
-format tests: trailing garbage stays bounded, a truncated page is rejected
-and a misleading suffix does not change recognition. AAC/ALAC/ADTS checks
-run the same harness against both the legacy AAC plugin and ffaudio, compare
-decoded PCM, trim and tags, verify cancellation and output failures, and
-cover trailing data with both box orders, broken optional tags, truncated
-and invalid nested boxes, encryption markers, late-corrupt tails, DRM and
-video-only rejection, automatic audio stream selection, `.m4v` and attached
-artwork. Existing transport tests cover stereo, controls, drain, output
-failure, visualization timestamps, duration and technical fields. The full
-variation suite separately covers unknown optional chunks, misleading
-suffixes, damaged optional metadata and truncated required structures; MP3,
-Ogg Vorbis and AAC/MP4 use their container-specific equivalents in the
-format tests because ID3v2, Ogg pages and MP4 boxes need aware mutations.
+48 kHz clip in the pair's expected channel layout (mono, or stereo for SV7,
+which is always stereo) and checks clean playback, a seek at 500 ms (900 ms
+for SV7 as recorded above), expected metadata, a 313-byte trailing-data
+variation and rejection of six-channel fixtures or a truncated fallback when
+the encoder cannot produce six channels. Pairs marked `stereo_checked` also
+generate a left-tone/right-silence stereo fixture and check the channel
+mapping against the CLI. Clean PCM is compared with the local FFmpeg CLI
+within two S16 LSB per sample. The seek comparison allows 2048 frames of codec
+packet alignment (4096 frames for Musepack), the recorded AAC last-frame
+allowance, and 16 S16 LSB after an AC-3 or E-AC-3 decoder reset; Musepack seek
+position allows one 24 ms frame. Metadata expectations cover full
+title/artist/album/track/date tags, except raw AC-3 and E-AC-3, which assert
+that tags are absent and duration and bitrate are unknown. Variation PCM must
+match the clean decode exactly except for raw AC-3 and E-AC-3, where the
+bounded-error allowance is recorded per pair; WavPack and SV8 accept a late
+error only when the decoded byte count equals the clean reference. WAV and
+AIFF decoder errors are fatal. Vorbis fixtures are encoded with libvorbis
+because FFmpeg's native Vorbis encoder only produces stereo, and their clean
+comparison allows the decoder's final-block shortfall. Ogg container
+mutations live in the Vorbis format tests: trailing garbage stays bounded, a
+truncated page is rejected and a misleading suffix does not change
+recognition. AAC/ALAC/ADTS checks run the same harness against both the legacy
+AAC plugin and ffaudio, compare decoded PCM, trim and tags, verify
+cancellation and output failures, and cover trailing data with both box
+orders, broken optional tags, truncated and invalid nested boxes, encryption
+markers, late-corrupt tails, DRM and video-only rejection, automatic audio
+stream selection, `.m4v` and attached artwork. Existing transport tests cover
+stereo, controls, drain, output failure, visualization timestamps, duration
+and technical fields. The full variation suite separately covers unknown
+optional chunks, misleading suffixes, damaged optional metadata and truncated
+required structures; MP3, Ogg Vorbis, AAC/MP4 and the new containers use
+their container-specific policy and format cases because ID3v2, Ogg pages,
+MP4 boxes, AIFF chunks, WavPack/APE trailers and Musepack headers need aware
+mutations. The policy matrix requires every new pair to have offline
+redistribution-safe fixtures; no source or personal media files are stored.
 
 Generated offline fixtures cover exact 16-bit mono and stereo FLAC and 24-bit
 mono FLAC at 48 kHz. The 24-bit case checks rounding at signed extremes without
 overflow. Other FLAC bit depths are not in the tested matrix. WAV variations
 are encoded from deterministic S16 source PCM; this is not a claim about every
-possible source depth or sample rate. Local policy-matrix evidence uses FFmpeg
-8.1.2. The enabled CI matrix defines FFmpeg 6.1 and 8.x jobs; a new pair still
-needs passing evidence on the supported versions before it is advertised.
+possible source depth or sample rate. MP2, MPEG-in-WAV, AIFF, WavPack, AC-3
+and E-AC-3 fixtures are encoded by the local FFmpeg CLI from deterministic
+source PCM. Layer I and Musepack SV7/SV8 are generated by deterministic
+byte-level writers in `tests/test-ffaudio-fixture-writers.c`; their frame
+layout, reference decoder, expected all-zero PCM hashes and regeneration
+commands are recorded in [TESTING](TESTING.md#generated-audio-fixtures).
+Local policy-matrix evidence uses FFmpeg 8.1.2. The enabled CI matrix defines
+FFmpeg 6.1 and 8.x jobs; a new pair still needs passing evidence on the
+supported versions before it is advertised.
 
 Vorbis comments feed title formatting and the shared read-only File Info
 dialog. Missing tags fall back to the filename. FLAC uses the same FFmpeg

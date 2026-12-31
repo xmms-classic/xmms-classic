@@ -27,6 +27,7 @@ TESTS = [
     "test-audio-fixtures",
     "test-audio-tags",
     "test-aac",
+    "test-ffaudio-format-policy",
     "test-ffaudio-network",
     "test-audio-stress",
 ]
@@ -34,10 +35,12 @@ PLUGIN_TARGETS = ["xmms-audio-tags", "aac", "ffaudio", "mpg123", "vorbis"]
 FIXTURE_RECIPE = (
     "tests/audio-fixture.h renders deterministic 44.1/48 kHz PCM "
     "(tone, silence, impulse) and encodes with the local ffmpeg CLI into "
-    "WAV, native FLAC, MP3, Ogg Vorbis, M4A AAC/ALAC and ADTS AAC; "
-    "generated edits add seeded trailing data, broken optional tags and "
-    "damaged required structures via audio_fixture_fill_pattern(seed). "
-    "No personal media, network hosts or published artifacts are used."
+    "WAV, native FLAC, MP3/MP2, Ogg Vorbis, M4A AAC/ALAC, ADTS AAC, AIFF, "
+    "WavPack, AC-3 and E-AC-3; deterministic byte-level writers build "
+    "MPEG Layer I and Musepack SV7/SV8. Generated edits add seeded trailing "
+    "data, broken optional tags and damaged required structures via "
+    "audio_fixture_fill_pattern(seed). No personal media, network hosts or "
+    "published artifacts are used."
 )
 MESON_OPTIONS = [
     "-Dgtk-mcp=disabled",
@@ -56,8 +59,18 @@ COVERAGE = {
     "malformed_headers_and_tags": [
         "test-ffmpeg-probe",
         "test-audio-tags",
+        "test-ffaudio /ffaudio/musepack/sv7-malformed "
+        "/ffaudio/musepack/sv8-malformed",
         "test-aac /aac/reject/malformed",
         "test-audio-stress /audio-stress/fixture-corruption",
+    ],
+    "truncated_musepack_and_policy_formats": [
+        "test-ffaudio /ffaudio/musepack/sv7-truncated "
+        "/ffaudio/musepack/sv8-truncated",
+        "test-ffaudio /ffaudio/policy/mpc/musepack7/seek "
+        "/ffaudio/policy/mpc8/musepack8/seek",
+        "test-ffaudio policy matrix for MP2, Layer I, MPEG in WAV, AIFF, "
+        "WavPack, Musepack, AC-3 and E-AC-3",
     ],
     "late_corrupt_aac_mp4_tails": [
         "test-aac /aac/late-corrupt /aac/adts-late-corrupt",
