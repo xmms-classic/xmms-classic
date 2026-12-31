@@ -54,27 +54,6 @@ static const struct
  {FMT_S8, SND_PCM_FORMAT_S8},
 };
 
-OutputSampleKind alsa_sample_kind(snd_pcm_format_t format)
-{
-	if (format == SND_PCM_FORMAT_U8)
-		return OUTPUT_SAMPLE_U8;
-	if (format == SND_PCM_FORMAT_S8)
-		return OUTPUT_SAMPLE_S8;
-	if (format == SND_PCM_FORMAT_U16_LE || format == SND_PCM_FORMAT_U16_BE ||
-	    format == SND_PCM_FORMAT_U16)
-		return OUTPUT_SAMPLE_U16;
-	return OUTPUT_SAMPLE_S16;
-}
-
-gboolean alsa_native_endian(snd_pcm_format_t format)
-{
-	if (format == SND_PCM_FORMAT_S16_LE || format == SND_PCM_FORMAT_U16_LE)
-		return !IS_BIG_ENDIAN;
-	if (format == SND_PCM_FORMAT_S16_BE || format == SND_PCM_FORMAT_U16_BE)
-		return IS_BIG_ENDIAN;
-	return TRUE;
-}
-
 static int xrun_recover(void)
 {
 	if (alsa_cfg.debug)
