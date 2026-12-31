@@ -456,10 +456,14 @@ static int ffaudio_time(void)
 		{
 			int output_time = plugin.output->output_time();
 			int written_time = plugin.output->written_time();
+			/* The output still holds audio, so only exact clock
+			   convergence finishes the track: a position held or
+			   frozen behind the written clock by an unplayed tail
+			   must not converge into EOF. */
 			if (output_time == -2)
 				time = -2;
 			else if (output_time <= 0 || written_time <= 0 ||
-				 output_time + 1 < written_time)
+				 output_time < written_time)
 				time = MAX(output_time, 0);
 		}
 		else if (plugin.output->output_time() == -2)

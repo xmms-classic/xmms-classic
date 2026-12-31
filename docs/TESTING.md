@@ -108,7 +108,8 @@ The audio recipes build the selected profile and then use
 * Local standard (`audio-standard`, 28 tests). The fast tests plus
   `test-output-core`, `test-output-coherence`, `test-output-drain`,
   `test-output-convert`, `test-alsa-volume`, `test-alsa-mixer-probe`,
-  `test-audio-library`, `test-id3-edit`, and `test-disk-writer-naming`.
+  `test-audio-library`, `test-id3-edit`, `test-disk-writer-naming`, and
+  `test-vorbis-fileinfo-async`.
 * Local full (`audio-full`, 30 tests). The standard tests plus
   `test-ffaudio-bounded` and `test-ffmpeg-builds`. The bounded 30-second
   generated clip and its read-byte limits remain outside PR fast. The shared

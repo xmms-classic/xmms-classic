@@ -182,6 +182,9 @@ int output_core_free(output_core *core)
 	return free_bytes;
 }
 
+/* Completion is honest: only a going, unpaused core with an empty ring
+ * and a positively empty device is drained; an unknown device estimate
+ * keeps a paused or dropped sink playing. */
 int output_core_playing(output_core *core)
 {
 	int ring_used;
@@ -191,29 +194,40 @@ int output_core_playing(output_core *core)
 		return 0;
 	if (output_core_unpause_pending(core))
 		return TRUE;
+	if (output_core_is_paused(core))
+		return TRUE;
 	pthread_mutex_lock(&core->state_lock);
 	ring_used = output_core_ring_used_locked(core);
 	pthread_mutex_unlock(&core->state_lock);
 	if (core->ops->device_buffer_used)
 		device_used = core->ops->device_buffer_used(core->ctx);
-	if (ring_used <= 0 && device_used <= 0)
-		return FALSE;
+	if (ring_used > 0 || device_used != 0)
+		return TRUE;
 
-	return TRUE;
+	return FALSE;
 }
 
 #define OUTPUT_TIME_ATTEMPTS 8
 #define OUTPUT_TIME_RETRY_US 500
 
+/* Publishes the played position; while the ring or device holds audio,
+ * a position at or past the written time is pulled back to written - 1. */
 static int output_core_accept_time(output_core *core, guint64 output_bytes,
 				   guint64 device_used)
 {
 	guint64 played = output_bytes >= device_used ?
 		output_bytes - device_used : 0;
 	int time = core->output_time_offset;
+	int written_time = 0;
 
 	if (core->output.bps > 0)
 		time += (int) (played * 1000 / core->output.bps);
+	if (core->written_bps > 0)
+		written_time = (int) (core->written * 1000 /
+				      core->written_bps);
+	if (written_time > 0 && time >= written_time &&
+	    (output_core_ring_used_locked(core) > 0 || device_used > 0))
+		time = written_time - 1;
 	core->published_time = time;
 	return time;
 }
@@ -223,6 +237,11 @@ static int output_core_stored_time(output_core *core)
 	int time;
 
 	pthread_mutex_lock(&core->state_lock);
+	if (g_atomic_int_get(&core->status) == OUTPUT_CORE_FAILED)
+	{
+		pthread_mutex_unlock(&core->state_lock);
+		return -2;
+	}
 	time = core->published_time;
 	pthread_mutex_unlock(&core->state_lock);
 	return time;
@@ -239,7 +258,8 @@ static int output_core_stored_time(output_core *core)
  * the result into -2. A device callback reports a negative estimate when
  * it has no usable delay, and the exhausted or unusable query falls back
  * to the last accepted position instead of pairing stale bytes with a
- * delay that no longer describes the device. */
+ * delay that no longer describes the device; every return path answers
+ * -2 once failure is published. */
 int output_core_output_time(output_core *core)
 {
 	int device_used = 0;
@@ -247,7 +267,7 @@ int output_core_output_time(output_core *core)
 	int attempt;
 
 	if (!output_core_is_going(core))
-		return 0;
+		return output_core_failed(core) ? -2 : 0;
 
 	if (core->ops->device_buffer_used == NULL)
 	{

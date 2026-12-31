@@ -37,7 +37,8 @@ static void test_pending_resume_snapshot_race(void)
 	g_assert_cmpint(resume_written_len, ==, 64);
 	alsa_pause(TRUE);
 	g_assert_true(output_core_pump_once(core));
-	g_assert_false(alsa_playing());
+	/* Paused with queued audio holds the pipeline: not completion. */
+	g_assert_true(alsa_playing());
 	alsa_pause(FALSE);
 	alsa_after_snapshot_hook = complete_unpause_in_hook;
 	g_assert_true(alsa_playing());
@@ -186,7 +187,8 @@ static void test_threaded_playing_pause_snapshot(void)
 	observe_idle(&observer);
 	alsa_pause(TRUE);
 	g_assert_true(output_core_pump_once(core));
-	observe_phase(&observer, 2, FALSE);
+	/* Paused with queued audio reports playing, not completion. */
+	observe_phase(&observer, 2, TRUE);
 	observe_idle(&observer);
 	alsa_pause(FALSE);
 	g_assert_true(output_core_pump_once(core));

@@ -41,8 +41,87 @@ static void test_output_failure_after_eof(void)
 	input_harness_close();
 }
 
+/* A held or frozen position behind the written clock must not converge
+   into EOF; exact convergence still finishes a stuck output and failure
+   keeps precedence. */
+static void test_frozen_tail_no_eof(void)
+{
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffaudio-frozen-tail-eof");
+	GError *error = NULL;
+
+	audio_fixture_begin_case(ctx, "frozen-tail-eof");
+	g_autofree gchar *path = ffaudio_fixture_encode_clip(
+		ctx, 48000, 1, "frozen-tail.wav", NULL, &error);
+	g_assert_no_error(error);
+	InputCapture audio;
+	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
+
+	input_harness_set_busy(&audio, TRUE);
+	input_harness_set_capacity(&audio, 1024 * 1024);
+	input_harness_set_output_clock(&audio, 250);
+	plugin->play_file(path);
+	wait_for_playing(plugin, &audio);
+	input_harness_set_output_clock(&audio, 1000);
+	input_harness_set_written_clock(&audio, 1001);
+	g_assert_cmpint(plugin->get_time(), ==, 1000);
+	input_harness_set_written_clock(&audio, 1002);
+	g_assert_cmpint(plugin->get_time(), ==, 1000);
+	input_harness_set_output_clock(&audio, 1002);
+	g_assert_cmpint(plugin->get_time(), ==, -1);
+	input_harness_set_output_clock(&audio, 1000);
+	input_harness_set_written_clock(&audio, 1000);
+	g_assert_cmpint(plugin->get_time(), ==, -1);
+	g_atomic_int_set(&audio.output_failed, TRUE);
+	input_harness_set_busy(&audio, FALSE);
+	g_assert_cmpint(plugin->get_time(), ==, -2);
+	plugin->stop();
+	g_assert_cmpint(plugin->get_time(), ==, -1);
+	input_harness_close();
+}
+
+/* Decoder EOF during a pause with retained device audio: no EOF while
+   paused, and EOF only after the resumed drain genuinely completes. */
+static void test_paused_drain_no_eof(void)
+{
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffaudio-paused-drain-eof");
+	GError *error = NULL;
+
+	audio_fixture_begin_case(ctx, "paused-drain-eof");
+	g_autofree gchar *path = ffaudio_fixture_encode_clip(
+		ctx, 48000, 1, "paused-drain.wav", NULL, &error);
+	g_assert_no_error(error);
+	InputCapture audio;
+	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
+
+	input_harness_set_busy(&audio, TRUE);
+	input_harness_set_capacity(&audio, 1024 * 1024);
+	input_harness_set_output_clock(&audio, 250);
+	plugin->play_file(path);
+	wait_for_playing(plugin, &audio);
+	input_harness_set_output_clock(&audio, 1000);
+	input_harness_set_written_clock(&audio, 1001);
+	plugin->pause(TRUE);
+	g_assert_true(audio.paused);
+	g_assert_cmpint(plugin->get_time(), ==, 1000);
+	g_assert_cmpint(plugin->get_time(), ==, 1000);
+	plugin->pause(FALSE);
+	g_assert_false(audio.paused);
+	g_assert_cmpint(plugin->get_time(), ==, 1000);
+	input_harness_set_busy(&audio, FALSE);
+	g_assert_cmpint(plugin->get_time(), ==, -1);
+	plugin->stop();
+	g_assert_cmpint(plugin->get_time(), ==, -1);
+	input_harness_close();
+}
+
 void ffaudio_register_output_tests(void)
 {
 	g_test_add_func("/ffaudio/output-failure-after-eof",
 			test_output_failure_after_eof);
+	g_test_add_func("/ffaudio/frozen-tail-no-eof",
+			test_frozen_tail_no_eof);
+	g_test_add_func("/ffaudio/paused-drain-no-eof",
+			test_paused_drain_no_eof);
 }
