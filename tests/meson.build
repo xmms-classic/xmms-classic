@@ -6145,6 +6145,7 @@ exe = executable(
     'test-playlist-notify-late.c',
     'test-playlist-identity-callbacks.c',
     '../xmms/playlist.c',
+    '../xmms/urldecode.c',
     '../xmms/playlist_persist.c',
     '../xmms/playlist_load.c',
     '../xmms/playlist_import.c',

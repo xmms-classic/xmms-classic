@@ -148,9 +148,10 @@ player behaviours to reliable checks:
 | Core smoke helpers | The ten `smoke` suite tests |
 
 The first pass runs the explicit core; the second runs `audio-fast`, including
-real host playlist recovery. The PR selection deliberately excludes
-`test-c-lint` because the dedicated C lint worker runs that scan once, and
-defers the rest of the inventory to full and nightly runs. Inspect and compare
+real host playlist recovery. The C lint worker runs the tree scan and the
+`test-c-lint` fixture contracts; targeted CI changes also select
+`test-runner-timeout`. The remaining inventory stays in full and nightly runs.
+Inspect and compare
 the PR and full selections without running tests:
 
 ```sh
@@ -183,7 +184,7 @@ selection plan and deferred tests through `tools/check-scope.sh`. Inspect a
 plan without building or running tests:
 
 ```sh
-sh tools/meson-test-selection.sh --plan window audio
+sh tools/meson-test-selection.sh --plan "window audio"
 sh tools/classify-changes.sh --explain pull_request xmms/mainwin.c
 ```
 

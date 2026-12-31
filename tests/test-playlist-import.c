@@ -440,6 +440,36 @@ static void test_import_failures_and_sync(void)
 	test_remove_tree(root);
 	g_free(root);
 	reset_state();
+
+	root = import_tree_make(5, &files);
+	expected = import_tree_expected_paths(files);
+	g_assert_cmpuint(playlist_ins_url_string(root, -1), ==, 0);
+	g_assert_true(import_test_pump_until_length(5, 5000));
+	import_test_assert_paths(expected);
+	{
+		gchar *extra = g_strdup_printf("%s/top.mp3", root);
+		gchar *mixed = g_strdup_printf("%s\n%s", root, extra);
+		GList *actual, *actual_iter, *expected_iter = expected;
+
+		reset_state();
+		g_assert_cmpuint(playlist_ins_url_string(mixed, -1), ==, 6);
+		actual = import_test_playlist_filenames();
+		g_assert_cmpuint(g_list_length(actual), ==, 6);
+		for (actual_iter = actual; expected_iter;
+		     actual_iter = g_list_next(actual_iter),
+		     expected_iter = g_list_next(expected_iter))
+			g_assert_cmpstr(actual_iter->data, ==, expected_iter->data);
+		g_assert_cmpstr(actual_iter->data, ==, extra);
+		g_assert_null(actual_iter->next);
+		g_list_free_full(actual, g_free);
+		g_free(mixed);
+		g_free(extra);
+	}
+	g_list_free_full(expected, g_free);
+	g_ptr_array_free(files, TRUE);
+	test_remove_tree(root);
+	g_free(root);
+	reset_state();
 }
 
 void playlist_model_import_register_tests(void)

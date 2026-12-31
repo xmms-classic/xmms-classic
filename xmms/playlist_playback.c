@@ -34,6 +34,7 @@ void playlist_play(void)
 		playlist_import_play_when_ready();
 		return;
 	}
+	playlist_import_cancel_deferred_play();
 
 	if (cfg.random_skin_on_play)
 	{
@@ -141,6 +142,7 @@ void playlist_next(void)
 	GList *plist_pos_list;
 	gboolean restart_playing = FALSE;
 
+	playlist_import_cancel_deferred_play();
 	PL_LOCK();
 	if (!playlist)
 	{
@@ -194,6 +196,7 @@ void playlist_prev(void)
 	GList *plist_pos_list;
 	gboolean restart_playing = FALSE;
 
+	playlist_import_cancel_deferred_play();
 	PL_LOCK();
 	if (!playlist)
 	{

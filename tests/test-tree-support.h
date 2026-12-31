@@ -3,12 +3,20 @@
 
 #include <glib.h>
 #include <glib/gstdio.h>
+#include <sys/stat.h>
 
 static void test_remove_tree(const gchar *path)
 {
-	GDir *dir = g_dir_open(path, 0, NULL);
+	GStatBuf statbuf;
+	GDir *dir;
 	const gchar *name;
 
+	if (g_lstat(path, &statbuf) == 0 && S_ISLNK(statbuf.st_mode))
+	{
+		g_unlink(path);
+		return;
+	}
+	dir = g_dir_open(path, 0, NULL);
 	if (!dir)
 	{
 		g_unlink(path);

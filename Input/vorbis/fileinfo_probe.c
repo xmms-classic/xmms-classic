@@ -102,6 +102,11 @@ VorbisFileInfoResult *vorbis_file_info_probe(const char *filename,
 	result->genre = get_comment(comment, "genre");
 	result->date = get_comment(comment, "date");
 	result->user_comment = get_comment(comment, "comment");
+	if (*result->user_comment == '\0')
+	{
+		g_free(result->user_comment);
+		result->user_comment = get_comment(comment, "description");
+	}
 	result->location = get_comment(comment, "location");
 	result->description = get_comment(comment, "description");
 	result->version = get_comment(comment, "version");

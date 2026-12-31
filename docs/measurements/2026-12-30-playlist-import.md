@@ -17,10 +17,11 @@ defers playback until the first non-empty batch arrives. A natural EOF without
 repeat while an import is active continues into the first newly imported entry
 when the next batch arrives only when playlist advance is enabled; with
 `cfg.no_playlist_advance` set, EOF stops without arming deferred playback.
-Explicit Stop cancels deferred playback. Synchronous
-`playlist_ins_dir(..., FALSE)` keeps its return count and ordering for remote
-URL strings and direct callers. `XmmsWork` accepts a bulk priority that queues
-behind default tasks and delivers at `G_PRIORITY_LOW`.
+Explicit Stop or a new Play/Next/Previous action cancels deferred playback.
+Directory-only URL strings use the background importer; mixed URL strings keep
+the synchronous `playlist_ins_dir(..., FALSE)` order for their following
+entries, and direct callers retain its return count. `XmmsWork` accepts a bulk
+priority that queues behind default tasks and delivers at `G_PRIORITY_LOW`.
 
 ## Local checks
 

@@ -425,7 +425,7 @@ guint playlist_ins_url_string(char * string, long pos)
 
 		stat(string, &statbuf);
 		if (S_ISDIR(statbuf.st_mode))
-			i = playlist_ins_dir(string, pos, FALSE);
+			i = playlist_ins_dir(string, pos, temp == NULL);
 		else
 		{
 			if (is_playlist_name (string))

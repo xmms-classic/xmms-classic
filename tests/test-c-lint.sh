@@ -88,7 +88,8 @@ else
 fi
 
 # just lint scans the checkout; source archive verification scans the unpacked sources too.
-if [ -z "${2:-}" ] || [ "$srcdir" != "$(CDPATH= cd -- "$2" && pwd)" ]; then
+if [ -z "${XMMS_C_LINT_BASELINE_DONE:-}" ] &&
+	{ [ -z "${2:-}" ] || [ "$srcdir" != "$(CDPATH= cd -- "$2" && pwd)" ]; }; then
 	if "$srcdir/tools/run-c-lint.sh" >"$output_file" 2>&1; then
 		ok "accepts the reviewed legacy baseline"
 	else
@@ -125,7 +126,9 @@ EOF
 
 if "$fixture_root/tools/run-c-lint.sh" >"$output_file" 2>&1; then
 	not_ok "rejects a representative new diagnostic"
-elif grep -F '[uninitvar]' "$output_file" >/dev/null; then
+elif grep -F -e '[uninitvar]' \
+	-e "new Cppcheck diagnostic 'uninitvar:xmms/new-diagnostic.c:" \
+	"$output_file" >/dev/null; then
 	ok "rejects a representative new diagnostic"
 else
 	cat "$output_file" >&2

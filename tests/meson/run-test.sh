@@ -178,8 +178,8 @@ session_pids()
 	_sid=$1
 	[ -n "$_sid" ] || return 0
 	command -v ps >/dev/null 2>&1 || return 0
-	ps -eo pid=,sid= 2>/dev/null | awk -v sid="$_sid" '
-		$2 == sid && $1 != "$$" { print $1 }'
+	ps -eo pid=,sid= 2>/dev/null | awk -v sid="$_sid" -v self="$$" '
+		$2 == sid && $1 != self { print $1 }'
 }
 
 token_pids()
@@ -440,8 +440,7 @@ cleanup()
 		terminate_test_tree "$test_pid"
 		wait "$test_pid" 2>/dev/null || :
 		test_pid=
-	fi
-	if [ -n "$token_file" ] && [ -s "$token_file" ]; then
+	elif [ -n "$token_file" ] && [ -s "$token_file" ]; then
 		terminate_test_tree ""
 	fi
 	if [ -n "$xvfb_pid" ]; then

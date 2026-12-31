@@ -216,7 +216,7 @@ jobs:
         run: |
           set -eu
           sh tools/ci-apt.sh install \
-            binutils build-essential ca-certificates ffmpeg gettext \
+            binutils build-essential ca-certificates cppcheck ffmpeg gettext \
             libasound2-dev libavcodec-dev libavformat-dev libavutil-dev \
             libegl-dev libgl-dev libgtk-4-dev libmikmod-dev libsm-dev \
             libswresample-dev libvorbis-dev libwayland-dev libx11-dev \
