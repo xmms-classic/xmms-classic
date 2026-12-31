@@ -126,7 +126,7 @@ require_text tools/dev-just.sh 'meson test -C' \
 	'runs tests through the Meson test runner'
 require_text tools/dev-just.sh '--no-rebuild' \
 	'keeps Meson test runs from rebuilding outside the bounded build'
-require_text tools/dev-just.sh 'unit|integration|plugins|audio|audio-fast|audio-standard|audio-full|audio-corrupt|audio-output|ui|pixel|smoke|packaging|portability' \
+require_text tools/dev-just.sh 'unit|integration|plugins|audio|audio-stress|audio-fast|audio-standard|audio-full|audio-corrupt|audio-output|ui|pixel|smoke|packaging|portability' \
 	'validates canonical and audio-selection test suites'
 require_text tools/dev-just.sh 'pr|full)' \
 	'accepts the shared PR and unrestricted selections'

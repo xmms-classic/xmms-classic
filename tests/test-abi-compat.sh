@@ -170,8 +170,13 @@ elif [ "${2:-auto}" = yes ]; then
 	not_ok "ffaudio enabled but libffaudio.so is missing"
 fi
 
+if plugin_path Input libaac.so; then
+	not_ok "retired legacy Input/libaac.so is present"
+else
+	ok "retired legacy Input/libaac.so is absent"
+fi
 if plugin_path Input libmpg123.so; then
-	not_ok "retired legacy Input/libmpg123.so is absent"
+	not_ok "retired legacy Input/libmpg123.so is present"
 else
 	ok "retired legacy Input/libmpg123.so is absent"
 fi
@@ -218,7 +223,9 @@ if path=$(plugin_path Input libmikmod.so); then
 	check_plugin_path "$path" get_iplugin_info "Input/libmikmod.so"
 fi
 if path=$(plugin_path Input libvorbis.so); then
-	not_ok "retired Input plugin libvorbis.so is absent"
+	not_ok "retired Input plugin libvorbis.so is present"
+else
+	ok "retired Input plugin libvorbis.so is absent"
 fi
 
 check_visclient_modules

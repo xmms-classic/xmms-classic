@@ -19,6 +19,13 @@ option(
   description: 'Unified ffaudio input plugin (requires FFmpeg 6.1 or newer)',
 )
 option(
+  'aac',
+  type: 'feature',
+  value: 'auto',
+  deprecated: true,
+  description: 'Deprecated compatibility no-op; ffaudio handles AAC/ALAC',
+)
+option(
   'vorbis',
   type: 'feature',
   value: 'auto',

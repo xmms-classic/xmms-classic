@@ -75,6 +75,8 @@ AppImage with `-Dportable=true -Dffaudio=enabled` into
 FFmpeg development libraries and the AppImage bundles the resulting
 distribution shared libraries (`libavformat.so.60`, `libavcodec.so.60`,
 `libavutil.so.58` and `libswresample.so.4`) plus their runtime dependencies.
+It stages the project copyright and the distro copyright notices for the
+bundled packages under `usr/share/doc/`.
 AppRun keeps explicit `XMMS_PLUGIN_DIR`, `XMMS_DATA_DIR`, and `XMMS_LOCALE_DIR`
 overrides and relocates the ALSA configuration when the image path contains
 spaces. The build runs on Ubuntu 24.04 or inside an Ubuntu 24.04 podman or
@@ -88,7 +90,8 @@ docker container elsewhere.
 (`--libdir=lib -Dportable=true -Dffaudio=enabled`), stages the
 Ubuntu 24.04 `libavformat60`, `libavcodec60`, `libavutil58` and
 `libswresample4` shared-library packages plus `libogg0` and `libvorbis0a`
-for the Vorbis comment editor (not `libvorbisfile3`), and installs directly
+for the Vorbis comment editor (not `libvorbisfile3`), stages the project and
+staged-package copyright notices under `usr/share/doc/`, and installs directly
 into `$CRAFT_PART_INSTALL`, with no compiled snap mount prefix. The checker verifies
 the squashfs metadata, strict confinement, plugins, staged FFmpeg libraries,
 assets, helpers, portable paths, playback, equalizer and legacy-plugin smoke
@@ -172,9 +175,10 @@ paths when present. GUI checks prefer `xvfb-run -a` over an ambient display.
   does not check window positions or seams.
 - `ffaudio` checks the staged `Input/libffaudio.so` retains both
   `get_iplugin_info` and `get_iplugin_eq_db_v1` exports, the retired
-  `Input/libwav.so`, `Input/libmpg123.so` and `Input/libvorbis.so` plugins are
-  absent, `libffaudio.so` links all four FFmpeg shared libraries, and its dynamic
-  dependencies resolve in the stage environment.
+  `Input/libaac.so`, `Input/libwav.so`, `Input/libmpg123.so` and
+  `Input/libvorbis.so` plugins are absent, `libffaudio.so` links all four
+  FFmpeg shared libraries, and its dynamic dependencies resolve in the stage
+  environment.
 - `eq` runs the staged launcher offline against a generated WAV fixture with
   `equalizer_active=FALSE` (bypassed) and `equalizer_active=TRUE` with a
   nonzero preamp and bands (`equalizer_gain_format=db-v1`), requiring the
@@ -212,19 +216,26 @@ failures.
 `tools/package-audit.py` inspects the actual built or staged payload and writes
 a JSON report to `dist/reports/<format>-report.json` from `just package`.
 It records the staged `Input/libffaudio.so` exports and checks that the
-retired `Input/libwav.so`, `Input/libmpg123.so` and `Input/libvorbis.so` are
-absent, along with the four direct FFmpeg shared-library dependencies,
-the embedded Ubuntu package note versions, installed size and artifact size,
-runtime package `Depends` for DEBs, compressed Snap size, actual demuxer and
-decoder availability loaded through the staged `libavformat`/`libavcodec`
-(not inferred from the source policy), and the license, source and update
-obligations for the project, the imported Audacious ffaudio core,
-GPL-2.0-or-later FFmpeg shared libraries and the bundled runtime packages.
-If the audit environment cannot resolve FFmpeg (for example a DEB audit on a
-host with a different FFmpeg soname), the report marks the codec probe
-`unavailable` with the reason instead of claiming a pass; run the audit in the
-matching Ubuntu 24.04 container or on a packaged artifact that bundles the
-libraries to obtain a passing codec probe.
+retired `Input/libaac.so`, `Input/libwav.so`, `Input/libmpg123.so` and
+`Input/libvorbis.so` are absent, along with the four direct FFmpeg
+shared-library dependencies, the embedded Ubuntu package note versions,
+installed size and artifact size, runtime package `Depends` for DEBs,
+compressed Snap size, actual demuxer and decoder availability loaded through
+the staged `libavformat`/`libavcodec` (not inferred from the source policy),
+and the license, source and update obligations for the project, the imported
+Audacious ffaudio core, GPL-2.0-or-later FFmpeg shared libraries and the
+bundled runtime packages. The audit resolves license files from the staged or
+extracted root by default; `--copyright-root` explicitly overrides that for
+special audits. It requires the staged `usr/share/doc/xmms-classic/copyright`
+notice and a staged copyright file for each bundled package with staged
+metadata, and fails on missing staged notices, license gaps, or an FFmpeg
+build with `--enable-nonfree`. It never reports a pass with a null codec
+matrix: an unresolved codec probe fails the audit, or with
+`--allow-unavailable-codec-probe` records a top-level `partial` status with
+the reason and exits nonzero. `just package deb` runs the DEB audit in the
+matching Ubuntu 24.04 amd64 environment (and fails with an actionable message
+when that environment is unavailable) rather than allowing an unavailable
+host probe.
 
 Package updates follow the artifact channel: DEBs update through the
 Ubuntu/Debian repository and FFmpeg receives distro security updates as a

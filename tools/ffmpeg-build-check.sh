@@ -162,6 +162,10 @@ check_staged_common()
 			return 1
 		}
 	done
+	if [ -e "$_stage/usr/lib/xmms/Input/libaac.so" ]; then
+		echo "ffmpeg-build-check: staged install contains retired libaac.so" >&2
+		return 1
+	fi
 	if [ -e "$_stage/usr/lib/xmms/Input/libmpg123.so" ]; then
 		echo "ffmpeg-build-check: staged install contains retired libmpg123.so" >&2
 		return 1
@@ -244,6 +248,7 @@ verify_minimal_stage()
 	_stage=$1
 	check_staged_common "$_stage"
 	for _relative in \
+		usr/lib/xmms/Input/libaac.so \
 		usr/lib/xmms/Input/libffaudio.so \
 		usr/lib/xmms/Input/libmpg123.so \
 		usr/lib/xmms/libxmms-audio-tags.so; do

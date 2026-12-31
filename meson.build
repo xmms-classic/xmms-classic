@@ -460,6 +460,13 @@ subdir('po')
 subdir('tools')
 subdir('tests')
 
+# Project license notices staged in every package and install.
+install_data(
+  'COPYING',
+  'packaging' / 'debian' / 'copyright',
+  install_dir: get_option('datadir') / 'doc' / 'xmms-classic',
+)
+
 # Desktop resources from packaging/: launcher entries and themed icons.
 install_data(
   'packaging' / 'xmms.desktop',

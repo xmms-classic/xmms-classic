@@ -115,7 +115,9 @@ shadowing.
 | --- | --- |
 | GTK4 / GLib2 | Required UI toolkit |
 | ALSA (`-Dalsa=...`) | `Output/alsa` (default preference on modern Linux) |
-| Vorbis / MikMod / OpenGL | Optional Input / Vis plugins |
+| FFmpeg (`-Dffaudio=...`) | `ffaudio` Input plugin (default enabled; `disabled` builds the minimal tree without FFmpeg) |
+| Vorbis / MikMod / OpenGL | Optional Vorbis comment editor / Input / Vis plugins |
+| `-Daac=...` | Deprecated compatibility no-op; AAC/ALAC uses ffaudio |
 | IPv6 (`-Dipv6=true`) | Optional code path |
 | `-Dgtk-mcp=enabled` | [gtk-mcp](https://github.com/alex-oleshkevich/gtk-mcp) debug agent (default off) |
 | `-Dportable=true` | Executable-relative resources for packaged builds |
@@ -208,8 +210,9 @@ needs them at **run** time.
 
 Tests are registered in [`tests/meson.build`](../../tests/meson.build) and run
 with `meson test` or `just test`. Suites are `unit`, `integration`, `plugins`,
-`audio`, `ui`, `pixel`, `smoke`, `packaging`, and `portability`; feature
-dependencies such as missing OpenGL or ALSA are reported as documented skips.
+`audio`, `audio-stress`, `ui`, `pixel`, `smoke`, `packaging`, and
+`portability`; feature dependencies such as missing OpenGL or ALSA are
+reported as documented skips.
 Most tests are small C programs using GLib's `g_test_*`, plus shell contract
 checks. Several compile a slice of production `.c` files directly.
 
