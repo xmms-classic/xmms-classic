@@ -1,6 +1,6 @@
 #include "id3-fileinfo.h"
 #include "config.h"
-#include "id3-genres.h"
+#include "id3-preference.h"
 #include "../id3-edit.h"
 #include "../ffmpeg/probe.h"
 #include "policy.h"
@@ -15,6 +15,8 @@
 
 
 static GtkWidget *window;
+static GtkWidget *save_button, *remove_button;
+static gboolean edit_ready;
 static GtkWidget *filename_label;
 static GtkWidget *title_entry, *artist_entry, *album_entry, *year_entry;
 static GtkWidget *track_entry, *genre_entry, *comment_entry;
@@ -44,31 +46,6 @@ gboolean id3_file_info_claim(const char *filename)
 	return claimed;
 }
 
-static int parse_genre(const char *text)
-{
-	g_autofree gchar *trimmed = g_strdup(text ? text : "");
-
-	g_strstrip(trimmed);
-	if (!*trimmed)
-		return -1;
-	const gchar *start = trimmed;
-	if (*start == '(')
-		start++;
-	gchar *end = NULL;
-	gint64 number = g_ascii_strtoll(start, &end, 10);
-
-	if (end != start && (*end == '\0' || *end == ')'))
-	{
-		if (number < 0 || number > 255)
-			return -3;
-		return (int)number;
-	}
-	for (guint i = 0; i < G_N_ELEMENTS(id3_genre_names); i++)
-		if (g_ascii_strcasecmp(trimmed, id3_genre_names[i]) == 0)
-			return (int)i;
-	return -3;
-}
-
 static void show_error(const char *message)
 {
 	GtkWidget *dialog = xmms_show_message(_("File Info"), (gchar *)message,
@@ -83,12 +60,14 @@ static void save_cb(GtkWidget *widget, gpointer data)
 {
 	(void)widget;
 	(void)data;
-	if (!current_filename || g_uri_peek_scheme(current_filename))
+	if (!edit_ready || !current_filename ||
+	    g_uri_peek_scheme(current_filename))
 		return;
 	const char *genre_text =
 		gtk_editable_get_text(GTK_EDITABLE(genre_entry));
 	int genre = g_strcmp0(genre_text, loaded_genre) == 0 ?
-		ID3_EDIT_GENRE_UNCHANGED : parse_genre(genre_text);
+		ID3_EDIT_GENRE_UNCHANGED :
+		ffaudio_id3_parse_genre(genre_text);
 
 	if (genre == -3)
 	{
@@ -124,7 +103,8 @@ static void remove_cb(GtkWidget *widget, gpointer data)
 {
 	(void)widget;
 	(void)data;
-	if (!current_filename || g_uri_peek_scheme(current_filename))
+	if (!edit_ready || !current_filename ||
+	    g_uri_peek_scheme(current_filename))
 		return;
 	char *error = id3_edit_v1_remove(current_filename);
 
@@ -154,6 +134,8 @@ static void window_destroyed(GtkWidget *widget, gpointer data)
 	(void)data;
 	cancel_probe();
 	window = NULL;
+	save_button = remove_button = NULL;
+	edit_ready = FALSE;
 	filename_label = NULL;
 	title_entry = artist_entry = album_entry = year_entry = NULL;
 	track_entry = genre_entry = comment_entry = NULL;
@@ -216,6 +198,15 @@ static GtkWidget *new_grid(GtkWidget *frame)
 	gtk_grid_set_column_spacing(GTK_GRID(grid), 10);
 	gtk_frame_set_child(GTK_FRAME(frame), grid);
 	return grid;
+}
+
+static void set_ready(gboolean ready)
+{
+	edit_ready = ready;
+	if (save_button)
+		gtk_widget_set_sensitive(save_button, ready);
+	if (remove_button)
+		gtk_widget_set_sensitive(remove_button, ready);
 }
 
 static void build_window(void)
@@ -283,19 +274,20 @@ static void build_window(void)
 	button_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 5);
 	gtk_widget_set_halign(button_box, GTK_ALIGN_END);
 	xmms_box_pack_start(GTK_BOX(vbox), button_box, FALSE, 0);
-	button = gtk_button_new_with_label(_("Save"));
-	gtk_widget_set_name(button, "file-info-save");
-	g_signal_connect(button, "clicked", G_CALLBACK(save_cb), NULL);
-	xmms_box_pack_start(GTK_BOX(button_box), button, TRUE, 0);
-	button = gtk_button_new_with_label(_("Remove ID3v1"));
-	gtk_widget_set_name(button, "file-info-remove-id3v1");
-	g_signal_connect(button, "clicked", G_CALLBACK(remove_cb), NULL);
-	xmms_box_pack_start(GTK_BOX(button_box), button, TRUE, 0);
+	save_button = gtk_button_new_with_label(_("Save"));
+	gtk_widget_set_name(save_button, "file-info-save");
+	g_signal_connect(save_button, "clicked", G_CALLBACK(save_cb), NULL);
+	xmms_box_pack_start(GTK_BOX(button_box), save_button, TRUE, 0);
+	remove_button = gtk_button_new_with_label(_("Remove ID3v1"));
+	gtk_widget_set_name(remove_button, "file-info-remove-id3v1");
+	g_signal_connect(remove_button, "clicked", G_CALLBACK(remove_cb), NULL);
+	xmms_box_pack_start(GTK_BOX(button_box), remove_button, TRUE, 0);
 	button = gtk_button_new_with_label(_("Close"));
 	gtk_widget_set_name(button, "file-info-close");
 	g_signal_connect_swapped(button, "clicked",
 				 G_CALLBACK(gtk_window_destroy), window);
 	xmms_box_pack_start(GTK_BOX(button_box), button, TRUE, 0);
+	set_ready(FALSE);
 }
 
 static void set_label(GtkWidget *label, const char *text)
@@ -404,6 +396,11 @@ static gpointer probe_run(gpointer data, GCancellable *cancel)
 		g_free(result);
 		return NULL;
 	}
+	FfAudioConfig config;
+
+	ff_audio_config_load(&config);
+	ffaudio_apply_id3_preference(job->filename, result->input, &config);
+	ff_audio_config_clear(&config);
 	return result;
 }
 
@@ -448,6 +445,7 @@ static void probe_done(gpointer result, gpointer data)
 		Id3FileInfoResult *info = result;
 
 		apply_info(request->filename, info ? info->input : NULL);
+		set_ready(info && info->input);
 		set_busy(FALSE);
 	}
 	if (probe_work == work)
@@ -466,6 +464,7 @@ void id3_file_info_box(char *filename)
 	current_filename = g_strdup(filename);
 	build_window();
 	apply_info(filename, NULL);
+	set_ready(FALSE);
 	set_busy(TRUE);
 	XmmsWork *work = xmms_work_new(NULL);
 	Id3FileInfoRequest *request = g_new0(Id3FileInfoRequest, 1);

@@ -531,9 +531,10 @@ links those writers into its editable MP3 File Info dialog for local `mp3`
 demuxer files; `/ffaudio-file-info/mp3-editor` saves changes, replaces a
 FFmpeg-style `TXXX` comment frame with `COMM`, and verifies the reopened
 fields. The migrated `disable_id3v2` / `[MPG123] disable_id3v2` preference is
-exposed as **Disable ID3v2 tags** and makes the editor write only ID3v1,
-matching legacy behavior; `/ffaudio-file-info/mp3-editor-disable-id3v2`
-verifies that save path. Local Ogg Vorbis keeps its editable comment dialog;
+exposed as **Disable ID3v2 tags**; File Info and MP3 metadata reads use the
+ID3v1 view, and the editor writes only ID3v1, matching legacy behavior;
+`/ffaudio-file-info/mp3-editor-disable-id3v2` verifies the saved bytes and
+reopened fields. Local Ogg Vorbis keeps its editable comment dialog;
 other formats and
 network URLs use the shared read-only File Info view. The legacy mpg123 File
 Info dialog retired with the plugin, while its editable MP3 behavior is

@@ -275,7 +275,8 @@ Local MP3 files open an editable ID3 tag dialog with Artist, Title, Album,
 Track, Year, Genre and Comment, plus Save and Remove ID3v1 actions; it uses the
 decoder-free ID3v2.3/2.4 writer with ID3v1 fallback. When the **Disable ID3v2
 tags** preference is enabled (including a migrated legacy `MPG123`
-`disable_id3v2` setting), Save writes only ID3v1. Local Ogg Vorbis files
+`disable_id3v2` setting), File Info and MP3 metadata reads use ID3v1 only and
+Save writes only ID3v1. Local Ogg Vorbis files
 open the editable Vorbis comment dialog. Other FFmpeg formats and network URLs
 use the read-only view.
 

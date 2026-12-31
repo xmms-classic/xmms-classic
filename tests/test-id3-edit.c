@@ -370,6 +370,7 @@ static void test_id3v1_fallback_update_remove(void)
 
 	fields.title = "Updated";
 	fields.track = "";
+	fields.genre = ID3_EDIT_GENRE_UNCHANGED;
 	g_assert_null(id3_edit_save(filename, &fields, TRUE));
 	g_autoptr(GByteArray) updated = read_bytes(filename);
 	const guint8 *updated_tag = updated->data + updated->len - 128;
@@ -379,6 +380,7 @@ static void test_id3v1_fallback_update_remove(void)
 			sample_audio, sizeof (sample_audio));
 	assert_v1_field(updated_tag, 3, 30, "Updated");
 	assert_v1_field(updated_tag, 97, 30, fields.comment);
+	g_assert_cmpint(updated_tag[127], ==, 9);
 
 	g_assert_null(id3_edit_v1_remove(filename));
 	g_autoptr(GByteArray) removed = read_bytes(filename);
@@ -469,13 +471,14 @@ static void test_failed_writes_leave_file_unchanged(void)
 	create_fixture(filename, untagged);
 	g_autofree char *long_title = g_strnfill(31, 'L');
 	fields.title = long_title;
-	g_assert_nonnull(id3_edit_save(filename, &fields, TRUE));
+	char *long_error = id3_edit_save(filename, &fields, TRUE);
+	g_assert_nonnull(long_error);
+	g_free(long_error);
 	g_autoptr(GByteArray) after_long = read_bytes(filename);
 	g_assert_cmpmem(after_long->data, after_long->len,
 			untagged->data, untagged->len);
-
-	g_autofree char *missing = g_build_filename(
-		g_get_tmp_dir(), "xmms-id3edit-no-such-dir", "file.mp3", NULL);
+	g_autofree char *missing = g_build_filename(g_get_tmp_dir(),
+		"xmms-id3edit-no-such-dir", "file.mp3", NULL);
 	fields.title = "Title";
 	error = id3_edit_v1_write(missing, &fields);
 	g_assert_nonnull(error);
