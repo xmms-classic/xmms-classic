@@ -1,22 +1,23 @@
 # Published ffaudio format matrix
 
 This page publishes the supported containers, codecs, equalizer availability,
-dependencies, license terms and tested limits for the opt-in ffaudio input
-plugin. [ADR 0013](adr/0013-ffaudio-format-support.md) defines the independent
+dependencies, license terms and tested limits for the ffaudio input plugin.
+[ADR 0013](adr/0013-ffaudio-format-support.md) defines the independent
 coverage rules and [ffaudio-migration.md](ffaudio-migration.md) records the
 detailed investigation and fixture provenance. The active build is Meson only;
 the historical Autotools inventory remains context in
 [inventory/autotools-phase0.md](inventory/autotools-phase0.md).
 
-## Opt-in and dependencies
+## Build and dependencies
 
-The ffaudio plugin is disabled by default. Enable it explicitly with
-`-Dffaudio=enabled` (or `meson configure build/<profile> -Dffaudio=enabled`);
-the legacy inputs remain available for rollback. Selection claims local
+The ffaudio plugin is enabled by default; standard builds require FFmpeg and
+the legacy `mpg123` input is retired. Disable it for minimal builds with
+`-Dffaudio=disabled` (along with `-Daac=disabled`); other legacy inputs remain
+available until their separate retirement reviews. Selection claims local
 regular files by content, not by suffix, and local metadata stays network-free.
 `http://` and `https://` playback uses the shared bounded network transport.
 Minimal builds disable ffaudio, AAC and the other optional inputs and verify
-that no FFmpeg plugin, provider or helper artifact is installed.
+that no FFmpeg plugin, provider, helper artifact or MPEG decoder is installed.
 
 The build requires FFmpeg 6.1 API floors: libavformat >= 60.16.100,
 libavcodec >= 60.31.102, libavutil >= 58.29.100 and libswresample >= 4.12.100.
@@ -59,9 +60,9 @@ same file.
 | RIFF/WAV (`wav`) | `pcm_alaw` | 1-2 | Native dB | None | A-law PCM; 256 KiB probe budget |
 | RIFF/WAV (`wav`) | `pcm_mulaw` | 1-2 | Native dB | None | mu-law PCM; 256 KiB probe budget |
 | RIFF/WAV (`wav`) | `mp2` | 1-2 | Native dB | None | Frame granularity, duration from WAV header |
-| RIFF/WAV (`wav`) | `mp3` | 1-2 | Native dB | mpg123 Layer III | Frame granularity in WAV; legacy MP3 EQ applies to Layer III |
+| RIFF/WAV (`wav`) | `mp3` | 1-2 | Native dB | None | Frame granularity in WAV; ffaudio is the sole MP3 equalizer after legacy retirement |
 | Native FLAC (`flac`) | `flac` | 1-2 | Native dB | None | `fLaC` plus STREAMINFO; 4 MiB probe budget; exact lossless PCM |
-| MPEG audio (`mp3`) | `mp3` | 1-2 | Native dB | mpg123 Layer III | 4 MiB probe budget; gapless trimming; MPEG-1/2/2.5 Layer III |
+| MPEG audio (`mp3`) | `mp3` | 1-2 | Native dB | None | 4 MiB probe budget; gapless trimming; MPEG-1/2/2.5 Layer III |
 | MPEG audio (`mp3`) | `mp2` | 1-2 | Native dB | None | 4 MiB probe budget; frame-rounded duration |
 | MPEG audio (`mp3`) | `mp1` | 1-2 | Native dB | None | 4 MiB probe budget; deterministic Layer I fixture |
 | AIFF/AIFC (`aiff`) | `pcm_s8` | 1-2 | Native dB | None | Big-endian signed 8-bit PCM; 256 KiB probe budget |
@@ -107,7 +108,6 @@ signatures remain in legacy units.
 | Decoder or plugin | Claims | Native dB extension | Legacy fallback | Equalizer behavior and limits |
 | --- | --- | --- | --- | --- |
 | ffaudio (FFmpeg input, `libffaudio.so`) | Every approved pair above plus HTTP/HTTPS streams | Yes | Yes, converts legacy units and preserves parity | Preamp amplitude plus ten Q=1 peaking filters at 31.25, 62.5, 125, 250, 500, 1k, 2k, 4k, 8k and 16k Hz; bands at or above half the source rate bypass; independent filter history per stereo channel; ReplayGain applies before visualization and EQ; nominal frequencies only |
-| mpg123 (legacy MP3 input, `libmpg123.so`) | Legacy raw MPEG audio claims | Yes | Yes | Layer III spectral multipliers only; sample-rate-dependent bin frequencies (nominal values without a rate); Layer I and II do not use this EQ path |
 | wav (legacy WAV input) | WAV files when ffaudio does not claim them | No | Not present; `set_eq` is null | Reports `EQ UNAVAILABLE:`; enable ffaudio for WAV equalization |
 | aac (legacy AAC input) | ADTS and MP4-family AAC when ffaudio does not claim them | No | Not present | Reports `EQ UNAVAILABLE:`; enable ffaudio for AAC/ALAC equalization |
 | vorbis (legacy Vorbis input) | Ogg Vorbis when ffaudio does not claim it | No | Not present | Has legacy ReplayGain but no equalizer callback; enable ffaudio for Vorbis EQ |
@@ -119,7 +119,11 @@ before `write_audio`. ReplayGain defaults to off. Offline tests cover native dB
 gains, clipping, per-channel stereo isolation, bypass, mono, visualization
 before effects, legacy callback parity, all Winamp presets, legacy Vorbis
 ReplayGain parity, Vorbis equalizer with ReplayGain and Opus header gain with
-ReplayGain and nonzero EQ preamp, including bypass preservation.
+ReplayGain and nonzero EQ preamp, including bypass preservation. The
+pre-retirement MPEG comparison at matching physical frequencies and several
+sample rates is recorded in
+[the mpg123 equalizer parity report](measurements/2026-12-31-mpg123-eq-parity.md);
+the changed preset responses still need explicit human approval.
 
 ## Tested limits and tolerances
 
@@ -153,13 +157,14 @@ fast audio selection and the independent `test-ffaudio-format-policy`
 contract, reject missing required cases, duplicate TAP identities, unlisted
 exact cases and every unexpected test or TAP skip, then install to a temporary
 stage with `meson install`. Staging verifies the installed player and SDK,
-`libffaudio.so` and `libmpg123.so` equalizer exports, the legacy
-`get_iplugin_info` exports, the audio tag provider, the installed
-`get_iplugin_eq_db_v1` header declaration, and no FFmpeg linkage in the player
+`libffaudio.so` equalizer exports, the legacy `get_iplugin_info` exports, the
+audio tag provider, the installed `get_iplugin_eq_db_v1` header declaration,
+the absence of the retired `libmpg123.so`, and no FFmpeg linkage in the player
 or `libxmms` SDK. Minimal jobs disable the optional plugins, accept only their
 documented unavailable-feature skips, and verify the staged install omits the
-FFmpeg plugins, provider and helper artifacts. The pinned `ci-noble` image
-build runs the same enabled and minimal checks. Offline source archive
-verification enables the plugin, checks the source archive includes the
-ffaudio policy and format documentation, stages the plugin, verifies its
-exports and linkage, and checks the player and SDK remain free of FFmpeg.
+FFmpeg plugins, provider, helper artifacts and MPEG decoder. The pinned
+`ci-noble` image build runs the same enabled and minimal checks. Offline
+source archive verification enables the plugin, checks the source archive
+includes the ffaudio policy and format documentation, stages the plugin,
+verifies its exports and linkage, and checks the player and SDK remain free of
+FFmpeg.

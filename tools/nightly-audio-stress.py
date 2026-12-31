@@ -40,7 +40,6 @@ PLUGIN_TARGETS = [
     "xmms-audio-tags",
     "aac",
     "ffaudio",
-    "mpg123",
     "vorbis",
     "wav",
 ]

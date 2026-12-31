@@ -101,12 +101,11 @@ The audio recipes build the selected profile and then use
   `check-ffmpeg-results.py --require-suite audio-fast`
   rejects missing cases, test or case skips, duplicate identities and unlisted
   cases for inventory entries marked `exact_cases`.
-* Local standard (`audio-standard`, 31 tests). The fast tests plus
+* Local standard (`audio-standard`, 29 tests). The fast tests plus
   `test-output-core`, `test-output-drain`, `test-output-convert`,
   `test-alsa-volume`, `test-alsa-mixer-probe`, `test-audio-library`,
-  `test-id3-edit`, `test-mpg123-file-duration`, `test-mpg123-fileinfo`,
-  `test-mpg123-stream-position`, and `test-disk-writer-naming`.
-* Local full (`audio-full`, 33 tests). The standard tests plus
+  `test-id3-edit`, and `test-disk-writer-naming`.
+* Local full (`audio-full`, 31 tests). The standard tests plus
   `test-ffaudio-bounded` and `test-ffmpeg-builds`. The bounded 30-second
   generated clip and its read-byte limits remain outside PR fast. The shared
   variation matrix runs in fast, standard, and full.
@@ -516,15 +515,12 @@ selection contract tests passed; the local strict PR audio run had one
 documented host Vorbis-comment skip and one transient `test-codec-file-info`
 SIGSEGV that passed immediately on rerun.
 
-The default `build/debug` profile disables opt-in ffaudio. Its runs skip
-`test-ffaudio`, `test-ffaudio-configure`, `test-ffaudio-file-info`,
-`test-ffaudio-network`, `test-ffaudio-ownership`, `test-ffaudio-playlist`,
-`test-ffaudio-variations`, and `test-ffaudio-format-policy` wherever selected;
-full also skips `test-ffaudio-bounded`. These are the
-documented optional-plugin skips. A focused `just test <name>` that selects a
-skipped opt-in-feature test prints the exact re-enable command, such as
-`meson configure build/debug -Dffaudio=enabled`.
-Use
+Standard profiles enable ffaudio and require FFmpeg. A minimal profile that
+explicitly disables ffaudio with `-Dffaudio=disabled` skips `test-ffaudio`,
+`test-ffaudio-configure`, `test-ffaudio-file-info`, `test-ffaudio-network`,
+`test-ffaudio-ownership`, `test-ffaudio-playlist`, `test-ffaudio-variations`,
+and `test-ffaudio-format-policy` wherever selected; full also skips
+`test-ffaudio-bounded`. These are the documented optional-plugin skips. Use
 `sh tools/ffmpeg-build-check.sh enabled build/audio-enabled` for the strict
 enabled fast run, then `meson test -C build/audio-enabled --no-rebuild --suite
 audio-full` for the full offline selection.
@@ -704,10 +700,10 @@ checks `readelf -d` to keep FFmpeg out of the installed player and SDK, checks
 ffaudio links libavcodec without libFLAC, and runs the staged
 `xmms-classic --version` and `xmms-config --version` smoke checks. The
 `minimal` mode disables AAC, ffaudio and the other optional plugins, verifies
-the build and staged install contain no FFmpeg plugin, provider or helper
-artifacts, checks the installed player and SDK still have no FFmpeg linkage,
-and accepts only the documented unavailable-feature skips while the ABI and
-linkage checks still pass.
+the build and staged install contain no FFmpeg plugin, provider, helper
+artifact, retired `libmpg123.so` or MPEG decoder, checks the installed player
+and SDK still have no FFmpeg linkage, and accepts only the documented
+unavailable-feature skips while the ABI and linkage checks still pass.
 
 CI runs the enabled check with FFmpeg 6.1 on Ubuntu 24.04 and with FFmpeg
 8.x on Ubuntu 26.04, plus the minimal check on Ubuntu 24.04. The configured

@@ -149,7 +149,6 @@ launch_and_verify_maps()
 		usr/lib/xmms/Output/libALSA.so
 		usr/lib/xmms/Input/libffaudio.so
 		usr/lib/xmms/Input/libwav.so
-		usr/lib/xmms/Input/libmpg123.so
 		usr/lib/xmms/Input/libvorbis.so
 		usr/lib/xmms/General/libcoverviewerxp.so
 		usr/lib/xmms/Visualization/libsanalyzer.so
@@ -237,7 +236,6 @@ for entry in \
 	usr/lib/x86_64-linux-gnu/alsa-lib/libasound_module_ctl_pulse.so \
 	usr/lib/xmms/Output/libALSA.so \
 	usr/lib/xmms/Input/libffaudio.so \
-	usr/lib/xmms/Input/libmpg123.so \
 	usr/lib/xmms/Input/libvorbis.so \
 	usr/lib/xmms/Input/libmikmod.so \
 	usr/lib/xmms/Input/libwav.so \

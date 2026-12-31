@@ -2,8 +2,10 @@
 
 Phase 0 design for `xmms-classic-tqz`, audited at `7dbbe5c`.
 See [ADR 0012](adr/0012-unified-ffaudio-input.md). The tables describe
-current behavior and what a replacement must demonstrate. No decoder has
-passed the retirement checks yet.
+historical behavior and what a replacement must demonstrate. The legacy
+`mpg123` input is retired by `xmms-classic-tqz.27` after recording parity
+evidence; explicit approval of its equalizer response differences, signed-off
+benchmark budgets and the other decoder retirement reviews remain open.
 
 ## Source record
 
@@ -64,7 +66,7 @@ to that revision. Neither upstream version uses libswresample.
 
 | Input | Decoder dependencies beyond the base stack | Behaviors to verify or retain |
 | --- | --- | --- |
-| mpg123 | In-tree decoder, libm, optional zlib | MPEG I/II/III, MPEG in WAV, configurable detection, VBR/Xing seek, Layer III EQ, HTTP/ICY and proxy settings. Preserve ID3v2.3/2.4 writes, ID3v1 fallback and ID3v1 removal. |
+| mpg123 (retired) | In-tree decoder, libm, optional zlib | Historical MPEG I/II/III, MPEG in WAV, configurable detection, VBR/Xing seek, Layer III EQ, HTTP/ICY and proxy settings. ID3v2.3/2.4 writes, ID3v1 fallback and ID3v1 removal remain in `Input/id3-edit.c` and `Input/id3v2-write.c`; rollback revision `669e4b29`. |
 | wav | None | RIFF and extensible WAV, 8/12/16/24/32-bit PCM, float32/64, A-law, μ-law, duration, filename title and seeking. |
 | vorbis | libogg, libvorbis, libvorbisfile | Local and HTTP Ogg Vorbis, seeking, comment editing/removal, track/album gain, anticlip and optional booster. |
 | aac | libavformat, libavcodec, libavutil, libswresample | Local ADTS AAC and MP4-family AAC/ALAC, mono/stereo, seek, cancellation, read-only File Info. Current policy rejects video, DRM and multichannel. Test any broader policy separately. |
@@ -80,8 +82,10 @@ seeking where supported and safe rejection tests.
 
 ## Current ffaudio format limits
 
-The opt-in plugin claims local regular files by content, not by suffix. The
-production allowlist in `Input/ffaudio/policy.c` currently contains these
+The ffaudio plugin is enabled by default in standard builds and requires
+FFmpeg; minimal builds disable it explicitly. It claims local regular files
+by content, not by suffix. The production allowlist in
+`Input/ffaudio/policy.c` currently contains these
 pairs. The published per-pair matrix, equalizer availability by decoder,
 dependencies, license terms and tested limits are in
 [ffaudio-formats.md](ffaudio-formats.md). Every approved pair uses ffaudio's
@@ -170,8 +174,11 @@ receive-side `EAGAIN` is retried by feeding the next packet in the read
 loop; a deterministic delayed-packet case does not reproduce send-side
 `EAGAIN`, and the clean PCM plus EOF drain checks cover the retry path.
 The equalizer tests compare all ten bands, preamp and the full Winamp
-preset set against the legacy `mpg123_set_eq` bin response, and check
-bypass, single quantization and visualization before effects.
+preset set, and check bypass, single quantization and visualization before
+effects. The pre-retirement comparison against the legacy `mpg123_set_eq`
+bin response at matching physical frequencies and several sample rates is
+recorded in
+[the mpg123 equalizer parity report](measurements/2026-12-31-mpg123-eq-parity.md).
 
 MP4-family AAC and ALAC decode on the shared S16 path. AAC in MP4 relies on
 the edit list to skip encoder priming, and the decoder trims the final frame
@@ -191,10 +198,15 @@ unsupported audio track such as AC-3. The specialized legacy AAC plugin stays
 available. DRM, video-only containers, unsupported codecs and containers,
 MOV brands and multichannel files are rejected.
 
-MPEG audio covers Layer I, Layer II and Layer III before mpg123
-retirement. Raw MPEG uses the `mp3` demuxer for all three layers and accepts
-deterministic ID3v2.4 metadata; MP2 and MP3 also play inside RIFF/WAVE with
-their WAVE format tags. MP3 keeps gapless trimming and its float output path.
+MPEG audio covers Layer I, Layer II and Layer III after mpg123 retirement,
+so ffaudio is the sole MPEG decoder and equalizer. The pre-retirement
+comparison at matching physical frequencies and several sample rates is
+recorded in
+[the mpg123 equalizer parity report](measurements/2026-12-31-mpg123-eq-parity.md);
+its large preset response changes still need explicit human approval. Raw MPEG
+uses the `mp3` demuxer for all three layers and accepts deterministic ID3v2.4
+metadata; MP2 and MP3 also play inside RIFF/WAVE with their WAVE format tags.
+MP3 keeps gapless trimming and its float output path.
 MP2, Layer I and MPEG-in-WAV have frame granularity rather than gapless
 trimming, so a one-second 48 kHz source yields 1.008 s for raw MP2, 1.024 s
 for MP3 in WAV and exact 1.000 s for the deterministic Layer I fixture; the
@@ -412,7 +424,7 @@ See [ADR 0013](adr/0013-ffaudio-format-support.md).
 `xmms/pluginenum.c` loads `get_iplugin_info` and sorts by description.
 `xmms/input.c` takes the first enabled claimant. A failed open does not
 retry the next plugin. Selection repeats for playlist and File Info.
-Use explicit ownership and isolated profiles during opt-in testing.
+Use explicit ownership and isolated profiles during migration testing.
 Do not rely on translated names. Test misleading suffixes, playlists,
 specialized inputs, DRM, video-only files and multiple audio streams.
 Reject ordinary video streams in approved containers; distinguish attached
@@ -430,8 +442,8 @@ joins workers before unload and closes the output exactly once.
 
 The existing helper returns S16 early. Extend it so gain, ten-band EQ and
 downmix can use floating point before a single final quantization. Preserve
-an unprocessed path for compatible PCM. Compare EQ with the Layer III
-spectral implementation in `Input/mpg123/`. Preserve ReplayGain off by
+an unprocessed path for compatible PCM. Compare EQ with the legacy Layer III
+spectral implementation at rollback revision `669e4b29`. Preserve ReplayGain off by
 default, track and album modes, peak protection and Vorbis preferences.
 Account for codec gain exactly once. Verify channel order and document
 downmix coefficients before enabling surround sources.
@@ -455,17 +467,19 @@ values, native key aliases, duplicate handling and the File Info and
 CoverViewerXP consumer rules. Preserve filename fallback. Keep writers
 separate and verify tag round trips before retiring MP3 or Vorbis. MP3 tag
 editing lives in
-`Input/id3-edit.c` and `Input/id3v2-write.c` without mpg123 dependencies;
+`Input/id3-edit.c` and `Input/id3v2-write.c` without decoder dependencies;
 `tests/test-id3-edit.c` checks ID3v2.3/2.4 round trips with unknown frames,
-ID3v1 fallback and removal, audio-byte preservation and failed writes while
-the mpg123 File Info dialog calls the same helpers. The CoverViewerXP plugin
+ID3v1 fallback and removal, audio-byte preservation and failed writes. The
+legacy mpg123 File Info dialog retired with the plugin; ffaudio File Info is
+read-only. The CoverViewerXP plugin
 owns artwork display, caching and local discovery. Share bounded read-only
 data without requiring playback or linking it against FFmpeg; see
 [audio-tags.md](audio-tags.md) for the provider boundary.
 `xmms-classic-9bg.7` covers tags and offline lyrics matching only.
 
-The two `Input/{mpg123,vorbis}/http.c` readers duplicate HTTP sockets,
-prebuffering and blocking DNS. Neither provides HTTPS. Keep local custom
+The legacy `Input/vorbis/http.c` reader duplicates HTTP sockets,
+prebuffering and blocking DNS and provides no HTTPS; the mpg123 reader retired
+with its plugin. Keep local custom
 AVIO restricted to regular files with no secondary opens, and never contact
 a server during selection or metadata lookup. `Input/ffmpeg/local.c` and
 `ff_input_open` enforce the local-only boundary; `ff_input_open_url` is the
@@ -505,12 +519,13 @@ enabled AAC but omitted Vorbis and MikMod. A complete legacy comparison
 needs those development packages.
 
 The Meson CI package sets and `ci/Dockerfile` include the FFmpeg CLI,
-`ffprobe` and the four `-dev` packages for fixture generation. CI runs the
-fast offline FFmpeg-enabled checks with 6.1 on Ubuntu 24.04 and 8.x on
-Ubuntu 26.04, plus an FFmpeg-minimal build without FFmpeg development
-packages, fails unexpected skips, and keeps the public ABI free of FFmpeg.
-The active build is Meson only; keep staged installs, ABI checks and offline
-archives covered there.
+`ffprobe` and the four `-dev` packages for fixture generation. Standard builds
+require FFmpeg and enable ffaudio; CI runs the fast offline FFmpeg-enabled
+checks with 6.1 on Ubuntu 24.04 and 8.x on Ubuntu 26.04, plus an
+FFmpeg-minimal build without FFmpeg development packages that explicitly
+disables AAC/ffaudio and omits the retired MPEG decoder, fails unexpected
+skips, and keeps the public ABI free of FFmpeg. The active build is Meson
+only; keep staged installs, ABI checks and offline archives covered there.
 Packaging enables `-Daac=enabled -Dffaudio=enabled` in the Debian, AppImage
 and strict core24 Snap recipes. Debian `Build-Depends` include
 `libavcodec-dev`, `libavformat-dev`, `libavutil-dev` and `libswresample-dev`
@@ -629,8 +644,11 @@ The following groups refer to children of `xmms-classic-tqz` in Beads:
 | `.9`, `.23` | CI format matrix, documentation and staged packages |
 | `.24` to `.27`, `.28` | Independent retirement reviews and release verification |
 
-Start retirement reviews with AAC, WAV, Vorbis and then mpg123, subject
-to evidence. Each needs a last known good revision, reversible change,
-settings rollback and measured performance. Keep relevant tag writers.
+Retirement reviews cover AAC, WAV, Vorbis and mpg123, subject to evidence.
+Each needs a last known good revision, reversible change, settings rollback
+and measured performance. The mpg123 change keeps the last known good
+revision `669e4b298ad1d0599a8e0f7c76f03fe2ff3a94d9`, preserves legacy
+`MPG123` preferences for rollback, and leaves the decoder-free ID3 writers.
+Signed-off benchmark budgets and explicit equalizer approval remain open.
 The GTK4 plugin dialog covers gain, buffering, proxy and playback
 preferences. Leave equalizer and volume controls in their existing windows.

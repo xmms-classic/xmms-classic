@@ -155,7 +155,6 @@ check_staged_common()
 		usr/include/xmms/xmmsctrl.h \
 		usr/lib/libxmms.so.1 \
 		usr/lib/pkgconfig/xmms-classic.pc \
-		usr/lib/xmms/Input/libmpg123.so \
 		usr/lib/xmms/Input/libwav.so \
 		usr/lib/xmms/General/libcoverviewerxp.so \
 		usr/share/xmms/coverviewerxp/empty_cover.jpg; do
@@ -164,10 +163,12 @@ check_staged_common()
 			return 1
 		}
 	done
+	if [ -e "$_stage/usr/lib/xmms/Input/libmpg123.so" ]; then
+		echo "ffmpeg-build-check: staged install contains retired libmpg123.so" >&2
+		return 1
+	fi
 	check_no_ffmpeg "$_stage/usr/bin/xmms-classic" "installed player"
 	check_no_ffmpeg "$_stage/usr/lib/libxmms.so.1" "installed SDK libxmms"
-	check_plugin "$_stage/usr/lib/xmms/Input/libmpg123.so" \
-		"installed mpg123 input" get_iplugin_info get_iplugin_eq_db_v1
 	check_plugin "$_stage/usr/lib/xmms/Input/libwav.so" \
 		"installed WAV input" get_iplugin_info
 	check_plugin "$_stage/usr/lib/xmms/Input/libtonegen.so" \
@@ -243,6 +244,7 @@ verify_minimal_stage()
 	for _relative in \
 		usr/lib/xmms/Input/libaac.so \
 		usr/lib/xmms/Input/libffaudio.so \
+		usr/lib/xmms/Input/libmpg123.so \
 		usr/lib/xmms/libxmms-audio-tags.so; do
 		if [ -e "$_stage/$_relative" ]; then
 			echo "ffmpeg-build-check: unexpected installed $_relative" >&2

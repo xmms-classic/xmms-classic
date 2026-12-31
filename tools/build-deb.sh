@@ -213,7 +213,6 @@ for entry in \
 	"usr/bin/wmxmms" \
 	"usr/lib/$multiarch/libxmms.so.1" \
 	"usr/lib/$multiarch/xmms/Input/libffaudio.so" \
-	"usr/lib/$multiarch/xmms/Input/libmpg123.so" \
 	"usr/lib/$multiarch/xmms/Input/libwav.so" \
 	"usr/lib/$multiarch/xmms/libxmms-audio-tags.so" \
 	"usr/lib/$multiarch/xmms/Output/libALSA.so" \
@@ -251,7 +250,6 @@ fi
 
 mkdir -p "$build_root/check"
 dpkg-deb -x "$runtime" "$build_root/check"
-plugin=$build_root/check/usr/lib/$multiarch/xmms/Input/libmpg123.so
 ffaudio=$build_root/check/usr/lib/$multiarch/xmms/Input/libffaudio.so
 if test ! -x "$build_root/check/usr/bin/xmms-classic"; then
 	echo "error: runtime package does not contain usr/bin/xmms-classic" >&2
@@ -259,6 +257,10 @@ if test ! -x "$build_root/check/usr/bin/xmms-classic"; then
 fi
 if test ! -f "$ffaudio"; then
 	echo "error: runtime package does not contain Input/libffaudio.so" >&2
+	exit 1
+fi
+if test -e "$build_root/check/usr/lib/$multiarch/xmms/Input/libmpg123.so"; then
+	echo "error: runtime package contains retired Input/libmpg123.so" >&2
 	exit 1
 fi
 for lib in libavformat libavcodec libavutil libswresample; do
@@ -286,16 +288,6 @@ for checked in \
 		exit 1
 	fi
 done
-if test ! -f "$plugin"; then
-	echo "error: runtime package does not contain libmpg123.so" >&2
-	exit 1
-fi
-readelf -d "$plugin" | grep -F 'libm.so' >/dev/null
-if ldd -r "$plugin" 2>&1 | grep 'undefined symbol: .*_ZGV'; then
-	echo "error: packaged MP3 plugin has unresolved vector math symbols" >&2
-	exit 1
-fi
-
 install_root=$build_root/isolated
 mkdir -p "$install_root/var/lib/dpkg/updates" \
 	"$install_root/var/lib/dpkg/info" "$install_root/var/log" \
@@ -326,7 +318,6 @@ for entry in \
 	"usr/bin/wmxmms" \
 	"usr/lib/$multiarch/libxmms.so.1" \
 	"usr/lib/$multiarch/xmms/Input/libffaudio.so" \
-	"usr/lib/$multiarch/xmms/Input/libmpg123.so" \
 	"usr/share/xmms/coverviewerxp/empty_cover.jpg"; do
 	if test ! -e "$install_root/$entry"; then
 		echo "error: isolated install is missing $entry" >&2

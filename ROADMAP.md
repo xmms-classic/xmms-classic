@@ -16,7 +16,8 @@ Snap packages, embedded cover art support and the opt-in FFmpeg input plugin
 **On `main`, awaiting release:**
 
 - **Equalizer.** The preamp and ten bands now use −12 to +12 dB throughout
-  the player, `mpg123` and `ffaudio`. The default skin shows the corrected
+  the player and `ffaudio` (the legacy `mpg123` decoder is retired). The
+  default skin shows the corrected
   scale. Importing and exporting Winamp EQF files preserves all 64 gain
   levels. FFmpeg filters the two stereo channels independently. Older
   plugins and remote controls keep their historical units.
@@ -54,16 +55,15 @@ move past the usual limits.
 
 ### Expand playback through `ffaudio`
 
-`ffaudio` remains **opt-in**. The AAC, WAV, Vorbis and `mpg123` plugins
-are still available. MikMod, CD audio and tone generation will keep their
-own plugins.
+`ffaudio` is now enabled by default and standard builds require FFmpeg. The
+legacy `mpg123` plugin is retired with rollback revision `669e4b29`; the AAC,
+WAV and Vorbis plugins remain available until their separate retirement
+reviews. MikMod, CD audio and tone generation keep their own plugins.
 
 | Status in `ffaudio` | Audio formats |
 | --- | --- |
-| [Verified local playback](docs/ffaudio-migration.md#current-ffaudio-format-limits) (mono or stereo) | Selected WAV variants, native FLAC, MP3, Ogg Vorbis, AAC and ALAC in MP4/M4A, and ADTS AAC. |
-| Planned additions | Ogg Opus, WMA in ASF and Monkey's Audio (APE). |
+| [Verified local playback](docs/ffaudio-migration.md#current-ffaudio-format-limits) (mono or stereo) | Selected WAV variants, native FLAC, MP3, Ogg Vorbis, AAC and ALAC in MP4/M4A, ADTS AAC, Ogg Opus, WMA in ASF and Monkey's Audio (APE). |
 | Under evaluation | AIFF, WavPack, Musepack SV7 and SV8, AC-3 and E-AC-3. |
-| Compatibility checks before retiring `mpg123` | MPEG audio Layers I and II, and MPEG audio in WAV. |
 
 Each [container and codec combination](docs/adr/0013-ffaudio-format-support.md)
 needs its own playback tests. Reading tags or artwork alone does not

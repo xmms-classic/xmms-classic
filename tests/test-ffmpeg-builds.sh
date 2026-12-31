@@ -159,7 +159,6 @@ for eq_case in \
 	/ffaudio/mp3/eq-channel-isolation \
 	/ffaudio/eq/legacy-callback-parity \
 	/ffaudio/eq-db-extension \
-	/mpg123/eq/native-response \
 	/ffaudio/vorbis/equalizer-with-replaygain \
 	/ffaudio/vorbis/equalizer-mono-bypass \
 	/ffaudio/vorbis/replaygain-legacy-parity; do
@@ -233,8 +232,10 @@ require_text docs/BUILDING.md 'ffaudio-formats.md' \
 	'links the published format matrix'
 require_text docs/ffaudio-formats.md 'Equalizer availability by decoder' \
 	'publishes equalizer availability by decoder'
-require_text docs/ffaudio-formats.md '-Dffaudio=enabled' \
-	'documents the ffaudio opt-in switch'
+require_text docs/ffaudio-formats.md 'enabled by default' \
+	'documents that standard builds enable ffaudio and require FFmpeg'
+require_text docs/ffaudio-formats.md '-Dffaudio=disabled' \
+	'documents the minimal-build FFmpeg opt-out'
 require_text docs/ffaudio-formats.md '60.16.100' \
 	'documents the FFmpeg dependency floors'
 require_text docs/ffaudio-formats.md 'GPL-2.0-or-later' \

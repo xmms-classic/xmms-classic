@@ -896,7 +896,6 @@ test(
   args: [tests_source_dir / 'test-plugin-linkage.sh', build_root],
   env: test_env, workdir: tests_build_dir,
   suite: audio_fast_suites + ['plugins'],
-  depends: [mpg123_plugin],
   timeout: test_timeout,
 )
 test(
@@ -1536,7 +1535,6 @@ exe = executable(
     'test-config-sync-input-plugins.c',
     'test-config-sync-conflict.c',
     '../Input/ffaudio/config.c',
-    '../Input/mpg123/config.c',
     '../Input/vorbis/config.c',
     '../Input/cdaudio/config.c',
     '../Input/mikmod/config.c',
@@ -5289,7 +5287,6 @@ if have_ffaudio
       'test-ffaudio-eq-native.c',
       'test-ffaudio-eq-band.c',
       'test-ffaudio-config.c',
-      '../Input/mpg123/equalizer.c',
       'test-ffaudio-policy.c',
       'test-ffaudio-policy-coverage.c',
       'test-ffaudio-policy-expected.c',
@@ -5314,7 +5311,6 @@ if have_ffaudio
     export_dynamic: true,
     c_args: test_common_c_args + [
       '-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"',
-      '-DMPG123_MODULE="' + mpg123_plugin.full_path() + '"',
       '-DAAC_MODULE="' + (have_aac ? aac_plugin.full_path() : '') + '"',
     ] + (have_oggvorbis ? [
       '-DHAVE_VORBIS_PLUGIN=1',
@@ -5329,7 +5325,7 @@ if have_ffaudio
     env: test_env,
     workdir: tests_build_dir,
     suite: audio_fast_suites + ['audio-corrupt', 'audio-output', 'integration'],
-    depends: [exe, ffaudio_stage, mpg123_plugin] + (have_aac ? [aac_stage] : []),
+    depends: [exe, ffaudio_stage] + (have_aac ? [aac_stage] : []),
     timeout: test_timeout,
   )
   exe = executable(
@@ -6113,7 +6109,6 @@ exe = executable(
   c_args: test_common_c_args + [
     '-DFIXTURE_EQ_MODULE="' + fixture_eq_plugin.full_path() + '"',
     '-DFIXTURE_EQ_LEGACY_MODULE="' + fixture_eq_legacy_plugin.full_path() + '"',
-    '-DMPG123_MODULE="' + mpg123_plugin.full_path() + '"',
   ],
   install: false,
 )
@@ -6124,31 +6119,7 @@ test(
   env: test_env,
   workdir: tests_build_dir,
   suite: ['unit', 'integration'],
-  depends: [exe, fixture_eq_plugin, fixture_eq_legacy_plugin, mpg123_plugin],
-  timeout: test_timeout,
-)
-
-exe = executable(
-  'test-mpg123-file-duration',
-  files(
-    'test-mpg123-file-duration.c',
-    '../Input/mpg123/mpg123.c',
-    '../Input/mpg123/common.c',
-    '../Input/mpg123/dxhead.c',
-  ),
-  include_directories: test_include_dirs,
-  dependencies: common_deps + [threads_dep] + m_deps,
-  c_args: test_common_c_args + ffs_args,
-  link_args: gc_args,
-  install: false,
-)
-test(
-  'test-mpg123-file-duration', test_runner,
-  args: [tests_build_dir / 'test-mpg123-file-duration'],
-  env: test_env,
-  workdir: tests_build_dir,
-  suite: audio_standard_suites + ['unit'],
-  depends: [exe],
+  depends: [exe, fixture_eq_plugin, fixture_eq_legacy_plugin],
   timeout: test_timeout,
 )
 
@@ -6169,86 +6140,6 @@ test(
   'test-id3-edit',
   test_runner,
   args: [tests_build_dir / 'test-id3-edit'],
-  env: test_env,
-  workdir: tests_build_dir,
-  suite: audio_standard_suites + ['unit'],
-  depends: [exe],
-  timeout: test_timeout,
-)
-
-exe = executable(
-  'test-mpg123-fileinfo',
-  files(
-    'test-mpg123-fileinfo.c',
-    '../Input/id3-edit.c',
-    '../Input/id3v2-write.c',
-    '../Input/mpg123/mpg123.c',
-    '../Input/mpg123/fileinfo_probe.c',
-    '../Input/mpg123/id3.c',
-    '../Input/mpg123/id3_frame.c',
-    '../Input/mpg123/id3_frame_content.c',
-    '../Input/mpg123/id3_frame_text.c',
-    '../Input/mpg123/id3_frame_url.c',
-    '../Input/mpg123/id3_tag.c',
-    '../Input/mpg123/unicode.c',
-    '../libxmms/charset.c',
-    '../xmms/util_dialog.c',
-  ),
-  include_directories: test_include_dirs,
-  dependencies: common_deps + [zlib_dep, x11_dep, threads_dep] + m_deps,
-  link_with: libxmms,
-  c_args: test_common_c_args + ffs_args,
-  link_args: gc_args,
-  install: false,
-)
-test(
-  'test-mpg123-fileinfo', test_runner,
-  args: ['--xvfb', tests_build_dir / 'test-mpg123-fileinfo'],
-  env: test_env,
-  workdir: tests_build_dir,
-  suite: audio_standard_suites + ['unit', 'ui'],
-  depends: [exe],
-  timeout: test_timeout,
-)
-
-exe = executable(
-  'test-mpg123-fileinfo-async',
-  files(
-    'test-mpg123-fileinfo-async.c',
-    'file-info-dialog-test.c',
-    'input-harness.c',
-  ),
-  include_directories: test_include_dirs,
-  dependencies: common_deps + dl_deps + m_deps,
-  link_with: libxmms,
-  export_dynamic: true,
-  c_args: test_common_c_args + [
-    '-DMPG123_MODULE="' + mpg123_plugin.full_path() + '"',
-  ],
-  install: false,
-)
-test(
-  'test-mpg123-fileinfo-async',
-  test_runner,
-  args: ['--xvfb', tests_build_dir / 'test-mpg123-fileinfo-async'],
-  env: test_env,
-  workdir: tests_build_dir,
-  suite: audio_standard_suites + ['unit', 'ui'],
-  depends: [exe, mpg123_plugin],
-  timeout: test_timeout,
-)
-
-exe = executable(
-  'test-mpg123-stream-position',
-  files('test-mpg123-stream-position.c', '../Input/mpg123/stream-position.c'),
-  include_directories: test_include_dirs,
-  dependencies: common_deps,
-  c_args: test_common_c_args,
-  install: false,
-)
-test(
-  'test-mpg123-stream-position', test_runner,
-  args: [tests_build_dir / 'test-mpg123-stream-position'],
   env: test_env,
   workdir: tests_build_dir,
   suite: audio_standard_suites + ['unit'],

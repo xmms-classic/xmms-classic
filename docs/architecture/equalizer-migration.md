@@ -41,8 +41,8 @@ This table describes XMMS Classic before the migration, at
 | Preset stores | `xmms/eq_presets_store.c`, `eq_presets_store_io.c`, `eq_presets_store_internal.h`, `eq_presets.c`, `eq_presets_files.c` | Async manual and automatic stores, queued snapshots, migration backups, unknown-format protection, damaged-record recovery, memory-only external presets. |
 | Winamp codec and seed | `xmms/eq_presets_winamp.c`, `eq_presets_group.c` | Shared validated EQF codec, exhaustive byte round trip, 17 fresh-store seed curves from verified Winamp bytes, historical Dave King group matching kept separate. |
 | State and presentation | `xmms/eq_state.c`, `eq_slider.c`, `equalizer_keys.c`, `eq_graph.c`, `eq_display.c`, `eq_display.h`, `defskin/eqmain.xpm`, `po/*.po` | Full-precision native state, 50-pixel/0.48 dB slider, 0.96 dB steps, signed one-decimal feedback, decoder or nominal frequency labels, unavailable indication, updated graph and default skin markings. |
-| Input dispatch | `xmms/plugin.h`, `input.c`, `input.h`, `input_eq_db.c`, `input_eq_db.h`, `Input/input_plugin.map`, `Input/mpg123/eq_db.c`, `Input/ffaudio/eq_db.c` | Public `get_iplugin_eq_db_v1` contract in the installed `xmms/plugin.h`; optional lookup with synchronized frequency-snapshot validation, clamp before dispatch, setter failure propagation, permanent legacy `InputPlugin.set_eq` fallback and unchanged `InputPlugin` layout. |
-| Decoders | `Input/mpg123/equalizer.c`, `eq_db.c`, `mpg123.c`; `Input/ffaudio/equalizer.c`, `equalizer.h`, `eq_db.c`, `plugin.c` | Native dB processing in mpg123 and FFmpeg; mpg123 reports sample-rate-dependent bin frequencies; FFmpeg uses nominal frequencies and per-channel filter history. |
+| Input dispatch | `xmms/plugin.h`, `input.c`, `input.h`, `input_eq_db.c`, `input_eq_db.h`, `Input/input_plugin.map`, `Input/ffaudio/eq_db.c` | Public `get_iplugin_eq_db_v1` contract in the installed `xmms/plugin.h`; optional lookup with synchronized frequency-snapshot validation, clamp before dispatch, setter failure propagation, permanent legacy `InputPlugin.set_eq` fallback and unchanged `InputPlugin` layout. The legacy mpg123 adapter retired with its plugin. |
+| Decoders | `Input/ffaudio/equalizer.c`, `equalizer.h`, `eq_db.c`, `plugin.c` | Native dB processing in FFmpeg with nominal frequencies and per-channel filter history. The retired mpg123 decoder reported sample-rate-dependent bin frequencies; see [the retirement comparison](../measurements/2026-12-31-mpg123-eq-parity.md). |
 | Remote control | `xmms/controlsocket.c`, `controlsocket_actions.c`, `libxmms/xmmsctrl_eq.c`, `ctrlproto.h` | Unchanged wire commands and client signatures in legacy units; finite values clamp; any non-finite gain rejects the whole update. |
 | Tests and harnesses | `tests/test-eq-*`, `test-input-eq-db`, `test-controlsocket-eq`, `test-equalizer-*`, `test-ffaudio-eq*`, `test-installed-headers.sh`, `test-keyboard-shortcuts`, `test-abi-compat.sh`, `tests/fixture-eq-plugin.c`, `tests/eq-store-migration-support.c`, `tools/bench-input.py` | Cover conversion, migration, concurrency, Winamp bytes, plugin dispatch, decoder responses, UI interaction, golden pixels and benchmarks. |
 
@@ -139,8 +139,9 @@ module. The extension descriptor and symbol are declared in the installed
 magic, version, structure size and plugin descriptor match, its setter is
 present, and its `get_band_hz` callback returns ten finite positive band
 frequencies through a synchronized snapshot. Otherwise the host falls back to
-`InputPlugin.set_eq` in legacy units. Bundled mpg123 and ffaudio export the
-extension and keep `set_eq` for older hosts; `InputPlugin` layout, its
+`InputPlugin.set_eq` in legacy units. ffaudio exports the extension and keeps
+`set_eq` for older hosts; the legacy mpg123 plugin exported both until
+retirement; `InputPlugin` layout, its
 `set_eq` offset and existing exported symbols are unchanged. The installed
 `xmms/plugin.h` keeps the existing declarations and adds the optional extension
 types and lookup signature. Other inputs still export only `get_iplugin_info`.
@@ -159,8 +160,9 @@ stubs and acknowledge as before.
 
 ### Playback and presentation
 
-The mpg123 decoder adds preamp dB to each band, interpolates between the ten
-band positions with a cubic spline and converts each fixed spectral bin to a
+Before retirement, the mpg123 decoder added preamp dB to each band,
+interpolated between the ten band positions with a cubic spline and converted
+each fixed spectral bin to a
 gain of `10^(dB/20)`. Its reference bins are 0, 4, 8, 16, 26, 78, 157, 313,
 366 and 418; bins above 418 reuse bin 417. While playing, the reported band
 frequency is `bin × sample_rate / 1152` (half that spacing for band 0), or the
@@ -187,19 +189,19 @@ skins are untouched. Translations include the updated labels and messages.
 ## Processing order and frequency response
 
 ```text
-mpg123 Layer III
+Retired mpg123 Layer III
   spectral coefficients → interpolated EQ → synthesis → visualization and output
 
-FFmpeg input
+Current FFmpeg input
   decoded samples → ReplayGain → visualization tap → EQ → output quantization
 
 Audacious core
   visualization and effects → EQ → software volume → optional soft clipping
 ```
 
-XMMS Classic's MP3 decoder adds the preamp to each band before cubic
-interpolation. Its reference bins are 0, 4, 8, 16, 26, 78, 157, 313, 366
-and 418. Bins 418 through 575 reuse bin 417. Changing the sample rate changes
+The retired mpg123 decoder added the preamp to each band before cubic
+interpolation. Its reference bins were 0, 4, 8, 16, 26, 78, 157, 313, 366
+and 418. Bins 418 through 575 reused bin 417. Changing the sample rate changed
 the frequency corresponding to a bin.
 
 FFmpeg cascades ten peaking filters with a quality factor of 1. The centers in
@@ -290,9 +292,9 @@ isolation suites, expected `get_iplugin_eq_db_v1` plugin exports, the permanent
 legacy callback fallback, all Winamp presets and ReplayGain combined with EQ.
 They also run the independent `test-ffaudio-format-policy` contract and reject
 missing required cases, unlisted exact cases and unexpected test or TAP skips.
-Staged installs verify the `libffaudio.so` and `libmpg123.so` exports and the
-installed `xmms/plugin.h` declaration. Minimal jobs keep the legacy mpg123
-equalizer and fallback available while confirming ffaudio is omitted. The
+Staged installs verify the `libffaudio.so` exports, the absence of the
+retired `libmpg123.so`, and the installed `xmms/plugin.h` declaration. Minimal
+jobs confirm ffaudio and the retired MPEG decoder are omitted. The
 published equalizer availability by decoder is in
 [ffaudio-formats.md](../ffaudio-formats.md#equalizer-availability-by-decoder).
 
@@ -338,6 +340,12 @@ until the batch PR runs.
   0.0412 dB at the saturated ±12 dB endpoints. The MP3 decoder still applies
   equalization only to Layer III, and decoders without equalization bypass it
   with `EQ UNAVAILABLE:` feedback during playback.
-- The mpg123 frequency reference is sample-rate dependent and interpolated
-  between fixed bins; the FFmpeg reference is nominal. Neither response is a
-  measured center frequency.
+- The retired mpg123 frequency reference was sample-rate dependent and
+  interpolated between fixed bins; the FFmpeg reference is nominal. The
+  pre-retirement measurements are in
+  [the mpg123 equalizer parity report](../measurements/2026-12-31-mpg123-eq-parity.md);
+  the changed preset responses still require explicit human approval.
+- Ticket `xmms-classic-tqz.27` retires mpg123 with rollback revision
+  `669e4b298ad1d0599a8e0f7c76f03fe2ff3a94d9`. Legacy `MPG123` settings are
+  migrated into `ffaudio` and preserved for rollback; ID3 writers remain in
+  `Input/id3-edit.c` and `Input/id3v2-write.c` without decoder dependencies.

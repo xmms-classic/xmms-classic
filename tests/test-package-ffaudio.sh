@@ -183,12 +183,6 @@ EOF
 		-L"$libdir" -Wl,--no-as-needed -l:libavformat.so.60 \
 		-l:libavcodec.so.60 -l:libavutil.so.58 -l:libswresample.so.4 \
 		-o "$plugindir/libffaudio.so" || exit 1
-	cat > "$dir/legacy.c" <<'EOF'
-void *get_iplugin_info(void) { return (void *)0; }
-void *get_iplugin_eq_db_v1(void *plugin) { return plugin; }
-EOF
-	cc -shared -fPIC -Wl,-soname,libmpg123.so "$dir/legacy.c" \
-		-o "$plugindir/libmpg123.so" || exit 1
 	cat > "$dir/wav.c" <<'EOF'
 void *get_iplugin_info(void) { return (void *)0; }
 EOF

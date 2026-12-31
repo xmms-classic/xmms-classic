@@ -49,6 +49,15 @@
       "approved": true
     },
     {
+      "id": "mpg123-plugin-retired",
+      "operation": "removed",
+      "patterns": [
+        "*/xmms/Input/libmpg123.so"
+      ],
+      "reason": "Ticket xmms-classic-tqz.27 retires the legacy mpg123 input plugin; rollback revision 669e4b298ad1d0599a8e0f7c76f03fe2ff3a94d9 retains it.",
+      "approved": true
+    },
+    {
       "id": "desktop-icon-assets-installed",
       "operation": "added",
       "patterns": [

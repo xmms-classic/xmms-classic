@@ -52,7 +52,6 @@ for entry in \
 	usr/bin/unzip \
 	usr/lib/xmms/Output/libALSA.so \
 	usr/lib/xmms/Input/libffaudio.so \
-	usr/lib/xmms/Input/libmpg123.so \
 	usr/lib/xmms/Input/libvorbis.so \
 	usr/lib/xmms/libxmms-audio-tags.so \
 	usr/lib/xmms/Input/libmikmod.so \

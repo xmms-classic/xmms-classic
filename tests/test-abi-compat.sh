@@ -179,8 +179,11 @@ elif [ "${3:-auto}" = yes ]; then
 	not_ok "ffaudio enabled but libffaudio.so is missing"
 fi
 
-check_required_plugin Input libmpg123.so \
-	"$(symbols_expected get_iplugin_info get_iplugin_eq_db_v1)"
+if plugin_path Input libmpg123.so; then
+	not_ok "retired legacy Input/libmpg123.so is absent"
+else
+	ok "retired legacy Input/libmpg123.so is absent"
+fi
 check_required_plugin Input libtonegen.so get_iplugin_info
 check_required_plugin Input libwav.so get_iplugin_info
 check_required_plugin Output libdisk_writer.so get_oplugin_info

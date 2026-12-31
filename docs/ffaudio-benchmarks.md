@@ -112,6 +112,12 @@ See [the current report](measurements/2026-12-31-ffaudio-performance.md) and
 the raw JSON files `ffaudio-bench-current.json`, `ffaudio-bench-eq.json`,
 `ffaudio-bench-stereo-before.json`, `ffaudio-bench-stereo-fixed.json` and
 `ffaudio-bench-footprint.json`. The legacy file below is retained unchanged.
+Ticket `xmms-classic-tqz.27` retires the legacy mpg123 module; its benchmark
+workloads remain reproducible against rollback revision
+`669e4b298ad1d0599a8e0f7c76f03fe2ff3a94d9` and the driver keeps the `mpg123`
+fixture mapping for that purpose. The reports' proposed retirement budgets
+are still not signed off, and the mpg123 equalizer migration comparison is in
+[`2026-12-31-mpg123-eq-parity.md`](measurements/2026-12-31-mpg123-eq-parity.md).
 
 ## Initial legacy measurements
 
