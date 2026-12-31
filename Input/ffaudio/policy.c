@@ -334,7 +334,6 @@ const FfAudioContainerPolicy ffaudio_containers[] = {
 	},
 	{ NULL, NULL, NULL, 0, 0, FALSE, FALSE, FFAUDIO_CHECK_NONE },
 };
-
 const guint ffaudio_container_count = G_N_ELEMENTS(ffaudio_containers) - 1;
 
 const FfFormatPolicy ffaudio_formats[] = {
