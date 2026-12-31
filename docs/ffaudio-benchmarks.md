@@ -23,10 +23,19 @@ python3 tools/bench-input.py run \
   --processing both --reps 7 --paced-reps 3 --seek-reps 5 --network-reps 5 \
   --save-pcm --combined docs/measurements/ffaudio-bench-legacy.json
 
+python3 tools/bench-input.py run \
+  --plugin-dir build/debugoptimized/plugins/Input \
+  --fixtures build/input-bench/fixtures \
+  --modules mpg123,ffaudio --fixtures-for mp3 \
+  --modes unpaced,paced,seek --processing both \
+  --eq-interfaces legacy,native --eq-curves benchmark,rock,endpoints \
+  --reps 5 --paced-reps 3 --seek-reps 3 \
+  --out build/input-bench/eq \
+  --combined docs/measurements/ffaudio-bench-eq.json
+
 python3 tools/bench-input.py footprint \
   --plugin-dir build/debug/plugins/Input \
-  --module mpg123=build/debug/plugins/Input/libmpg123.so \
-  --module aac=build/debug/plugins/Input/libaac.so \
+  --modules wav,mpg123,aac,vorbis,ffaudio \
   --tree /path/to/staged/tree --snap /path/to/xmms-classic.snap
 ```
 
@@ -37,7 +46,13 @@ pass `--module NAME=PATH`. `--processing eq` repeats with the plugin's
 WAV, AAC and Vorbis input plugins do not expose input processing; mpg123 and
 the FFmpeg `ffaudio` plugin apply their ten-band EQ through that callback.
 After the decibel migration the callback still takes legacy units and converts
-internally, so historical trial units remain comparable.
+internally, so historical trial units remain comparable. `--eq-interfaces
+legacy,native` selects the legacy callback and the optional
+`get_iplugin_eq_db_v1` native decibel path; `--eq-curves` selects named
+curves whose interface, units, requested gains and effective dB are recorded
+in `eq_curves` and each raw trial (`benchmark`, `rock`, `endpoints` are
+defined in the driver). `--eq-before-play` is emitted automatically for
+ffaudio so its stored equalizer is active before the first decoded chunk.
 
 `footprint` measures module bytes, the `ldd` dependency closure, the owning
 DPKG packages and their installed sizes, an optional staged tree, and an
@@ -63,6 +78,16 @@ note.
 | `bench.mp3` | 480,906 | `952267983328c59f26ba413fae0034045e834df374f8b5b68465b4abc29aa983` | match |
 | `bench.m4a` | 486,466 | `638f849722dcf286674119fb7984175674195ff7479cad3655bed98b15c3c9ea` | match |
 | `bench.ogg` | 89,840 | `38a71a305f303929f70355bf5f38f65f6066e51d0b8b8c5f0927b7fa91d78adb` | exception |
+| `bench-stereo.wav` | 882,078 | `939442b3a9970a534088c33ea85421eba6b7d3473c84a1c29863220c61ce4517` | match |
+
+`bench-stereo.wav` uses a 5-second 997 Hz sine panned to the left channel:
+
+```sh
+ffmpeg -nostdin -loglevel error -y -f lavfi \
+  -i sine=frequency=997:sample_rate=44100:duration=5 \
+  -filter_complex '[0:a]pan=stereo|c0=c0|c1=0*c0[a]' -map '[a]' -ac 2 \
+  bench-stereo.wav
+```
 
 The Ogg Vorbis exception: libogg randomizes the stream serial unless
 `-fflags +bitexact` is passed. The documented OGG hash came from one
@@ -75,7 +100,18 @@ WAV and AAC-in-M4A compare byte-exact to it; lossy MP3 differs as expected
 between mpg123 and FFmpeg. WAV and AAC also pass exact post-seek reference
 checks. MP3 seeks land at 10.013 s and match the workload position, with
 decoder-specific sample differences from FFmpeg documented in the raw
-trials.
+trials. The current driver reports changed bytes in `reference_exact`, so
+same-length lossy differences such as legacy Vorbis are not marked exact.
+
+## Current integrated measurements
+
+The 2026-12-31 run at revision `c63fa80` covers the integrated legacy and
+ffaudio modules, Vorbis, loopback HTTP for legacy and ffaudio, package
+footprint, equalizer legacy/native paths and the stereo channel-isolation fix.
+See [the current report](measurements/2026-12-31-ffaudio-performance.md) and
+the raw JSON files `ffaudio-bench-current.json`, `ffaudio-bench-eq.json`,
+`ffaudio-bench-stereo-before.json`, `ffaudio-bench-stereo-fixed.json` and
+`ffaudio-bench-footprint.json`. The legacy file below is retained unchanged.
 
 ## Initial legacy measurements
 
@@ -169,12 +205,15 @@ artifacts.
 
 ## Raw trials and summary format
 
-The committed run is
+The historical run is
 [`docs/measurements/ffaudio-bench-legacy.json`](measurements/ffaudio-bench-legacy.json)
 (schema `xmms-bench-input-v1`). It contains `environment`, `fixtures`,
 `footprint`, `groups` (summary statistics), `pcm_comparisons`,
 `budget_checks` and `trials` (all 96 raw trial objects: 16 warm-ups and 80
-measured).
+measured). Current runs use schema `xmms-bench-input-v2`, adding `eq_curves`,
+per-trial `eq` metadata, `eq_pcm_comparisons`, channel peak/RMS and
+reference-difference statistics while retaining the raw trial layout. The
+footprint command writes schema `xmms-bench-footprint-v1`.
 
 Each trial object records the exact command, module and fixture SHA-256,
 start and finish timestamps, exit code, GNU time fields (`wall_seconds`,
@@ -188,16 +227,20 @@ keeps one JSON file per trial under `raw/`, `summary.json`,
 
 ## Gaps and follow-ups
 
-- Vorbis was not built on this host because libvorbis/libogg development
-  headers are absent. Its fixture and hash exception are present, and the
-  driver includes the vorbis module mapping for a host with those packages.
-- Loopback tests cover plain HTTP startup and stalled connections for
-  mpg123, not ICY metadata, redirects, disconnects, HTTPS, or multiple
-  simultaneous sources. Repeat with Vorbis and the future ffaudio plugin.
-- Input processing is only measurable for mpg123's EQ today. Repeat the
-  same workload for ffaudio gain/EQ/downmix once implemented.
-- Compressed Snap bytes and staged-package tree comparisons remain for a
-  matching package build.
-- Retirement budget approval remains a human review gate. The driver
-  reports provisional target checks and variance but does not establish or
-  enforce decoder retirement budgets.
+- The Vorbis baseline was measured locally in the 2026-12-31 run once the
+  development headers were present. Pinned CI and FFmpeg 6.1 runtime coverage
+  remain separate evidence.
+- Loopback tests cover plain HTTP startup and stalled connections for mpg123,
+  Vorbis and ffaudio, not ICY metadata, redirects, disconnects, HTTPS, or
+  multiple simultaneous sources. ffaudio Ogg HTTP startup measured 1807 ms
+  against 302 ms for legacy Vorbis under a 300 ms per-response delay; review
+  this before Vorbis retirement.
+- Input processing is measured for mpg123 and ffaudio through the legacy
+  callback and native dB path for the named curves. The stereo channel-isolation
+  fix is measured separately on a left-only fixture. ReplayGain and downmix
+  workloads remain separate.
+- Compressed Snap bytes remain for a matching package build. Staged-tree size
+  is recorded in `ffaudio-bench-footprint.json`.
+- Retirement budget approval remains a human review gate. The current report
+  proposes budgets from measured variance; they are not signed off, and the
+  driver does not enforce them.
