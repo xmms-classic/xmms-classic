@@ -40,10 +40,14 @@ int alsa_playing(void)
 {
 	if (!core || !output_core_is_going(core) || alsa_pcm == NULL)
 		return FALSE;
-	if (!output_core_unpause_pending(core) &&
-	    (paused || snd_pcm_state(alsa_pcm) != SND_PCM_STATE_RUNNING))
-		return FALSE;
-
+	if (!output_core_unpause_pending(core))
+	{
+		snd_pcm_state_t state = snd_pcm_state(alsa_pcm);
+		if (paused || (state != SND_PCM_STATE_RUNNING &&
+			       (state != SND_PCM_STATE_PREPARED ||
+				!output_core_playing(core))))
+			return FALSE;
+	}
 	return output_core_playing(core);
 }
 

@@ -43,6 +43,7 @@ output_core *output_core_new(const OutputCoreOps *ops, void *ctx)
 	output_core *core;
 
 	core = g_malloc0(sizeof(*core));
+	g_mutex_init(&core->pause_lock);
 	core->ops = ops;
 	core->ctx = ctx;
 	core->flush = -1;
@@ -56,6 +57,7 @@ void output_core_destroy(output_core *core)
 		return;
 
 	g_free(core->buffer);
+	g_mutex_clear(&core->pause_lock);
 	g_free(core);
 }
 
@@ -116,9 +118,11 @@ gboolean output_core_start(output_core *core, int buffer_size,
 	g_atomic_int_set(&core->going, TRUE);
 	g_atomic_int_set(&core->failed, FALSE);
 	core->prebuffer = TRUE;
+	g_mutex_lock(&core->pause_lock);
 	core->paused = FALSE;
 	core->do_pause = FALSE;
 	core->unpause = FALSE;
+	g_mutex_unlock(&core->pause_lock);
 	core->remove_prebuffer = FALSE;
 	core->flush = -1;
 	core->thread_started = FALSE;
@@ -262,7 +266,7 @@ gboolean output_core_write(output_core *core, const void *data, int len)
 
 	if (core->realtime)
 	{
-		if (core->paused)
+		if (output_core_is_paused(core))
 			return TRUE;
 		if (core->ops->write_chunk)
 			core->output_bytes +=
@@ -293,7 +297,7 @@ int output_core_used(output_core *core)
 int output_core_free(output_core *core)
 {
 	if (core->realtime)
-		return core->paused ? 0 : 1000000;
+		return output_core_is_paused(core) ? 0 : 1000000;
 
 	if (core->remove_prebuffer && core->prebuffer)
 	{
@@ -362,6 +366,7 @@ guint64 output_core_output_bytes(output_core *core)
 
 void output_core_pause(output_core *core, short p)
 {
+	g_mutex_lock(&core->pause_lock);
 	if (!core->realtime)
 	{
 		if (p == TRUE)
@@ -371,24 +376,39 @@ void output_core_pause(output_core *core, short p)
 	}
 	else
 		core->paused = p;
+	g_mutex_unlock(&core->pause_lock);
 }
 
 gboolean output_core_pause_tick(output_core *core)
 {
+	gboolean do_pause = FALSE;
+	gboolean unpause = FALSE;
+
+	g_mutex_lock(&core->pause_lock);
 	if (core->do_pause && !core->paused)
 	{
 		core->do_pause = FALSE;
 		core->paused = TRUE;
+		do_pause = TRUE;
+	}
+	else if (core->unpause && core->paused)
+		unpause = TRUE;
+	g_mutex_unlock(&core->pause_lock);
+
+	if (do_pause)
+	{
 		if (core->ops->pause_begin)
 			core->ops->pause_begin(core->ctx);
 		return TRUE;
 	}
-	else if (core->unpause && core->paused)
+	if (unpause)
 	{
 		if (core->ops->unpause)
 			core->ops->unpause(core->ctx);
+		g_mutex_lock(&core->pause_lock);
 		core->paused = FALSE;
 		core->unpause = FALSE;
+		g_mutex_unlock(&core->pause_lock);
 		return TRUE;
 	}
 
@@ -397,7 +417,14 @@ gboolean output_core_pause_tick(output_core *core)
 
 gboolean output_core_unpause_pending(output_core *core)
 {
-	return core && core->paused && core->unpause;
+	gboolean pending;
+
+	if (!core)
+		return FALSE;
+	g_mutex_lock(&core->pause_lock);
+	pending = core->paused && core->unpause;
+	g_mutex_unlock(&core->pause_lock);
+	return pending;
 }
 
 void output_core_flush_apply(output_core *core, int time, guint64 written,
@@ -453,5 +480,10 @@ gboolean output_core_is_prebuffering(output_core *core)
 
 gboolean output_core_is_paused(output_core *core)
 {
-	return core->paused;
+	gboolean paused;
+
+	g_mutex_lock(&core->pause_lock);
+	paused = core->paused;
+	g_mutex_unlock(&core->pause_lock);
+	return paused;
 }
