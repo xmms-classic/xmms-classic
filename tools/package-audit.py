@@ -6,11 +6,11 @@ Debian, AppImage or Snap artifact: the staged input plugin exports, direct
 FFmpeg shared-library linkage, embedded distro package versions, actual codec
 availability through the staged libavcodec/libavformat, installed and artifact
 sizes, and the license/source/update obligations recorded for the package
-format. It never claims a codec or license check passed when its inputs are
+format. It never claims a codec, dependency or license check passed when its inputs are
 unavailable: a missing codec probe fails the audit, or produces a partial
-report when explicitly allowed; license gaps, non-free FFmpeg builds, missing
-or unparseable FFmpeg configure configuration, and missing staged notices also
-fail the audit.
+report when explicitly allowed; unresolved linked FFmpeg libraries, license
+gaps, non-free FFmpeg builds, missing or unparseable FFmpeg configure
+configuration, and missing staged notices also fail the audit.
 """
 from __future__ import annotations
 
@@ -456,11 +456,13 @@ def ffmpeg_runtime_info(paths: list[Path]) -> dict[str, object]:
     version = None
     configs: list[str] = []
     statuses: list[str] = []
+    inspected: list[dict[str, str]] = []
     for path in paths:
         try:
             data = path.read_bytes()
         except OSError:
             statuses.append("missing")
+            inspected.append({"path": str(path), "status": "missing"})
             continue
         if version is None:
             match = re.search(rb"FFmpeg version ([0-9][0-9A-Za-z.+:~-]*)", data)
@@ -468,14 +470,16 @@ def ffmpeg_runtime_info(paths: list[Path]) -> dict[str, object]:
                 version = match.group(1).decode("ascii", "replace")
         found, prefix_seen = extract_ffmpeg_configs(data)
         if found:
-            statuses.append("ok")
+            status = "ok"
             for config in found:
                 if config not in configs:
                     configs.append(config)
         elif prefix_seen:
-            statuses.append("unparseable")
+            status = "unparseable"
         else:
-            statuses.append("missing")
+            status = "missing"
+        statuses.append(status)
+        inspected.append({"path": str(path), "status": status})
     if paths and all(status == "ok" for status in statuses):
         config_status = "ok"
     elif "unparseable" in statuses:
@@ -500,6 +504,7 @@ def ffmpeg_runtime_info(paths: list[Path]) -> dict[str, object]:
         "build_config_status": config_status,
         "enable_gpl": enable_gpl,
         "nonfree": nonfree,
+        "libraries": inspected,
     }
 
 
@@ -558,8 +563,8 @@ def make_filtered_library_dir(stage: Path, target: Path) -> None:
                 continue
 
 
-def resolved_dependencies(stage: Path, plugin: Path) -> dict[str, Path]:
-    resolved: dict[str, Path] = {}
+def resolved_dependencies(stage: Path, plugin: Path) -> dict[str, Path | None]:
+    resolved: dict[str, Path | None] = {}
     with tempfile.TemporaryDirectory(
         prefix="xmms-audit-libs-"
     ) as filtered:
@@ -574,14 +579,21 @@ def resolved_dependencies(stage: Path, plugin: Path) -> dict[str, Path]:
         if rc != 0 and not out:
             return resolved
         for line in out.splitlines():
-            match = re.match(r"\s*(\S+)\s+=>\s+(/\S+)", line)
-            if match:
-                path = Path(match.group(2))
-                try:
-                    path = path.resolve()
-                except OSError:
-                    pass
-                resolved[match.group(1)] = path
+            match = re.match(r"\s*(\S+)\s+=>\s+(.+)$", line)
+            if not match:
+                continue
+            name = match.group(1)
+            target = match.group(2).strip()
+            path_match = re.match(r"(/\S+)", target)
+            if not path_match:
+                resolved[name] = None
+                continue
+            path = Path(path_match.group(1))
+            try:
+                path = path.resolve()
+            except OSError:
+                pass
+            resolved[name] = path
     return resolved
 
 
@@ -826,20 +838,40 @@ def audit(stage: Path, format_name: str, artifact: Path | None,
                 entry["files"].append(rel)
 
     resolved_ffmpeg: list[Path] = []
+    unresolved_ffmpeg: list[str] = []
+    ffmpeg_dependencies: list[dict[str, object]] = []
     if ffaudio_path.is_file():
         resolved = resolved_dependencies(stage, ffaudio_path)
-        for needed_name, resolved_path in resolved.items():
-            if not any(
-                needed_name.startswith(prefix + ".so")
-                for prefix in FFMPEG_NEEDED
-            ):
+        for needed_name in linked_libraries:
+            resolved_path = resolved.get(needed_name)
+            available = False
+            if resolved_path is not None:
+                try:
+                    available = resolved_path.is_file()
+                except OSError:
+                    available = False
+            if not available:
+                unresolved_ffmpeg.append(needed_name)
+                ffmpeg_dependencies.append({
+                    "soname": needed_name,
+                    "path": None if resolved_path is None else str(resolved_path),
+                    "resolved": False,
+                    "inspection": "unresolved" if resolved_path is None
+                    else "unavailable",
+                })
+                errors.append(
+                    f"FFmpeg dependency {needed_name} did not resolve to an "
+                    "inspected library"
+                )
                 continue
-            try:
-                if not resolved_path.is_file():
-                    continue
-            except OSError:
-                continue
-            resolved_ffmpeg.append(resolved_path)
+            ffmpeg_dependencies.append({
+                "soname": needed_name,
+                "path": str(resolved_path),
+                "resolved": True,
+                "inspection": "pending",
+            })
+            if resolved_path not in resolved_ffmpeg:
+                resolved_ffmpeg.append(resolved_path)
             notes = package_notes(resolved_path)
             if notes:
                 for note in notes:
@@ -908,8 +940,23 @@ def audit(stage: Path, format_name: str, artifact: Path | None,
         "build_config_status": "missing",
         "enable_gpl": False,
         "nonfree": None,
+        "libraries": [],
     }
-    if resolved_ffmpeg and ffmpeg_info["build_config_status"] != "ok":
+    inspection_by_path = {
+        str(item["path"]): str(item["status"])
+        for item in ffmpeg_info.get("libraries", [])
+    }
+    for dependency in ffmpeg_dependencies:
+        if dependency.get("resolved"):
+            dependency["inspection"] = inspection_by_path.get(
+                str(dependency.get("path")), "not-inspected"
+            )
+    if not resolved_ffmpeg:
+        errors.append(
+            "FFmpeg build configuration is unavailable because no required "
+            "FFmpeg shared library was resolved and inspected"
+        )
+    elif ffmpeg_info["build_config_status"] != "ok":
         errors.append(
             "FFmpeg build configuration is "
             f"{ffmpeg_info['build_config_status']}; cannot verify that "
@@ -1031,6 +1078,8 @@ def audit(stage: Path, format_name: str, artifact: Path | None,
         "ffaudio": {
             "linked_ffmpeg": linked_ffmpeg,
             "linked_libraries": linked_libraries,
+            "ffmpeg_dependencies": ffmpeg_dependencies,
+            "unresolved_ffmpeg": unresolved_ffmpeg,
             "ffmpeg": ffmpeg_info,
             "codec_probe": codec_probe,
         },
