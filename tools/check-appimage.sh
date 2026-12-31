@@ -148,7 +148,6 @@ launch_and_verify_maps()
 		usr/lib/libglib-2.0.so.0
 		usr/lib/xmms/Output/libALSA.so
 		usr/lib/xmms/Input/libffaudio.so
-		usr/lib/xmms/Input/libwav.so
 		usr/lib/xmms/Input/libmpg123.so
 		usr/lib/xmms/Input/libvorbis.so
 		usr/lib/xmms/General/libcoverviewerxp.so
@@ -223,6 +222,10 @@ mv "$extract_subdir/squashfs-root" "$relocated_root/XMMS Classic.AppDir"
 appdir="$relocated_root/XMMS Classic.AppDir"
 [ -d "$appdir" ] || fail "could not relocate the extracted AppImage"
 
+if [ -e "$appdir/usr/lib/xmms/Input/libwav.so" ]; then
+	fail "retired WAV input plugin is present in the AppImage payload"
+fi
+
 for entry in \
 	AppRun \
 	xmms-classic.desktop \
@@ -240,7 +243,6 @@ for entry in \
 	usr/lib/xmms/Input/libmpg123.so \
 	usr/lib/xmms/Input/libvorbis.so \
 	usr/lib/xmms/Input/libmikmod.so \
-	usr/lib/xmms/Input/libwav.so \
 	usr/lib/xmms/General/libcoverviewerxp.so \
 	usr/share/xmms/coverviewerxp/empty_cover.jpg \
 	usr/share/xmms/coverviewerxp/lyrics_yes.png \

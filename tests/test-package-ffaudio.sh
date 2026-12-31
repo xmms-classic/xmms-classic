@@ -189,11 +189,6 @@ void *get_iplugin_eq_db_v1(void *plugin) { return plugin; }
 EOF
 	cc -shared -fPIC -Wl,-soname,libmpg123.so "$dir/legacy.c" \
 		-o "$plugindir/libmpg123.so" || exit 1
-	cat > "$dir/wav.c" <<'EOF'
-void *get_iplugin_info(void) { return (void *)0; }
-EOF
-	cc -shared -fPIC -Wl,-soname,libwav.so "$dir/wav.c" \
-		-o "$plugindir/libwav.so" || exit 1
 	for plugin in Output/libALSA.so Effect/libecho.so General/libcoverviewerxp.so \
 		Visualization/libsanalyzer.so VisClient/libopengl_spectrum_vis.so; do
 		: > "$libdir/xmms/$plugin"
@@ -217,6 +212,7 @@ assert report["plugin_exports"]["Input/libffaudio.so"] == [
     "get_iplugin_eq_db_v1",
     "get_iplugin_info",
 ]
+assert "Input/libwav.so" not in report["plugin_exports"]
 assert report["ffaudio"]["linked_ffmpeg"] is True
 probe = report["ffaudio"]["codec_probe"]
 assert probe["status"] == "passed", probe
@@ -236,8 +232,11 @@ PY
 	fi
 
 	# A missing EQ export must fail the audit.
+	cat > "$dir/noeq.c" <<'EOF'
+void *get_iplugin_info(void) { return (void *)0; }
+EOF
 	cp "$plugindir/libffaudio.so" "$dir/libffaudio.so.good"
-	cc -shared -fPIC -Wl,-soname,libffaudio.so "$dir/wav.c" \
+	cc -shared -fPIC -Wl,-soname,libffaudio.so "$dir/noeq.c" \
 		-o "$plugindir/libffaudio.so" || exit 1
 	rc=0
 	out=$(python3 "$tools/package-audit.py" --format native --version 9.9.9 \

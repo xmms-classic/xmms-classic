@@ -10,10 +10,6 @@
 #ifndef FFAUDIO_MODULE
 #define FFAUDIO_MODULE ""
 #endif
-#ifndef WAV_MODULE
-#define WAV_MODULE ""
-#endif
-
 typedef enum
 {
 	FIXTURE_WAV,
@@ -134,113 +130,6 @@ static void wait_for_eof(InputPlugin *plugin, InputCapture *audio)
 			g_error("Timed out waiting for decoder EOF");
 		g_usleep(1000);
 	}
-}
-
-static void test_wav_short_clip(void)
-{
-	g_autofree char *path = make_wav("short.wav", 3840, 1, 48000);
-	InputCapture audio;
-	InputPlugin *plugin = input_harness_open(WAV_MODULE, &audio);
-
-	plugin->play_file(path);
-	g_assert_cmpint(input_harness_wait_end(), ==, -1);
-	plugin->stop();
-	g_assert_cmpint(audio.opens, ==, 1);
-	g_assert_cmpint(audio.closes, ==, 1);
-	g_assert_cmpint(audio.rate, ==, 48000);
-	g_assert_cmpint(audio.channels, ==, 1);
-	g_assert_cmpuint(audio.pcm->len, ==, 3840 * 2);
-	g_assert_cmpuint(audio.writes, >, 0);
-	check_vis(&audio);
-	input_harness_close();
-	g_assert_cmpint(g_remove(path), ==, 0);
-}
-
-static void test_wav_busy_output(void)
-{
-	g_autofree char *path = make_wav("busy.wav", 9600, 1, 48000);
-	InputCapture audio;
-	InputPlugin *plugin = input_harness_open(WAV_MODULE, &audio);
-
-	input_harness_set_busy(&audio, TRUE);
-	plugin->play_file(path);
-	wait_for_eof(plugin, &audio);
-	g_assert_cmpint(plugin->get_time(), >=, 0);
-	g_assert_cmpint(audio.closes, ==, 0);
-	plugin->stop();
-	g_assert_cmpint(plugin->get_time(), ==, -1);
-	g_assert_cmpint(audio.closes, ==, 1);
-	g_assert_cmpuint(audio.pcm->len, ==, 9600 * 2);
-	check_vis(&audio);
-	input_harness_close();
-	g_assert_cmpint(g_remove(path), ==, 0);
-}
-
-static void test_wav_backpressure_seek(void)
-{
-	g_autofree char *path = make_wav("seek.wav", 48000, 1, 48000);
-	InputCapture audio;
-	InputPlugin *plugin = input_harness_open(WAV_MODULE, &audio);
-
-	input_harness_set_capacity(&audio, 512);
-	input_harness_set_check_vis(&audio, FALSE);
-	plugin->play_file(path);
-	input_harness_wait_for(&audio.polls, 2, "backpressure");
-	g_assert_cmpint(plugin->get_time(), >=, 0);
-	plugin->seek(0);
-	input_harness_wait_flush(&audio, 0, "seek to start");
-	input_harness_set_capacity(&audio, 65536);
-	g_assert_cmpint(input_harness_wait_end(), ==, -1);
-	plugin->stop();
-	g_assert_cmpint(audio.closes, ==, 1);
-	g_assert_cmpint(audio.flush_time, ==, 0);
-	g_assert_cmpuint(audio.pcm->len, ==, 48000 * 2);
-	input_harness_close();
-	g_assert_cmpint(g_remove(path), ==, 0);
-}
-
-static void test_wav_output_failure(void)
-{
-	g_autofree char *path = make_wav("failure.wav", 4800, 1, 48000);
-	InputCapture audio;
-	InputPlugin *plugin = input_harness_open(WAV_MODULE, &audio);
-
-	audio.fail_open = TRUE;
-	plugin->play_file(path);
-	g_assert_cmpint(input_harness_wait_end(), ==, -2);
-	plugin->stop();
-	plugin->stop();
-	g_assert_cmpint(audio.opens, ==, 1);
-	g_assert_cmpint(audio.closes, ==, 0);
-	g_assert_cmpint(audio.info_calls, ==, 0);
-	g_assert_cmpuint(audio.pcm->len, ==, 0);
-	g_assert_cmpuint(audio.vis->len, ==, 0);
-	input_harness_close();
-	g_assert_cmpint(g_remove(path), ==, 0);
-}
-
-static void test_wav_cancel(void)
-{
-	g_autofree char *path = make_wav("cancel.wav", 48000, 1, 48000);
-	InputCapture audio;
-	InputPlugin *plugin = input_harness_open(WAV_MODULE, &audio);
-
-	input_harness_set_capacity(&audio, 0);
-	plugin->play_file(path);
-	input_harness_wait_for(&audio.polls, 2, "blocked output");
-	g_assert_cmpint(plugin->get_time(), >=, 0);
-	gint64 start = g_get_monotonic_time();
-	plugin->stop();
-	gint64 elapsed = g_get_monotonic_time() - start;
-
-	g_test_message("local stop %ld ms", (long) (elapsed / 1000));
-	g_assert_cmpint(elapsed, <, 250 * G_TIME_SPAN_MILLISECOND);
-	plugin->stop();
-	g_assert_cmpint(audio.closes, ==, 1);
-	g_assert_cmpint(plugin->get_time(), ==, -1);
-	g_assert_cmpuint(audio.pcm->len, ==, 0);
-	input_harness_close();
-	g_assert_cmpint(g_remove(path), ==, 0);
 }
 
 static void test_permanently_busy(gconstpointer data)
@@ -471,15 +360,6 @@ int main(int argc, char **argv)
 
 	g_free(xmms_get_titlestring("%t", &title));
 	g_test_init(&argc, &argv, G_TEST_OPTION_ISOLATE_DIRS, NULL);
-	g_test_add_func("/audio-output/wav/short-clip", test_wav_short_clip);
-	g_test_add_func("/audio-output/wav/permanently-busy",
-			test_wav_busy_output);
-	g_test_add_func("/audio-output/wav/backpressure-seek",
-			test_wav_backpressure_seek);
-	g_test_add_func("/audio-output/wav/output-failure",
-			test_wav_output_failure);
-	g_test_add_func("/audio-output/wav/prompt-cancellation",
-			test_wav_cancel);
 	if (AAC_MODULE[0])
 		add_module_cases(&aac);
 	if (FFAUDIO_MODULE[0])

@@ -46,7 +46,7 @@ the display helper is unavailable.
 `just preflight` runs the deterministic offline final-revision check on the
 incremental `build/preflight/` profile: static guards, lint, an AAC/ffaudio
 enabled build, the shared PR selection (34 core tests plus the 20-test
-`audio-fast` suite) and the offline packaging contract suite, for 63 selected
+`audio-fast` suite) and the offline packaging contract suite, for 64 selected
 tests and their required TAP cases. It rejects missing prerequisites, failed
 checks, omitted cases and required or unexpected skips, while allowing
 documented optional feature skips only when the matching feature artifact is
@@ -87,10 +87,13 @@ The audio recipes build the selected profile and then use
   bounded malformed metadata, unknown duration, disabled seeks, pause,
   reconnect limits, error reporting, file switches and shutdown cleanup.
   `test-ffaudio` also covers preference defaults, legacy upgrade,
-  repeated migration, rollback preservation and title overrides;
+  repeated migration, rollback preservation, title overrides, WAV 12-bit
+  known samples, extensible/float/companded parity, malformed headers and
+  WAV equalizer bypass with an enabled migrated curve;
   `test-ffaudio-configure` exercises the GTK4 dialog, and
   `test-ffaudio-ownership` checks enabled and disabled input ownership for
-  playback, title and File Info. `test-ffaudio` also runs the independent
+  playback, title and File Info and that disabling ffaudio leaves no legacy
+  WAV fallback claimant. `test-ffaudio` also runs the independent
   ffaudio policy matrix: clean
   PCM, seek, metadata, playable variation and rejection for every approved
   pair, plus bidirectional coverage, identity, per-pair channel and automated
@@ -516,14 +519,15 @@ selection contract tests passed; the local strict PR audio run had one
 documented host Vorbis-comment skip and one transient `test-codec-file-info`
 SIGSEGV that passed immediately on rerun.
 
-The default `build/debug` profile disables opt-in ffaudio. Its runs skip
-`test-ffaudio`, `test-ffaudio-configure`, `test-ffaudio-file-info`,
-`test-ffaudio-network`, `test-ffaudio-ownership`, `test-ffaudio-playlist`,
-`test-ffaudio-variations`, and `test-ffaudio-format-policy` wherever selected;
-full also skips `test-ffaudio-bounded`. These are the
-documented optional-plugin skips. A focused `just test <name>` that selects a
-skipped opt-in-feature test prints the exact re-enable command, such as
-`meson configure build/debug -Dffaudio=enabled`.
+Standard profiles enable ffaudio by default because it provides WAV
+playback after the legacy WAV input retirement. A profile configured
+explicitly with `-Dffaudio=disabled` skips `test-ffaudio`,
+`test-ffaudio-configure`, `test-ffaudio-file-info`, `test-ffaudio-network`,
+`test-ffaudio-ownership`, `test-ffaudio-playlist`, `test-ffaudio-variations`,
+and `test-ffaudio-format-policy` wherever selected; full also skips
+`test-ffaudio-bounded`. These are the documented optional-plugin skips. A
+focused `just test <name>` that selects a skipped feature test prints the
+exact re-enable command, such as `meson configure build/debug -Dffaudio=enabled`.
 Use
 `sh tools/ffmpeg-build-check.sh enabled build/audio-enabled` for the strict
 enabled fast run, then `meson test -C build/audio-enabled --no-rebuild --suite
@@ -698,14 +702,16 @@ intentional extra cases. Duplicate TAP identities and duplicate test results
 are errors. The full inventory validator honors the same exact-case flag.
 
 The enabled mode then stages the plugin with `meson install` and verifies the
-installed player, `libxmms` SDK, ffaudio and AAC plugins, audio tag provider,
-`get_iplugin_eq_db_v1` header declaration and expected plugin exports. It
+installed player, `libxmms` SDK, ffaudio and AAC plugins, retired WAV input
+absence, audio tag provider, `get_iplugin_eq_db_v1` header declaration and
+expected plugin exports. It
 checks `readelf -d` to keep FFmpeg out of the installed player and SDK, checks
 ffaudio links libavcodec without libFLAC, and runs the staged
 `xmms-classic --version` and `xmms-config --version` smoke checks. The
 `minimal` mode disables AAC, ffaudio and the other optional plugins, verifies
-the build and staged install contain no FFmpeg plugin, provider or helper
-artifacts, checks the installed player and SDK still have no FFmpeg linkage,
+the build and staged install contain no FFmpeg plugin, provider, helper or
+retired WAV input artifacts, checks the installed player and SDK still have
+no FFmpeg linkage,
 and accepts only the documented unavailable-feature skips while the ABI and
 linkage checks still pass.
 

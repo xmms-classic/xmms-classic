@@ -258,12 +258,16 @@ case ${1:-} in
 			x11) printf '1.8.13\n' ;;
 			xext) printf '1.3.4\n' ;;
 			zlib) printf '1.3.2\n' ;;
+			libavformat) printf '62.12.102\n' ;;
+			libavcodec) printf '62.28.102\n' ;;
+			libavutil) printf '60.26.102\n' ;;
+			libswresample) printf '6.3.102\n' ;;
 			*) exit 1 ;;
 		esac
 		;;
 	--atleast-version=*)
 		case ${2:-} in
-			gtk4|glib-2.0) exit 0 ;;
+			gtk4|glib-2.0|libavformat|libavcodec|libavutil|libswresample) exit 0 ;;
 			*) exit 1 ;;
 		esac
 		;;
@@ -312,12 +316,16 @@ case ${1:-} in
 			vorbis) printf '1.3.7\n' ;;
 			vorbisfile) printf '1.3.7\n' ;;
 			libmikmod) printf '3.3.8\n' ;;
+			libavformat) printf '62.12.102\n' ;;
+			libavcodec) printf '62.28.102\n' ;;
+			libavutil) printf '60.26.102\n' ;;
+			libswresample) printf '6.3.102\n' ;;
 			*) exit 1 ;;
 		esac
 		;;
 	--atleast-version=*)
 		case ${2:-} in
-			gtk4|glib-2.0|vorbis|vorbisfile|libmikmod) exit 0 ;;
+			gtk4|glib-2.0|vorbis|vorbisfile|libmikmod|libavformat|libavcodec|libavutil|libswresample) exit 0 ;;
 			*) exit 1 ;;
 		esac
 		;;
@@ -354,12 +362,16 @@ case ${1:-} in
 			x11) printf '1.8.13\n' ;;
 			xext) printf '1.3.4\n' ;;
 			zlib) printf '1.3.2\n' ;;
+			libavformat) printf '62.12.102\n' ;;
+			libavcodec) printf '62.28.102\n' ;;
+			libavutil) printf '60.26.102\n' ;;
+			libswresample) printf '6.3.102\n' ;;
 			*) exit 1 ;;
 		esac
 		;;
 	--atleast-version=*)
 		case ${2:-} in
-			gtk4|glib-2.0) exit 0 ;;
+			gtk4|glib-2.0|libavformat|libavcodec|libavutil|libswresample) exit 0 ;;
 			*) exit 1 ;;
 		esac
 		;;

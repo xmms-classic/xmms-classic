@@ -437,6 +437,7 @@ int main(int argc, char **argv)
 	g_test_add_func("/ffaudio/reject", test_reject);
 	ffaudio_register_edit_tests();
 	ffaudio_register_aac_tests();
+	ffaudio_register_wav_tests();
 	ffaudio_register_flac_tests();
 	ffaudio_register_mp3_tests();
 	ffaudio_register_vorbis_tests();

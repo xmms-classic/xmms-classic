@@ -316,6 +316,40 @@ static void test_malformed(void)
 	plugin->stop();
 	g_assert_cmpint(audio.length, ==, -1);
 	g_assert_cmpint(audio.bitrate, ==, -1);
+	static const guint8 huge_wav[] = {
+		'R', 'I', 'F', 'F', 0x24, 0, 0, 0, 'W', 'A', 'V', 'E',
+		'f', 'm', 't', ' ', 16, 0, 0, 0, 1, 0, 1, 0,
+		0x40, 0x1f, 0, 0, 0x80, 0x3e, 0, 0, 2, 0, 16, 0,
+		'd', 'a', 't', 'a', 0xf0, 0xff, 0xff, 0xff, 0, 0, 0, 0
+	};
+	static const guint8 zero_rate_wav[] = {
+		'R', 'I', 'F', 'F', 0x24, 0, 0, 0, 'W', 'A', 'V', 'E',
+		'f', 'm', 't', ' ', 16, 0, 0, 0, 1, 0, 1, 0,
+		0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 16, 0,
+		'd', 'a', 't', 'a', 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	};
+	const struct { const char *name; const guint8 *data; gsize len; } wavs[] = {
+		{ "huge-data.wav", huge_wav, sizeof huge_wav },
+		{ "zero-rate.wav", zero_rate_wav, sizeof zero_rate_wav },
+	};
+
+	for (gsize i = 0; i < G_N_ELEMENTS(wavs); i++)
+	{
+		g_autofree gchar *wav_path = g_build_filename(
+			audio_fixture_case_dir(ctx), wavs[i].name, NULL);
+
+		gboolean written = g_file_set_contents(wav_path,
+			(const gchar *)wavs[i].data, wavs[i].len, &error);
+
+		g_assert_true(written);
+		g_assert_no_error(error);
+		dialog = input_harness_file_info(wav_path);
+		g_assert_cmpstr(input_harness_info_field(dialog, "duration"), ==, "N/A");
+		g_assert_cmpstr(input_harness_info_field(dialog, "bitrate"), ==, "N/A");
+		g_assert_cmpstr(input_harness_info_field(dialog, "rate"), ==, "N/A");
+		g_assert_cmpstr(input_harness_info_field(dialog, "channels"), ==, "N/A");
+		input_harness_close_file_info(dialog);
+	}
 	input_harness_close();
 }
 

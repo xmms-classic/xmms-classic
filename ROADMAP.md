@@ -54,9 +54,10 @@ move past the usual limits.
 
 ### Expand playback through `ffaudio`
 
-`ffaudio` remains **opt-in**. The AAC, WAV, Vorbis and `mpg123` plugins
-are still available. MikMod, CD audio and tone generation will keep their
-own plugins.
+`ffaudio` is enabled by default in standard builds after the legacy WAV
+input retirement in `xmms-classic-tqz.25`. The AAC, Vorbis and `mpg123`
+plugins remain available until their separate reviews. MikMod, CD audio and
+tone generation keep their own plugins.
 
 | Status in `ffaudio` | Audio formats |
 | --- | --- |
@@ -69,10 +70,11 @@ Each [container and codec combination](docs/adr/0013-ffaudio-format-support.md)
 needs its own playback tests. Reading tags or artwork alone does not
 establish playback support.
 
-#### Before switching to `ffaudio` by default
+#### Retirement checks for remaining plugins
 
 Each [decoder replacement](docs/adr/0012-unified-ffaudio-input.md) needs a
-separate review and a way to switch back. The remaining checks include:
+separate review and a way to switch back. WAV is retired with rollback
+revision `669e4b29`. The remaining checks include:
 
 1. Compare sound quality, seeking, controls, saved settings and tag editing
    with each existing plugin. For MP3, compare the equalizers at the same
@@ -84,7 +86,8 @@ separate review and a way to switch back. The remaining checks include:
 4. Test malformed files and interrupted playback. Check codec availability,
    licensing and playback in native builds, Debian packages, Snap and AppImage.
 
-Standard builds will require system FFmpeg once primary playback depends on it.
+Standard builds now require system FFmpeg because ffaudio provides primary
+playback; explicit FFmpeg-minimal builds remain covered.
 
 ## Other planned work
 

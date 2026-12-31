@@ -24,16 +24,18 @@ sudo apt install build-essential meson ninja-build pkg-config gettext \
   libvorbis-dev libmikmod-dev libgl-dev xfonts-base
 ```
 
-FFmpeg, AAC and ffaudio tests also need the `ffmpeg` CLI and `ffprobe`; CI
-installs them with `libavformat-dev`, `libavcodec-dev`, `libavutil-dev` and
-`libswresample-dev`. The build enforces the FFmpeg 6.1 API floors:
-libavformat >= 60.16.100, libavcodec >= 60.31.102, libavutil >= 58.29.100
-and libswresample >= 4.12.100. CI exercises FFmpeg 6.1 on Ubuntu 24.04 and
-8.x on Ubuntu 26.04. Tests generate their own short PCM fixtures at runtime;
-no binary fixtures are checked in. The ffaudio input plugin is opt-in with
-`-Dffaudio=enabled` (disabled by default; the legacy inputs stay available).
-The supported format matrix, equalizer availability by decoder, dependencies,
-license terms and tested limits are published in
+Standard builds require FFmpeg development libraries and `pkg-config`:
+`libavformat-dev`, `libavcodec-dev`, `libavutil-dev` and `libswresample-dev`.
+FFmpeg and AAC tests also need the `ffmpeg` CLI and `ffprobe`. The build
+enforces the FFmpeg 6.1 API floors: libavformat >= 60.16.100,
+libavcodec >= 60.31.102, libavutil >= 58.29.100 and libswresample >=
+4.12.100. CI exercises FFmpeg 6.1 on Ubuntu 24.04 and 8.x on Ubuntu 26.04,
+and keeps an explicit FFmpeg-minimal build without those packages. Tests
+generate their own short PCM fixtures at runtime; no binary fixtures are
+checked in. The ffaudio input plugin is enabled by default and handles WAV
+now that the legacy WAV input is retired; `-Dffaudio=disabled` remains for
+minimal builds. The supported format matrix, equalizer availability by
+decoder, dependencies, license terms and tested limits are published in
 [ffaudio-formats.md](ffaudio-formats.md).
 
 ## Just workflows
@@ -95,7 +97,7 @@ build` lists current values. Feature options are `auto`, `enabled` or
 | --- | --- |
 | `--prefix=PATH`, `--libdir=DIR` | Install prefix and library directory |
 | `-Dvorbis=disabled`, `-Dmikmod=disabled`, `-Dopengl=disabled`, `-Dalsa=disabled` | Skip optional plugins |
-| `-Daac=auto\|enabled\|disabled`, `-Dffaudio=disabled\|enabled` | Optional FFmpeg AAC/ALAC and ffaudio input plugins; ffaudio defaults to disabled and explicit enables require the FFmpeg 6.1 floors |
+| `-Daac=auto\|enabled\|disabled`, `-Dffaudio=enabled\|disabled` | FFmpeg AAC/ALAC and ffaudio input plugins; ffaudio is enabled by default so standard builds require the FFmpeg 6.1 floors, with explicit disable for minimal builds |
 | `-Done-plugin-dir=true` | Put all plugins in one directory |
 | `-Duser-plugin-dir=false` | Ignore `~/.xmms/Plugins` |
 | `-Dcdda-device=PATH`, `-Dcdda-dir=PATH` | CD audio defaults |

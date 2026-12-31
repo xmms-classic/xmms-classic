@@ -209,9 +209,10 @@ an amplitude multiplier. The peaking coefficients use `10^(dB/20)` for the
 linear gain and its square root `A` internally, matching the requested gain in
 decibels at the filter center.
 
-The legacy WAV, AAC, Vorbis, CD, MikMod and tone inputs have no equalizer
-callback. Which plugin claims a track therefore affects both the response and
-the availability of EQ.
+The legacy AAC, Vorbis, CD, MikMod and tone inputs have no equalizer callback;
+the legacy WAV input is retired and ffaudio now provides WAV equalization.
+Which plugin claims a track therefore affects both the response and the
+availability of EQ.
 
 ## Upstream comparison
 

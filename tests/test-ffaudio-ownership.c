@@ -319,7 +319,7 @@ static void assert_title_owner(const char *path, gboolean ffaudio)
 	else
 	{
 		g_assert_cmpstr(title, !=, "Trio - Rain");
-		g_assert_cmpint(length, ==, 1000);
+		g_assert_cmpint(length, ==, -1);
 	}
 	g_free(title);
 }
@@ -362,7 +362,6 @@ static void test_ownership(void)
 	gchar *dev_dir = g_build_filename(root, "dev", NULL);
 	gchar *input_dir = g_build_filename(plugin_dir, "Input", NULL);
 	gchar *ffaudio_path;
-	gchar *wav_path;
 
 	g_assert_no_error(error);
 	g_assert_nonnull(path);
@@ -371,7 +370,6 @@ static void test_ownership(void)
 	g_assert_cmpint(g_mkdir_with_parents(user_dir, 0700), ==, 0);
 	g_assert_cmpint(g_mkdir_with_parents(dev_dir, 0700), ==, 0);
 	ffaudio_path = copy_module(FFAUDIO_MODULE, plugin_dir, "libffaudio.so");
-	wav_path = copy_module(WAV_MODULE, plugin_dir, "libwav.so");
 	g_setenv("XMMS_PLUGIN_DIR", plugin_dir, TRUE);
 	g_setenv("XMMS_DEV_PLUGIN_DIR", dev_dir, TRUE);
 	g_setenv("XMMS_USER_DIR", user_dir, TRUE);
@@ -380,38 +378,41 @@ static void test_ownership(void)
 
 	init_plugins();
 	InputPlugin *ffaudio = find_plugin("libffaudio.so");
-	InputPlugin *wav = find_plugin("libwav.so");
 
 	g_assert_nonnull(ffaudio);
-	g_assert_nonnull(wav);
+	g_assert_null(find_plugin("libwav.so"));
 	InputPlugin *first = g_list_nth_data(get_input_list(), 0);
-	InputPlugin *second = g_list_nth_data(get_input_list(), 1);
 
 	g_assert_true(first == ffaudio);
-	g_assert_true(second == wav);
+	InputPlugin *second = g_list_nth_data(get_input_list(), 1);
+
+	g_assert_null(second);
 	g_assert_true(ffaudio->configure != NULL);
 	g_assert_true(input_check_file(path));
 	assert_title_owner(path, TRUE);
 	assert_playlist_owner(ffaudio, path);
 	assert_file_info_owner(path, TRUE);
 
-	/* A persisted disabled_iplugins entry makes the legacy plugin take over. */
+	/* Disabling ffaudio leaves WAV without a legacy fallback claimant. */
 	cleanup_plugins();
 	disabled_iplugins = NULL;
 	cfg.disabled_iplugins = g_strdup("libffaudio.so");
 	init_plugins();
 	ffaudio = find_plugin("libffaudio.so");
-	wav = find_plugin("libwav.so");
 
 	g_assert_nonnull(ffaudio);
-	g_assert_nonnull(wav);
 	gboolean ffaudio_disabled = g_list_find(disabled_iplugins, ffaudio) != NULL;
-	gboolean wav_disabled = g_list_find(disabled_iplugins, wav) != NULL;
 
 	g_assert_true(ffaudio_disabled);
-	g_assert_false(wav_disabled);
+	g_assert_false(input_check_file(path));
 	assert_title_owner(path, FALSE);
-	assert_playlist_owner(wav, path);
+	g_free(info_title);
+	info_title = NULL;
+	output_opens = 0;
+	input_play(path);
+	g_assert_null(get_current_input_plugin());
+	g_assert_cmpint(output_opens, ==, 0);
+	input_stop();
 	assert_file_info_owner(path, FALSE);
 
 	/* Re-enabling restores the deterministic first enabled claimant. */
@@ -432,9 +433,7 @@ static void test_ownership(void)
 	g_unsetenv("XMMS_DEV_PLUGIN_DIR");
 	g_free(info_title);
 	g_remove(ffaudio_path);
-	g_remove(wav_path);
 	g_free(ffaudio_path);
-	g_free(wav_path);
 	g_rmdir(input_dir);
 	g_free(input_dir);
 	g_rmdir(plugin_dir);
