@@ -242,62 +242,15 @@ custom_target(
   build_by_default: true,
 )
 
-# MPEG layer 1/2/3 input plugin.
-mpg123_deps = [gtk_dep, threads_dep, m_dep]
-if have_zlib
-  mpg123_deps += zlib_dep
-endif
-mpg123_plugin = shared_module(
-  'mpg123',
-  files(
-    'mpg123/mpg123.c',
-    'mpg123/config.c',
-    'mpg123/common.c',
-    'mpg123/stream-position.c',
-    'mpg123/tabinit.c',
-    'mpg123/configure.c',
-    'mpg123/fileinfo.c',
-    'mpg123/fileinfo_probe.c',
-    'id3-edit.c',
-    'id3v2-write.c',
-    'mpg123/decode_2to1.c',
-    'mpg123/decode_4to1.c',
-    'mpg123/layer1.c',
-    'mpg123/layer2.c',
-    'mpg123/layer3.c',
-    'mpg123/equalizer.c',
-    'mpg123/eq_db.c',
-    '../xmms/eq_gain.c',
-    'mpg123/http.c',
-    'mpg123/dxhead.c',
-    'mpg123/id3.c',
-    'mpg123/id3_frame.c',
-    'mpg123/id3_frame_content.c',
-    'mpg123/id3_frame_text.c',
-    'mpg123/id3_frame_url.c',
-    'mpg123/id3_tag.c',
-    'mpg123/unicode.c',
-    'mpg123/decode.c',
-    'mpg123/dct64.c',
-  ),
-  include_directories: input_include_dirs,
-  dependencies: mpg123_deps,
-  link_with: libxmms,
-  c_args: input_c_args,
-  link_args: input_plugin_link_args + (
-    input_plugin_elf ? ['-Wl,-soname,libmpg123.so'] : []),
-  install: true,
-  install_dir: input_plugin_install_dir,
-)
-custom_target(
-  'stage-libmpg123',
-  input: mpg123_plugin,
-  output: 'stage-libmpg123.stamp',
-  command: [
-    'sh', '-c', stage_input_plugin, 'stage',
-    '@INPUT@', dev_plugin_dirs['Input'] / 'libmpg123.so', '@OUTPUT@',
-  ],
-  build_by_default: true,
+# The legacy mpg123 input is retired; remove stale staged copies from old
+# build directories after reconfiguration.
+run_command(
+  'rm',
+  '-f',
+  dev_plugin_dirs['Input'] / 'libmpg123.so',
+  meson.current_build_dir() / 'stage-libmpg123.stamp',
+  meson.current_build_dir() / 'libmpg123.so',
+  check: true,
 )
 
 # CD audio input plugin; HAVE_CDROM guards it.

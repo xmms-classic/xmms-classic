@@ -148,7 +148,6 @@ launch_and_verify_maps()
 		usr/lib/libglib-2.0.so.0
 		usr/lib/xmms/Output/libALSA.so
 		usr/lib/xmms/Input/libffaudio.so
-		usr/lib/xmms/Input/libmpg123.so
 		usr/lib/xmms/Input/libvorbis.so
 		usr/lib/xmms/General/libcoverviewerxp.so
 		usr/lib/xmms/Visualization/libsanalyzer.so
@@ -225,6 +224,9 @@ appdir="$relocated_root/XMMS Classic.AppDir"
 if [ -e "$appdir/usr/lib/xmms/Input/libwav.so" ]; then
 	fail "retired WAV input plugin is present in the AppImage payload"
 fi
+if [ -e "$appdir/usr/lib/xmms/Input/libmpg123.so" ]; then
+	fail "retired MPEG input plugin is present in the AppImage payload"
+fi
 
 for entry in \
 	AppRun \
@@ -240,7 +242,6 @@ for entry in \
 	usr/lib/x86_64-linux-gnu/alsa-lib/libasound_module_ctl_pulse.so \
 	usr/lib/xmms/Output/libALSA.so \
 	usr/lib/xmms/Input/libffaudio.so \
-	usr/lib/xmms/Input/libmpg123.so \
 	usr/lib/xmms/Input/libvorbis.so \
 	usr/lib/xmms/Input/libmikmod.so \
 	usr/lib/xmms/General/libcoverviewerxp.so \

@@ -52,7 +52,6 @@ for entry in \
 	usr/bin/unzip \
 	usr/lib/xmms/Output/libALSA.so \
 	usr/lib/xmms/Input/libffaudio.so \
-	usr/lib/xmms/Input/libmpg123.so \
 	usr/lib/xmms/Input/libvorbis.so \
 	usr/lib/xmms/libxmms-audio-tags.so \
 	usr/lib/xmms/Input/libmikmod.so \
@@ -86,6 +85,9 @@ done
 
 if grep -Eq ' squashfs-root/usr/lib/xmms/Input/libwav\.so$' <<<"$listing"; then
 	fail "retired WAV input plugin is present in the snap payload"
+fi
+if grep -Eq ' squashfs-root/usr/lib/xmms/Input/libmpg123\.so$' <<<"$listing"; then
+	fail "retired MPEG input plugin is present in the snap payload"
 fi
 grep -Eq ' squashfs-root/usr/lib/libxmms\.so\.1(\.|$)' <<<"$listing" ||
 	fail "libxmms.so.1 is missing from the payload"

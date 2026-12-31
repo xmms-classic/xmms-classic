@@ -16,7 +16,8 @@ Snap packages, embedded cover art support and the opt-in FFmpeg input plugin
 **On `main`, awaiting release:**
 
 - **Equalizer.** The preamp and ten bands now use −12 to +12 dB throughout
-  the player, `mpg123` and `ffaudio`. The default skin shows the corrected
+  the player and `ffaudio` (the legacy AAC and `mpg123` decoders are
+  retired). The default skin shows the corrected
   scale. Importing and exporting Winamp EQF files preserves all 64 gain
   levels. FFmpeg filters the two stereo channels independently. Older
   plugins and remote controls keep their historical units.
@@ -55,14 +56,14 @@ move past the usual limits.
 ### Expand playback through `ffaudio`
 
 `ffaudio` is enabled by default in standard builds, which require FFmpeg.
-The legacy AAC and WAV plugins are retired after their parity reviews; the
-Vorbis and `mpg123` plugins remain available pending their own reviews. MikMod,
-CD audio and tone generation keep their own plugins.
+The legacy AAC, WAV and `mpg123` plugins are retired after their parity
+reviews (rollback revision `669e4b29`); the Vorbis plugin remains available
+pending its own review. MikMod, CD audio and tone generation keep their own
+plugins.
 
 | Status in `ffaudio` | Audio formats |
 | --- | --- |
 | [Verified local playback](docs/ffaudio-migration.md#current-ffaudio-format-limits) (mono or stereo) | Selected WAV variants, native FLAC, MP3/MP2/Layer I, Ogg Vorbis, Ogg Opus, AAC and ALAC in MP4/M4A, ADTS AAC, AIFF/AIFC, WavPack, Musepack SV7/SV8, AC-3, E-AC-3, Monkey's Audio (APE) and ASF/WMA v1/v2. |
-| Compatibility checks before retiring `mpg123` | MPEG audio Layers I and II, and MPEG audio in WAV. |
 
 Each [container and codec combination](docs/adr/0013-ffaudio-format-support.md)
 needs its own playback tests. Reading tags or artwork alone does not
@@ -71,8 +72,8 @@ establish playback support.
 #### Decoder retirement reviews
 
 Each [decoder replacement](docs/adr/0012-unified-ffaudio-input.md) needs a
-separate review and a way to switch back. AAC and WAV are retired with
-rollback revision `669e4b29`; the remaining checks include:
+separate review and a way to switch back. AAC, WAV and mpg123 are retired
+with rollback revision `669e4b29`; the remaining checks include:
 
 1. Compare sound quality, seeking, controls, saved settings and tag editing
    with each existing plugin. For MP3, compare the equalizers at the same

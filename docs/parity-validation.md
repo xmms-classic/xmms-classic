@@ -108,6 +108,9 @@ The approved differences are explicit entries in
   hicolor PNG renditions. Meson installs `packaging/` resources directly;
   Autotools leaves those files to the Debian recipe, so the captured
   phase 0 release manifest stops before packaging adds them.
+- `mpg123-plugin-retired` removes `Input/libmpg123.so` after ticket
+  `xmms-classic-tqz.27`; the rollback revision
+  `669e4b298ad1d0599a8e0f7c76f03fe2ff3a94d9` still contains it.
 
 ## Performance against phase 0
 

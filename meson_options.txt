@@ -16,7 +16,7 @@ option(
   'ffaudio',
   type: 'feature',
   value: 'enabled',
-  description: 'Unified ffaudio input plugin (requires FFmpeg 6.1+)',
+  description: 'Unified ffaudio input plugin (requires FFmpeg 6.1 or newer)',
 )
 option('vorbis', type: 'feature', value: 'auto',
   description: 'Ogg Vorbis input plugin')

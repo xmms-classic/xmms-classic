@@ -147,8 +147,9 @@ header. It returns a descriptor for the module's `InputPlugin` with a native
 decibel setter and a synchronized `get_band_hz` callback for ten band
 frequencies. The host validates the descriptor's magic, version, size, plugin
 pointer, setter and frequency snapshot before use, and otherwise falls back to
-`InputPlugin.set_eq`. Bundled mpg123 and ffaudio export the extension and keep
-`set_eq` for older hosts; the installed vtable layout is unchanged.
+`InputPlugin.set_eq`. Bundled ffaudio exports the extension and keeps
+`set_eq` for older hosts; the retired mpg123 plugin did the same; the
+installed vtable layout is unchanged.
 
 ### OutputPlugin — buffer & device
 

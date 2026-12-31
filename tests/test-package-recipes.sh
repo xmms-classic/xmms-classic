@@ -183,8 +183,8 @@ require_text tools/build-deb.sh 'tools/package-smoke.sh' \
 	'runs the shared package smoke checks'
 require_text tools/build-deb.sh 'dpkg-buildpackage --build=binary --no-sign' \
 	'builds unsigned binary Debian packages'
-require_text tools/build-deb.sh "grep 'undefined symbol: .*_ZGV'" \
-	'checks packaged MP3 plugin vector math linkage'
+require_text tools/build-deb.sh 'retired Input/libmpg123.so' \
+	'rejects the retired MPEG input plugin in Debian packages'
 require_text tools/build-deb.sh 'lintian --fail-on error' \
 	'runs Debian package policy checks'
 require_absent_text tools/build-deb.sh 'sudo' \

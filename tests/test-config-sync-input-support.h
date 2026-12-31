@@ -14,7 +14,6 @@
 
 #include "test-config-sync-support.h"
 #include "Input/ffaudio/config.h"
-#include "Input/mpg123/settings.h"
 #include "Input/vorbis/settings.h"
 #include "Input/cdaudio/settings.h"
 #include "Input/mikmod/settings.h"

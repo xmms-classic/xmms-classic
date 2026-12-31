@@ -103,12 +103,11 @@ The audio recipes build the selected profile and then use
   `check-ffmpeg-results.py --require-suite audio-fast`
   rejects missing cases, test or case skips, duplicate identities and unlisted
   cases for inventory entries marked `exact_cases`.
-* Local standard (`audio-standard`, 29 tests). The fast tests plus
+* Local standard (`audio-standard`, 27 tests). The fast tests plus
   `test-output-core`, `test-output-drain`, `test-output-convert`,
   `test-alsa-volume`, `test-alsa-mixer-probe`, `test-audio-library`,
-  `test-id3-edit`, `test-mpg123-file-duration`, `test-mpg123-fileinfo`,
-  `test-mpg123-stream-position`, and `test-disk-writer-naming`.
-* Local full (`audio-full`, 31 tests). The standard tests plus
+  `test-id3-edit`, and `test-disk-writer-naming`.
+* Local full (`audio-full`, 29 tests). The standard tests plus
   `test-ffaudio-bounded` and `test-ffmpeg-builds`. The bounded 30-second
   generated clip and its read-byte limits remain outside PR fast. The shared
   variation matrix runs in fast, standard, and full.
@@ -702,17 +701,16 @@ intentional extra cases. Duplicate TAP identities and duplicate test results
 are errors. The full inventory validator honors the same exact-case flag.
 
 The enabled mode then stages the plugin with `meson install` and verifies the
-installed player, `libxmms` SDK, ffaudio plugin, retired WAV input absence,
+installed player, `libxmms` SDK, ffaudio plugin, retired WAV and mpg123 input absence,
 audio tag provider, `get_iplugin_eq_db_v1` header declaration and expected
 plugin exports. It checks `readelf -d` to keep FFmpeg out of the installed
 player and SDK, checks ffaudio links libavcodec without libFLAC, and runs the
 staged `xmms-classic --version` and `xmms-config --version` smoke checks. The
 `minimal` mode disables ffaudio and the other optional plugins, verifies the
-build and staged install contain no FFmpeg plugin, provider, helper or retired
-WAV input artifacts, checks the installed player and SDK still have no FFmpeg
-linkage,
-and accepts only the documented unavailable-feature skips while the ABI and
-linkage checks still pass.
+build and staged install contain no FFmpeg plugin, provider, helper artifact or
+retired WAV/mpg123 input artifacts, checks the installed player and SDK still
+have no FFmpeg linkage, and accepts only the documented unavailable-feature
+skips while the ABI and linkage checks still pass.
 
 CI runs the enabled check with FFmpeg 6.1 on Ubuntu 24.04 and with FFmpeg
 8.x on Ubuntu 26.04, plus the minimal check on Ubuntu 24.04. The configured

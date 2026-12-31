@@ -65,6 +65,16 @@ and proposed retirement budgets. Raw evidence is in
 `ffaudio-bench-footprint.json`; the 96-trial
 `ffaudio-bench-legacy.json` remains unchanged.
 
+[MPEG equalizer migration comparison](2026-12-31-mpg123-eq-parity.md) records
+the pre-retirement mpg123/ffaudio responses at matching physical frequencies
+and several sample rates, individual bands, preamp, combined curves, migrated
+presets, stereo isolation and legacy callback parity. The raw measurements
+are in `2026-12-31-mpg123-eq-parity.json`; explicit approval of the changed
+preset responses and signed-off benchmark budgets remain open.
+[mpg123 retirement verification](2026-12-31-mpg123-retirement.md) records
+the merged implementation checks, rollback revision and remaining release
+blockers.
+
 ## Running a trace
 
 Set `XMMS_TRACE=1` and `XMMS_TRACE_FILE=<path>`. Processes the core spawns

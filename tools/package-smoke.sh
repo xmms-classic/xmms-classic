@@ -265,7 +265,7 @@ check_discovery()
 {
 	_missing=
 	if [ -n "$plugin_dir" ] && [ -d "$plugin_dir" ]; then
-		for _rel in Input/libffaudio.so Input/libmpg123.so Output/libALSA.so \
+		for _rel in Input/libffaudio.so Output/libALSA.so \
 			Effect/libecho.so General/libcoverviewerxp.so \
 			Visualization/libsanalyzer.so \
 			VisClient/libopengl_spectrum_vis.so; do
@@ -569,8 +569,7 @@ check_ffaudio()
 		_ff_fail=1
 	fi
 	for _spec in \
-		"Input/libffaudio.so:get_iplugin_info,get_iplugin_eq_db_v1" \
-		"Input/libmpg123.so:get_iplugin_info,get_iplugin_eq_db_v1"; do
+		"Input/libffaudio.so:get_iplugin_info,get_iplugin_eq_db_v1"; do
 		_rel=${_spec%%:*}
 		_expected=${_spec#*:}
 		_path=$plugin_dir/$_rel
@@ -587,6 +586,10 @@ check_ffaudio()
 			fi
 		done
 	done
+	if [ -e "$plugin_dir/Input/libmpg123.so" ]; then
+		not_ok "ffaudio: retired Input/libmpg123.so is present"
+		_ff_fail=1
+	fi
 	if [ -f "$plugin_dir/Input/libffaudio.so" ]; then
 		_dynamic=$(readelf -d "$plugin_dir/Input/libffaudio.so" 2>/dev/null || :)
 		for _lib in libavformat libavcodec libavutil libswresample; do

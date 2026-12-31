@@ -1,0 +1,2722 @@
+{
+  "schema": "xmms-mpg123-eq-parity-v1",
+  "rollback_revision": "669e4b298ad1d0599a8e0f7c76f03fe2ff3a94d9",
+  "fixture": "ffmpeg lavfi sine, stereo, libmp3lame 192k, 1 s, physical frequency",
+  "interface": "get_iplugin_eq_db_v1 native dB for both decoders; legacy conversion checked separately",
+  "individual_bands": [
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "band": 0,
+      "physical_hz": 31.25,
+      "requested_db": -12.0,
+      "measured_db": -10.1815,
+      "error_db": 1.8185
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "band": 0,
+      "physical_hz": 31.25,
+      "requested_db": 12.0,
+      "measured_db": 11.0547,
+      "error_db": -0.9453
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "band": 0,
+      "physical_hz": 31.25,
+      "requested_db": -12.0,
+      "measured_db": -12.0005,
+      "error_db": -0.0005
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "band": 0,
+      "physical_hz": 31.25,
+      "requested_db": 12.0,
+      "measured_db": 12.0004,
+      "error_db": 0.0004
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "band": 1,
+      "physical_hz": 62.5,
+      "requested_db": -12.0,
+      "measured_db": -4.7869,
+      "error_db": 7.2131
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "band": 1,
+      "physical_hz": 62.5,
+      "requested_db": 12.0,
+      "measured_db": 5.6927,
+      "error_db": -6.3073
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "band": 1,
+      "physical_hz": 62.5,
+      "requested_db": -12.0,
+      "measured_db": -12.0,
+      "error_db": -0.0
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "band": 1,
+      "physical_hz": 62.5,
+      "requested_db": 12.0,
+      "measured_db": 12.0,
+      "error_db": 0.0
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "band": 2,
+      "physical_hz": 125,
+      "requested_db": -12.0,
+      "measured_db": 1.7098,
+      "error_db": 13.7098
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "band": 2,
+      "physical_hz": 125,
+      "requested_db": 12.0,
+      "measured_db": -1.6466,
+      "error_db": -13.6466
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "band": 2,
+      "physical_hz": 125,
+      "requested_db": -12.0,
+      "measured_db": -12.0001,
+      "error_db": -0.0001
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "band": 2,
+      "physical_hz": 125,
+      "requested_db": 12.0,
+      "measured_db": 12.0,
+      "error_db": -0.0
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "band": 3,
+      "physical_hz": 250,
+      "requested_db": -12.0,
+      "measured_db": 1.4782,
+      "error_db": 13.4782
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "band": 3,
+      "physical_hz": 250,
+      "requested_db": 12.0,
+      "measured_db": -1.4495,
+      "error_db": -13.4495
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "band": 3,
+      "physical_hz": 250,
+      "requested_db": -12.0,
+      "measured_db": -11.9999,
+      "error_db": 0.0001
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "band": 3,
+      "physical_hz": 250,
+      "requested_db": 12.0,
+      "measured_db": 12.0,
+      "error_db": 0.0
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "band": 4,
+      "physical_hz": 500,
+      "requested_db": -12.0,
+      "measured_db": 1.5892,
+      "error_db": 13.5892
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "band": 4,
+      "physical_hz": 500,
+      "requested_db": 12.0,
+      "measured_db": -1.5471,
+      "error_db": -13.5471
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "band": 4,
+      "physical_hz": 500,
+      "requested_db": -12.0,
+      "measured_db": -12.0,
+      "error_db": 0.0
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "band": 4,
+      "physical_hz": 500,
+      "requested_db": 12.0,
+      "measured_db": 12.0,
+      "error_db": -0.0
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "band": 5,
+      "physical_hz": 1000,
+      "requested_db": -12.0,
+      "measured_db": 0.3674,
+      "error_db": 12.3674
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "band": 5,
+      "physical_hz": 1000,
+      "requested_db": 12.0,
+      "measured_db": -0.3274,
+      "error_db": -12.3274
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "band": 5,
+      "physical_hz": 1000,
+      "requested_db": -12.0,
+      "measured_db": -12.0,
+      "error_db": 0.0
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "band": 5,
+      "physical_hz": 1000,
+      "requested_db": 12.0,
+      "measured_db": 12.0,
+      "error_db": 0.0
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "band": 6,
+      "physical_hz": 2000,
+      "requested_db": -12.0,
+      "measured_db": 1.5193,
+      "error_db": 13.5193
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "band": 6,
+      "physical_hz": 2000,
+      "requested_db": 12.0,
+      "measured_db": -1.5189,
+      "error_db": -13.5189
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "band": 6,
+      "physical_hz": 2000,
+      "requested_db": -12.0,
+      "measured_db": -11.9999,
+      "error_db": 0.0001
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "band": 6,
+      "physical_hz": 2000,
+      "requested_db": 12.0,
+      "measured_db": 12.0,
+      "error_db": 0.0
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "band": 7,
+      "physical_hz": 4000,
+      "requested_db": -12.0,
+      "measured_db": 1.0776,
+      "error_db": 13.0776
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "band": 7,
+      "physical_hz": 4000,
+      "requested_db": 12.0,
+      "measured_db": -1.0772,
+      "error_db": -13.0772
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "band": 7,
+      "physical_hz": 4000,
+      "requested_db": -12.0,
+      "measured_db": -12.0002,
+      "error_db": -0.0002
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "band": 7,
+      "physical_hz": 4000,
+      "requested_db": 12.0,
+      "measured_db": 12.0,
+      "error_db": 0.0
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "band": 8,
+      "physical_hz": 8000,
+      "requested_db": -12.0,
+      "measured_db": 1.0111,
+      "error_db": 13.0111
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "band": 8,
+      "physical_hz": 8000,
+      "requested_db": 12.0,
+      "measured_db": -1.011,
+      "error_db": -13.011
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "band": 8,
+      "physical_hz": 8000,
+      "requested_db": -12.0,
+      "measured_db": -12.0,
+      "error_db": 0.0
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "band": 8,
+      "physical_hz": 8000,
+      "requested_db": 12.0,
+      "measured_db": 12.0,
+      "error_db": 0.0
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "band": 9,
+      "physical_hz": 16000,
+      "requested_db": -12.0,
+      "measured_db": -11.7022,
+      "error_db": 0.2978
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "band": 9,
+      "physical_hz": 16000,
+      "requested_db": 12.0,
+      "measured_db": 11.703,
+      "error_db": -0.297
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "band": 9,
+      "physical_hz": 16000,
+      "requested_db": -12.0,
+      "measured_db": -12.0001,
+      "error_db": -0.0001
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "band": 9,
+      "physical_hz": 16000,
+      "requested_db": 12.0,
+      "measured_db": 12.0001,
+      "error_db": 0.0001
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "band": 0,
+      "physical_hz": 31.25,
+      "requested_db": -12.0,
+      "measured_db": -10.5347,
+      "error_db": 1.4653
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "band": 0,
+      "physical_hz": 31.25,
+      "requested_db": 12.0,
+      "measured_db": 11.2544,
+      "error_db": -0.7456
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "band": 0,
+      "physical_hz": 31.25,
+      "requested_db": -12.0,
+      "measured_db": -11.9999,
+      "error_db": 0.0001
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "band": 0,
+      "physical_hz": 31.25,
+      "requested_db": 12.0,
+      "measured_db": 12.0,
+      "error_db": 0.0
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "band": 1,
+      "physical_hz": 62.5,
+      "requested_db": -12.0,
+      "measured_db": -4.223,
+      "error_db": 7.777
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "band": 1,
+      "physical_hz": 62.5,
+      "requested_db": 12.0,
+      "measured_db": 5.1017,
+      "error_db": -6.8983
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "band": 1,
+      "physical_hz": 62.5,
+      "requested_db": -12.0,
+      "measured_db": -12.0001,
+      "error_db": -0.0001
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "band": 1,
+      "physical_hz": 62.5,
+      "requested_db": 12.0,
+      "measured_db": 12.0,
+      "error_db": -0.0
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "band": 2,
+      "physical_hz": 125,
+      "requested_db": -12.0,
+      "measured_db": 1.9109,
+      "error_db": 13.9109
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "band": 2,
+      "physical_hz": 125,
+      "requested_db": 12.0,
+      "measured_db": -1.883,
+      "error_db": -13.883
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "band": 2,
+      "physical_hz": 125,
+      "requested_db": -12.0,
+      "measured_db": -12.0006,
+      "error_db": -0.0006
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "band": 2,
+      "physical_hz": 125,
+      "requested_db": 12.0,
+      "measured_db": 12.0,
+      "error_db": -0.0
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "band": 3,
+      "physical_hz": 250,
+      "requested_db": -12.0,
+      "measured_db": 0.8347,
+      "error_db": 12.8347
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "band": 3,
+      "physical_hz": 250,
+      "requested_db": 12.0,
+      "measured_db": -0.8258,
+      "error_db": -12.8258
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "band": 3,
+      "physical_hz": 250,
+      "requested_db": -12.0,
+      "measured_db": -11.9993,
+      "error_db": 0.0007
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "band": 3,
+      "physical_hz": 250,
+      "requested_db": 12.0,
+      "measured_db": 11.9999,
+      "error_db": -0.0001
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "band": 4,
+      "physical_hz": 500,
+      "requested_db": -12.0,
+      "measured_db": 1.2241,
+      "error_db": 13.2241
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "band": 4,
+      "physical_hz": 500,
+      "requested_db": 12.0,
+      "measured_db": -1.2174,
+      "error_db": -13.2174
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "band": 4,
+      "physical_hz": 500,
+      "requested_db": -12.0,
+      "measured_db": -12.0006,
+      "error_db": -0.0006
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "band": 4,
+      "physical_hz": 500,
+      "requested_db": 12.0,
+      "measured_db": 11.9995,
+      "error_db": -0.0005
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "band": 5,
+      "physical_hz": 1000,
+      "requested_db": -12.0,
+      "measured_db": 1.574,
+      "error_db": 13.574
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "band": 5,
+      "physical_hz": 1000,
+      "requested_db": 12.0,
+      "measured_db": -1.5714,
+      "error_db": -13.5714
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "band": 5,
+      "physical_hz": 1000,
+      "requested_db": -12.0,
+      "measured_db": -11.9987,
+      "error_db": 0.0013
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "band": 5,
+      "physical_hz": 1000,
+      "requested_db": 12.0,
+      "measured_db": 12.0,
+      "error_db": -0.0
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "band": 6,
+      "physical_hz": 2000,
+      "requested_db": -12.0,
+      "measured_db": 1.3113,
+      "error_db": 13.3113
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "band": 6,
+      "physical_hz": 2000,
+      "requested_db": 12.0,
+      "measured_db": -1.3113,
+      "error_db": -13.3113
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "band": 6,
+      "physical_hz": 2000,
+      "requested_db": -12.0,
+      "measured_db": -12.0008,
+      "error_db": -0.0008
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "band": 6,
+      "physical_hz": 2000,
+      "requested_db": 12.0,
+      "measured_db": 11.9996,
+      "error_db": -0.0004
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "band": 7,
+      "physical_hz": 4000,
+      "requested_db": -12.0,
+      "measured_db": 0.7008,
+      "error_db": 12.7008
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "band": 7,
+      "physical_hz": 4000,
+      "requested_db": 12.0,
+      "measured_db": -0.6993,
+      "error_db": -12.6993
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "band": 7,
+      "physical_hz": 4000,
+      "requested_db": -12.0,
+      "measured_db": -12.0001,
+      "error_db": -0.0001
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "band": 7,
+      "physical_hz": 4000,
+      "requested_db": 12.0,
+      "measured_db": 11.9997,
+      "error_db": -0.0003
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "band": 8,
+      "physical_hz": 8000,
+      "requested_db": -12.0,
+      "measured_db": 0.6673,
+      "error_db": 12.6673
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "band": 8,
+      "physical_hz": 8000,
+      "requested_db": 12.0,
+      "measured_db": -0.669,
+      "error_db": -12.669
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "band": 8,
+      "physical_hz": 8000,
+      "requested_db": -12.0,
+      "measured_db": -11.9985,
+      "error_db": 0.0015
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "band": 8,
+      "physical_hz": 8000,
+      "requested_db": 12.0,
+      "measured_db": 12.0008,
+      "error_db": 0.0008
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "band": 9,
+      "physical_hz": 16000,
+      "requested_db": -12.0,
+      "measured_db": -2.8946,
+      "error_db": 9.1054
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "band": 9,
+      "physical_hz": 16000,
+      "requested_db": 12.0,
+      "measured_db": 2.8992,
+      "error_db": -9.1008
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "band": 9,
+      "physical_hz": 16000,
+      "requested_db": -12.0,
+      "measured_db": -12.0016,
+      "error_db": -0.0016
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "band": 9,
+      "physical_hz": 16000,
+      "requested_db": 12.0,
+      "measured_db": 11.9989,
+      "error_db": -0.0011
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "band": 0,
+      "physical_hz": 31.25,
+      "requested_db": -12.0,
+      "measured_db": -9.2089,
+      "error_db": 2.7911
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "band": 0,
+      "physical_hz": 31.25,
+      "requested_db": 12.0,
+      "measured_db": 10.1461,
+      "error_db": -1.8539
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "band": 0,
+      "physical_hz": 31.25,
+      "requested_db": -12.0,
+      "measured_db": -12.0001,
+      "error_db": -0.0001
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "band": 0,
+      "physical_hz": 31.25,
+      "requested_db": 12.0,
+      "measured_db": 12.0001,
+      "error_db": 0.0001
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "band": 1,
+      "physical_hz": 62.5,
+      "requested_db": -12.0,
+      "measured_db": -7.2122,
+      "error_db": 4.7878
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "band": 1,
+      "physical_hz": 62.5,
+      "requested_db": 12.0,
+      "measured_db": 8.0698,
+      "error_db": -3.9302
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "band": 1,
+      "physical_hz": 62.5,
+      "requested_db": -12.0,
+      "measured_db": -12.0003,
+      "error_db": -0.0003
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "band": 1,
+      "physical_hz": 62.5,
+      "requested_db": 12.0,
+      "measured_db": 12.0,
+      "error_db": 0.0
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "band": 2,
+      "physical_hz": 125,
+      "requested_db": -12.0,
+      "measured_db": -0.0127,
+      "error_db": 11.9873
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "band": 2,
+      "physical_hz": 125,
+      "requested_db": 12.0,
+      "measured_db": 0.4405,
+      "error_db": -11.5595
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "band": 2,
+      "physical_hz": 125,
+      "requested_db": -12.0,
+      "measured_db": -11.9997,
+      "error_db": 0.0003
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "band": 2,
+      "physical_hz": 125,
+      "requested_db": 12.0,
+      "measured_db": 12.0,
+      "error_db": -0.0
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "band": 3,
+      "physical_hz": 250,
+      "requested_db": -12.0,
+      "measured_db": 0.0258,
+      "error_db": 12.0258
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "band": 3,
+      "physical_hz": 250,
+      "requested_db": 12.0,
+      "measured_db": -0.0029,
+      "error_db": -12.0029
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "band": 3,
+      "physical_hz": 250,
+      "requested_db": -12.0,
+      "measured_db": -12.0011,
+      "error_db": -0.0011
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "band": 3,
+      "physical_hz": 250,
+      "requested_db": 12.0,
+      "measured_db": 11.9997,
+      "error_db": -0.0003
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "band": 4,
+      "physical_hz": 500,
+      "requested_db": -12.0,
+      "measured_db": -1.2432,
+      "error_db": 10.7568
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "band": 4,
+      "physical_hz": 500,
+      "requested_db": 12.0,
+      "measured_db": 1.3162,
+      "error_db": -10.6838
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "band": 4,
+      "physical_hz": 500,
+      "requested_db": -12.0,
+      "measured_db": -11.9985,
+      "error_db": 0.0015
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "band": 4,
+      "physical_hz": 500,
+      "requested_db": 12.0,
+      "measured_db": 11.9998,
+      "error_db": -0.0002
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "band": 5,
+      "physical_hz": 1000,
+      "requested_db": -12.0,
+      "measured_db": -2.1442,
+      "error_db": 9.8558
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "band": 5,
+      "physical_hz": 1000,
+      "requested_db": 12.0,
+      "measured_db": 2.1487,
+      "error_db": -9.8513
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "band": 5,
+      "physical_hz": 1000,
+      "requested_db": -12.0,
+      "measured_db": -11.9989,
+      "error_db": 0.0011
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "band": 5,
+      "physical_hz": 1000,
+      "requested_db": 12.0,
+      "measured_db": 12.0001,
+      "error_db": 0.0001
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "band": 6,
+      "physical_hz": 2000,
+      "requested_db": -12.0,
+      "measured_db": 0.9728,
+      "error_db": 12.9728
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "band": 6,
+      "physical_hz": 2000,
+      "requested_db": 12.0,
+      "measured_db": -0.9701,
+      "error_db": -12.9701
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "band": 6,
+      "physical_hz": 2000,
+      "requested_db": -12.0,
+      "measured_db": -12.0004,
+      "error_db": -0.0004
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "band": 6,
+      "physical_hz": 2000,
+      "requested_db": 12.0,
+      "measured_db": 11.9993,
+      "error_db": -0.0007
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "band": 7,
+      "physical_hz": 4000,
+      "requested_db": -12.0,
+      "measured_db": 1.1758,
+      "error_db": 13.1758
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "band": 7,
+      "physical_hz": 4000,
+      "requested_db": 12.0,
+      "measured_db": -1.1738,
+      "error_db": -13.1738
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "band": 7,
+      "physical_hz": 4000,
+      "requested_db": -12.0,
+      "measured_db": -11.9985,
+      "error_db": 0.0015
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "band": 7,
+      "physical_hz": 4000,
+      "requested_db": 12.0,
+      "measured_db": 12.0002,
+      "error_db": 0.0002
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "band": 8,
+      "physical_hz": 8000,
+      "requested_db": -12.0,
+      "measured_db": 1.066,
+      "error_db": 13.066
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "band": 8,
+      "physical_hz": 8000,
+      "requested_db": 12.0,
+      "measured_db": -1.0638,
+      "error_db": -13.0638
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "band": 8,
+      "physical_hz": 8000,
+      "requested_db": -12.0,
+      "measured_db": -11.9953,
+      "error_db": 0.0047
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "band": 8,
+      "physical_hz": 8000,
+      "requested_db": 12.0,
+      "measured_db": 12.0013,
+      "error_db": 0.0013
+    }
+  ],
+  "bypass_preamp": [
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "kind": "bypass",
+      "same_hash_as_plain": true,
+      "flat_same_hash_as_plain": true
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "kind": "preamp",
+      "requested_db": -6.0,
+      "measured_db": -6.002,
+      "error_db": -0.002
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "kind": "preamp",
+      "requested_db": 6.0,
+      "measured_db": 6.001,
+      "error_db": 0.001
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "kind": "bypass",
+      "same_hash_as_plain": true,
+      "flat_same_hash_as_plain": true
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "kind": "preamp",
+      "requested_db": -6.0,
+      "measured_db": -5.9999,
+      "error_db": 0.0001
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "kind": "preamp",
+      "requested_db": 6.0,
+      "measured_db": 6.0,
+      "error_db": 0.0
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "kind": "bypass",
+      "same_hash_as_plain": true,
+      "flat_same_hash_as_plain": true
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "kind": "preamp",
+      "requested_db": -6.0,
+      "measured_db": -6.003,
+      "error_db": -0.003
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "kind": "preamp",
+      "requested_db": 6.0,
+      "measured_db": 6.001,
+      "error_db": 0.001
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "kind": "bypass",
+      "same_hash_as_plain": true,
+      "flat_same_hash_as_plain": true
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "kind": "preamp",
+      "requested_db": -6.0,
+      "measured_db": -5.9987,
+      "error_db": 0.0013
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "kind": "preamp",
+      "requested_db": 6.0,
+      "measured_db": 6.0001,
+      "error_db": 0.0001
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "kind": "bypass",
+      "same_hash_as_plain": true,
+      "flat_same_hash_as_plain": true
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "kind": "preamp",
+      "requested_db": -6.0,
+      "measured_db": -6.0034,
+      "error_db": -0.0034
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "kind": "preamp",
+      "requested_db": 6.0,
+      "measured_db": 6.0006,
+      "error_db": 0.0006
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "kind": "bypass",
+      "same_hash_as_plain": true,
+      "flat_same_hash_as_plain": true
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "kind": "preamp",
+      "requested_db": -6.0,
+      "measured_db": -5.9988,
+      "error_db": 0.0012
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "kind": "preamp",
+      "requested_db": 6.0,
+      "measured_db": 6.0001,
+      "error_db": 0.0001
+    }
+  ],
+  "combined_curves": [
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "physical_hz": 250.0,
+      "curve": "Rock",
+      "measured_db": -0.3395
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "physical_hz": 250.0,
+      "curve": "Rock",
+      "measured_db": -6.466
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "physical_hz": 1000.0,
+      "curve": "Rock",
+      "measured_db": -2.6542
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "physical_hz": 1000.0,
+      "curve": "Rock",
+      "measured_db": 3.5771
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "physical_hz": 4000.0,
+      "curve": "Rock",
+      "measured_db": 3.7644
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "physical_hz": 4000.0,
+      "curve": "Rock",
+      "measured_db": 10.2774
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "physical_hz": 250.0,
+      "curve": "Rock",
+      "measured_db": 1.4113
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "physical_hz": 250.0,
+      "curve": "Rock",
+      "measured_db": -6.4654
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "physical_hz": 1000.0,
+      "curve": "Rock",
+      "measured_db": -3.6245
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "physical_hz": 1000.0,
+      "curve": "Rock",
+      "measured_db": 3.5898
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "physical_hz": 4000.0,
+      "curve": "Rock",
+      "measured_db": 3.3681
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "physical_hz": 4000.0,
+      "curve": "Rock",
+      "measured_db": 10.3922
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "physical_hz": 250.0,
+      "curve": "Rock",
+      "measured_db": -3.527
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "physical_hz": 250.0,
+      "curve": "Rock",
+      "measured_db": -6.4701
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "physical_hz": 1000.0,
+      "curve": "Rock",
+      "measured_db": -1.6604
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "physical_hz": 1000.0,
+      "curve": "Rock",
+      "measured_db": 3.5126
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "physical_hz": 4000.0,
+      "curve": "Rock",
+      "measured_db": 5.1747
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "physical_hz": 4000.0,
+      "curve": "Rock",
+      "measured_db": 9.734
+    }
+  ],
+  "presets": [
+    {
+      "decoder": "mpg123",
+      "name": "Classical",
+      "rate": 44100,
+      "physical_hz": 1000.0,
+      "measured_db": -0.0289
+    },
+    {
+      "decoder": "ffaudio",
+      "name": "Classical",
+      "rate": 44100,
+      "physical_hz": 1000.0,
+      "measured_db": -1.8491
+    },
+    {
+      "decoder": "mpg123",
+      "name": "Club",
+      "rate": 44100,
+      "physical_hz": 1000.0,
+      "measured_db": 3.622
+    },
+    {
+      "decoder": "ffaudio",
+      "name": "Club",
+      "rate": 44100,
+      "physical_hz": 1000.0,
+      "measured_db": 5.6552
+    },
+    {
+      "decoder": "mpg123",
+      "name": "Dance",
+      "rate": 44100,
+      "physical_hz": 1000.0,
+      "measured_db": -0.1115
+    },
+    {
+      "decoder": "ffaudio",
+      "name": "Dance",
+      "rate": 44100,
+      "physical_hz": 1000.0,
+      "measured_db": -5.8074
+    },
+    {
+      "decoder": "mpg123",
+      "name": "Full Bass & Treble",
+      "rate": 44100,
+      "physical_hz": 1000.0,
+      "measured_db": -3.3894
+    },
+    {
+      "decoder": "ffaudio",
+      "name": "Full Bass & Treble",
+      "rate": 44100,
+      "physical_hz": 1000.0,
+      "measured_db": 1.7987
+    },
+    {
+      "decoder": "mpg123",
+      "name": "Full Bass",
+      "rate": 44100,
+      "physical_hz": 1000.0,
+      "measured_db": 1.0985
+    },
+    {
+      "decoder": "ffaudio",
+      "name": "Full Bass",
+      "rate": 44100,
+      "physical_hz": 1000.0,
+      "measured_db": -4.4575
+    },
+    {
+      "decoder": "mpg123",
+      "name": "Full Treble",
+      "rate": 44100,
+      "physical_hz": 1000.0,
+      "measured_db": 1.5061
+    },
+    {
+      "decoder": "ffaudio",
+      "name": "Full Treble",
+      "rate": 44100,
+      "physical_hz": 1000.0,
+      "measured_db": 10.846
+    },
+    {
+      "decoder": "mpg123",
+      "name": "Laptop Speakers/Headphones",
+      "rate": 44100,
+      "physical_hz": 1000.0,
+      "measured_db": -1.8293
+    },
+    {
+      "decoder": "ffaudio",
+      "name": "Laptop Speakers/Headphones",
+      "rate": 44100,
+      "physical_hz": 1000.0,
+      "measured_db": 1.7342
+    },
+    {
+      "decoder": "mpg123",
+      "name": "Large Hall",
+      "rate": 44100,
+      "physical_hz": 1000.0,
+      "measured_db": 0.2102
+    },
+    {
+      "decoder": "ffaudio",
+      "name": "Large Hall",
+      "rate": 44100,
+      "physical_hz": 1000.0,
+      "measured_db": -4.0989
+    },
+    {
+      "decoder": "mpg123",
+      "name": "Live",
+      "rate": 44100,
+      "physical_hz": 1000.0,
+      "measured_db": 3.6036
+    },
+    {
+      "decoder": "ffaudio",
+      "name": "Live",
+      "rate": 44100,
+      "physical_hz": 1000.0,
+      "measured_db": 5.8797
+    },
+    {
+      "decoder": "mpg123",
+      "name": "Party",
+      "rate": 44100,
+      "physical_hz": 1000.0,
+      "measured_db": 0.0123
+    },
+    {
+      "decoder": "ffaudio",
+      "name": "Party",
+      "rate": 44100,
+      "physical_hz": 1000.0,
+      "measured_db": 0.0845
+    },
+    {
+      "decoder": "mpg123",
+      "name": "Pop",
+      "rate": 44100,
+      "physical_hz": 1000.0,
+      "measured_db": 3.3857
+    },
+    {
+      "decoder": "ffaudio",
+      "name": "Pop",
+      "rate": 44100,
+      "physical_hz": 1000.0,
+      "measured_db": -0.1915
+    },
+    {
+      "decoder": "mpg123",
+      "name": "Reggae",
+      "rate": 44100,
+      "physical_hz": 1000.0,
+      "measured_db": -0.2352
+    },
+    {
+      "decoder": "ffaudio",
+      "name": "Reggae",
+      "rate": 44100,
+      "physical_hz": 1000.0,
+      "measured_db": 4.9466
+    },
+    {
+      "decoder": "mpg123",
+      "name": "Rock",
+      "rate": 44100,
+      "physical_hz": 1000.0,
+      "measured_db": -2.6542
+    },
+    {
+      "decoder": "ffaudio",
+      "name": "Rock",
+      "rate": 44100,
+      "physical_hz": 1000.0,
+      "measured_db": 3.5771
+    },
+    {
+      "decoder": "mpg123",
+      "name": "Ska",
+      "rate": 44100,
+      "physical_hz": 1000.0,
+      "measured_db": 2.3806
+    },
+    {
+      "decoder": "ffaudio",
+      "name": "Ska",
+      "rate": 44100,
+      "physical_hz": 1000.0,
+      "measured_db": 6.4861
+    },
+    {
+      "decoder": "mpg123",
+      "name": "Soft Rock",
+      "rate": 44100,
+      "physical_hz": 1000.0,
+      "measured_db": -2.7715
+    },
+    {
+      "decoder": "ffaudio",
+      "name": "Soft Rock",
+      "rate": 44100,
+      "physical_hz": 1000.0,
+      "measured_db": -5.2678
+    },
+    {
+      "decoder": "mpg123",
+      "name": "Soft",
+      "rate": 44100,
+      "physical_hz": 1000.0,
+      "measured_db": -1.0423
+    },
+    {
+      "decoder": "ffaudio",
+      "name": "Soft",
+      "rate": 44100,
+      "physical_hz": 1000.0,
+      "measured_db": 4.145
+    },
+    {
+      "decoder": "mpg123",
+      "name": "Techno",
+      "rate": 44100,
+      "physical_hz": 1000.0,
+      "measured_db": -3.3192
+    },
+    {
+      "decoder": "ffaudio",
+      "name": "Techno",
+      "rate": 44100,
+      "physical_hz": 1000.0,
+      "measured_db": 0.723
+    }
+  ],
+  "stereo_isolation": [
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "band": 5,
+      "requested_db": 6.0,
+      "left_rms": 2700.066208,
+      "right_peak": 0.0,
+      "right_rms": 0.0
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "band": 5,
+      "requested_db": 6.0,
+      "left_rms": 5604.335096,
+      "right_peak": 0.0,
+      "right_rms": 0.0
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "band": 5,
+      "requested_db": 6.0,
+      "left_rms": 2542.362159,
+      "right_peak": 0.0,
+      "right_rms": 0.0
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "band": 5,
+      "requested_db": 6.0,
+      "left_rms": 5604.334079,
+      "right_peak": 0.0,
+      "right_rms": 0.0
+    }
+  ],
+  "legacy_compatibility": [
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "legacy_db": 6.0206,
+      "legacy_hash": "b5571df242f6a11d8dd99361591548be8668f129130aa5b5164d74454fae185c",
+      "native_hash": "b5571df242f6a11d8dd99361591548be8668f129130aa5b5164d74454fae185c",
+      "identical": true
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "legacy_db": 6.0206,
+      "legacy_hash": "8961846cb394b067801fa356b71465793eff1d3c718263707ee2de25409ac522",
+      "native_hash": "8961846cb394b067801fa356b71465793eff1d3c718263707ee2de25409ac522",
+      "identical": true
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "legacy_db": 6.0206,
+      "legacy_hash": "237cafe3378942cda77165ecd84d9b3cba95275b85d9a91fa02382fba43559e8",
+      "native_hash": "237cafe3378942cda77165ecd84d9b3cba95275b85d9a91fa02382fba43559e8",
+      "identical": true
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "legacy_db": 6.0206,
+      "legacy_hash": "82cc6b0763f36bd8d988bea6bf08b2e2db81b9178f77abcd6c2a2879e73ed3d6",
+      "native_hash": "82cc6b0763f36bd8d988bea6bf08b2e2db81b9178f77abcd6c2a2879e73ed3d6",
+      "identical": true
+    }
+  ],
+  "band_bypass_at_nyquist": [
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "band": 9,
+      "measured_db": 0.0052
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "band": 9,
+      "measured_db": 0.0
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 24000,
+      "band": 8,
+      "measured_db": -0.0875
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 24000,
+      "band": 8,
+      "measured_db": 0.0929
+    }
+  ],
+  "reported_band_hz_accuracy": [
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "band": 0,
+      "reported_hz": 19.1406,
+      "requested_db": -12.0,
+      "measured_db": -11.2287,
+      "error_db": 0.7713
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "band": 0,
+      "reported_hz": 19.1406,
+      "requested_db": 12.0,
+      "measured_db": 11.7146,
+      "error_db": -0.2854
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "band": 1,
+      "reported_hz": 153.125,
+      "requested_db": -12.0,
+      "measured_db": -11.2105,
+      "error_db": 0.7895
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "band": 1,
+      "reported_hz": 153.125,
+      "requested_db": 12.0,
+      "measured_db": 11.3824,
+      "error_db": -0.6176
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "band": 2,
+      "reported_hz": 306.25,
+      "requested_db": -12.0,
+      "measured_db": -10.5134,
+      "error_db": 1.4866
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "band": 2,
+      "reported_hz": 306.25,
+      "requested_db": 12.0,
+      "measured_db": 10.6112,
+      "error_db": -1.3888
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "band": 3,
+      "reported_hz": 612.5,
+      "requested_db": -12.0,
+      "measured_db": -11.553,
+      "error_db": 0.447
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "band": 3,
+      "reported_hz": 612.5,
+      "requested_db": 12.0,
+      "measured_db": 11.5983,
+      "error_db": -0.4017
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "band": 4,
+      "reported_hz": 995.3125,
+      "requested_db": -12.0,
+      "measured_db": -11.7358,
+      "error_db": 0.2642
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "band": 4,
+      "reported_hz": 995.3125,
+      "requested_db": 12.0,
+      "measured_db": 11.7493,
+      "error_db": -0.2507
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "band": 5,
+      "reported_hz": 2985.9375,
+      "requested_db": -12.0,
+      "measured_db": -11.9923,
+      "error_db": 0.0077
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "band": 5,
+      "reported_hz": 2985.9375,
+      "requested_db": 12.0,
+      "measured_db": 11.9917,
+      "error_db": -0.0083
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "band": 6,
+      "reported_hz": 6010.1562,
+      "requested_db": -12.0,
+      "measured_db": -12.001,
+      "error_db": -0.001
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "band": 6,
+      "reported_hz": 6010.1562,
+      "requested_db": 12.0,
+      "measured_db": 11.9988,
+      "error_db": -0.0012
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "band": 7,
+      "reported_hz": 11982.0312,
+      "requested_db": -12.0,
+      "measured_db": -12.0021,
+      "error_db": -0.0021
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "band": 7,
+      "reported_hz": 11982.0312,
+      "requested_db": 12.0,
+      "measured_db": 12.0008,
+      "error_db": 0.0008
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "band": 8,
+      "reported_hz": 14010.9375,
+      "requested_db": -12.0,
+      "measured_db": -11.9913,
+      "error_db": 0.0087
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "band": 8,
+      "reported_hz": 14010.9375,
+      "requested_db": 12.0,
+      "measured_db": 11.9908,
+      "error_db": -0.0092
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "band": 9,
+      "reported_hz": 16001.5625,
+      "requested_db": -12.0,
+      "measured_db": -11.7012,
+      "error_db": 0.2988
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 44100,
+      "band": 9,
+      "reported_hz": 16001.5625,
+      "requested_db": 12.0,
+      "measured_db": 11.7032,
+      "error_db": -0.2968
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "band": 0,
+      "reported_hz": 31.25,
+      "requested_db": -12.0,
+      "measured_db": -12.0005,
+      "error_db": -0.0005
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "band": 0,
+      "reported_hz": 31.25,
+      "requested_db": 12.0,
+      "measured_db": 12.0004,
+      "error_db": 0.0004
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "band": 1,
+      "reported_hz": 62.5,
+      "requested_db": -12.0,
+      "measured_db": -12.0,
+      "error_db": -0.0
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "band": 1,
+      "reported_hz": 62.5,
+      "requested_db": 12.0,
+      "measured_db": 12.0,
+      "error_db": 0.0
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "band": 2,
+      "reported_hz": 125.0,
+      "requested_db": -12.0,
+      "measured_db": -12.0001,
+      "error_db": -0.0001
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "band": 2,
+      "reported_hz": 125.0,
+      "requested_db": 12.0,
+      "measured_db": 12.0,
+      "error_db": -0.0
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "band": 3,
+      "reported_hz": 250.0,
+      "requested_db": -12.0,
+      "measured_db": -11.9999,
+      "error_db": 0.0001
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "band": 3,
+      "reported_hz": 250.0,
+      "requested_db": 12.0,
+      "measured_db": 12.0,
+      "error_db": 0.0
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "band": 4,
+      "reported_hz": 500.0,
+      "requested_db": -12.0,
+      "measured_db": -12.0,
+      "error_db": 0.0
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "band": 4,
+      "reported_hz": 500.0,
+      "requested_db": 12.0,
+      "measured_db": 12.0,
+      "error_db": -0.0
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "band": 5,
+      "reported_hz": 1000.0,
+      "requested_db": -12.0,
+      "measured_db": -12.0,
+      "error_db": 0.0
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "band": 5,
+      "reported_hz": 1000.0,
+      "requested_db": 12.0,
+      "measured_db": 12.0,
+      "error_db": 0.0
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "band": 6,
+      "reported_hz": 2000.0,
+      "requested_db": -12.0,
+      "measured_db": -11.9999,
+      "error_db": 0.0001
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "band": 6,
+      "reported_hz": 2000.0,
+      "requested_db": 12.0,
+      "measured_db": 12.0,
+      "error_db": 0.0
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "band": 7,
+      "reported_hz": 4000.0,
+      "requested_db": -12.0,
+      "measured_db": -12.0002,
+      "error_db": -0.0002
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "band": 7,
+      "reported_hz": 4000.0,
+      "requested_db": 12.0,
+      "measured_db": 12.0,
+      "error_db": 0.0
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "band": 8,
+      "reported_hz": 8000.0,
+      "requested_db": -12.0,
+      "measured_db": -12.0,
+      "error_db": 0.0
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "band": 8,
+      "reported_hz": 8000.0,
+      "requested_db": 12.0,
+      "measured_db": 12.0,
+      "error_db": 0.0
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "band": 9,
+      "reported_hz": 16000.0,
+      "requested_db": -12.0,
+      "measured_db": -12.0001,
+      "error_db": -0.0001
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 44100,
+      "band": 9,
+      "reported_hz": 16000.0,
+      "requested_db": 12.0,
+      "measured_db": 12.0001,
+      "error_db": 0.0001
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "band": 0,
+      "reported_hz": 20.8333,
+      "requested_db": -12.0,
+      "measured_db": -11.3208,
+      "error_db": 0.6792
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "band": 0,
+      "reported_hz": 20.8333,
+      "requested_db": 12.0,
+      "measured_db": 11.7432,
+      "error_db": -0.2568
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "band": 1,
+      "reported_hz": 166.6667,
+      "requested_db": -12.0,
+      "measured_db": -11.1949,
+      "error_db": 0.8051
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "band": 1,
+      "reported_hz": 166.6667,
+      "requested_db": 12.0,
+      "measured_db": 11.383,
+      "error_db": -0.617
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "band": 2,
+      "reported_hz": 333.3333,
+      "requested_db": -12.0,
+      "measured_db": -10.5418,
+      "error_db": 1.4582
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "band": 2,
+      "reported_hz": 333.3333,
+      "requested_db": 12.0,
+      "measured_db": 10.6197,
+      "error_db": -1.3803
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "band": 3,
+      "reported_hz": 666.6667,
+      "requested_db": -12.0,
+      "measured_db": -11.5489,
+      "error_db": 0.4511
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "band": 3,
+      "reported_hz": 666.6667,
+      "requested_db": 12.0,
+      "measured_db": 11.597,
+      "error_db": -0.403
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "band": 4,
+      "reported_hz": 1083.3333,
+      "requested_db": -12.0,
+      "measured_db": -11.7333,
+      "error_db": 0.2667
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "band": 4,
+      "reported_hz": 1083.3333,
+      "requested_db": 12.0,
+      "measured_db": 11.75,
+      "error_db": -0.25
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "band": 5,
+      "reported_hz": 3250.0,
+      "requested_db": -12.0,
+      "measured_db": -11.9927,
+      "error_db": 0.0073
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "band": 5,
+      "reported_hz": 3250.0,
+      "requested_db": 12.0,
+      "measured_db": 11.9921,
+      "error_db": -0.0079
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "band": 6,
+      "reported_hz": 6541.6667,
+      "requested_db": -12.0,
+      "measured_db": -12.0015,
+      "error_db": -0.0015
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "band": 6,
+      "reported_hz": 6541.6667,
+      "requested_db": 12.0,
+      "measured_db": 11.999,
+      "error_db": -0.001
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "band": 7,
+      "reported_hz": 13041.6667,
+      "requested_db": -12.0,
+      "measured_db": -12.0031,
+      "error_db": -0.0031
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "band": 7,
+      "reported_hz": 13041.6667,
+      "requested_db": 12.0,
+      "measured_db": 12.0009,
+      "error_db": 0.0009
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "band": 8,
+      "reported_hz": 15250.0,
+      "requested_db": -12.0,
+      "measured_db": -11.9913,
+      "error_db": 0.0087
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "band": 8,
+      "reported_hz": 15250.0,
+      "requested_db": 12.0,
+      "measured_db": 11.9907,
+      "error_db": -0.0093
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "band": 9,
+      "reported_hz": 17416.6667,
+      "requested_db": -12.0,
+      "measured_db": -11.6996,
+      "error_db": 0.3004
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 48000,
+      "band": 9,
+      "reported_hz": 17416.6667,
+      "requested_db": 12.0,
+      "measured_db": 11.7028,
+      "error_db": -0.2972
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "band": 0,
+      "reported_hz": 31.25,
+      "requested_db": -12.0,
+      "measured_db": -11.9999,
+      "error_db": 0.0001
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "band": 0,
+      "reported_hz": 31.25,
+      "requested_db": 12.0,
+      "measured_db": 12.0,
+      "error_db": 0.0
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "band": 1,
+      "reported_hz": 62.5,
+      "requested_db": -12.0,
+      "measured_db": -12.0001,
+      "error_db": -0.0001
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "band": 1,
+      "reported_hz": 62.5,
+      "requested_db": 12.0,
+      "measured_db": 12.0,
+      "error_db": -0.0
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "band": 2,
+      "reported_hz": 125.0,
+      "requested_db": -12.0,
+      "measured_db": -12.0006,
+      "error_db": -0.0006
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "band": 2,
+      "reported_hz": 125.0,
+      "requested_db": 12.0,
+      "measured_db": 12.0,
+      "error_db": -0.0
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "band": 3,
+      "reported_hz": 250.0,
+      "requested_db": -12.0,
+      "measured_db": -11.9993,
+      "error_db": 0.0007
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "band": 3,
+      "reported_hz": 250.0,
+      "requested_db": 12.0,
+      "measured_db": 11.9999,
+      "error_db": -0.0001
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "band": 4,
+      "reported_hz": 500.0,
+      "requested_db": -12.0,
+      "measured_db": -12.0006,
+      "error_db": -0.0006
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "band": 4,
+      "reported_hz": 500.0,
+      "requested_db": 12.0,
+      "measured_db": 11.9995,
+      "error_db": -0.0005
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "band": 5,
+      "reported_hz": 1000.0,
+      "requested_db": -12.0,
+      "measured_db": -11.9987,
+      "error_db": 0.0013
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "band": 5,
+      "reported_hz": 1000.0,
+      "requested_db": 12.0,
+      "measured_db": 12.0,
+      "error_db": -0.0
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "band": 6,
+      "reported_hz": 2000.0,
+      "requested_db": -12.0,
+      "measured_db": -12.0008,
+      "error_db": -0.0008
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "band": 6,
+      "reported_hz": 2000.0,
+      "requested_db": 12.0,
+      "measured_db": 11.9996,
+      "error_db": -0.0004
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "band": 7,
+      "reported_hz": 4000.0,
+      "requested_db": -12.0,
+      "measured_db": -12.0001,
+      "error_db": -0.0001
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "band": 7,
+      "reported_hz": 4000.0,
+      "requested_db": 12.0,
+      "measured_db": 11.9997,
+      "error_db": -0.0003
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "band": 8,
+      "reported_hz": 8000.0,
+      "requested_db": -12.0,
+      "measured_db": -11.9985,
+      "error_db": 0.0015
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "band": 8,
+      "reported_hz": 8000.0,
+      "requested_db": 12.0,
+      "measured_db": 12.0008,
+      "error_db": 0.0008
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "band": 9,
+      "reported_hz": 16000.0,
+      "requested_db": -12.0,
+      "measured_db": -12.0016,
+      "error_db": -0.0016
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 48000,
+      "band": 9,
+      "reported_hz": 16000.0,
+      "requested_db": 12.0,
+      "measured_db": 11.9989,
+      "error_db": -0.0011
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "band": 0,
+      "reported_hz": 13.8889,
+      "requested_db": -12.0,
+      "measured_db": -11.2014,
+      "error_db": 0.7986
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "band": 0,
+      "reported_hz": 13.8889,
+      "requested_db": 12.0,
+      "measured_db": 11.7295,
+      "error_db": -0.2705
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "band": 1,
+      "reported_hz": 111.1111,
+      "requested_db": -12.0,
+      "measured_db": -11.1428,
+      "error_db": 0.8572
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "band": 1,
+      "reported_hz": 111.1111,
+      "requested_db": 12.0,
+      "measured_db": 11.3751,
+      "error_db": -0.6249
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "band": 2,
+      "reported_hz": 222.2222,
+      "requested_db": -12.0,
+      "measured_db": -10.4747,
+      "error_db": 1.5253
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "band": 2,
+      "reported_hz": 222.2222,
+      "requested_db": 12.0,
+      "measured_db": 10.6011,
+      "error_db": -1.3989
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "band": 3,
+      "reported_hz": 444.4444,
+      "requested_db": -12.0,
+      "measured_db": -11.5338,
+      "error_db": 0.4662
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "band": 3,
+      "reported_hz": 444.4444,
+      "requested_db": 12.0,
+      "measured_db": 11.5938,
+      "error_db": -0.4062
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "band": 4,
+      "reported_hz": 722.2222,
+      "requested_db": -12.0,
+      "measured_db": -11.7301,
+      "error_db": 0.2699
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "band": 4,
+      "reported_hz": 722.2222,
+      "requested_db": 12.0,
+      "measured_db": 11.7467,
+      "error_db": -0.2533
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "band": 5,
+      "reported_hz": 2166.6667,
+      "requested_db": -12.0,
+      "measured_db": -11.9898,
+      "error_db": 0.0102
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "band": 5,
+      "reported_hz": 2166.6667,
+      "requested_db": 12.0,
+      "measured_db": 11.9912,
+      "error_db": -0.0088
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "band": 6,
+      "reported_hz": 4361.1111,
+      "requested_db": -12.0,
+      "measured_db": -11.9997,
+      "error_db": 0.0003
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "band": 6,
+      "reported_hz": 4361.1111,
+      "requested_db": 12.0,
+      "measured_db": 11.9984,
+      "error_db": -0.0016
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "band": 7,
+      "reported_hz": 8694.4444,
+      "requested_db": -12.0,
+      "measured_db": -11.9996,
+      "error_db": 0.0004
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "band": 7,
+      "reported_hz": 8694.4444,
+      "requested_db": 12.0,
+      "measured_db": 12.0004,
+      "error_db": 0.0004
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "band": 8,
+      "reported_hz": 10166.6667,
+      "requested_db": -12.0,
+      "measured_db": -11.9864,
+      "error_db": 0.0136
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "band": 8,
+      "reported_hz": 10166.6667,
+      "requested_db": 12.0,
+      "measured_db": 11.9902,
+      "error_db": -0.0098
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "band": 9,
+      "reported_hz": 11611.1111,
+      "requested_db": -12.0,
+      "measured_db": -11.6983,
+      "error_db": 0.3017
+    },
+    {
+      "decoder": "mpg123",
+      "rate": 32000,
+      "band": 9,
+      "reported_hz": 11611.1111,
+      "requested_db": 12.0,
+      "measured_db": 11.7024,
+      "error_db": -0.2976
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "band": 0,
+      "reported_hz": 31.25,
+      "requested_db": -12.0,
+      "measured_db": -12.0001,
+      "error_db": -0.0001
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "band": 0,
+      "reported_hz": 31.25,
+      "requested_db": 12.0,
+      "measured_db": 12.0001,
+      "error_db": 0.0001
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "band": 1,
+      "reported_hz": 62.5,
+      "requested_db": -12.0,
+      "measured_db": -12.0003,
+      "error_db": -0.0003
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "band": 1,
+      "reported_hz": 62.5,
+      "requested_db": 12.0,
+      "measured_db": 12.0,
+      "error_db": 0.0
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "band": 2,
+      "reported_hz": 125.0,
+      "requested_db": -12.0,
+      "measured_db": -11.9997,
+      "error_db": 0.0003
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "band": 2,
+      "reported_hz": 125.0,
+      "requested_db": 12.0,
+      "measured_db": 12.0,
+      "error_db": -0.0
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "band": 3,
+      "reported_hz": 250.0,
+      "requested_db": -12.0,
+      "measured_db": -12.0011,
+      "error_db": -0.0011
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "band": 3,
+      "reported_hz": 250.0,
+      "requested_db": 12.0,
+      "measured_db": 11.9997,
+      "error_db": -0.0003
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "band": 4,
+      "reported_hz": 500.0,
+      "requested_db": -12.0,
+      "measured_db": -11.9985,
+      "error_db": 0.0015
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "band": 4,
+      "reported_hz": 500.0,
+      "requested_db": 12.0,
+      "measured_db": 11.9998,
+      "error_db": -0.0002
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "band": 5,
+      "reported_hz": 1000.0,
+      "requested_db": -12.0,
+      "measured_db": -11.9989,
+      "error_db": 0.0011
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "band": 5,
+      "reported_hz": 1000.0,
+      "requested_db": 12.0,
+      "measured_db": 12.0001,
+      "error_db": 0.0001
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "band": 6,
+      "reported_hz": 2000.0,
+      "requested_db": -12.0,
+      "measured_db": -12.0004,
+      "error_db": -0.0004
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "band": 6,
+      "reported_hz": 2000.0,
+      "requested_db": 12.0,
+      "measured_db": 11.9993,
+      "error_db": -0.0007
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "band": 7,
+      "reported_hz": 4000.0,
+      "requested_db": -12.0,
+      "measured_db": -11.9985,
+      "error_db": 0.0015
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "band": 7,
+      "reported_hz": 4000.0,
+      "requested_db": 12.0,
+      "measured_db": 12.0002,
+      "error_db": 0.0002
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "band": 8,
+      "reported_hz": 8000.0,
+      "requested_db": -12.0,
+      "measured_db": -11.9953,
+      "error_db": 0.0047
+    },
+    {
+      "decoder": "ffaudio",
+      "rate": 32000,
+      "band": 8,
+      "reported_hz": 8000.0,
+      "requested_db": 12.0,
+      "measured_db": 12.0013,
+      "error_db": 0.0013
+    }
+  ]
+}

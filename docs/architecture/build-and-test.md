@@ -220,7 +220,7 @@ flowchart LR
     UNIT --> LIBT["libxmms pieces<br/>xentry, …"]
     UNIT --> CORET["xmms pieces<br/>pluginenum, util, outputplugin, …"]
     UNIT --> OUTT["Output/core<br/>ring, pacing, convert"]
-    UNIT --> PLT["plugin pieces<br/>alsa pcm/volume, mpg123, …"]
+    UNIT --> PLT["plugin pieces<br/>alsa pcm/volume, ffaudio, …"]
     SH --> REL[release metadata]
     SH --> PKG[packaging recipes]
     SH --> LINK[plugin linkage smoke]
@@ -239,7 +239,7 @@ flowchart LR
 | `test-outputplugin` | ALSA path discovery helpers in `outputplugin.c` |
 | `test-output-core` / `test-output-pacing` / `test-output-drain` / `test-output-convert` | `Output/core` ring, prebuffer, worker pacing, drain, and format conversion |
 | `test-alsa-mixer-probe` / `test-alsa-volume` | ALSA output internals |
-| `test-mpg123-file-duration` / `test-mpg123-stream-position` | mpg123 duration/position logic |
+| `test-id3-edit` | decoder-independent MP3 tag writing and ID3v1 fallback |
 
 Fixture plugins are built into `build/<profile>/tests/` by Meson so plugin
 discovery can be tested without the full codec stack.
@@ -467,7 +467,7 @@ merge to `main` that touches `site/` it commits the assembled site to
 | `libxmms` linked by `xmms` + `wmxmms` | [external-control.md](external-control.md) |
 | Plugins as `.so` | [plugin-system.md](plugin-system.md) |
 | `xmms-classic` binary contents | [ui-interaction.md](ui-interaction.md), [processing-pipeline.md](processing-pipeline.md) |
-| Tests for pluginenum / ALSA / mpg123 | Guard rails for those subsystems—not a second architecture |
+| Tests for pluginenum / ALSA / ID3 editing | Guard rails for those subsystems—not a second architecture |
 
 When you change glue code (`pluginenum`, `outputplugin`, playlist info,
 control socket), look for a **targeted test** under `tests/` before relying

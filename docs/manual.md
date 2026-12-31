@@ -882,82 +882,13 @@ In the **Options** tab you have five options:
 
 ##### 3.6.1.3 MPEG Layer 1/2/3 player
 
-The main reason why this player exists today is mp3 files, so what could be
-better than a plugin that plays them?
-
-It's based off the mpg123 engine and handles MPEG Layer 1/2/3 files and VBR
-(variable bit rate) MP3 files. It applies the equalizer to Layer III audio and
-reports sample-rate-dependent frequency references for its spectral bins.
-
-The first configuration tab is just like the MikMod one, and again, if you have
-an older soundcard and the music is going half speed, change the 'Resolution'
-setting.
-
-In the **Options** section you can tell XMMS how to handle the files you feed
-it. You can tell the plugin to detect files by extension, content and both. The
-reason why this option exists is to make XMMS less demanding when you add a lot
-of MP3 files with the extension `.mp3`. If you use both then XMMS will first
-look at the extension and then try to detect by content. This is useful if you
-have CDs with music that aren't correctly named.
-
-In the **streaming** tab you can choose a **Buffer size** in kilobytes which
-XMMS will keep while streaming. This ranges from 4 → 4096 kb (which should be
-sufficient for most people). The **Pre-buffer** value is how much of the buffer
-XMMS should fill before starting to play the stream. (0%–90%)
-
-I'll let Chad Armstrong describe the two following options:
-
-> "As streaming becomes more popular, there is rising demand for better
-> information about the current track being played. This 'Now Playing'
-> information (also known as 'Title Streaming') allows for more information to
-> be passed back to the listener. In the past, there was a method started by the
-> Shoutcast group, which embedded this information in the stream itself. The mp3
-> standard was never designed to allow for text information to be interleaved
-> with audio data, and it is this design which can cause errors in playback. The
-> Icecast Team has taken this data completely out of the mp3 data, and has
-> provided it in a side channel (via UDP)." — Chad Armstrong (icemonk)
-
-You're better off having both these options enabled. :)
-
-In the **Title** tab you can change the way XMMS presents the mp3 files to the
-playlist.
-
-ID3 is data stored in the mp3 file and can include Artist, Album etc. If you
-uncheck **Use ID3 tags** XMMS will display the filename instead of the ID3
-information.
-
-ID3V2 allows for a lot of extra data to be stored in the mp3 file, and doesn't
-suffer from the limitations of ID3V1. XMMS supports the same tag fields that are
-available in ID3V1 but not the extra ID3V2 frames. The 'file info' editor
-displays and saves title, artist, album, comment, year, track and genre for an
-ID3V2.3 or ID3V2.4 tag. XMMS preserves unknown ID3V2 frames and the audio data
-while updating a tag. Files without an ID3V2 tag use an ID3V1 tag when the
-fields fit. Turn on **Disable ID3V2 tags** to view and edit legacy ID3V1
-metadata instead.
-
-**Override generic titles** is used if you do not want to use the generic titles
-defined in the preferences. See section 3.5.7.
-
-The **ID3 format:** box allows you to alter in which order the information about
-the current song is displayed.
-
-Example: `%p - %t (%a) [%y]` will display something like
-`Laibach - Alle Gegen Alle (Nato) [1994]`
-
-Available fields are:
-
-| Field | Meaning | Example |
-| --- | --- | --- |
-| `%p` | Artist | Laibach |
-| `%a` | Album | Nato |
-| `%f` | File name | laibach-allegegenalle |
-| `%F` | File path | /home/thomas/mp3 |
-| `%e` | File extension | mp3 |
-| `%t` | Track name | Alle Gegen Alle |
-| `%n` | Track number | 6 |
-| `%y` | Year | 1994 |
-| `%g` | Genre | Electronic |
-| `%c` | Comment | Cover of D.A.F |
+The legacy `mpg123` input plugin is retired. MPEG Layer I/II/III and MP3-in-WAV
+files are played by the FFmpeg Audio Player described in section 3.6.1.6,
+including the classic equalizer, gapless MP3 trimming, VBR seeking and
+HTTP/HTTPS radio. The legacy `MPG123` configuration section is preserved and
+migrated into `ffaudio` for rollback; existing user settings are not deleted.
+ID3v2.3/2.4 and ID3v1 tag writing remains available through the decoder-free
+ID3 writers, and File Info for FFmpeg inputs is read-only.
 
 ##### 3.6.1.4 Tone Generator
 
@@ -982,8 +913,8 @@ information.
 The ffaudio input plugin plays supported local audio formats, including WAV
 PCM, extensible PCM, float, A-law and μ-law files, and HTTP/HTTPS radio streams
 through the shared decoder and effects pipeline. It replaces the retired Wave
-player input. WAV files now use the plugin's equalizer instead of reporting
-`EQ UNAVAILABLE:`.
+and MPEG player inputs. WAV and MPEG files now use the plugin's equalizer
+instead of reporting `EQ UNAVAILABLE:`.
 Network playback validates TLS certificates and hostnames, follows bounded
 redirects, honours the configured proxy and optional proxy authentication,
 and uses the configured buffer and pre-buffer sizes. Cancellation stops a
@@ -1005,8 +936,8 @@ Settings are saved in the `ffaudio` section of `~/.xmms/config`. Existing
 `vorbis` and `MPG123` plugin settings are copied into that section when keys
 are missing and are left untouched, so the remaining legacy plugins and their
 settings remain available for rollback. Disabling this plugin in the Audio I/O
-preferences lets another enabled input plugin claim the file; after WAV
-retirement no legacy WAV fallback plugin exists.
+preferences lets another enabled input plugin claim the file; after WAV and
+mpg123 retirement no legacy WAV or MPEG fallback plugin exists.
 
 #### 3.6.2 Output plugins
 
