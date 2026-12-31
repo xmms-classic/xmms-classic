@@ -8,6 +8,8 @@
 #include "audio-fixture-internal.h"
 #include "tag-fixture.h"
 
+void register_ffmpeg_probe_bounds_tests(void);
+
 static void reject(const char *path)
 {
 	FfInput *input = NULL;
@@ -487,5 +489,6 @@ int main(int argc, char **argv)
 	g_test_add_func("/ffmpeg/probe/timescale", test_timescale);
 	g_test_add_func("/ffmpeg/probe/log-routing", test_log_routing);
 	g_test_add_func("/ffmpeg/probe/extra-policy", test_extra_policy);
+	register_ffmpeg_probe_bounds_tests();
 	return g_test_run();
 }

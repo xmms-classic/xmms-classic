@@ -216,7 +216,7 @@ static void apply_info(const char *filename, const CodecFileInfo *info)
 	set_value(year_value, text);
 	g_clear_pointer(&text, g_free);
 
-	if (info && info->duration_ms >= 0 && info->duration_ms <= G_MAXINT)
+	if (info && info->duration_ms > 0 && info->duration_ms <= G_MAXINT)
 		text = g_strdup_printf("%lld:%02d",
 				       (long long)(info->duration_ms / 60000),
 				       (int)(info->duration_ms / 1000) % 60);
@@ -225,7 +225,7 @@ static void apply_info(const char *filename, const CodecFileInfo *info)
 	set_value(duration_value, text);
 	g_clear_pointer(&text, g_free);
 
-	if (info && info->bitrate_bps >= 0 && info->bitrate_bps <= G_MAXINT)
+	if (info && info->bitrate_bps > 0 && info->bitrate_bps <= G_MAXINT)
 		text = g_strdup_printf("%d kbps",
 				       (int)(info->bitrate_bps / 1000));
 	else

@@ -62,7 +62,7 @@ static void check_alac(void)
 {
 	g_autoptr(AudioFixtureContext) ctx =
 		audio_fixture_context_new("ffmpeg-decoder-alac");
-	char *path = fixture_alac(ctx);
+	g_autofree char *path = fixture_alac(ctx);
 	AVFormatContext *format = open_format(path, NULL);
 	FfDecoder *decoder;
 	FfPcm pcm;
@@ -100,7 +100,7 @@ static void check_aac(gboolean raw)
 {
 	g_autoptr(AudioFixtureContext) ctx =
 		audio_fixture_context_new("ffmpeg-decoder-aac");
-	char *path = fixture_aac(ctx, raw);
+	g_autofree char *path = fixture_aac(ctx, raw);
 	AVFormatContext *format = open_format(path, NULL);
 	FfDecoder *decoder;
 	FfPcm pcm;
@@ -131,11 +131,113 @@ static void check_aac(gboolean raw)
 	avformat_close_input(&format);
 }
 
+
+static char *fixture_opus(AudioFixtureContext *ctx, const char *name,
+			  const char *format)
+{
+	AudioFixturePcm spec = audio_fixture_tone_clip(48000, 48000, 1, 440.0);
+	GError *error = NULL;
+
+	audio_fixture_begin_case(ctx, name);
+	g_autofree gchar *options = g_strdup_printf(
+		"-ac 1 -c:a libopus -b:a 64k -f %s", format);
+	gchar *path = audio_fixture_encode_custom(ctx, &spec, name, "libopus",
+						  options, NULL, &error);
+	g_assert_no_error(error);
+	g_assert_nonnull(path);
+	return path;
+}
+
+static void check_opus_skip(const char *format)
+{
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffmpeg-decoder-opus");
+	g_autofree char *name = g_strdup_printf("skip.%s", format);
+	g_autofree char *path = fixture_opus(ctx, name, format);
+	AVFormatContext *fmt = open_format(path, NULL);
+	FfDecoder *decoder;
+	FfPcm pcm;
+	int ret, first_frames = 0, count = 0;
+
+	g_assert_cmpint(ff_decoder_open(fmt, 0, NULL, &decoder), ==, 0);
+	while ((ret = ff_decoder_read(decoder, &pcm)) == 0)
+	{
+		g_assert_cmpint(pcm.position_ms, >=, 0);
+		if (first_frames == 0)
+		{
+			g_assert_cmpint(pcm.position_ms, ==, 0);
+			first_frames = pcm.frames;
+			g_assert_cmpint(first_frames, >, 0);
+			g_assert_cmpint(first_frames, <, 960);
+		}
+		count += pcm.frames;
+	}
+	g_assert_cmpint(ret, ==, AVERROR_EOF);
+	g_assert_cmpint(count, ==, 48000);
+	g_assert_cmpint(ff_decoder_seek(decoder, 0), ==, 0);
+	g_assert_cmpint(ff_decoder_read(decoder, &pcm), ==, 0);
+	g_assert_cmpint(pcm.position_ms, ==, 0);
+	g_assert_cmpint(pcm.frames, ==, first_frames);
+	count = pcm.frames;
+	while ((ret = ff_decoder_read(decoder, &pcm)) == 0)
+		count += pcm.frames;
+	g_assert_cmpint(ret, ==, AVERROR_EOF);
+	g_assert_cmpint(count, ==, 48000);
+	ff_decoder_close(decoder);
+	avformat_close_input(&fmt);
+}
+
+static void check_aac_delay(void)
+{
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffmpeg-decoder-aac-delay");
+	AudioFixturePcm spec = {
+		.sample_rate = 48000,
+		.frames = 48000,
+		.channels = 1,
+		.channel = { { .wave = AUDIO_FIXTURE_IMPULSE,
+			       .amplitude = 0.5, .impulse_frame = 4000 } },
+	};
+	GError *error = NULL;
+
+	audio_fixture_begin_case(ctx, "delay");
+	g_autofree gchar *path = audio_fixture_encode_custom(
+		ctx, &spec, "delay.m4a", "aac",
+		"-ac 1 -c:a aac -b:a 128k -f ipod", NULL, &error);
+	g_assert_no_error(error);
+	g_assert_nonnull(path);
+	AVFormatContext *fmt = open_format(path, NULL);
+	FfDecoder *decoder;
+	FfPcm pcm;
+	int ret, count = 0, peak = -1, peak_value = 0;
+
+	g_assert_cmpint(ff_decoder_open(fmt, 0, NULL, &decoder), ==, 0);
+	while ((ret = ff_decoder_read(decoder, &pcm)) == 0)
+	{
+		for (int i = 0; i < pcm.frames; i++)
+		{
+			int value = ABS((int) pcm.samples[i]);
+			if (value > peak_value)
+			{
+				peak_value = value;
+				peak = count + i;
+			}
+		}
+		count += pcm.frames;
+	}
+	g_assert_cmpint(ret, ==, AVERROR_EOF);
+	g_assert_cmpint(count, ==, 48000);
+	g_assert_cmpint(peak_value, >, 1000);
+	g_assert_cmpint(ABS(peak - 4000), <, 256);
+	ff_decoder_close(decoder);
+	avformat_close_input(&fmt);
+}
+
 static void check_aac_io_error(void)
 {
 	g_autoptr(AudioFixtureContext) ctx =
 		audio_fixture_context_new("ffmpeg-decoder-aac-eio");
-	char *path = fixture_aac(ctx, FALSE);
+	g_autofree char *path = fixture_aac(ctx, FALSE);
 	AVFormatContext *format = open_format(path, NULL);
 	FfDecoder *decoder;
 	FfPcm pcm;
@@ -168,6 +270,9 @@ static void test_pcm(void)
 	check_aac(FALSE);
 	check_aac(TRUE);
 	check_aac_io_error();
+	check_opus_skip("webm");
+	check_opus_skip("ogg");
+	check_aac_delay();
 }
 
 static void test_cancel(void)
@@ -185,7 +290,7 @@ static void test_cancel(void)
 	AudioFixturePcm spec = audio_fixture_tone_clip(48000, 98304, 1, 375.0);
 	audio_fixture_begin_case(ctx, "cancel");
 	GError *error = NULL;
-	gchar *path = audio_fixture_encode_verified(
+	g_autofree gchar *path = audio_fixture_encode_verified(
 		ctx, &spec, AUDIO_FIXTURE_FORMAT_M4A_AAC, "cancel.m4a",
 		NULL, &error);
 	g_assert_no_error(error);

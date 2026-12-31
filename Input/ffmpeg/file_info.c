@@ -41,8 +41,8 @@ static void ff_file_info_apply(gpointer data, CodecFileInfo *info)
 		return;
 	*info = (CodecFileInfo) {
 		.tags = &result->input->tags,
-		.duration_ms = result->input->duration_ms,
-		.bitrate_bps = result->input->bitrate_bps,
+		.duration_ms = ff_metadata_duration_int(result->input->duration_ms),
+		.bitrate_bps = ff_metadata_bitrate_int(result->input->bitrate_bps),
 		.sample_rate = result->input->sample_rate,
 		.channels = result->input->channels,
 	};
