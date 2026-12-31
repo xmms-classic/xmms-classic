@@ -440,6 +440,47 @@ static void test_plugin_radio_error_reporting(void)
 	check_radio_open_error("/icy-invalid");
 }
 
+static void test_plugin_radio_reopen_failure(void)
+{
+	GByteArray *mp3 = ffaudio_network_mp3_format_change();
+	g_autofree gchar *dir = g_dir_make_tmp("xmms-ffaudio-reopen.XXXXXX",
+						 NULL);
+	g_assert_nonnull(dir);
+	g_autofree gchar *path = g_build_filename(dir, "change.mp3", NULL);
+	gboolean written = g_file_set_contents(path, (const gchar *) mp3->data,
+					      (gssize) mp3->len, NULL);
+
+	g_assert_true(written);
+	g_byte_array_unref(mp3);
+	write_radio_config();
+	InputCapture audio;
+	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
+	input_harness_set_capacity(&audio, 0);
+	plugin->play_file(path);
+	audio.fail_open = TRUE;
+	input_harness_set_capacity(&audio, 65536);
+	gint64 deadline = g_get_monotonic_time() + 5 * G_TIME_SPAN_SECOND;
+	int time;
+
+	while ((time = plugin->get_time()) >= 0)
+	{
+		if (g_get_monotonic_time() >= deadline)
+			g_error("reopen failure did not stop playback");
+		g_usleep(1000);
+	}
+	g_assert_cmpint(time, ==, -2);
+	plugin->stop();
+	plugin->stop();
+	g_assert_cmpint(plugin->get_time(), ==, -1);
+	g_assert_cmpint(audio.opens, ==, 2);
+	g_assert_cmpint(audio.closes, ==, 1);
+	g_assert_cmpuint(audio.pcm->len, >, 0);
+	input_harness_close();
+	wait_no_ffaudio_threads(1000);
+	g_unlink(path);
+	g_rmdir(dir);
+}
+
 void ffaudio_register_network_radio_plugin_tests(void)
 {
 	g_test_add_func("/ffaudio/network/plugin/radio-icy-playback",
@@ -452,4 +493,6 @@ void ffaudio_register_network_radio_plugin_tests(void)
 			test_plugin_radio_https);
 	g_test_add_func("/ffaudio/network/plugin/radio-error-reporting",
 			test_plugin_radio_error_reporting);
+	g_test_add_func("/ffaudio/network/plugin/radio-reopen-failure",
+			test_plugin_radio_reopen_failure);
 }

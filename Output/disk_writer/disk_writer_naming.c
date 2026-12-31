@@ -93,3 +93,18 @@ gchar *disk_writer_naming_build_path(const gchar *output_dir,
 
 	return path;
 }
+
+gchar *disk_writer_naming_indexed_path(const gchar *path, guint index)
+{
+	gsize length = path ? strlen(path) : 0;
+	const gchar *suffix = ".wav";
+	gsize suffix_length = strlen(suffix);
+
+	if (!path || index == 0)
+		return g_strdup(path);
+	if (length >= suffix_length &&
+	    g_ascii_strcasecmp(path + length - suffix_length, suffix) == 0)
+		return g_strdup_printf("%.*s-%u%s", (int) (length - suffix_length),
+				       path, index, suffix);
+	return g_strdup_printf("%s-%u", path, index);
+}

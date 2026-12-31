@@ -89,6 +89,20 @@ static void test_empty_or_absent_filename_needs_title(void)
 	g_assert_true(disk_writer_naming_needs_title(".mp3", FALSE));
 }
 
+static void test_indexed_paths(void)
+{
+	gchar *path = disk_writer_naming_indexed_path("/out/track.wav", 0);
+
+	g_assert_cmpstr(path, ==, "/out/track.wav");
+	g_free(path);
+	path = disk_writer_naming_indexed_path("/out/track.wav", 1);
+	g_assert_cmpstr(path, ==, "/out/track-1.wav");
+	g_free(path);
+	path = disk_writer_naming_indexed_path("/out/track.wav", 2);
+	g_assert_cmpstr(path, ==, "/out/track-2.wav");
+	g_free(path);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -112,5 +126,6 @@ int main(int argc, char **argv)
 			test_normal_filename_does_not_need_title);
 	g_test_add_func("/disk-writer/needs-title-empty",
 			test_empty_or_absent_filename_needs_title);
+	g_test_add_func("/disk-writer/indexed-paths", test_indexed_paths);
 	return g_test_run();
 }

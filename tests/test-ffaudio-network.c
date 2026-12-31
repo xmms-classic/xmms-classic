@@ -385,6 +385,7 @@ int main(int argc, char **argv)
 	ffaudio_register_network_tls_tests();
 	ffaudio_register_network_stall_tests();
 	ffaudio_register_network_radio_tests();
+	ffaudio_register_network_metadata_tests();
 	ffaudio_register_network_reconnect_tests();
 	ffaudio_register_network_plugin_tests();
 	ffaudio_register_network_radio_plugin_tests();

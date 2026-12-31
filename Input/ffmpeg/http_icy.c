@@ -95,9 +95,11 @@ static void parse_metadata(FfHttpStream *stream)
 			}
 			break;
 		}
-		cursor = strchr(cursor, ';');
-		if (cursor)
-			cursor++;
+		gchar *delimiter = memchr(cursor, ';',
+					  (gsize) (end - cursor));
+		if (!delimiter)
+			break;
+		cursor = delimiter + 1;
 	}
 }
 
