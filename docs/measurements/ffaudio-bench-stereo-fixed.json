@@ -1,0 +1,4756 @@
+{
+  "schema": "xmms-bench-input-v2",
+  "generated_at": "2026-12-31T07:31:21Z",
+  "environment": {
+    "recorded_at": "2026-12-31T07:30:48Z",
+    "revision": "c63fa80fa74ec6ec1e7746e5c4fadb70048c6e9f",
+    "revision_subject": "test(tools): benchmark decoder and equalizer paths",
+    "dirty": false,
+    "driver_sha256": "329bc0474b1783bd1960e140c3192872d96f7832ca379ed7e2ee4ad02b216291",
+    "hostname": "Ryzen-3600",
+    "platform": "Linux-7.3.0-23-generic-x86_64-with-glibc2.44",
+    "kernel": "7.3.0-23-generic",
+    "cpu_model": "AMD Ryzen 5 3600 6-Core Processor",
+    "logical_cpus": 12,
+    "memory_total": "31734256 kB",
+    "load_average": [
+      2.04,
+      3.6,
+      4.31
+    ],
+    "compiler": "cc (Ubuntu 15.3.0-4ubuntu1) 15.3.0",
+    "build_flags": {
+      "system": "meson",
+      "profile": "debugoptimized",
+      "sample_file": "../../Input/ffaudio/plugin.c",
+      "sample_command": "cc -IInput/libffaudio.so.p -IInput -I../../Input -I. -I../.. -I/usr/include/gtk-4.0 -I/usr/include/pango-1.0 -I/usr/include/fribidi -I/usr/include/harfbuzz -I/usr/include/gdk-pixbuf-2.0 -I/usr/include/glycin-2 -I/usr/include/cairo -I/usr/include/freetype2 -I/usr/include/libpng16 -I/usr/include/pixman-1 -I/usr/include/graphene-1.0 -I/usr/lib/x86_64-linux-gnu/graphene-1.0/include -I/usr/include/glib-2.0 -I/usr/lib/x86_64-linux-gnu/glib-2.0/include -I/usr/include/libmount -I/usr/include/blkid -I/usr/include/sysprof-6 -I/usr/include/x86_64-linux-gnu -I/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/debugoptimized/xmms -fdiagnostics-color=always -D_FILE_OFFSET_BITS=64 -Wall -Winvalid-pch -std=gnu17 -O2 -g -D_GNU_SOURCE -Wpointer-arith -DGLIB_DISABLE_DEPRECATION_WARNINGS -Wno-deprecated-declarations -Wno-pointer-sign -Wno-unused-result -Wno-unused-but-set-variable -Wno-unused-variable -Wno-unused-function -Wno-unused-value -Wno-format-overflow -Wno-discarded-qualifiers -Wno-restrict -fPIC -pthread -mfpmath=sse -msse -msse2 -DHAVE_CONFIG_H -MD -MQ Input/libffaudio.so.p/ffaudio_plugin.c.o -MF Input/libffaudio.so.p/ffaudio_plugin.c.o.d -o Input/libffaudio.so.p/ffaudio_plugin.c.o -c ../../Input/ffaudio/plugin.c"
+    },
+    "ffmpeg": "ffmpeg version 8.1.2-2ubuntu2 Copyright (c) 2000-2026 the FFmpeg developers",
+    "packages": {
+      "dpkg": {
+        "libgtk-4-1": "4.24.1+ds-1",
+        "libglib2.0-0t64": "2.90.0-12.90.0-1",
+        "libavformat62": "7:8.1.2-2ubuntu2",
+        "libavcodec62": "7:8.1.2-2ubuntu27:8.1.2-2ubuntu2",
+        "libavutil60": "7:8.1.2-2ubuntu27:8.1.2-2ubuntu2",
+        "libswresample6": "7:8.1.2-2ubuntu27:8.1.2-2ubuntu2",
+        "ffmpeg": "7:8.1.2-2ubuntu2",
+        "libvorbisfile3": "1.3.7-3build2",
+        "libvorbis0a": "1.3.7-3build21.3.7-3build2",
+        "libogg0": "1.3.6-21.3.6-2",
+        "libasound2t64": "1.2.16.1-1ubuntu0.11.2.16.1-1ubuntu0.1",
+        "libmikmod3": "3.3.13-1build1"
+      },
+      "pkg_config": {
+        "gtk4": "4.24.1",
+        "glib-2.0": "2.90.0",
+        "libavformat": "62.12.102",
+        "libavcodec": "62.28.102",
+        "libavutil": "60.26.102",
+        "libswresample": "6.3.102",
+        "vorbis": "1.3.7",
+        "vorbisfile": "1.3.7",
+        "ogg": "1.3.6"
+      }
+    },
+    "output_sink": "tests/input-harness virtual S16 sink: unpaced 64 KiB always-free; paced 64 KiB with real-time byte clock",
+    "effects": "disabled by default; --processing eq repeats with plugin set_eq when available (mpg123 ten-band EQ)",
+    "cache_state": "fixtures generated and warmed in page cache; fresh empty HOME/XDG dirs per process; kernel page cache not dropped",
+    "cpu_pinning": "none",
+    "process_metrics": "/usr/bin/time -f '%e\\t%U\\t%S\\t%M\\t%P\\t%x'",
+    "load_average_end": [
+      1.91,
+      3.43,
+      4.23
+    ]
+  },
+  "fixtures": {
+    "wav": {
+      "name": "bench.wav",
+      "sha256": "71383cb18fdc318cfb8f285e280462416fe829a55bebc4a17fcb8abd0c4aba1a",
+      "bytes": 5292078,
+      "documented_sha256": "71383cb18fdc318cfb8f285e280462416fe829a55bebc4a17fcb8abd0c4aba1a",
+      "documented_hash_match": true,
+      "documented_hash_exception": null,
+      "license": "Generated locally with FFmpeg lavfi sine from sine=frequency=997:sample_rate=44100:duration=30; no third-party content",
+      "reference_pcm": {
+        "path": "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/fixtures/reference/bench.wav.s16le",
+        "sha256": "9a3d026d6035bdabeb1f0e5d3368723fceb755bc8276e3bfbab894b9d8092236",
+        "bytes": 5292000,
+        "frames": 1323000
+      }
+    },
+    "mp3": {
+      "name": "bench.mp3",
+      "sha256": "952267983328c59f26ba413fae0034045e834df374f8b5b68465b4abc29aa983",
+      "bytes": 480906,
+      "documented_sha256": "952267983328c59f26ba413fae0034045e834df374f8b5b68465b4abc29aa983",
+      "documented_hash_match": true,
+      "documented_hash_exception": null,
+      "license": "Generated locally with FFmpeg lavfi sine from sine=frequency=997:sample_rate=44100:duration=30; no third-party content",
+      "reference_pcm": {
+        "path": "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/fixtures/reference/bench.mp3.s16le",
+        "sha256": "f3cba51cfae8f9c32e716b30779aea291dcd1159c5b47ddcbad7fe6ad15fe45b",
+        "bytes": 5292000,
+        "frames": 1323000
+      }
+    },
+    "m4a": {
+      "name": "bench.m4a",
+      "sha256": "638f849722dcf286674119fb7984175674195ff7479cad3655bed98b15c3c9ea",
+      "bytes": 486466,
+      "documented_sha256": "638f849722dcf286674119fb7984175674195ff7479cad3655bed98b15c3c9ea",
+      "documented_hash_match": true,
+      "documented_hash_exception": null,
+      "license": "Generated locally with FFmpeg lavfi sine from sine=frequency=997:sample_rate=44100:duration=30; no third-party content",
+      "reference_pcm": {
+        "path": "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/fixtures/reference/bench.m4a.s16le",
+        "sha256": "b18b90cd89654d90dfbb7a0778c973e98800726f51b26c17234048f413c97d62",
+        "bytes": 5292032,
+        "frames": 1323008
+      }
+    },
+    "ogg": {
+      "name": "bench.ogg",
+      "sha256": "38a71a305f303929f70355bf5f38f65f6066e51d0b8b8c5f0927b7fa91d78adb",
+      "bytes": 89840,
+      "documented_sha256": "d82e6b15c7f6d72ba760e67cc2d9b5d52b22aeb932d5454df3a459e3abc9b5c8",
+      "documented_hash_match": false,
+      "documented_hash_exception": "Ogg Vorbis serial numbers are randomized by default; -fflags +bitexact pins the serial so the fixture hash is reproducible. The documented hash came from one unpinned run; audio payload is unchanged.",
+      "license": "Generated locally with FFmpeg lavfi sine from sine=frequency=997:sample_rate=44100:duration=30; no third-party content",
+      "reference_pcm": {
+        "path": "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/fixtures/reference/bench.ogg.s16le",
+        "sha256": "acc10e7eb17bdceffac7e9c1859952c5a44f99c3270a2db6cd2931b7fd7500ac",
+        "bytes": 5292000,
+        "frames": 1323000
+      }
+    },
+    "stereo": {
+      "name": "bench-stereo.wav",
+      "sha256": "939442b3a9970a534088c33ea85421eba6b7d3473c84a1c29863220c61ce4517",
+      "bytes": 882078,
+      "documented_sha256": "939442b3a9970a534088c33ea85421eba6b7d3473c84a1c29863220c61ce4517",
+      "documented_hash_match": true,
+      "documented_hash_exception": null,
+      "license": "Generated locally with FFmpeg lavfi from sine=frequency=997:sample_rate=44100:duration=5 panned to a left-only stereo signal; no third-party content",
+      "reference_pcm": {
+        "path": "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/fixtures/reference/bench-stereo.wav.s16le",
+        "sha256": "e477a08348a72e61fc6a034f57516d46c85416d2cba221bb8218a937f3e25f61",
+        "bytes": 882000,
+        "frames": 220500
+      }
+    }
+  },
+  "footprint": {
+    "ffaudio": {
+      "modules": {
+        "/tmp/opencode/stereo-fixed/src/build/Input/libffaudio.so": {
+          "sha256": "ac018f0578ce68f17cbdca42f2e4ecc0328bdc623183364528619adabfdfd54c",
+          "bytes": 594400
+        }
+      },
+      "base_libraries": [
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/debugoptimized/libxmms/libxmms.so.1.3.1"
+      ],
+      "module_bytes": 594400,
+      "dependency_closure": [
+        {
+          "names": [
+            "libxmms.so.1"
+          ],
+          "path": "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/debugoptimized/libxmms/libxmms.so.1.3.1",
+          "bytes": 491768,
+          "package": null,
+          "package_version": null,
+          "package_installed_kb": null
+        },
+        {
+          "names": [
+            "ld-linux-x86-64.so.2"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+          "bytes": 267168,
+          "package": "libc6:amd64",
+          "package_version": "2.44-1ubuntu2.3",
+          "package_installed_kb": 5857
+        },
+        {
+          "names": [
+            "libEGL.so.1"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libEGL.so.1.1.0",
+          "bytes": 71840,
+          "package": "libegl1:amd64",
+          "package_version": "1.7.0-3",
+          "package_installed_kb": 99
+        },
+        {
+          "names": [
+            "libGL.so.1"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libGL.so.1.7.0",
+          "bytes": 538848,
+          "package": "libgl1:amd64",
+          "package_version": "1.7.0-3",
+          "package_installed_kb": 648
+        },
+        {
+          "names": [
+            "libGLX.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libGLX.so.0.0.0",
+          "bytes": 141464,
+          "package": "libglx0:amd64",
+          "package_version": "1.7.0-3",
+          "package_installed_kb": 162
+        },
+        {
+          "names": [
+            "libGLdispatch.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libGLdispatch.so.0.0.0",
+          "bytes": 719144,
+          "package": "libglvnd0:amd64",
+          "package_version": "1.7.0-3",
+          "package_installed_kb": 728
+        },
+        {
+          "names": [
+            "libLerc.so.4"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libLerc.so.4",
+          "bytes": 604416,
+          "package": "liblerc4:amd64",
+          "package_version": "4.2.0+ds-1",
+          "package_installed_kb": 616
+        },
+        {
+          "names": [
+            "libOpenCL.so.1"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libOpenCL.so.1.0.0",
+          "bytes": 89848,
+          "package": "ocl-icd-libopencl1:amd64",
+          "package_version": "2.3.4-1",
+          "package_installed_kb": 157
+        },
+        {
+          "names": [
+            "libSvtAv1Enc.so.4"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libSvtAv1Enc.so.4.1.0",
+          "bytes": 7147216,
+          "package": "libsvtav1enc4:amd64",
+          "package_version": "4.1.0+dfsg-1",
+          "package_installed_kb": 7019
+        },
+        {
+          "names": [
+            "libX11-xcb.so.1"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libX11-xcb.so.1.0.0",
+          "bytes": 14104,
+          "package": "libx11-xcb1:amd64",
+          "package_version": "2:1.8.13-1ubuntu1",
+          "package_installed_kb": 74
+        },
+        {
+          "names": [
+            "libX11.so.6"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libX11.so.6.4.0",
+          "bytes": 1318648,
+          "package": "libx11-6:amd64",
+          "package_version": "2:1.8.13-1ubuntu1",
+          "package_installed_kb": 1382
+        },
+        {
+          "names": [
+            "libXau.so.6"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libXau.so.6.0.0",
+          "bytes": 18776,
+          "package": "libxau6:amd64",
+          "package_version": "1:1.0.11-1build2",
+          "package_installed_kb": 33
+        },
+        {
+          "names": [
+            "libXcursor.so.1"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libXcursor.so.1.0.2",
+          "bytes": 47720,
+          "package": "libxcursor1:amd64",
+          "package_version": "1:1.2.3-1build1",
+          "package_installed_kb": 62
+        },
+        {
+          "names": [
+            "libXdamage.so.1"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libXdamage.so.1.1.0",
+          "bytes": 14568,
+          "package": "libxdamage1:amd64",
+          "package_version": "1:1.1.7-1",
+          "package_installed_kb": 29
+        },
+        {
+          "names": [
+            "libXdmcp.so.6"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libXdmcp.so.6.0.0",
+          "bytes": 26856,
+          "package": "libxdmcp6:amd64",
+          "package_version": "1:1.1.5-2",
+          "package_installed_kb": 41
+        },
+        {
+          "names": [
+            "libXext.so.6"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libXext.so.6.4.0",
+          "bytes": 77592,
+          "package": "libxext6:amd64",
+          "package_version": "2:1.3.4-1build3",
+          "package_installed_kb": 103
+        },
+        {
+          "names": [
+            "libXfixes.so.3"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libXfixes.so.3.1.0",
+          "bytes": 26880,
+          "package": "libxfixes3:amd64",
+          "package_version": "1:6.0.0-2build2",
+          "package_installed_kb": 44
+        },
+        {
+          "names": [
+            "libXi.so.6"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libXi.so.6.1.0",
+          "bytes": 80496,
+          "package": "libxi6:amd64",
+          "package_version": "2:1.8.2-2ubuntu0.26.10.2",
+          "package_installed_kb": 100
+        },
+        {
+          "names": [
+            "libXinerama.so.1"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libXinerama.so.1.0.0",
+          "bytes": 14696,
+          "package": "libxinerama1:amd64",
+          "package_version": "2:1.1.4-3build2",
+          "package_installed_kb": 31
+        },
+        {
+          "names": [
+            "libXrandr.so.2"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libXrandr.so.2.2.0",
+          "bytes": 47584,
+          "package": "libxrandr2:amd64",
+          "package_version": "2:1.5.4-1build1",
+          "package_installed_kb": 66
+        },
+        {
+          "names": [
+            "libXrender.so.1"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libXrender.so.1.3.0",
+          "bytes": 43712,
+          "package": "libxrender1:amd64",
+          "package_version": "1:0.9.12-1ubuntu0.26.10.1",
+          "package_installed_kb": 59
+        },
+        {
+          "names": [
+            "libaom.so.3"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libaom.so.3.14.1",
+          "bytes": 5566792,
+          "package": "libaom3:amd64",
+          "package_version": "3.14.1-1",
+          "package_installed_kb": 5466
+        },
+        {
+          "names": [
+            "libatomic.so.1"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libatomic.so.1.2.0",
+          "bytes": 35120,
+          "package": "libatomic1:amd64",
+          "package_version": "16.2.0-3ubuntu1",
+          "package_installed_kb": 49
+        },
+        {
+          "names": [
+            "libavahi-client.so.3"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libavahi-client.so.3.2.9",
+          "bytes": 80288,
+          "package": "libavahi-client3:amd64",
+          "package_version": "0.8-18ubuntu1.1.26.10.1",
+          "package_installed_kb": 122
+        },
+        {
+          "names": [
+            "libavahi-common.so.3"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libavahi-common.so.3.5.4",
+          "bytes": 55904,
+          "package": "libavahi-common3:amd64",
+          "package_version": "0.8-18ubuntu1.1.26.10.1",
+          "package_installed_kb": 99
+        },
+        {
+          "names": [
+            "libavcodec.so.62"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libavcodec.so.62.28.102",
+          "bytes": 19573808,
+          "package": "libavcodec62:amd64",
+          "package_version": "7:8.1.2-2ubuntu2",
+          "package_installed_kb": 19192
+        },
+        {
+          "names": [
+            "libavformat.so.62"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libavformat.so.62.12.102",
+          "bytes": 3234016,
+          "package": "libavformat62:amd64",
+          "package_version": "7:8.1.2-2ubuntu2",
+          "package_installed_kb": 3231
+        },
+        {
+          "names": [
+            "libavutil.so.60"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libavutil.so.60.26.102",
+          "bytes": 1198272,
+          "package": "libavutil60:amd64",
+          "package_version": "7:8.1.2-2ubuntu2",
+          "package_installed_kb": 1264
+        },
+        {
+          "names": [
+            "libblkid.so.1"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libblkid.so.1.1.0",
+          "bytes": 253008,
+          "package": "libblkid1:amd64",
+          "package_version": "2.42.2-1ubuntu2",
+          "package_installed_kb": 312
+        },
+        {
+          "names": [
+            "libbluray.so.4"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libbluray.so.4.0.0",
+          "bytes": 285752,
+          "package": "libbluray4:amd64",
+          "package_version": "1:1.5.0-3",
+          "package_installed_kb": 322
+        },
+        {
+          "names": [
+            "libbrotlicommon.so.1"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libbrotlicommon.so.1.2.0",
+          "bytes": 141560,
+          "package": "libbrotli1:amd64",
+          "package_version": "1.2.0-4ubuntu0.1",
+          "package_installed_kb": 886
+        },
+        {
+          "names": [
+            "libbrotlidec.so.1"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libbrotlidec.so.1.2.0",
+          "bytes": 55528,
+          "package": "libbrotli1:amd64",
+          "package_version": "1.2.0-4ubuntu0.1",
+          "package_installed_kb": 886
+        },
+        {
+          "names": [
+            "libbrotlienc.so.1"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libbrotlienc.so.1.2.0",
+          "bytes": 686936,
+          "package": "libbrotli1:amd64",
+          "package_version": "1.2.0-4ubuntu0.1",
+          "package_installed_kb": 886
+        },
+        {
+          "names": [
+            "libbsd.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libbsd.so.0.12.2",
+          "bytes": 81048,
+          "package": "libbsd0:amd64",
+          "package_version": "0.12.2-3",
+          "package_installed_kb": 129
+        },
+        {
+          "names": [
+            "libbz2.so.1.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libbz2.so.1.0.4",
+          "bytes": 83120,
+          "package": "libbz2-1.0:amd64",
+          "package_version": "1.0.8-6ubuntu0.26.10.1",
+          "package_installed_kb": 98
+        },
+        {
+          "names": [
+            "libc.so.6"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+          "bytes": 2210992,
+          "package": "libc6:amd64",
+          "package_version": "2.44-1ubuntu2.3",
+          "package_installed_kb": 5857
+        },
+        {
+          "names": [
+            "libcairo-gobject.so.2"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libcairo-gobject.so.2.11804.4",
+          "bytes": 43000,
+          "package": "libcairo-gobject2:amd64",
+          "package_version": "1.18.4-3",
+          "package_installed_kb": 193
+        },
+        {
+          "names": [
+            "libcairo-script-interpreter.so.2"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libcairo-script-interpreter.so.2.11804.4",
+          "bytes": 160720,
+          "package": "libcairo-script-interpreter2:amd64",
+          "package_version": "1.18.4-3",
+          "package_installed_kb": 200
+        },
+        {
+          "names": [
+            "libcairo.so.2"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libcairo.so.2.11804.4",
+          "bytes": 1366968,
+          "package": "libcairo2:amd64",
+          "package_version": "1.18.4-3",
+          "package_installed_kb": 1394
+        },
+        {
+          "names": [
+            "libcbor.so.0.10"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libcbor.so.0.10.2",
+          "bytes": 59792,
+          "package": "libcbor0.10:amd64",
+          "package_version": "0.10.2-2.1ubuntu1",
+          "package_installed_kb": 85
+        },
+        {
+          "names": [
+            "libchromaprint.so.1"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libchromaprint.so.1.6.1",
+          "bytes": 68184,
+          "package": "libchromaprint1:amd64",
+          "package_version": "1.6.1-1",
+          "package_installed_kb": 87
+        },
+        {
+          "names": [
+            "libcjson.so.1"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libcjson.so.1.7.19",
+          "bytes": 35080,
+          "package": "libcjson1:amd64",
+          "package_version": "1.7.19-2",
+          "package_installed_kb": 83
+        },
+        {
+          "names": [
+            "libcodec2.so.1.2"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libcodec2.so.1.2",
+          "bytes": 16883384,
+          "package": "libcodec2-1.2:amd64",
+          "package_version": "1.2.0-5",
+          "package_installed_kb": 16525
+        },
+        {
+          "names": [
+            "libcolord.so.2"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libcolord.so.2.0.5",
+          "bytes": 327016,
+          "package": "libcolord2:amd64",
+          "package_version": "1.4.8-3",
+          "package_installed_kb": 607
+        },
+        {
+          "names": [
+            "libcom_err.so.2"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libcom_err.so.2.1",
+          "bytes": 18584,
+          "package": "libcom-err2:amd64",
+          "package_version": "1.47.4-1",
+          "package_installed_kb": 59
+        },
+        {
+          "names": [
+            "libcrypto.so.4"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libcrypto.so.4",
+          "bytes": 6334720,
+          "package": "libssl4:amd64",
+          "package_version": "4.0.3-1ubuntu1",
+          "package_installed_kb": 7907
+        },
+        {
+          "names": [
+            "libcups.so.2"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libcups.so.2",
+          "bytes": 661688,
+          "package": "libcups2t64:amd64",
+          "package_version": "2.4.16-1ubuntu3.3",
+          "package_installed_kb": 710
+        },
+        {
+          "names": [
+            "libdatrie.so.1"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libdatrie.so.1.4.1",
+          "bytes": 30872,
+          "package": "libdatrie1:amd64",
+          "package_version": "0.2.14-2",
+          "package_installed_kb": 52
+        },
+        {
+          "names": [
+            "libdav1d.so.7"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libdav1d.so.7.0.0",
+          "bytes": 1849424,
+          "package": "libdav1d7:amd64",
+          "package_version": "1.5.4-1",
+          "package_installed_kb": 1830
+        },
+        {
+          "names": [
+            "libdbus-1.so.3"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libdbus-1.so.3.38.3",
+          "bytes": 321920,
+          "package": "libdbus-1-3:amd64",
+          "package_version": "1.16.2-5ubuntu2.1",
+          "package_installed_kb": 417
+        },
+        {
+          "names": [
+            "libdeflate.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libdeflate.so.0",
+          "bytes": 92272,
+          "package": "libdeflate0:amd64",
+          "package_version": "1.25-1ubuntu1",
+          "package_installed_kb": 106
+        },
+        {
+          "names": [
+            "libdrm.so.2"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libdrm.so.2.134.0",
+          "bytes": 92848,
+          "package": "libdrm2:amd64",
+          "package_version": "2.4.134-3",
+          "package_installed_kb": 118
+        },
+        {
+          "names": [
+            "libdvdnav.so.4"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libdvdnav.so.4.4.0",
+          "bytes": 92232,
+          "package": "libdvdnav4:amd64",
+          "package_version": "7.0.0-2",
+          "package_installed_kb": 114
+        },
+        {
+          "names": [
+            "libdvdread.so.8"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libdvdread.so.8.2.0",
+          "bytes": 170136,
+          "package": "libdvdread8t64:amd64",
+          "package_version": "7.1.1-1",
+          "package_installed_kb": 192
+        },
+        {
+          "names": [
+            "libepoxy.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libepoxy.so.0.0.0",
+          "bytes": 1185600,
+          "package": "libepoxy0:amd64",
+          "package_version": "1.5.10-2build1",
+          "package_installed_kb": 1303
+        },
+        {
+          "names": [
+            "libexpat.so.1"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libexpat.so.1.12.3",
+          "bytes": 182616,
+          "package": "libexpat1:amd64",
+          "package_version": "2.8.3-1ubuntu1",
+          "package_installed_kb": 419
+        },
+        {
+          "names": [
+            "libffi.so.8"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libffi.so.8.5.0",
+          "bytes": 68280,
+          "package": "libffi8:amd64",
+          "package_version": "3.8.0-2",
+          "package_installed_kb": 93
+        },
+        {
+          "names": [
+            "libfido2.so.1"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libfido2.so.1.17.0",
+          "bytes": 227544,
+          "package": "libfido2-1:amd64",
+          "package_version": "1.17.0-2build1",
+          "package_installed_kb": 250
+        },
+        {
+          "names": [
+            "libfontconfig.so.1"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libfontconfig.so.1.16.1",
+          "bytes": 338080,
+          "package": "libfontconfig1:amd64",
+          "package_version": "2.17.1-5ubuntu1",
+          "package_installed_kb": 357
+        },
+        {
+          "names": [
+            "libfreetype.so.6"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libfreetype.so.6.20.6",
+          "bytes": 870552,
+          "package": "libfreetype6:amd64",
+          "package_version": "2.14.3+dfsg-2ubuntu1",
+          "package_installed_kb": 906
+        },
+        {
+          "names": [
+            "libfribidi.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libfribidi.so.0.4.0",
+          "bytes": 121112,
+          "package": "libfribidi0:amd64",
+          "package_version": "1.0.16-5",
+          "package_installed_kb": 144
+        },
+        {
+          "names": [
+            "libgbm.so.1"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libgbm.so.1.0.0",
+          "bytes": 23048,
+          "package": "libgbm1:amd64",
+          "package_version": "26.2.4-1ubuntu1",
+          "package_installed_kb": 210
+        },
+        {
+          "names": [
+            "libgcc_s.so.1"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libgcc_s.so.1",
+          "bytes": 187120,
+          "package": "libgcc-s1:amd64",
+          "package_version": "16.2.0-3ubuntu1",
+          "package_installed_kb": 201
+        },
+        {
+          "names": [
+            "libgdk_pixbuf-2.0.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libgdk_pixbuf-2.0.so.0.4400.8",
+          "bytes": 216288,
+          "package": "libgdk-pixbuf-2.0-0:amd64",
+          "package_version": "2.44.8+dfsg-1",
+          "package_installed_kb": 270
+        },
+        {
+          "names": [
+            "libgio-2.0.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libgio-2.0.so.0.9000.0",
+          "bytes": 1957416,
+          "package": "libglib2.0-0t64:amd64",
+          "package_version": "2.90.0-1",
+          "package_installed_kb": 4364
+        },
+        {
+          "names": [
+            "libglib-2.0.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.9000.0",
+          "bytes": 1412840,
+          "package": "libglib2.0-0t64:amd64",
+          "package_version": "2.90.0-1",
+          "package_installed_kb": 4364
+        },
+        {
+          "names": [
+            "libglycin-2.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libglycin-2.so.0",
+          "bytes": 4671840,
+          "package": "libglycin-2-0:amd64",
+          "package_version": "2.2.1+ds-1ubuntu2",
+          "package_installed_kb": 4607
+        },
+        {
+          "names": [
+            "libgme.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libgme.so.0.6.4",
+          "bytes": 330224,
+          "package": "libgme0:amd64",
+          "package_version": "0.6.4-1ubuntu0.26.10.1",
+          "package_installed_kb": 340
+        },
+        {
+          "names": [
+            "libgmodule-2.0.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libgmodule-2.0.so.0.9000.0",
+          "bytes": 22816,
+          "package": "libglib2.0-0t64:amd64",
+          "package_version": "2.90.0-1",
+          "package_installed_kb": 4364
+        },
+        {
+          "names": [
+            "libgmp.so.10"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libgmp.so.10.5.0",
+          "bytes": 543168,
+          "package": "libgmp10:amd64",
+          "package_version": "2:6.3.0+dfsg-5ubuntu2",
+          "package_installed_kb": 552
+        },
+        {
+          "names": [
+            "libgnutls.so.30"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libgnutls.so.30.42.0",
+          "bytes": 2173104,
+          "package": "libgnutls30t64:amd64",
+          "package_version": "3.8.13-1ubuntu1",
+          "package_installed_kb": 2468
+        },
+        {
+          "names": [
+            "libgobject-2.0.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libgobject-2.0.so.0.9000.0",
+          "bytes": 408024,
+          "package": "libglib2.0-0t64:amd64",
+          "package_version": "2.90.0-1",
+          "package_installed_kb": 4364
+        },
+        {
+          "names": [
+            "libgomp.so.1"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libgomp.so.1.0.0",
+          "bytes": 385208,
+          "package": "libgomp1:amd64",
+          "package_version": "16.2.0-3ubuntu1",
+          "package_installed_kb": 406
+        },
+        {
+          "names": [
+            "libgraphene-1.0.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libgraphene-1.0.so.0.1000.8",
+          "bytes": 116808,
+          "package": "libgraphene-1.0-0:amd64",
+          "package_version": "1.10.8-5build1",
+          "package_installed_kb": 148
+        },
+        {
+          "names": [
+            "libgraphite2.so.3"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libgraphite2.so.3.3.1",
+          "bytes": 153952,
+          "package": "libgraphite2-3:amd64",
+          "package_version": "1.3.15-2",
+          "package_installed_kb": 175
+        },
+        {
+          "names": [
+            "libgsm.so.1"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libgsm.so.1.0.19",
+          "bytes": 63728,
+          "package": "libgsm1:amd64",
+          "package_version": "1.0.24-1",
+          "package_installed_kb": 86
+        },
+        {
+          "names": [
+            "libgssapi_krb5.so.2"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libgssapi_krb5.so.2.2",
+          "bytes": 355160,
+          "package": "libgssapi-krb5-2:amd64",
+          "package_version": "1.22.1-3ubuntu2.2",
+          "package_installed_kb": 443
+        },
+        {
+          "names": [
+            "libgstallocators-1.0.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libgstallocators-1.0.so.0.2807.0",
+          "bytes": 35144,
+          "package": "libgstreamer-plugins-base1.0-0:amd64",
+          "package_version": "1.28.7-1ubuntu0.3",
+          "package_installed_kb": 2980
+        },
+        {
+          "names": [
+            "libgstaudio-1.0.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libgstaudio-1.0.so.0.2807.0",
+          "bytes": 568056,
+          "package": "libgstreamer-plugins-base1.0-0:amd64",
+          "package_version": "1.28.7-1ubuntu0.3",
+          "package_installed_kb": 2980
+        },
+        {
+          "names": [
+            "libgstbase-1.0.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libgstbase-1.0.so.0.2807.0",
+          "bytes": 542488,
+          "package": "libgstreamer1.0-0:amd64",
+          "package_version": "1.28.7-1",
+          "package_installed_kb": 3600
+        },
+        {
+          "names": [
+            "libgstgl-1.0.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libgstgl-1.0.so.0.2807.0",
+          "bytes": 638880,
+          "package": "libgstreamer-gl1.0-0:amd64",
+          "package_version": "1.28.7-1ubuntu0.3",
+          "package_installed_kb": 713
+        },
+        {
+          "names": [
+            "libgstpbutils-1.0.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libgstpbutils-1.0.so.0.2807.0",
+          "bytes": 293360,
+          "package": "libgstreamer-plugins-base1.0-0:amd64",
+          "package_version": "1.28.7-1ubuntu0.3",
+          "package_installed_kb": 2980
+        },
+        {
+          "names": [
+            "libgstplay-1.0.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libgstplay-1.0.so.0.2806.0",
+          "bytes": 149832,
+          "package": "libgstreamer-plugins-extra1.0-0:amd64",
+          "package_version": "1.28.6-1ubuntu1",
+          "package_installed_kb": 1506
+        },
+        {
+          "names": [
+            "libgstreamer-1.0.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libgstreamer-1.0.so.0.2807.0",
+          "bytes": 1498592,
+          "package": "libgstreamer1.0-0:amd64",
+          "package_version": "1.28.7-1",
+          "package_installed_kb": 3600
+        },
+        {
+          "names": [
+            "libgsttag-1.0.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libgsttag-1.0.so.0.2807.0",
+          "bytes": 268768,
+          "package": "libgstreamer-plugins-base1.0-0:amd64",
+          "package_version": "1.28.7-1ubuntu0.3",
+          "package_installed_kb": 2980
+        },
+        {
+          "names": [
+            "libgstvideo-1.0.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libgstvideo-1.0.so.0.2807.0",
+          "bytes": 936912,
+          "package": "libgstreamer-plugins-base1.0-0:amd64",
+          "package_version": "1.28.7-1ubuntu0.3",
+          "package_installed_kb": 2980
+        },
+        {
+          "names": [
+            "libgtk-4.so.1"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libgtk-4.so.1.2400.1",
+          "bytes": 13155456,
+          "package": "libgtk-4-1:amd64",
+          "package_version": "4.24.1+ds-1",
+          "package_installed_kb": 13136
+        },
+        {
+          "names": [
+            "libgudev-1.0.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libgudev-1.0.so.0.3.0",
+          "bytes": 51352,
+          "package": "libgudev-1.0-0:amd64",
+          "package_version": "1:238-7build1",
+          "package_installed_kb": 69
+        },
+        {
+          "names": [
+            "libharfbuzz-subset.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libharfbuzz-subset.so.0.61232.0",
+          "bytes": 1132920,
+          "package": "libharfbuzz-subset0:amd64",
+          "package_version": "12.3.2-2",
+          "package_installed_kb": 1147
+        },
+        {
+          "names": [
+            "libharfbuzz.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libharfbuzz.so.0.61232.0",
+          "bytes": 1220816,
+          "package": "libharfbuzz0b:amd64",
+          "package_version": "12.3.2-2",
+          "package_installed_kb": 1252
+        },
+        {
+          "names": [
+            "libhogweed.so.6"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libhogweed.so.6.11",
+          "bytes": 301280,
+          "package": "libhogweed6t64:amd64",
+          "package_version": "3.10.2-1",
+          "package_installed_kb": 350
+        },
+        {
+          "names": [
+            "libhwy.so.1"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libhwy.so.1.3.0",
+          "bytes": 55696,
+          "package": "libhwy1t64:amd64",
+          "package_version": "1.3.0-5.1ubuntu1",
+          "package_installed_kb": 5777
+        },
+        {
+          "names": [
+            "libidn2.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libidn2.so.0.4.0",
+          "bytes": 133272,
+          "package": "libidn2-0:amd64",
+          "package_version": "2.3.8-5",
+          "package_installed_kb": 228
+        },
+        {
+          "names": [
+            "libjbig.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libjbig.so.0",
+          "bytes": 70576,
+          "package": "libjbig0:amd64",
+          "package_version": "2.1-6.1ubuntu3",
+          "package_installed_kb": 85
+        },
+        {
+          "names": [
+            "libjpeg.so.8"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libjpeg.so.8.3.2",
+          "bytes": 665896,
+          "package": "libjpeg8:amd64",
+          "package_version": "1:3.1.3-4ubuntu2",
+          "package_installed_kb": 718
+        },
+        {
+          "names": [
+            "libjxl.so.0.11"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libjxl.so.0.11.2",
+          "bytes": 4024544,
+          "package": "libjxl0.11:amd64",
+          "package_version": "0.11.2-5.1ubuntu1.2",
+          "package_installed_kb": 4071
+        },
+        {
+          "names": [
+            "libjxl_cms.so.0.11"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libjxl_cms.so.0.11.2",
+          "bytes": 96632,
+          "package": "libjxl0.11:amd64",
+          "package_version": "0.11.2-5.1ubuntu1.2",
+          "package_installed_kb": 4071
+        },
+        {
+          "names": [
+            "libjxl_threads.so.0.11"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libjxl_threads.so.0.11.2",
+          "bytes": 18816,
+          "package": "libjxl0.11:amd64",
+          "package_version": "0.11.2-5.1ubuntu1.2",
+          "package_installed_kb": 4071
+        },
+        {
+          "names": [
+            "libk5crypto.so.3"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libk5crypto.so.3.1",
+          "bytes": 178728,
+          "package": "libk5crypto3:amd64",
+          "package_version": "1.22.1-3ubuntu2.2",
+          "package_installed_kb": 259
+        },
+        {
+          "names": [
+            "libkeyutils.so.1"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libkeyutils.so.1.10",
+          "bytes": 22680,
+          "package": "libkeyutils1:amd64",
+          "package_version": "1.6.3-6ubuntu3",
+          "package_installed_kb": 42
+        },
+        {
+          "names": [
+            "libkrb5.so.3"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libkrb5.so.3.3",
+          "bytes": 831744,
+          "package": "libkrb5-3:amd64",
+          "package_version": "1.22.1-3ubuntu2.2",
+          "package_installed_kb": 1052
+        },
+        {
+          "names": [
+            "libkrb5support.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libkrb5support.so.0.1",
+          "bytes": 52080,
+          "package": "libkrb5support0:amd64",
+          "package_version": "1.22.1-3ubuntu2.2",
+          "package_installed_kb": 138
+        },
+        {
+          "names": [
+            "liblcms2.so.2"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/liblcms2.so.2.0.19",
+          "bytes": 423184,
+          "package": "liblcms2-2:amd64",
+          "package_version": "2.19.1-1",
+          "package_installed_kb": 449
+        },
+        {
+          "names": [
+            "liblz4.so.1"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/liblz4.so.1.10.0",
+          "bytes": 166224,
+          "package": "liblz4-1:amd64",
+          "package_version": "1.10.0-10",
+          "package_installed_kb": 185
+        },
+        {
+          "names": [
+            "liblzma.so.5"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/liblzma.so.5.8.3",
+          "bytes": 215448,
+          "package": "liblzma5:amd64",
+          "package_version": "5.8.3-1ubuntu1",
+          "package_installed_kb": 473
+        },
+        {
+          "names": [
+            "liblzo2.so.2"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/liblzo2.so.2.0.0",
+          "bytes": 149656,
+          "package": "liblzo2-2:amd64",
+          "package_version": "2.10-3build2",
+          "package_installed_kb": 177
+        },
+        {
+          "names": [
+            "libm.so.6"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libm.so.6",
+          "bytes": 1218856,
+          "package": "libc6:amd64",
+          "package_version": "2.44-1ubuntu2.3",
+          "package_installed_kb": 5857
+        },
+        {
+          "names": [
+            "libmd.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libmd.so.0.2.0",
+          "bytes": 67896,
+          "package": "libmd0:amd64",
+          "package_version": "1.2.0-2",
+          "package_installed_kb": 94
+        },
+        {
+          "names": [
+            "libmount.so.1"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0",
+          "bytes": 346960,
+          "package": "libmount1:amd64",
+          "package_version": "2.42.2-1ubuntu2",
+          "package_installed_kb": 412
+        },
+        {
+          "names": [
+            "libmp3lame.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libmp3lame.so.0.0.0",
+          "bytes": 247960,
+          "package": "libmp3lame0:amd64",
+          "package_version": "4.0-1",
+          "package_installed_kb": 270
+        },
+        {
+          "names": [
+            "libmpg123.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libmpg123.so.0.49.4",
+          "bytes": 388864,
+          "package": "libmpg123-0t64:amd64",
+          "package_version": "1.33.7-1",
+          "package_installed_kb": 403
+        },
+        {
+          "names": [
+            "libmvec.so.1"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libmvec.so.1",
+          "bytes": 1022240,
+          "package": "libc6:amd64",
+          "package_version": "2.44-1ubuntu2.3",
+          "package_installed_kb": 5857
+        },
+        {
+          "names": [
+            "libnettle.so.8"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libnettle.so.8.11",
+          "bytes": 354640,
+          "package": "libnettle8t64:amd64",
+          "package_version": "3.10.2-1",
+          "package_installed_kb": 438
+        },
+        {
+          "names": [
+            "libnorm.so.1"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libnorm.so.1",
+          "bytes": 379128,
+          "package": "libnorm1t64:amd64",
+          "package_version": "1.5.9+dfsg-4",
+          "package_installed_kb": 400
+        },
+        {
+          "names": [
+            "libnuma.so.1"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libnuma.so.1.0.0",
+          "bytes": 52328,
+          "package": "libnuma1:amd64",
+          "package_version": "2.0.19-1build1",
+          "package_installed_kb": 71
+        },
+        {
+          "names": [
+            "libogg.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libogg.so.0.8.6",
+          "bytes": 38984,
+          "package": "libogg0:amd64",
+          "package_version": "1.3.6-2",
+          "package_installed_kb": 60
+        },
+        {
+          "names": [
+            "libopenjp2.so.7"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libopenjp2.so.2.5.4",
+          "bytes": 456856,
+          "package": "libopenjp2-7:amd64",
+          "package_version": "2.5.4-1.1",
+          "package_installed_kb": 497
+        },
+        {
+          "names": [
+            "libopenmpt.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libopenmpt.so.0.5.5",
+          "bytes": 1812920,
+          "package": "libopenmpt0t64:amd64",
+          "package_version": "0.8.7-1",
+          "package_installed_kb": 1843
+        },
+        {
+          "names": [
+            "libopus.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libopus.so.0.11.1",
+          "bytes": 4282792,
+          "package": "libopus0:amd64",
+          "package_version": "1.6.1-1",
+          "package_installed_kb": 4212
+        },
+        {
+          "names": [
+            "liborc-0.4.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/liborc-0.4.so.0.44.0",
+          "bytes": 1146536,
+          "package": "liborc-0.4-0t64:amd64",
+          "package_version": "1:0.4.44-1",
+          "package_installed_kb": 1219
+        },
+        {
+          "names": [
+            "libp11-kit.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libp11-kit.so.0.4.11",
+          "bytes": 1937960,
+          "package": "libp11-kit0:amd64",
+          "package_version": "0.26.5-1",
+          "package_installed_kb": 1930
+        },
+        {
+          "names": [
+            "libpango-1.0.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libpango-1.0.so.0.5800.0",
+          "bytes": 470992,
+          "package": "libpango-1.0-0:amd64",
+          "package_version": "1.58.0-1ubuntu0.1",
+          "package_installed_kb": 563
+        },
+        {
+          "names": [
+            "libpangocairo-1.0.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libpangocairo-1.0.so.0.5800.0",
+          "bytes": 75984,
+          "package": "libpangocairo-1.0-0:amd64",
+          "package_version": "1.58.0-1ubuntu0.1",
+          "package_installed_kb": 111
+        },
+        {
+          "names": [
+            "libpangoft2-1.0.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libpangoft2-1.0.so.0.5800.0",
+          "bytes": 129184,
+          "package": "libpangoft2-1.0-0:amd64",
+          "package_version": "1.58.0-1ubuntu0.1",
+          "package_installed_kb": 166
+        },
+        {
+          "names": [
+            "libpcre2-8.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libpcre2-8.so.0.14.0",
+          "bytes": 699056,
+          "package": "libpcre2-8-0:amd64",
+          "package_version": "10.46-1ubuntu1",
+          "package_installed_kb": 709
+        },
+        {
+          "names": [
+            "libpgm-5.3.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libpgm-5.3.so.0.0.128",
+          "bytes": 289760,
+          "package": "libpgm-5.3-0t64:amd64",
+          "package_version": "5.3.128~dfsg-3",
+          "package_installed_kb": 307
+        },
+        {
+          "names": [
+            "libpixman-1.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libpixman-1.so.0.46.4",
+          "bytes": 747768,
+          "package": "libpixman-1-0:amd64",
+          "package_version": "0.46.4-1",
+          "package_installed_kb": 757
+        },
+        {
+          "names": [
+            "libpng16.so.16"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libpng16.so.16.59.0",
+          "bytes": 231648,
+          "package": "libpng16-16t64:amd64",
+          "package_version": "1.6.59-1",
+          "package_installed_kb": 346
+        },
+        {
+          "names": [
+            "librabbitmq.so.4"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/librabbitmq.so.0.17.0",
+          "bytes": 92312,
+          "package": "librabbitmq4:amd64",
+          "package_version": "0.17.0-1build1",
+          "package_installed_kb": 110
+        },
+        {
+          "names": [
+            "librav1e.so.0.8"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/librav1e.so.0.8.1",
+          "bytes": 3293856,
+          "package": "librav1e0.8:amd64",
+          "package_version": "0.8.1-11",
+          "package_installed_kb": 3243
+        },
+        {
+          "names": [
+            "libresolv.so.2"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libresolv.so.2",
+          "bytes": 68104,
+          "package": "libc6:amd64",
+          "package_version": "2.44-1ubuntu2.3",
+          "package_installed_kb": 5857
+        },
+        {
+          "names": [
+            "librist.so.4"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/librist.so.4.12.1",
+          "bytes": 243976,
+          "package": "librist4:amd64",
+          "package_version": "0.2.20+dfsg-1",
+          "package_installed_kb": 304
+        },
+        {
+          "names": [
+            "librsvg-2.so.2"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/librsvg-2.so.2.62.1",
+          "bytes": 5653784,
+          "package": "librsvg2-2:amd64",
+          "package_version": "2.62.1+dfsg-1ubuntu1",
+          "package_installed_kb": 5608
+        },
+        {
+          "names": [
+            "libseccomp.so.2"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libseccomp.so.2.6.1",
+          "bytes": 178696,
+          "package": "libseccomp2:amd64",
+          "package_version": "2.6.1-1ubuntu1",
+          "package_installed_kb": 193
+        },
+        {
+          "names": [
+            "libselinux.so.1"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libselinux.so.1",
+          "bytes": 203216,
+          "package": "libselinux1:amd64",
+          "package_version": "3.11-2.1",
+          "package_installed_kb": 232
+        },
+        {
+          "names": [
+            "libsharpyuv.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libsharpyuv.so.0.1.2",
+          "bytes": 26712,
+          "package": "libsharpyuv0:amd64",
+          "package_version": "1.6.0-0.1",
+          "package_installed_kb": 47
+        },
+        {
+          "names": [
+            "libshine.so.3"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libshine.so.3.0.1",
+          "bytes": 43320,
+          "package": "libshine3:amd64",
+          "package_version": "3.1.1-4",
+          "package_installed_kb": 59
+        },
+        {
+          "names": [
+            "libsnappy.so.1"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libsnappy.so.1.2.2",
+          "bytes": 47448,
+          "package": "libsnappy1v5:amd64",
+          "package_version": "1.2.2-2",
+          "package_installed_kb": 93
+        },
+        {
+          "names": [
+            "libsodium.so.26"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libsodium.so.26.4.0",
+          "bytes": 479312,
+          "package": "libsodium26:amd64",
+          "package_version": "1.0.22-2",
+          "package_installed_kb": 528
+        },
+        {
+          "names": [
+            "libsoxr.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libsoxr.so.0.1.2",
+          "bytes": 203984,
+          "package": "libsoxr0:amd64",
+          "package_version": "0.1.3-4.1",
+          "package_installed_kb": 217
+        },
+        {
+          "names": [
+            "libspeex.so.1"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libspeex.so.1.5.2",
+          "bytes": 129176,
+          "package": "libspeex1:amd64",
+          "package_version": "1.2.1-3ubuntu0.26.10.1",
+          "package_installed_kb": 144
+        },
+        {
+          "names": [
+            "libsrt-gnutls.so.1.5"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libsrt-gnutls.so.1.5.6",
+          "bytes": 863272,
+          "package": "libsrt1.5-gnutls:amd64",
+          "package_version": "1.5.6-1build1",
+          "package_installed_kb": 883
+        },
+        {
+          "names": [
+            "libssh.so.4"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libssh.so.4.12.0",
+          "bytes": 630888,
+          "package": "libssh-4:amd64",
+          "package_version": "0.12.2-1",
+          "package_installed_kb": 669
+        },
+        {
+          "names": [
+            "libssl.so.4"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libssl.so.4",
+          "bytes": 1179976,
+          "package": "libssl4:amd64",
+          "package_version": "4.0.3-1ubuntu1",
+          "package_installed_kb": 7907
+        },
+        {
+          "names": [
+            "libstdc++.so.6"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.36",
+          "bytes": 2916104,
+          "package": "libstdc++6:amd64",
+          "package_version": "16.2.0-3ubuntu1",
+          "package_installed_kb": 3436
+        },
+        {
+          "names": [
+            "libswresample.so.6"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libswresample.so.6.3.102",
+          "bytes": 182424,
+          "package": "libswresample6:amd64",
+          "package_version": "7:8.1.2-2ubuntu2",
+          "package_installed_kb": 249
+        },
+        {
+          "names": [
+            "libsystemd.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libsystemd.so.0.44.0",
+          "bytes": 1218096,
+          "package": "libsystemd0:amd64",
+          "package_version": "261.3-0ubuntu3",
+          "package_installed_kb": 1309
+        },
+        {
+          "names": [
+            "libtasn1.so.6"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libtasn1.so.6.6.5",
+          "bytes": 92384,
+          "package": "libtasn1-6:amd64",
+          "package_version": "4.21.0-2",
+          "package_installed_kb": 127
+        },
+        {
+          "names": [
+            "libthai.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libthai.so.0.3.2",
+          "bytes": 44304,
+          "package": "libthai0:amd64",
+          "package_version": "0.1.30-3",
+          "package_installed_kb": 96
+        },
+        {
+          "names": [
+            "libtheoradec.so.2"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libtheoradec.so.2.1.1",
+          "bytes": 104672,
+          "package": "libtheoradec2:amd64",
+          "package_version": "1.2.0+dfsg-6",
+          "package_installed_kb": 125
+        },
+        {
+          "names": [
+            "libtheoraenc.so.2"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libtheoraenc.so.2.2.1",
+          "bytes": 211168,
+          "package": "libtheoraenc2:amd64",
+          "package_version": "1.2.0+dfsg-6",
+          "package_installed_kb": 228
+        },
+        {
+          "names": [
+            "libtiff.so.6"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libtiff.so.6.2.0",
+          "bytes": 624880,
+          "package": "libtiff6:amd64",
+          "package_version": "4.7.1-2ubuntu1",
+          "package_installed_kb": 635
+        },
+        {
+          "names": [
+            "libtwolame.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libtwolame.so.0.0.0",
+          "bytes": 133272,
+          "package": "libtwolame0:amd64",
+          "package_version": "0.4.0-3",
+          "package_installed_kb": 151
+        },
+        {
+          "names": [
+            "libudev.so.1"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libudev.so.1.7.14",
+          "bytes": 302216,
+          "package": "libudev1:amd64",
+          "package_version": "261.3-0ubuntu3",
+          "package_installed_kb": 378
+        },
+        {
+          "names": [
+            "libudfread.so.3"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libudfread.so.3.0.0",
+          "bytes": 39064,
+          "package": "libudfread3:amd64",
+          "package_version": "1.2.0-3",
+          "package_installed_kb": 55
+        },
+        {
+          "names": [
+            "libunistring.so.5"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libunistring.so.5.2.1",
+          "bytes": 2001152,
+          "package": "libunistring5:amd64",
+          "package_version": "1.4.2-1",
+          "package_installed_kb": 2093
+        },
+        {
+          "names": [
+            "libva-drm.so.2"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libva-drm.so.2.2400.0",
+          "bytes": 14488,
+          "package": "libva-drm2:amd64",
+          "package_version": "2.24.1-2",
+          "package_installed_kb": 44
+        },
+        {
+          "names": [
+            "libva-x11.so.2"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libva-x11.so.2.2400.0",
+          "bytes": 26896,
+          "package": "libva-x11-2:amd64",
+          "package_version": "2.24.1-2",
+          "package_installed_kb": 56
+        },
+        {
+          "names": [
+            "libva.so.2"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libva.so.2.2400.0",
+          "bytes": 227560,
+          "package": "libva2:amd64",
+          "package_version": "2.24.1-2",
+          "package_installed_kb": 254
+        },
+        {
+          "names": [
+            "libvdpau.so.1"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libvdpau.so.1.0.0",
+          "bytes": 18672,
+          "package": "libvdpau1:amd64",
+          "package_version": "1.5-4",
+          "package_installed_kb": 107
+        },
+        {
+          "names": [
+            "libvorbis.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libvorbis.so.0.4.9",
+          "bytes": 186520,
+          "package": "libvorbis0a:amd64",
+          "package_version": "1.3.7-3build2",
+          "package_installed_kb": 208
+        },
+        {
+          "names": [
+            "libvorbisenc.so.2"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libvorbisenc.so.2.0.12",
+          "bytes": 694488,
+          "package": "libvorbisenc2:amd64",
+          "package_version": "1.3.7-3build2",
+          "package_installed_kb": 698
+        },
+        {
+          "names": [
+            "libvorbisfile.so.3"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libvorbisfile.so.3.3.8",
+          "bytes": 38984,
+          "package": "libvorbisfile3:amd64",
+          "package_version": "1.3.7-3build2",
+          "package_installed_kb": 58
+        },
+        {
+          "names": [
+            "libvpl.so.2"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libvpl.so.2.16",
+          "bytes": 401112,
+          "package": "libvpl2",
+          "package_version": "1:2.16.0-1",
+          "package_installed_kb": 408
+        },
+        {
+          "names": [
+            "libvpx.so.12"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libvpx.so.12.0.0",
+          "bytes": 3897496,
+          "package": "libvpx12:amd64",
+          "package_version": "1.16.0-3",
+          "package_installed_kb": 3830
+        },
+        {
+          "names": [
+            "libvulkan.so.1"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libvulkan.so.1.4.357",
+          "bytes": 613104,
+          "package": "libvulkan1:amd64",
+          "package_version": "1.4.357.0-1",
+          "package_installed_kb": 630
+        },
+        {
+          "names": [
+            "libwayland-client.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libwayland-client.so.0.26.0",
+          "bytes": 73112,
+          "package": "libwayland-client0:amd64",
+          "package_version": "1.26.0-1",
+          "package_installed_kb": 91
+        },
+        {
+          "names": [
+            "libwayland-cursor.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libwayland-cursor.so.0.26.0",
+          "bytes": 35848,
+          "package": "libwayland-cursor0:amd64",
+          "package_version": "1.26.0-1",
+          "package_installed_kb": 52
+        },
+        {
+          "names": [
+            "libwayland-egl.so.1"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libwayland-egl.so.1.26.0",
+          "bytes": 14424,
+          "package": "libwayland-egl1:amd64",
+          "package_version": "1.26.0-1",
+          "package_installed_kb": 31
+        },
+        {
+          "names": [
+            "libwebp.so.7"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libwebp.so.7.2.0",
+          "bytes": 596320,
+          "package": "libwebp7:amd64",
+          "package_version": "1.6.0-0.1",
+          "package_installed_kb": 603
+        },
+        {
+          "names": [
+            "libwebpmux.so.3"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libwebpmux.so.3.1.2",
+          "bytes": 55368,
+          "package": "libwebpmux3:amd64",
+          "package_version": "1.6.0-0.1",
+          "package_installed_kb": 75
+        },
+        {
+          "names": [
+            "libx264.so.165"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libx264.so.165",
+          "bytes": 1912544,
+          "package": "libx264-165:amd64",
+          "package_version": "2:0.165.3223+git20250910.0480cb0-1",
+          "package_installed_kb": 1887
+        },
+        {
+          "names": [
+            "libx265.so.216"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libx265.so.216",
+          "bytes": 17049672,
+          "package": "libx265-216:amd64",
+          "package_version": "4.2-3",
+          "package_installed_kb": 16934
+        },
+        {
+          "names": [
+            "libxcb-dri3.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libxcb-dri3.so.0.1.0",
+          "bytes": 22824,
+          "package": "libxcb-dri3-0:amd64",
+          "package_version": "1.17.0-2ubuntu1",
+          "package_installed_kb": 41
+        },
+        {
+          "names": [
+            "libxcb-render.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libxcb-render.so.0.0.0",
+          "bytes": 55608,
+          "package": "libxcb-render0:amd64",
+          "package_version": "1.17.0-2ubuntu1",
+          "package_installed_kb": 81
+        },
+        {
+          "names": [
+            "libxcb-shm.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libxcb-shm.so.0.0.0",
+          "bytes": 14632,
+          "package": "libxcb-shm0:amd64",
+          "package_version": "1.17.0-2ubuntu1",
+          "package_installed_kb": 31
+        },
+        {
+          "names": [
+            "libxcb.so.1"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libxcb.so.1.1.0",
+          "bytes": 170680,
+          "package": "libxcb1:amd64",
+          "package_version": "1.17.0-2ubuntu1",
+          "package_installed_kb": 205
+        },
+        {
+          "names": [
+            "libxkbcommon.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libxkbcommon.so.0.13.1",
+          "bytes": 383832,
+          "package": "libxkbcommon0:amd64",
+          "package_version": "1.13.1-1",
+          "package_installed_kb": 397
+        },
+        {
+          "names": [
+            "libxml2.so.16"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libxml2.so.16.1.4",
+          "bytes": 1453208,
+          "package": "libxml2-16:amd64",
+          "package_version": "2.15.4+dfsg-1",
+          "package_installed_kb": 1571
+        },
+        {
+          "names": [
+            "libxvidcore.so.4"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libxvidcore.so.4.3",
+          "bytes": 666000,
+          "package": "libxvidcore4:amd64",
+          "package_version": "2:1.3.7-3",
+          "package_installed_kb": 669
+        },
+        {
+          "names": [
+            "libxxhash.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libxxhash.so.0.8.3",
+          "bytes": 71832,
+          "package": "libxxhash0:amd64",
+          "package_version": "0.8.3-2build1",
+          "package_installed_kb": 90
+        },
+        {
+          "names": [
+            "libz.so.1"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libz.so.1.3.2",
+          "bytes": 121280,
+          "package": "zlib1g:amd64",
+          "package_version": "1:1.3.dfsg+really1.3.2-3ubuntu1.1",
+          "package_installed_kb": 170
+        },
+        {
+          "names": [
+            "libzmq.so.5"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libzmq.so.5.2.5",
+          "bytes": 667752,
+          "package": "libzmq5:amd64",
+          "package_version": "4.3.5-1build4",
+          "package_installed_kb": 701
+        },
+        {
+          "names": [
+            "libzstd.so.1"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libzstd.so.1.5.7",
+          "bytes": 796824,
+          "package": "libzstd1:amd64",
+          "package_version": "1.5.7+dfsg-4ubuntu0.1",
+          "package_installed_kb": 799
+        },
+        {
+          "names": [
+            "libzvbi.so.0"
+          ],
+          "path": "/usr/lib/x86_64-linux-gnu/libzvbi.so.0.13.2",
+          "bytes": 593672,
+          "package": "libzvbi0t64:amd64",
+          "package_version": "0.2.45-1",
+          "package_installed_kb": 713
+        }
+      ],
+      "dependency_count": 185,
+      "dependency_file_bytes": 186349720,
+      "dependency_packages": {
+        "libaom3:amd64": {
+          "version": "3.14.1-1",
+          "installed_kb": 5466
+        },
+        "libatomic1:amd64": {
+          "version": "16.2.0-3ubuntu1",
+          "installed_kb": 49
+        },
+        "libavahi-client3:amd64": {
+          "version": "0.8-18ubuntu1.1.26.10.1",
+          "installed_kb": 122
+        },
+        "libavahi-common3:amd64": {
+          "version": "0.8-18ubuntu1.1.26.10.1",
+          "installed_kb": 99
+        },
+        "libavcodec62:amd64": {
+          "version": "7:8.1.2-2ubuntu2",
+          "installed_kb": 19192
+        },
+        "libavformat62:amd64": {
+          "version": "7:8.1.2-2ubuntu2",
+          "installed_kb": 3231
+        },
+        "libavutil60:amd64": {
+          "version": "7:8.1.2-2ubuntu2",
+          "installed_kb": 1264
+        },
+        "libblkid1:amd64": {
+          "version": "2.42.2-1ubuntu2",
+          "installed_kb": 312
+        },
+        "libbluray4:amd64": {
+          "version": "1:1.5.0-3",
+          "installed_kb": 322
+        },
+        "libbrotli1:amd64": {
+          "version": "1.2.0-4ubuntu0.1",
+          "installed_kb": 886
+        },
+        "libbsd0:amd64": {
+          "version": "0.12.2-3",
+          "installed_kb": 129
+        },
+        "libbz2-1.0:amd64": {
+          "version": "1.0.8-6ubuntu0.26.10.1",
+          "installed_kb": 98
+        },
+        "libc6:amd64": {
+          "version": "2.44-1ubuntu2.3",
+          "installed_kb": 5857
+        },
+        "libcairo-gobject2:amd64": {
+          "version": "1.18.4-3",
+          "installed_kb": 193
+        },
+        "libcairo-script-interpreter2:amd64": {
+          "version": "1.18.4-3",
+          "installed_kb": 200
+        },
+        "libcairo2:amd64": {
+          "version": "1.18.4-3",
+          "installed_kb": 1394
+        },
+        "libcbor0.10:amd64": {
+          "version": "0.10.2-2.1ubuntu1",
+          "installed_kb": 85
+        },
+        "libchromaprint1:amd64": {
+          "version": "1.6.1-1",
+          "installed_kb": 87
+        },
+        "libcjson1:amd64": {
+          "version": "1.7.19-2",
+          "installed_kb": 83
+        },
+        "libcodec2-1.2:amd64": {
+          "version": "1.2.0-5",
+          "installed_kb": 16525
+        },
+        "libcolord2:amd64": {
+          "version": "1.4.8-3",
+          "installed_kb": 607
+        },
+        "libcom-err2:amd64": {
+          "version": "1.47.4-1",
+          "installed_kb": 59
+        },
+        "libcups2t64:amd64": {
+          "version": "2.4.16-1ubuntu3.3",
+          "installed_kb": 710
+        },
+        "libdatrie1:amd64": {
+          "version": "0.2.14-2",
+          "installed_kb": 52
+        },
+        "libdav1d7:amd64": {
+          "version": "1.5.4-1",
+          "installed_kb": 1830
+        },
+        "libdbus-1-3:amd64": {
+          "version": "1.16.2-5ubuntu2.1",
+          "installed_kb": 417
+        },
+        "libdeflate0:amd64": {
+          "version": "1.25-1ubuntu1",
+          "installed_kb": 106
+        },
+        "libdrm2:amd64": {
+          "version": "2.4.134-3",
+          "installed_kb": 118
+        },
+        "libdvdnav4:amd64": {
+          "version": "7.0.0-2",
+          "installed_kb": 114
+        },
+        "libdvdread8t64:amd64": {
+          "version": "7.1.1-1",
+          "installed_kb": 192
+        },
+        "libegl1:amd64": {
+          "version": "1.7.0-3",
+          "installed_kb": 99
+        },
+        "libepoxy0:amd64": {
+          "version": "1.5.10-2build1",
+          "installed_kb": 1303
+        },
+        "libexpat1:amd64": {
+          "version": "2.8.3-1ubuntu1",
+          "installed_kb": 419
+        },
+        "libffi8:amd64": {
+          "version": "3.8.0-2",
+          "installed_kb": 93
+        },
+        "libfido2-1:amd64": {
+          "version": "1.17.0-2build1",
+          "installed_kb": 250
+        },
+        "libfontconfig1:amd64": {
+          "version": "2.17.1-5ubuntu1",
+          "installed_kb": 357
+        },
+        "libfreetype6:amd64": {
+          "version": "2.14.3+dfsg-2ubuntu1",
+          "installed_kb": 906
+        },
+        "libfribidi0:amd64": {
+          "version": "1.0.16-5",
+          "installed_kb": 144
+        },
+        "libgbm1:amd64": {
+          "version": "26.2.4-1ubuntu1",
+          "installed_kb": 210
+        },
+        "libgcc-s1:amd64": {
+          "version": "16.2.0-3ubuntu1",
+          "installed_kb": 201
+        },
+        "libgdk-pixbuf-2.0-0:amd64": {
+          "version": "2.44.8+dfsg-1",
+          "installed_kb": 270
+        },
+        "libgl1:amd64": {
+          "version": "1.7.0-3",
+          "installed_kb": 648
+        },
+        "libglib2.0-0t64:amd64": {
+          "version": "2.90.0-1",
+          "installed_kb": 4364
+        },
+        "libglvnd0:amd64": {
+          "version": "1.7.0-3",
+          "installed_kb": 728
+        },
+        "libglx0:amd64": {
+          "version": "1.7.0-3",
+          "installed_kb": 162
+        },
+        "libglycin-2-0:amd64": {
+          "version": "2.2.1+ds-1ubuntu2",
+          "installed_kb": 4607
+        },
+        "libgme0:amd64": {
+          "version": "0.6.4-1ubuntu0.26.10.1",
+          "installed_kb": 340
+        },
+        "libgmp10:amd64": {
+          "version": "2:6.3.0+dfsg-5ubuntu2",
+          "installed_kb": 552
+        },
+        "libgnutls30t64:amd64": {
+          "version": "3.8.13-1ubuntu1",
+          "installed_kb": 2468
+        },
+        "libgomp1:amd64": {
+          "version": "16.2.0-3ubuntu1",
+          "installed_kb": 406
+        },
+        "libgraphene-1.0-0:amd64": {
+          "version": "1.10.8-5build1",
+          "installed_kb": 148
+        },
+        "libgraphite2-3:amd64": {
+          "version": "1.3.15-2",
+          "installed_kb": 175
+        },
+        "libgsm1:amd64": {
+          "version": "1.0.24-1",
+          "installed_kb": 86
+        },
+        "libgssapi-krb5-2:amd64": {
+          "version": "1.22.1-3ubuntu2.2",
+          "installed_kb": 443
+        },
+        "libgstreamer-gl1.0-0:amd64": {
+          "version": "1.28.7-1ubuntu0.3",
+          "installed_kb": 713
+        },
+        "libgstreamer-plugins-base1.0-0:amd64": {
+          "version": "1.28.7-1ubuntu0.3",
+          "installed_kb": 2980
+        },
+        "libgstreamer-plugins-extra1.0-0:amd64": {
+          "version": "1.28.6-1ubuntu1",
+          "installed_kb": 1506
+        },
+        "libgstreamer1.0-0:amd64": {
+          "version": "1.28.7-1",
+          "installed_kb": 3600
+        },
+        "libgtk-4-1:amd64": {
+          "version": "4.24.1+ds-1",
+          "installed_kb": 13136
+        },
+        "libgudev-1.0-0:amd64": {
+          "version": "1:238-7build1",
+          "installed_kb": 69
+        },
+        "libharfbuzz-subset0:amd64": {
+          "version": "12.3.2-2",
+          "installed_kb": 1147
+        },
+        "libharfbuzz0b:amd64": {
+          "version": "12.3.2-2",
+          "installed_kb": 1252
+        },
+        "libhogweed6t64:amd64": {
+          "version": "3.10.2-1",
+          "installed_kb": 350
+        },
+        "libhwy1t64:amd64": {
+          "version": "1.3.0-5.1ubuntu1",
+          "installed_kb": 5777
+        },
+        "libidn2-0:amd64": {
+          "version": "2.3.8-5",
+          "installed_kb": 228
+        },
+        "libjbig0:amd64": {
+          "version": "2.1-6.1ubuntu3",
+          "installed_kb": 85
+        },
+        "libjpeg8:amd64": {
+          "version": "1:3.1.3-4ubuntu2",
+          "installed_kb": 718
+        },
+        "libjxl0.11:amd64": {
+          "version": "0.11.2-5.1ubuntu1.2",
+          "installed_kb": 4071
+        },
+        "libk5crypto3:amd64": {
+          "version": "1.22.1-3ubuntu2.2",
+          "installed_kb": 259
+        },
+        "libkeyutils1:amd64": {
+          "version": "1.6.3-6ubuntu3",
+          "installed_kb": 42
+        },
+        "libkrb5-3:amd64": {
+          "version": "1.22.1-3ubuntu2.2",
+          "installed_kb": 1052
+        },
+        "libkrb5support0:amd64": {
+          "version": "1.22.1-3ubuntu2.2",
+          "installed_kb": 138
+        },
+        "liblcms2-2:amd64": {
+          "version": "2.19.1-1",
+          "installed_kb": 449
+        },
+        "liblerc4:amd64": {
+          "version": "4.2.0+ds-1",
+          "installed_kb": 616
+        },
+        "liblz4-1:amd64": {
+          "version": "1.10.0-10",
+          "installed_kb": 185
+        },
+        "liblzma5:amd64": {
+          "version": "5.8.3-1ubuntu1",
+          "installed_kb": 473
+        },
+        "liblzo2-2:amd64": {
+          "version": "2.10-3build2",
+          "installed_kb": 177
+        },
+        "libmd0:amd64": {
+          "version": "1.2.0-2",
+          "installed_kb": 94
+        },
+        "libmount1:amd64": {
+          "version": "2.42.2-1ubuntu2",
+          "installed_kb": 412
+        },
+        "libmp3lame0:amd64": {
+          "version": "4.0-1",
+          "installed_kb": 270
+        },
+        "libmpg123-0t64:amd64": {
+          "version": "1.33.7-1",
+          "installed_kb": 403
+        },
+        "libnettle8t64:amd64": {
+          "version": "3.10.2-1",
+          "installed_kb": 438
+        },
+        "libnorm1t64:amd64": {
+          "version": "1.5.9+dfsg-4",
+          "installed_kb": 400
+        },
+        "libnuma1:amd64": {
+          "version": "2.0.19-1build1",
+          "installed_kb": 71
+        },
+        "libogg0:amd64": {
+          "version": "1.3.6-2",
+          "installed_kb": 60
+        },
+        "libopenjp2-7:amd64": {
+          "version": "2.5.4-1.1",
+          "installed_kb": 497
+        },
+        "libopenmpt0t64:amd64": {
+          "version": "0.8.7-1",
+          "installed_kb": 1843
+        },
+        "libopus0:amd64": {
+          "version": "1.6.1-1",
+          "installed_kb": 4212
+        },
+        "liborc-0.4-0t64:amd64": {
+          "version": "1:0.4.44-1",
+          "installed_kb": 1219
+        },
+        "libp11-kit0:amd64": {
+          "version": "0.26.5-1",
+          "installed_kb": 1930
+        },
+        "libpango-1.0-0:amd64": {
+          "version": "1.58.0-1ubuntu0.1",
+          "installed_kb": 563
+        },
+        "libpangocairo-1.0-0:amd64": {
+          "version": "1.58.0-1ubuntu0.1",
+          "installed_kb": 111
+        },
+        "libpangoft2-1.0-0:amd64": {
+          "version": "1.58.0-1ubuntu0.1",
+          "installed_kb": 166
+        },
+        "libpcre2-8-0:amd64": {
+          "version": "10.46-1ubuntu1",
+          "installed_kb": 709
+        },
+        "libpgm-5.3-0t64:amd64": {
+          "version": "5.3.128~dfsg-3",
+          "installed_kb": 307
+        },
+        "libpixman-1-0:amd64": {
+          "version": "0.46.4-1",
+          "installed_kb": 757
+        },
+        "libpng16-16t64:amd64": {
+          "version": "1.6.59-1",
+          "installed_kb": 346
+        },
+        "librabbitmq4:amd64": {
+          "version": "0.17.0-1build1",
+          "installed_kb": 110
+        },
+        "librav1e0.8:amd64": {
+          "version": "0.8.1-11",
+          "installed_kb": 3243
+        },
+        "librist4:amd64": {
+          "version": "0.2.20+dfsg-1",
+          "installed_kb": 304
+        },
+        "librsvg2-2:amd64": {
+          "version": "2.62.1+dfsg-1ubuntu1",
+          "installed_kb": 5608
+        },
+        "libseccomp2:amd64": {
+          "version": "2.6.1-1ubuntu1",
+          "installed_kb": 193
+        },
+        "libselinux1:amd64": {
+          "version": "3.11-2.1",
+          "installed_kb": 232
+        },
+        "libsharpyuv0:amd64": {
+          "version": "1.6.0-0.1",
+          "installed_kb": 47
+        },
+        "libshine3:amd64": {
+          "version": "3.1.1-4",
+          "installed_kb": 59
+        },
+        "libsnappy1v5:amd64": {
+          "version": "1.2.2-2",
+          "installed_kb": 93
+        },
+        "libsodium26:amd64": {
+          "version": "1.0.22-2",
+          "installed_kb": 528
+        },
+        "libsoxr0:amd64": {
+          "version": "0.1.3-4.1",
+          "installed_kb": 217
+        },
+        "libspeex1:amd64": {
+          "version": "1.2.1-3ubuntu0.26.10.1",
+          "installed_kb": 144
+        },
+        "libsrt1.5-gnutls:amd64": {
+          "version": "1.5.6-1build1",
+          "installed_kb": 883
+        },
+        "libssh-4:amd64": {
+          "version": "0.12.2-1",
+          "installed_kb": 669
+        },
+        "libssl4:amd64": {
+          "version": "4.0.3-1ubuntu1",
+          "installed_kb": 7907
+        },
+        "libstdc++6:amd64": {
+          "version": "16.2.0-3ubuntu1",
+          "installed_kb": 3436
+        },
+        "libsvtav1enc4:amd64": {
+          "version": "4.1.0+dfsg-1",
+          "installed_kb": 7019
+        },
+        "libswresample6:amd64": {
+          "version": "7:8.1.2-2ubuntu2",
+          "installed_kb": 249
+        },
+        "libsystemd0:amd64": {
+          "version": "261.3-0ubuntu3",
+          "installed_kb": 1309
+        },
+        "libtasn1-6:amd64": {
+          "version": "4.21.0-2",
+          "installed_kb": 127
+        },
+        "libthai0:amd64": {
+          "version": "0.1.30-3",
+          "installed_kb": 96
+        },
+        "libtheoradec2:amd64": {
+          "version": "1.2.0+dfsg-6",
+          "installed_kb": 125
+        },
+        "libtheoraenc2:amd64": {
+          "version": "1.2.0+dfsg-6",
+          "installed_kb": 228
+        },
+        "libtiff6:amd64": {
+          "version": "4.7.1-2ubuntu1",
+          "installed_kb": 635
+        },
+        "libtwolame0:amd64": {
+          "version": "0.4.0-3",
+          "installed_kb": 151
+        },
+        "libudev1:amd64": {
+          "version": "261.3-0ubuntu3",
+          "installed_kb": 378
+        },
+        "libudfread3:amd64": {
+          "version": "1.2.0-3",
+          "installed_kb": 55
+        },
+        "libunistring5:amd64": {
+          "version": "1.4.2-1",
+          "installed_kb": 2093
+        },
+        "libva-drm2:amd64": {
+          "version": "2.24.1-2",
+          "installed_kb": 44
+        },
+        "libva-x11-2:amd64": {
+          "version": "2.24.1-2",
+          "installed_kb": 56
+        },
+        "libva2:amd64": {
+          "version": "2.24.1-2",
+          "installed_kb": 254
+        },
+        "libvdpau1:amd64": {
+          "version": "1.5-4",
+          "installed_kb": 107
+        },
+        "libvorbis0a:amd64": {
+          "version": "1.3.7-3build2",
+          "installed_kb": 208
+        },
+        "libvorbisenc2:amd64": {
+          "version": "1.3.7-3build2",
+          "installed_kb": 698
+        },
+        "libvorbisfile3:amd64": {
+          "version": "1.3.7-3build2",
+          "installed_kb": 58
+        },
+        "libvpl2": {
+          "version": "1:2.16.0-1",
+          "installed_kb": 408
+        },
+        "libvpx12:amd64": {
+          "version": "1.16.0-3",
+          "installed_kb": 3830
+        },
+        "libvulkan1:amd64": {
+          "version": "1.4.357.0-1",
+          "installed_kb": 630
+        },
+        "libwayland-client0:amd64": {
+          "version": "1.26.0-1",
+          "installed_kb": 91
+        },
+        "libwayland-cursor0:amd64": {
+          "version": "1.26.0-1",
+          "installed_kb": 52
+        },
+        "libwayland-egl1:amd64": {
+          "version": "1.26.0-1",
+          "installed_kb": 31
+        },
+        "libwebp7:amd64": {
+          "version": "1.6.0-0.1",
+          "installed_kb": 603
+        },
+        "libwebpmux3:amd64": {
+          "version": "1.6.0-0.1",
+          "installed_kb": 75
+        },
+        "libx11-6:amd64": {
+          "version": "2:1.8.13-1ubuntu1",
+          "installed_kb": 1382
+        },
+        "libx11-xcb1:amd64": {
+          "version": "2:1.8.13-1ubuntu1",
+          "installed_kb": 74
+        },
+        "libx264-165:amd64": {
+          "version": "2:0.165.3223+git20250910.0480cb0-1",
+          "installed_kb": 1887
+        },
+        "libx265-216:amd64": {
+          "version": "4.2-3",
+          "installed_kb": 16934
+        },
+        "libxau6:amd64": {
+          "version": "1:1.0.11-1build2",
+          "installed_kb": 33
+        },
+        "libxcb-dri3-0:amd64": {
+          "version": "1.17.0-2ubuntu1",
+          "installed_kb": 41
+        },
+        "libxcb-render0:amd64": {
+          "version": "1.17.0-2ubuntu1",
+          "installed_kb": 81
+        },
+        "libxcb-shm0:amd64": {
+          "version": "1.17.0-2ubuntu1",
+          "installed_kb": 31
+        },
+        "libxcb1:amd64": {
+          "version": "1.17.0-2ubuntu1",
+          "installed_kb": 205
+        },
+        "libxcursor1:amd64": {
+          "version": "1:1.2.3-1build1",
+          "installed_kb": 62
+        },
+        "libxdamage1:amd64": {
+          "version": "1:1.1.7-1",
+          "installed_kb": 29
+        },
+        "libxdmcp6:amd64": {
+          "version": "1:1.1.5-2",
+          "installed_kb": 41
+        },
+        "libxext6:amd64": {
+          "version": "2:1.3.4-1build3",
+          "installed_kb": 103
+        },
+        "libxfixes3:amd64": {
+          "version": "1:6.0.0-2build2",
+          "installed_kb": 44
+        },
+        "libxi6:amd64": {
+          "version": "2:1.8.2-2ubuntu0.26.10.2",
+          "installed_kb": 100
+        },
+        "libxinerama1:amd64": {
+          "version": "2:1.1.4-3build2",
+          "installed_kb": 31
+        },
+        "libxkbcommon0:amd64": {
+          "version": "1.13.1-1",
+          "installed_kb": 397
+        },
+        "libxml2-16:amd64": {
+          "version": "2.15.4+dfsg-1",
+          "installed_kb": 1571
+        },
+        "libxrandr2:amd64": {
+          "version": "2:1.5.4-1build1",
+          "installed_kb": 66
+        },
+        "libxrender1:amd64": {
+          "version": "1:0.9.12-1ubuntu0.26.10.1",
+          "installed_kb": 59
+        },
+        "libxvidcore4:amd64": {
+          "version": "2:1.3.7-3",
+          "installed_kb": 669
+        },
+        "libxxhash0:amd64": {
+          "version": "0.8.3-2build1",
+          "installed_kb": 90
+        },
+        "libzmq5:amd64": {
+          "version": "4.3.5-1build4",
+          "installed_kb": 701
+        },
+        "libzstd1:amd64": {
+          "version": "1.5.7+dfsg-4ubuntu0.1",
+          "installed_kb": 799
+        },
+        "libzvbi0t64:amd64": {
+          "version": "0.2.45-1",
+          "installed_kb": 713
+        },
+        "ocl-icd-libopencl1:amd64": {
+          "version": "2.3.4-1",
+          "installed_kb": 157
+        },
+        "zlib1g:amd64": {
+          "version": "1:1.3.dfsg+really1.3.2-3ubuntu1.1",
+          "installed_kb": 170
+        }
+      },
+      "dependency_package_installed_bytes": 207628288
+    }
+  },
+  "eq_curves": {
+    "benchmark": {
+      "description": "Historical benchmark ten-band curve in legacy XMMS units; effective dB uses 0.6020599913279624 dB per legacy unit",
+      "legacy": {
+        "curve": "benchmark",
+        "description": "Historical benchmark ten-band curve in legacy XMMS units; effective dB uses 0.6020599913279624 dB per legacy unit",
+        "interface": "legacy",
+        "units": "legacy_units",
+        "requested_preamp": 0.0,
+        "requested_bands": [
+          6.0,
+          4.0,
+          2.0,
+          0.0,
+          -2.0,
+          -2.0,
+          0.0,
+          2.0,
+          4.0,
+          6.0
+        ],
+        "effective_preamp_db": 0.0,
+        "effective_bands_db": [
+          3.6123600006103516,
+          2.4082400798797607,
+          1.2041200399398804,
+          0.0,
+          -1.2041200399398804,
+          -1.2041200399398804,
+          0.0,
+          1.2041200399398804,
+          2.4082400798797607,
+          3.6123600006103516
+        ]
+      },
+      "native": {
+        "curve": "benchmark",
+        "description": "Historical benchmark ten-band curve in legacy XMMS units; effective dB uses 0.6020599913279624 dB per legacy unit",
+        "interface": "native",
+        "units": "db",
+        "requested_preamp": 0.0,
+        "requested_bands": [
+          3.6123600006103516,
+          2.4082400798797607,
+          1.2041200399398804,
+          0.0,
+          -1.2041200399398804,
+          -1.2041200399398804,
+          0.0,
+          1.2041200399398804,
+          2.4082400798797607,
+          3.6123600006103516
+        ],
+        "effective_preamp_db": 0.0,
+        "effective_bands_db": [
+          3.6123600006103516,
+          2.4082400798797607,
+          1.2041200399398804,
+          0.0,
+          -1.2041200399398804,
+          -1.2041200399398804,
+          0.0,
+          1.2041200399398804,
+          2.4082400798797607,
+          3.6123600006103516
+        ]
+      }
+    }
+  },
+  "groups": [
+    {
+      "module": "ffaudio",
+      "module_path": "/tmp/opencode/stereo-fixed/src/build/Input/libffaudio.so",
+      "module_sha256": "ac018f0578ce68f17cbdca42f2e4ecc0328bdc623183364528619adabfdfd54c",
+      "fixture": "stereo",
+      "processing": "eq",
+      "eq_interface": "legacy",
+      "eq_curve": "benchmark",
+      "eq": {
+        "curve": "benchmark",
+        "description": "Historical benchmark ten-band curve in legacy XMMS units; effective dB uses 0.6020599913279624 dB per legacy unit",
+        "interface": "legacy",
+        "units": "legacy_units",
+        "requested_preamp": 0.0,
+        "requested_bands": [
+          6.0,
+          4.0,
+          2.0,
+          0.0,
+          -2.0,
+          -2.0,
+          0.0,
+          2.0,
+          4.0,
+          6.0
+        ],
+        "effective_preamp_db": 0.0,
+        "effective_bands_db": [
+          3.6123600006103516,
+          2.4082400798797607,
+          1.2041200399398804,
+          0.0,
+          -1.2041200399398804,
+          -1.2041200399398804,
+          0.0,
+          1.2041200399398804,
+          2.4082400798797607,
+          3.6123600006103516
+        ],
+        "apply_timing": "before_play",
+        "band_hz": null
+      },
+      "eq_band_hz": null,
+      "mode": "paced",
+      "trials": 2,
+      "eq_applied": true,
+      "description": "FFmpeg Audio Player",
+      "stats": {
+        "first_pcm_ms": {
+          "n": 2,
+          "median": 1.3635,
+          "p95": 1.435,
+          "min": 1.292,
+          "max": 1.435,
+          "stdev": 0.1011
+        },
+        "play_call_ms": {
+          "n": 2,
+          "median": 1.2725,
+          "p95": 1.34,
+          "min": 1.205,
+          "max": 1.34,
+          "stdev": 0.0955
+        },
+        "eof_ms": {
+          "n": 2,
+          "median": 0.0,
+          "p95": 0,
+          "min": 0,
+          "max": 0,
+          "stdev": 0.0
+        },
+        "stop_ms": {
+          "n": 2,
+          "median": 0.119,
+          "p95": 0.133,
+          "min": 0.105,
+          "max": 0.133,
+          "stdev": 0.0198
+        },
+        "total_ms": {
+          "n": 2,
+          "median": 2001.999,
+          "p95": 2002.294,
+          "min": 2001.704,
+          "max": 2002.294,
+          "stdev": 0.4172
+        },
+        "seek_call_ms": {
+          "n": 2,
+          "median": 0.0,
+          "p95": 0,
+          "min": 0,
+          "max": 0,
+          "stdev": 0.0
+        },
+        "seek_to_first_pcm_ms": {
+          "n": 2,
+          "median": -1.0,
+          "p95": -1,
+          "min": -1,
+          "max": -1,
+          "stdev": 0.0
+        },
+        "seek_position_ms": {
+          "n": 2,
+          "median": 0.0,
+          "p95": 0,
+          "min": 0,
+          "max": 0,
+          "stdev": 0.0
+        },
+        "frames": {
+          "n": 2,
+          "median": 104567.5,
+          "p95": 104571,
+          "min": 104564,
+          "max": 104571,
+          "stdev": 4.9497
+        },
+        "pcm_peak": {
+          "n": 2,
+          "median": 3853.0,
+          "p95": 3853,
+          "min": 3853,
+          "max": 3853,
+          "stdev": 0.0
+        },
+        "pcm_rms": {
+          "n": 2,
+          "median": 1735.944,
+          "p95": 1735.966,
+          "min": 1735.922,
+          "max": 1735.966,
+          "stdev": 0.0311
+        },
+        "left_peak": {
+          "n": 2,
+          "median": 3853.0,
+          "p95": 3853,
+          "min": 3853,
+          "max": 3853,
+          "stdev": 0.0
+        },
+        "right_peak": {
+          "n": 2,
+          "median": 0.0,
+          "p95": 0,
+          "min": 0,
+          "max": 0,
+          "stdev": 0.0
+        },
+        "left_rms": {
+          "n": 2,
+          "median": 2454.9955,
+          "p95": 2455.027,
+          "min": 2454.964,
+          "max": 2455.027,
+          "stdev": 0.0445
+        },
+        "right_rms": {
+          "n": 2,
+          "median": 0.0,
+          "p95": 0,
+          "min": 0,
+          "max": 0,
+          "stdev": 0.0
+        },
+        "pcm_bytes": {
+          "n": 2,
+          "median": 418270.0,
+          "p95": 418284,
+          "min": 418256,
+          "max": 418284,
+          "stdev": 19.799
+        },
+        "claim_ms": {
+          "n": 2,
+          "median": 1.4475,
+          "p95": 1.471,
+          "min": 1.424,
+          "max": 1.471,
+          "stdev": 0.0332
+        },
+        "wall_seconds": {
+          "n": 2,
+          "median": 2.04,
+          "p95": 2.04,
+          "min": 2.04,
+          "max": 2.04,
+          "stdev": 0.0
+        },
+        "cpu_seconds": {
+          "n": 2,
+          "median": 0.055,
+          "p95": 0.06,
+          "min": 0.05,
+          "max": 0.06,
+          "stdev": 0.0071
+        },
+        "user_seconds": {
+          "n": 2,
+          "median": 0.035,
+          "p95": 0.04,
+          "min": 0.03,
+          "max": 0.04,
+          "stdev": 0.0071
+        },
+        "system_seconds": {
+          "n": 2,
+          "median": 0.02,
+          "p95": 0.02,
+          "min": 0.02,
+          "max": 0.02,
+          "stdev": 0.0
+        },
+        "max_rss_kb": {
+          "n": 2,
+          "median": 45898.0,
+          "p95": 46052,
+          "min": 45744,
+          "max": 46052,
+          "stdev": 217.7889
+        },
+        "cpu_percent": {
+          "n": 2,
+          "median": 3.0,
+          "p95": 3,
+          "min": 3,
+          "max": 3,
+          "stdev": 0.0
+        }
+      },
+      "derived": {
+        "audio_seconds": {
+          "n": 2,
+          "median": 2.3711,
+          "p95": 2.3712,
+          "min": 2.3711,
+          "max": 2.3712,
+          "stdev": 0.0001
+        },
+        "cpu_to_wall_ratio": {
+          "n": 2,
+          "median": 0.0266,
+          "p95": 0.029,
+          "min": 0.0242,
+          "max": 0.029,
+          "stdev": 0.0034
+        }
+      },
+      "pcm_sha256": [
+        "54f9cf3d1d10d1a0ed47b9a3a6499bdd5779e7885321009d1dde379657eca623",
+        "75ef8242a7e06fd2d1d18fa7ad7f8c421e133bde4a3a4ea6d0e13eebb7bf7cb5"
+      ],
+      "reference_exact_all": true,
+      "seek_reference_exact_all": true,
+      "format_ok_all": true,
+      "duration_ok_all": true
+    },
+    {
+      "module": "ffaudio",
+      "module_path": "/tmp/opencode/stereo-fixed/src/build/Input/libffaudio.so",
+      "module_sha256": "ac018f0578ce68f17cbdca42f2e4ecc0328bdc623183364528619adabfdfd54c",
+      "fixture": "stereo",
+      "processing": "eq",
+      "eq_interface": "legacy",
+      "eq_curve": "benchmark",
+      "eq": {
+        "curve": "benchmark",
+        "description": "Historical benchmark ten-band curve in legacy XMMS units; effective dB uses 0.6020599913279624 dB per legacy unit",
+        "interface": "legacy",
+        "units": "legacy_units",
+        "requested_preamp": 0.0,
+        "requested_bands": [
+          6.0,
+          4.0,
+          2.0,
+          0.0,
+          -2.0,
+          -2.0,
+          0.0,
+          2.0,
+          4.0,
+          6.0
+        ],
+        "effective_preamp_db": 0.0,
+        "effective_bands_db": [
+          3.6123600006103516,
+          2.4082400798797607,
+          1.2041200399398804,
+          0.0,
+          -1.2041200399398804,
+          -1.2041200399398804,
+          0.0,
+          1.2041200399398804,
+          2.4082400798797607,
+          3.6123600006103516
+        ],
+        "apply_timing": "before_play",
+        "band_hz": null
+      },
+      "eq_band_hz": null,
+      "mode": "unpaced",
+      "trials": 5,
+      "eq_applied": true,
+      "description": "FFmpeg Audio Player",
+      "stats": {
+        "first_pcm_ms": {
+          "n": 5,
+          "median": 1.373,
+          "p95": 1.459,
+          "min": 1.233,
+          "max": 1.459,
+          "stdev": 0.0893
+        },
+        "play_call_ms": {
+          "n": 5,
+          "median": 1.285,
+          "p95": 1.368,
+          "min": 1.143,
+          "max": 1.368,
+          "stdev": 0.0887
+        },
+        "eof_ms": {
+          "n": 5,
+          "median": 14.851,
+          "p95": 15.63,
+          "min": 14.701,
+          "max": 15.63,
+          "stdev": 0.3693
+        },
+        "stop_ms": {
+          "n": 5,
+          "median": 0.073,
+          "p95": 0.076,
+          "min": 0.064,
+          "max": 0.076,
+          "stdev": 0.0046
+        },
+        "total_ms": {
+          "n": 5,
+          "median": 14.925,
+          "p95": 15.695,
+          "min": 14.775,
+          "max": 15.695,
+          "stdev": 0.3652
+        },
+        "seek_call_ms": {
+          "n": 5,
+          "median": 0,
+          "p95": 0,
+          "min": 0,
+          "max": 0,
+          "stdev": 0.0
+        },
+        "seek_to_first_pcm_ms": {
+          "n": 5,
+          "median": -1,
+          "p95": -1,
+          "min": -1,
+          "max": -1,
+          "stdev": 0.0
+        },
+        "seek_position_ms": {
+          "n": 5,
+          "median": 0,
+          "p95": 0,
+          "min": 0,
+          "max": 0,
+          "stdev": 0.0
+        },
+        "frames": {
+          "n": 5,
+          "median": 220500,
+          "p95": 220500,
+          "min": 220500,
+          "max": 220500,
+          "stdev": 0.0
+        },
+        "pcm_peak": {
+          "n": 5,
+          "median": 3853,
+          "p95": 3853,
+          "min": 3853,
+          "max": 3853,
+          "stdev": 0.0
+        },
+        "pcm_rms": {
+          "n": 5,
+          "median": 1735.93,
+          "p95": 1735.93,
+          "min": 1735.93,
+          "max": 1735.93,
+          "stdev": 0.0
+        },
+        "left_peak": {
+          "n": 5,
+          "median": 3853,
+          "p95": 3853,
+          "min": 3853,
+          "max": 3853,
+          "stdev": 0.0
+        },
+        "right_peak": {
+          "n": 5,
+          "median": 0,
+          "p95": 0,
+          "min": 0,
+          "max": 0,
+          "stdev": 0.0
+        },
+        "left_rms": {
+          "n": 5,
+          "median": 2454.975,
+          "p95": 2454.975,
+          "min": 2454.975,
+          "max": 2454.975,
+          "stdev": 0.0
+        },
+        "right_rms": {
+          "n": 5,
+          "median": 0,
+          "p95": 0,
+          "min": 0,
+          "max": 0,
+          "stdev": 0.0
+        },
+        "pcm_bytes": {
+          "n": 5,
+          "median": 882000,
+          "p95": 882000,
+          "min": 882000,
+          "max": 882000,
+          "stdev": 0.0
+        },
+        "claim_ms": {
+          "n": 5,
+          "median": 1.384,
+          "p95": 1.451,
+          "min": 1.373,
+          "max": 1.451,
+          "stdev": 0.0315
+        },
+        "reference_diff_bytes": {
+          "n": 5,
+          "median": 415059,
+          "p95": 415059,
+          "min": 415059,
+          "max": 415059,
+          "stdev": 0.0
+        },
+        "reference_max_sample_diff": {
+          "n": 5,
+          "median": 902,
+          "p95": 902,
+          "min": 902,
+          "max": 902,
+          "stdev": 0.0
+        },
+        "wall_seconds": {
+          "n": 5,
+          "median": 0.06,
+          "p95": 0.06,
+          "min": 0.05,
+          "max": 0.06,
+          "stdev": 0.0045
+        },
+        "cpu_seconds": {
+          "n": 5,
+          "median": 0.05,
+          "p95": 0.06,
+          "min": 0.05,
+          "max": 0.06,
+          "stdev": 0.0045
+        },
+        "user_seconds": {
+          "n": 5,
+          "median": 0.04,
+          "p95": 0.04,
+          "min": 0.03,
+          "max": 0.04,
+          "stdev": 0.0055
+        },
+        "system_seconds": {
+          "n": 5,
+          "median": 0.02,
+          "p95": 0.02,
+          "min": 0.01,
+          "max": 0.02,
+          "stdev": 0.0055
+        },
+        "max_rss_kb": {
+          "n": 5,
+          "median": 47080,
+          "p95": 47384,
+          "min": 46724,
+          "max": 47384,
+          "stdev": 271.6085
+        },
+        "cpu_percent": {
+          "n": 5,
+          "median": 98,
+          "p95": 100,
+          "min": 96,
+          "max": 100,
+          "stdev": 1.6733
+        }
+      },
+      "derived": {
+        "audio_seconds": {
+          "n": 5,
+          "median": 5.0,
+          "p95": 5.0,
+          "min": 5.0,
+          "max": 5.0,
+          "stdev": 0.0
+        },
+        "decode_realtime_factor": {
+          "n": 5,
+          "median": 336.6777,
+          "p95": 340.1129,
+          "min": 319.8976,
+          "max": 340.1129,
+          "stdev": 7.9962
+        }
+      },
+      "pcm_sha256": [
+        "5870ebfc757ae9dd5e64bb2e1fdab3c2160f59ab38f3e0c8da0daea166e29eec"
+      ],
+      "reference_exact_all": false,
+      "seek_reference_exact_all": true,
+      "format_ok_all": true,
+      "duration_ok_all": true
+    }
+  ],
+  "pcm_comparisons": [],
+  "eq_pcm_comparisons": [],
+  "budget_checks": {
+    "provisional_targets_ms": {
+      "local_stop": 250,
+      "network_source_including_stalled": 1000,
+      "play_file_thread_no_network_wait": 250
+    },
+    "results": {
+      "local_stop": [
+        {
+          "module": "ffaudio",
+          "fixture": "stereo",
+          "processing": "eq",
+          "median_stop_ms": 0.119,
+          "provisional_target_ms": 250,
+          "within_target": true
+        }
+      ]
+    },
+    "approval": "Provisional only. Retirement budgets require explicit human review against legacy variation."
+  },
+  "parameters": {
+    "modes": [
+      "unpaced",
+      "paced"
+    ],
+    "processing": [
+      "eq"
+    ],
+    "eq_interfaces": [
+      "legacy"
+    ],
+    "eq_curves": [
+      "benchmark"
+    ],
+    "reps": 5,
+    "paced_reps": 2,
+    "seek_reps": 5,
+    "network_reps": 5,
+    "paced_ms": 2000,
+    "seek_sec": 10,
+    "stall_ms": 250,
+    "network_fixed_delay_ms": 300,
+    "warmup": true,
+    "save_pcm": false,
+    "allow_pcm_mismatch": false
+  },
+  "raw_trial_count": 9,
+  "measured_trial_count": 7,
+  "raw_trial_format": "JSON object per fresh process at raw/<trial_id>.json and combined trials[]: environment, command, GNU time fields, helper-result timings, PCM digest/validation",
+  "notes": [],
+  "trials": [
+    {
+      "trial_id": "0001-ffaudio-stereo-unpaced-eq-legacy-benchmark-warmup-0",
+      "started_at": "2026-12-31T07:30:49Z",
+      "finished_at": "2026-12-31T07:30:49Z",
+      "elapsed_seconds": 0.0638,
+      "module": "ffaudio",
+      "module_path": "/tmp/opencode/stereo-fixed/src/build/Input/libffaudio.so",
+      "module_sha256": "ac018f0578ce68f17cbdca42f2e4ecc0328bdc623183364528619adabfdfd54c",
+      "fixture": "stereo",
+      "fixture_name": "bench-stereo.wav",
+      "fixture_sha256": "939442b3a9970a534088c33ea85421eba6b7d3473c84a1c29863220c61ce4517",
+      "processing": "eq",
+      "mode": "unpaced",
+      "target": "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/fixtures/bench-stereo.wav",
+      "command": [
+        "/usr/bin/time",
+        "-f",
+        "%e\t%U\t%S\t%M\t%P\t%x",
+        "-o",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/stereo-fixed/logs/0001-ffaudio-stereo-unpaced-eq-legacy-benchmark-warmup-0.time",
+        "--",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/stereo-fixed/helper/bench-input",
+        "--module",
+        "/tmp/opencode/stereo-fixed/src/build/Input/libffaudio.so",
+        "--file",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/fixtures/bench-stereo.wav",
+        "--mode",
+        "unpaced",
+        "--json",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/stereo-fixed/raw/0001-ffaudio-stereo-unpaced-eq-legacy-benchmark-warmup-0.result.json",
+        "--expected-rate",
+        "44100",
+        "--expected-channels",
+        "2",
+        "--expected-ms",
+        "5000",
+        "--duration-tolerance-ms",
+        "0",
+        "--reference-pcm",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/fixtures/reference/bench-stereo.wav.s16le",
+        "--eq",
+        "--eq-interface",
+        "legacy",
+        "--eq-curve",
+        "benchmark",
+        "--eq-preamp",
+        "0.0",
+        "--eq-bands",
+        "6.0,4.0,2.0,0.0,-2.0,-2.0,0.0,2.0,4.0,6.0",
+        "--eq-before-play"
+      ],
+      "exit_code": 0,
+      "gnu_time": {
+        "wall_seconds": 0.06,
+        "user_seconds": 0.03,
+        "system_seconds": 0.02,
+        "cpu_seconds": 0.05,
+        "max_rss_kb": 46652,
+        "cpu_percent": 100,
+        "exit_code": 0
+      },
+      "result": {
+        "module": "/tmp/opencode/stereo-fixed/src/build/Input/libffaudio.so",
+        "file": "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/fixtures/bench-stereo.wav",
+        "mode": "unpaced",
+        "processing_enabled": true,
+        "eq_applied": true,
+        "eq_interface": "legacy",
+        "eq_curve": "benchmark",
+        "eq_units": "legacy_units",
+        "eq_preamp": 0,
+        "eq_bands": [
+          6,
+          4,
+          2,
+          0,
+          -2,
+          -2,
+          0,
+          2,
+          4,
+          6
+        ],
+        "claimed": true,
+        "claim_ms": 1.398,
+        "play_call_ms": 1.272,
+        "first_pcm_ms": 1.357,
+        "eof_ms": 14.842,
+        "stop_ms": 0.068,
+        "total_ms": 14.911,
+        "seek_target_ms": 10000,
+        "seek_call_ms": 0,
+        "seek_to_first_pcm_ms": -1,
+        "seek_position_ms": 0,
+        "seek_first_pcm_seen": false,
+        "description": "FFmpeg Audio Player",
+        "opens": 1,
+        "closes": 1,
+        "info_calls": 0,
+        "rate": 44100,
+        "channels": 2,
+        "format": "S16_NE",
+        "title": null,
+        "length_ms": 0,
+        "bitrate": 0,
+        "pcm_bytes": 882000,
+        "frames": 220500,
+        "pcm_sha256": "5870ebfc757ae9dd5e64bb2e1fdab3c2160f59ab38f3e0c8da0daea166e29eec",
+        "pcm_peak": 3853,
+        "pcm_rms": 1735.93,
+        "left_peak": 3853,
+        "right_peak": 0,
+        "left_rms": 2454.975,
+        "right_rms": 0,
+        "format_ok": true,
+        "duration_ok": true,
+        "reference_exact": false,
+        "reference_diff_bytes": 415059,
+        "reference_first_diff": 4,
+        "reference_max_sample_diff": 902,
+        "ok": true,
+        "error": null
+      },
+      "log_tail": "",
+      "measurement": "warmup",
+      "rep": 0,
+      "eq": {
+        "curve": "benchmark",
+        "description": "Historical benchmark ten-band curve in legacy XMMS units; effective dB uses 0.6020599913279624 dB per legacy unit",
+        "interface": "legacy",
+        "units": "legacy_units",
+        "requested_preamp": 0.0,
+        "requested_bands": [
+          6.0,
+          4.0,
+          2.0,
+          0.0,
+          -2.0,
+          -2.0,
+          0.0,
+          2.0,
+          4.0,
+          6.0
+        ],
+        "effective_preamp_db": 0.0,
+        "effective_bands_db": [
+          3.6123600006103516,
+          2.4082400798797607,
+          1.2041200399398804,
+          0.0,
+          -1.2041200399398804,
+          -1.2041200399398804,
+          0.0,
+          1.2041200399398804,
+          2.4082400798797607,
+          3.6123600006103516
+        ],
+        "apply_timing": "before_play",
+        "band_hz": null
+      }
+    },
+    {
+      "trial_id": "0002-ffaudio-stereo-unpaced-eq-legacy-benchmark-measured-1",
+      "started_at": "2026-12-31T07:30:49Z",
+      "finished_at": "2026-12-31T07:30:49Z",
+      "elapsed_seconds": 0.0638,
+      "module": "ffaudio",
+      "module_path": "/tmp/opencode/stereo-fixed/src/build/Input/libffaudio.so",
+      "module_sha256": "ac018f0578ce68f17cbdca42f2e4ecc0328bdc623183364528619adabfdfd54c",
+      "fixture": "stereo",
+      "fixture_name": "bench-stereo.wav",
+      "fixture_sha256": "939442b3a9970a534088c33ea85421eba6b7d3473c84a1c29863220c61ce4517",
+      "processing": "eq",
+      "mode": "unpaced",
+      "target": "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/fixtures/bench-stereo.wav",
+      "command": [
+        "/usr/bin/time",
+        "-f",
+        "%e\t%U\t%S\t%M\t%P\t%x",
+        "-o",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/stereo-fixed/logs/0002-ffaudio-stereo-unpaced-eq-legacy-benchmark-measured-1.time",
+        "--",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/stereo-fixed/helper/bench-input",
+        "--module",
+        "/tmp/opencode/stereo-fixed/src/build/Input/libffaudio.so",
+        "--file",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/fixtures/bench-stereo.wav",
+        "--mode",
+        "unpaced",
+        "--json",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/stereo-fixed/raw/0002-ffaudio-stereo-unpaced-eq-legacy-benchmark-measured-1.result.json",
+        "--expected-rate",
+        "44100",
+        "--expected-channels",
+        "2",
+        "--expected-ms",
+        "5000",
+        "--duration-tolerance-ms",
+        "0",
+        "--reference-pcm",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/fixtures/reference/bench-stereo.wav.s16le",
+        "--eq",
+        "--eq-interface",
+        "legacy",
+        "--eq-curve",
+        "benchmark",
+        "--eq-preamp",
+        "0.0",
+        "--eq-bands",
+        "6.0,4.0,2.0,0.0,-2.0,-2.0,0.0,2.0,4.0,6.0",
+        "--eq-before-play"
+      ],
+      "exit_code": 0,
+      "gnu_time": {
+        "wall_seconds": 0.06,
+        "user_seconds": 0.04,
+        "system_seconds": 0.01,
+        "cpu_seconds": 0.05,
+        "max_rss_kb": 47384,
+        "cpu_percent": 98,
+        "exit_code": 0
+      },
+      "result": {
+        "module": "/tmp/opencode/stereo-fixed/src/build/Input/libffaudio.so",
+        "file": "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/fixtures/bench-stereo.wav",
+        "mode": "unpaced",
+        "processing_enabled": true,
+        "eq_applied": true,
+        "eq_interface": "legacy",
+        "eq_curve": "benchmark",
+        "eq_units": "legacy_units",
+        "eq_preamp": 0,
+        "eq_bands": [
+          6,
+          4,
+          2,
+          0,
+          -2,
+          -2,
+          0,
+          2,
+          4,
+          6
+        ],
+        "claimed": true,
+        "claim_ms": 1.451,
+        "play_call_ms": 1.35,
+        "first_pcm_ms": 1.44,
+        "eof_ms": 14.851,
+        "stop_ms": 0.073,
+        "total_ms": 14.925,
+        "seek_target_ms": 10000,
+        "seek_call_ms": 0,
+        "seek_to_first_pcm_ms": -1,
+        "seek_position_ms": 0,
+        "seek_first_pcm_seen": false,
+        "description": "FFmpeg Audio Player",
+        "opens": 1,
+        "closes": 1,
+        "info_calls": 0,
+        "rate": 44100,
+        "channels": 2,
+        "format": "S16_NE",
+        "title": null,
+        "length_ms": 0,
+        "bitrate": 0,
+        "pcm_bytes": 882000,
+        "frames": 220500,
+        "pcm_sha256": "5870ebfc757ae9dd5e64bb2e1fdab3c2160f59ab38f3e0c8da0daea166e29eec",
+        "pcm_peak": 3853,
+        "pcm_rms": 1735.93,
+        "left_peak": 3853,
+        "right_peak": 0,
+        "left_rms": 2454.975,
+        "right_rms": 0,
+        "format_ok": true,
+        "duration_ok": true,
+        "reference_exact": false,
+        "reference_diff_bytes": 415059,
+        "reference_first_diff": 4,
+        "reference_max_sample_diff": 902,
+        "ok": true,
+        "error": null
+      },
+      "log_tail": "",
+      "measurement": "measured",
+      "rep": 1,
+      "eq": {
+        "curve": "benchmark",
+        "description": "Historical benchmark ten-band curve in legacy XMMS units; effective dB uses 0.6020599913279624 dB per legacy unit",
+        "interface": "legacy",
+        "units": "legacy_units",
+        "requested_preamp": 0.0,
+        "requested_bands": [
+          6.0,
+          4.0,
+          2.0,
+          0.0,
+          -2.0,
+          -2.0,
+          0.0,
+          2.0,
+          4.0,
+          6.0
+        ],
+        "effective_preamp_db": 0.0,
+        "effective_bands_db": [
+          3.6123600006103516,
+          2.4082400798797607,
+          1.2041200399398804,
+          0.0,
+          -1.2041200399398804,
+          -1.2041200399398804,
+          0.0,
+          1.2041200399398804,
+          2.4082400798797607,
+          3.6123600006103516
+        ],
+        "apply_timing": "before_play",
+        "band_hz": null
+      }
+    },
+    {
+      "trial_id": "0003-ffaudio-stereo-unpaced-eq-legacy-benchmark-measured-2",
+      "started_at": "2026-12-31T07:30:49Z",
+      "finished_at": "2026-12-31T07:30:49Z",
+      "elapsed_seconds": 0.0637,
+      "module": "ffaudio",
+      "module_path": "/tmp/opencode/stereo-fixed/src/build/Input/libffaudio.so",
+      "module_sha256": "ac018f0578ce68f17cbdca42f2e4ecc0328bdc623183364528619adabfdfd54c",
+      "fixture": "stereo",
+      "fixture_name": "bench-stereo.wav",
+      "fixture_sha256": "939442b3a9970a534088c33ea85421eba6b7d3473c84a1c29863220c61ce4517",
+      "processing": "eq",
+      "mode": "unpaced",
+      "target": "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/fixtures/bench-stereo.wav",
+      "command": [
+        "/usr/bin/time",
+        "-f",
+        "%e\t%U\t%S\t%M\t%P\t%x",
+        "-o",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/stereo-fixed/logs/0003-ffaudio-stereo-unpaced-eq-legacy-benchmark-measured-2.time",
+        "--",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/stereo-fixed/helper/bench-input",
+        "--module",
+        "/tmp/opencode/stereo-fixed/src/build/Input/libffaudio.so",
+        "--file",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/fixtures/bench-stereo.wav",
+        "--mode",
+        "unpaced",
+        "--json",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/stereo-fixed/raw/0003-ffaudio-stereo-unpaced-eq-legacy-benchmark-measured-2.result.json",
+        "--expected-rate",
+        "44100",
+        "--expected-channels",
+        "2",
+        "--expected-ms",
+        "5000",
+        "--duration-tolerance-ms",
+        "0",
+        "--reference-pcm",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/fixtures/reference/bench-stereo.wav.s16le",
+        "--eq",
+        "--eq-interface",
+        "legacy",
+        "--eq-curve",
+        "benchmark",
+        "--eq-preamp",
+        "0.0",
+        "--eq-bands",
+        "6.0,4.0,2.0,0.0,-2.0,-2.0,0.0,2.0,4.0,6.0",
+        "--eq-before-play"
+      ],
+      "exit_code": 0,
+      "gnu_time": {
+        "wall_seconds": 0.06,
+        "user_seconds": 0.04,
+        "system_seconds": 0.01,
+        "cpu_seconds": 0.05,
+        "max_rss_kb": 47260,
+        "cpu_percent": 98,
+        "exit_code": 0
+      },
+      "result": {
+        "module": "/tmp/opencode/stereo-fixed/src/build/Input/libffaudio.so",
+        "file": "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/fixtures/bench-stereo.wav",
+        "mode": "unpaced",
+        "processing_enabled": true,
+        "eq_applied": true,
+        "eq_interface": "legacy",
+        "eq_curve": "benchmark",
+        "eq_units": "legacy_units",
+        "eq_preamp": 0,
+        "eq_bands": [
+          6,
+          4,
+          2,
+          0,
+          -2,
+          -2,
+          0,
+          2,
+          4,
+          6
+        ],
+        "claimed": true,
+        "claim_ms": 1.373,
+        "play_call_ms": 1.368,
+        "first_pcm_ms": 1.459,
+        "eof_ms": 14.927,
+        "stop_ms": 0.069,
+        "total_ms": 14.997,
+        "seek_target_ms": 10000,
+        "seek_call_ms": 0,
+        "seek_to_first_pcm_ms": -1,
+        "seek_position_ms": 0,
+        "seek_first_pcm_seen": false,
+        "description": "FFmpeg Audio Player",
+        "opens": 1,
+        "closes": 1,
+        "info_calls": 0,
+        "rate": 44100,
+        "channels": 2,
+        "format": "S16_NE",
+        "title": null,
+        "length_ms": 0,
+        "bitrate": 0,
+        "pcm_bytes": 882000,
+        "frames": 220500,
+        "pcm_sha256": "5870ebfc757ae9dd5e64bb2e1fdab3c2160f59ab38f3e0c8da0daea166e29eec",
+        "pcm_peak": 3853,
+        "pcm_rms": 1735.93,
+        "left_peak": 3853,
+        "right_peak": 0,
+        "left_rms": 2454.975,
+        "right_rms": 0,
+        "format_ok": true,
+        "duration_ok": true,
+        "reference_exact": false,
+        "reference_diff_bytes": 415059,
+        "reference_first_diff": 4,
+        "reference_max_sample_diff": 902,
+        "ok": true,
+        "error": null
+      },
+      "log_tail": "",
+      "measurement": "measured",
+      "rep": 2,
+      "eq": {
+        "curve": "benchmark",
+        "description": "Historical benchmark ten-band curve in legacy XMMS units; effective dB uses 0.6020599913279624 dB per legacy unit",
+        "interface": "legacy",
+        "units": "legacy_units",
+        "requested_preamp": 0.0,
+        "requested_bands": [
+          6.0,
+          4.0,
+          2.0,
+          0.0,
+          -2.0,
+          -2.0,
+          0.0,
+          2.0,
+          4.0,
+          6.0
+        ],
+        "effective_preamp_db": 0.0,
+        "effective_bands_db": [
+          3.6123600006103516,
+          2.4082400798797607,
+          1.2041200399398804,
+          0.0,
+          -1.2041200399398804,
+          -1.2041200399398804,
+          0.0,
+          1.2041200399398804,
+          2.4082400798797607,
+          3.6123600006103516
+        ],
+        "apply_timing": "before_play",
+        "band_hz": null
+      }
+    },
+    {
+      "trial_id": "0004-ffaudio-stereo-unpaced-eq-legacy-benchmark-measured-3",
+      "started_at": "2026-12-31T07:30:49Z",
+      "finished_at": "2026-12-31T07:30:49Z",
+      "elapsed_seconds": 0.0638,
+      "module": "ffaudio",
+      "module_path": "/tmp/opencode/stereo-fixed/src/build/Input/libffaudio.so",
+      "module_sha256": "ac018f0578ce68f17cbdca42f2e4ecc0328bdc623183364528619adabfdfd54c",
+      "fixture": "stereo",
+      "fixture_name": "bench-stereo.wav",
+      "fixture_sha256": "939442b3a9970a534088c33ea85421eba6b7d3473c84a1c29863220c61ce4517",
+      "processing": "eq",
+      "mode": "unpaced",
+      "target": "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/fixtures/bench-stereo.wav",
+      "command": [
+        "/usr/bin/time",
+        "-f",
+        "%e\t%U\t%S\t%M\t%P\t%x",
+        "-o",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/stereo-fixed/logs/0004-ffaudio-stereo-unpaced-eq-legacy-benchmark-measured-3.time",
+        "--",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/stereo-fixed/helper/bench-input",
+        "--module",
+        "/tmp/opencode/stereo-fixed/src/build/Input/libffaudio.so",
+        "--file",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/fixtures/bench-stereo.wav",
+        "--mode",
+        "unpaced",
+        "--json",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/stereo-fixed/raw/0004-ffaudio-stereo-unpaced-eq-legacy-benchmark-measured-3.result.json",
+        "--expected-rate",
+        "44100",
+        "--expected-channels",
+        "2",
+        "--expected-ms",
+        "5000",
+        "--duration-tolerance-ms",
+        "0",
+        "--reference-pcm",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/fixtures/reference/bench-stereo.wav.s16le",
+        "--eq",
+        "--eq-interface",
+        "legacy",
+        "--eq-curve",
+        "benchmark",
+        "--eq-preamp",
+        "0.0",
+        "--eq-bands",
+        "6.0,4.0,2.0,0.0,-2.0,-2.0,0.0,2.0,4.0,6.0",
+        "--eq-before-play"
+      ],
+      "exit_code": 0,
+      "gnu_time": {
+        "wall_seconds": 0.06,
+        "user_seconds": 0.03,
+        "system_seconds": 0.02,
+        "cpu_seconds": 0.05,
+        "max_rss_kb": 47080,
+        "cpu_percent": 96,
+        "exit_code": 0
+      },
+      "result": {
+        "module": "/tmp/opencode/stereo-fixed/src/build/Input/libffaudio.so",
+        "file": "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/fixtures/bench-stereo.wav",
+        "mode": "unpaced",
+        "processing_enabled": true,
+        "eq_applied": true,
+        "eq_interface": "legacy",
+        "eq_curve": "benchmark",
+        "eq_units": "legacy_units",
+        "eq_preamp": 0,
+        "eq_bands": [
+          6,
+          4,
+          2,
+          0,
+          -2,
+          -2,
+          0,
+          2,
+          4,
+          6
+        ],
+        "claimed": true,
+        "claim_ms": 1.384,
+        "play_call_ms": 1.285,
+        "first_pcm_ms": 1.373,
+        "eof_ms": 14.819,
+        "stop_ms": 0.076,
+        "total_ms": 14.896,
+        "seek_target_ms": 10000,
+        "seek_call_ms": 0,
+        "seek_to_first_pcm_ms": -1,
+        "seek_position_ms": 0,
+        "seek_first_pcm_seen": false,
+        "description": "FFmpeg Audio Player",
+        "opens": 1,
+        "closes": 1,
+        "info_calls": 0,
+        "rate": 44100,
+        "channels": 2,
+        "format": "S16_NE",
+        "title": null,
+        "length_ms": 0,
+        "bitrate": 0,
+        "pcm_bytes": 882000,
+        "frames": 220500,
+        "pcm_sha256": "5870ebfc757ae9dd5e64bb2e1fdab3c2160f59ab38f3e0c8da0daea166e29eec",
+        "pcm_peak": 3853,
+        "pcm_rms": 1735.93,
+        "left_peak": 3853,
+        "right_peak": 0,
+        "left_rms": 2454.975,
+        "right_rms": 0,
+        "format_ok": true,
+        "duration_ok": true,
+        "reference_exact": false,
+        "reference_diff_bytes": 415059,
+        "reference_first_diff": 4,
+        "reference_max_sample_diff": 902,
+        "ok": true,
+        "error": null
+      },
+      "log_tail": "",
+      "measurement": "measured",
+      "rep": 3,
+      "eq": {
+        "curve": "benchmark",
+        "description": "Historical benchmark ten-band curve in legacy XMMS units; effective dB uses 0.6020599913279624 dB per legacy unit",
+        "interface": "legacy",
+        "units": "legacy_units",
+        "requested_preamp": 0.0,
+        "requested_bands": [
+          6.0,
+          4.0,
+          2.0,
+          0.0,
+          -2.0,
+          -2.0,
+          0.0,
+          2.0,
+          4.0,
+          6.0
+        ],
+        "effective_preamp_db": 0.0,
+        "effective_bands_db": [
+          3.6123600006103516,
+          2.4082400798797607,
+          1.2041200399398804,
+          0.0,
+          -1.2041200399398804,
+          -1.2041200399398804,
+          0.0,
+          1.2041200399398804,
+          2.4082400798797607,
+          3.6123600006103516
+        ],
+        "apply_timing": "before_play",
+        "band_hz": null
+      }
+    },
+    {
+      "trial_id": "0005-ffaudio-stereo-unpaced-eq-legacy-benchmark-measured-4",
+      "started_at": "2026-12-31T07:30:49Z",
+      "finished_at": "2026-12-31T07:30:49Z",
+      "elapsed_seconds": 0.0638,
+      "module": "ffaudio",
+      "module_path": "/tmp/opencode/stereo-fixed/src/build/Input/libffaudio.so",
+      "module_sha256": "ac018f0578ce68f17cbdca42f2e4ecc0328bdc623183364528619adabfdfd54c",
+      "fixture": "stereo",
+      "fixture_name": "bench-stereo.wav",
+      "fixture_sha256": "939442b3a9970a534088c33ea85421eba6b7d3473c84a1c29863220c61ce4517",
+      "processing": "eq",
+      "mode": "unpaced",
+      "target": "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/fixtures/bench-stereo.wav",
+      "command": [
+        "/usr/bin/time",
+        "-f",
+        "%e\t%U\t%S\t%M\t%P\t%x",
+        "-o",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/stereo-fixed/logs/0005-ffaudio-stereo-unpaced-eq-legacy-benchmark-measured-4.time",
+        "--",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/stereo-fixed/helper/bench-input",
+        "--module",
+        "/tmp/opencode/stereo-fixed/src/build/Input/libffaudio.so",
+        "--file",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/fixtures/bench-stereo.wav",
+        "--mode",
+        "unpaced",
+        "--json",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/stereo-fixed/raw/0005-ffaudio-stereo-unpaced-eq-legacy-benchmark-measured-4.result.json",
+        "--expected-rate",
+        "44100",
+        "--expected-channels",
+        "2",
+        "--expected-ms",
+        "5000",
+        "--duration-tolerance-ms",
+        "0",
+        "--reference-pcm",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/fixtures/reference/bench-stereo.wav.s16le",
+        "--eq",
+        "--eq-interface",
+        "legacy",
+        "--eq-curve",
+        "benchmark",
+        "--eq-preamp",
+        "0.0",
+        "--eq-bands",
+        "6.0,4.0,2.0,0.0,-2.0,-2.0,0.0,2.0,4.0,6.0",
+        "--eq-before-play"
+      ],
+      "exit_code": 0,
+      "gnu_time": {
+        "wall_seconds": 0.05,
+        "user_seconds": 0.03,
+        "system_seconds": 0.02,
+        "cpu_seconds": 0.05,
+        "max_rss_kb": 46724,
+        "cpu_percent": 100,
+        "exit_code": 0
+      },
+      "result": {
+        "module": "/tmp/opencode/stereo-fixed/src/build/Input/libffaudio.so",
+        "file": "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/fixtures/bench-stereo.wav",
+        "mode": "unpaced",
+        "processing_enabled": true,
+        "eq_applied": true,
+        "eq_interface": "legacy",
+        "eq_curve": "benchmark",
+        "eq_units": "legacy_units",
+        "eq_preamp": 0,
+        "eq_bands": [
+          6,
+          4,
+          2,
+          0,
+          -2,
+          -2,
+          0,
+          2,
+          4,
+          6
+        ],
+        "claimed": true,
+        "claim_ms": 1.394,
+        "play_call_ms": 1.143,
+        "first_pcm_ms": 1.233,
+        "eof_ms": 14.701,
+        "stop_ms": 0.073,
+        "total_ms": 14.775,
+        "seek_target_ms": 10000,
+        "seek_call_ms": 0,
+        "seek_to_first_pcm_ms": -1,
+        "seek_position_ms": 0,
+        "seek_first_pcm_seen": false,
+        "description": "FFmpeg Audio Player",
+        "opens": 1,
+        "closes": 1,
+        "info_calls": 0,
+        "rate": 44100,
+        "channels": 2,
+        "format": "S16_NE",
+        "title": null,
+        "length_ms": 0,
+        "bitrate": 0,
+        "pcm_bytes": 882000,
+        "frames": 220500,
+        "pcm_sha256": "5870ebfc757ae9dd5e64bb2e1fdab3c2160f59ab38f3e0c8da0daea166e29eec",
+        "pcm_peak": 3853,
+        "pcm_rms": 1735.93,
+        "left_peak": 3853,
+        "right_peak": 0,
+        "left_rms": 2454.975,
+        "right_rms": 0,
+        "format_ok": true,
+        "duration_ok": true,
+        "reference_exact": false,
+        "reference_diff_bytes": 415059,
+        "reference_first_diff": 4,
+        "reference_max_sample_diff": 902,
+        "ok": true,
+        "error": null
+      },
+      "log_tail": "",
+      "measurement": "measured",
+      "rep": 4,
+      "eq": {
+        "curve": "benchmark",
+        "description": "Historical benchmark ten-band curve in legacy XMMS units; effective dB uses 0.6020599913279624 dB per legacy unit",
+        "interface": "legacy",
+        "units": "legacy_units",
+        "requested_preamp": 0.0,
+        "requested_bands": [
+          6.0,
+          4.0,
+          2.0,
+          0.0,
+          -2.0,
+          -2.0,
+          0.0,
+          2.0,
+          4.0,
+          6.0
+        ],
+        "effective_preamp_db": 0.0,
+        "effective_bands_db": [
+          3.6123600006103516,
+          2.4082400798797607,
+          1.2041200399398804,
+          0.0,
+          -1.2041200399398804,
+          -1.2041200399398804,
+          0.0,
+          1.2041200399398804,
+          2.4082400798797607,
+          3.6123600006103516
+        ],
+        "apply_timing": "before_play",
+        "band_hz": null
+      }
+    },
+    {
+      "trial_id": "0006-ffaudio-stereo-unpaced-eq-legacy-benchmark-measured-5",
+      "started_at": "2026-12-31T07:30:49Z",
+      "finished_at": "2026-12-31T07:30:49Z",
+      "elapsed_seconds": 0.1139,
+      "module": "ffaudio",
+      "module_path": "/tmp/opencode/stereo-fixed/src/build/Input/libffaudio.so",
+      "module_sha256": "ac018f0578ce68f17cbdca42f2e4ecc0328bdc623183364528619adabfdfd54c",
+      "fixture": "stereo",
+      "fixture_name": "bench-stereo.wav",
+      "fixture_sha256": "939442b3a9970a534088c33ea85421eba6b7d3473c84a1c29863220c61ce4517",
+      "processing": "eq",
+      "mode": "unpaced",
+      "target": "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/fixtures/bench-stereo.wav",
+      "command": [
+        "/usr/bin/time",
+        "-f",
+        "%e\t%U\t%S\t%M\t%P\t%x",
+        "-o",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/stereo-fixed/logs/0006-ffaudio-stereo-unpaced-eq-legacy-benchmark-measured-5.time",
+        "--",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/stereo-fixed/helper/bench-input",
+        "--module",
+        "/tmp/opencode/stereo-fixed/src/build/Input/libffaudio.so",
+        "--file",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/fixtures/bench-stereo.wav",
+        "--mode",
+        "unpaced",
+        "--json",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/stereo-fixed/raw/0006-ffaudio-stereo-unpaced-eq-legacy-benchmark-measured-5.result.json",
+        "--expected-rate",
+        "44100",
+        "--expected-channels",
+        "2",
+        "--expected-ms",
+        "5000",
+        "--duration-tolerance-ms",
+        "0",
+        "--reference-pcm",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/fixtures/reference/bench-stereo.wav.s16le",
+        "--eq",
+        "--eq-interface",
+        "legacy",
+        "--eq-curve",
+        "benchmark",
+        "--eq-preamp",
+        "0.0",
+        "--eq-bands",
+        "6.0,4.0,2.0,0.0,-2.0,-2.0,0.0,2.0,4.0,6.0",
+        "--eq-before-play"
+      ],
+      "exit_code": 0,
+      "gnu_time": {
+        "wall_seconds": 0.06,
+        "user_seconds": 0.04,
+        "system_seconds": 0.02,
+        "cpu_seconds": 0.06,
+        "max_rss_kb": 46868,
+        "cpu_percent": 100,
+        "exit_code": 0
+      },
+      "result": {
+        "module": "/tmp/opencode/stereo-fixed/src/build/Input/libffaudio.so",
+        "file": "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/fixtures/bench-stereo.wav",
+        "mode": "unpaced",
+        "processing_enabled": true,
+        "eq_applied": true,
+        "eq_interface": "legacy",
+        "eq_curve": "benchmark",
+        "eq_units": "legacy_units",
+        "eq_preamp": 0,
+        "eq_bands": [
+          6,
+          4,
+          2,
+          0,
+          -2,
+          -2,
+          0,
+          2,
+          4,
+          6
+        ],
+        "claimed": true,
+        "claim_ms": 1.38,
+        "play_call_ms": 1.272,
+        "first_pcm_ms": 1.353,
+        "eof_ms": 15.63,
+        "stop_ms": 0.064,
+        "total_ms": 15.695,
+        "seek_target_ms": 10000,
+        "seek_call_ms": 0,
+        "seek_to_first_pcm_ms": -1,
+        "seek_position_ms": 0,
+        "seek_first_pcm_seen": false,
+        "description": "FFmpeg Audio Player",
+        "opens": 1,
+        "closes": 1,
+        "info_calls": 0,
+        "rate": 44100,
+        "channels": 2,
+        "format": "S16_NE",
+        "title": null,
+        "length_ms": 0,
+        "bitrate": 0,
+        "pcm_bytes": 882000,
+        "frames": 220500,
+        "pcm_sha256": "5870ebfc757ae9dd5e64bb2e1fdab3c2160f59ab38f3e0c8da0daea166e29eec",
+        "pcm_peak": 3853,
+        "pcm_rms": 1735.93,
+        "left_peak": 3853,
+        "right_peak": 0,
+        "left_rms": 2454.975,
+        "right_rms": 0,
+        "format_ok": true,
+        "duration_ok": true,
+        "reference_exact": false,
+        "reference_diff_bytes": 415059,
+        "reference_first_diff": 4,
+        "reference_max_sample_diff": 902,
+        "ok": true,
+        "error": null
+      },
+      "log_tail": "",
+      "measurement": "measured",
+      "rep": 5,
+      "eq": {
+        "curve": "benchmark",
+        "description": "Historical benchmark ten-band curve in legacy XMMS units; effective dB uses 0.6020599913279624 dB per legacy unit",
+        "interface": "legacy",
+        "units": "legacy_units",
+        "requested_preamp": 0.0,
+        "requested_bands": [
+          6.0,
+          4.0,
+          2.0,
+          0.0,
+          -2.0,
+          -2.0,
+          0.0,
+          2.0,
+          4.0,
+          6.0
+        ],
+        "effective_preamp_db": 0.0,
+        "effective_bands_db": [
+          3.6123600006103516,
+          2.4082400798797607,
+          1.2041200399398804,
+          0.0,
+          -1.2041200399398804,
+          -1.2041200399398804,
+          0.0,
+          1.2041200399398804,
+          2.4082400798797607,
+          3.6123600006103516
+        ],
+        "apply_timing": "before_play",
+        "band_hz": null
+      }
+    },
+    {
+      "trial_id": "0007-ffaudio-stereo-paced-eq-legacy-benchmark-warmup-0",
+      "started_at": "2026-12-31T07:30:49Z",
+      "finished_at": "2026-12-31T07:30:51Z",
+      "elapsed_seconds": 2.067,
+      "module": "ffaudio",
+      "module_path": "/tmp/opencode/stereo-fixed/src/build/Input/libffaudio.so",
+      "module_sha256": "ac018f0578ce68f17cbdca42f2e4ecc0328bdc623183364528619adabfdfd54c",
+      "fixture": "stereo",
+      "fixture_name": "bench-stereo.wav",
+      "fixture_sha256": "939442b3a9970a534088c33ea85421eba6b7d3473c84a1c29863220c61ce4517",
+      "processing": "eq",
+      "mode": "paced",
+      "target": "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/fixtures/bench-stereo.wav",
+      "command": [
+        "/usr/bin/time",
+        "-f",
+        "%e\t%U\t%S\t%M\t%P\t%x",
+        "-o",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/stereo-fixed/logs/0007-ffaudio-stereo-paced-eq-legacy-benchmark-warmup-0.time",
+        "--",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/stereo-fixed/helper/bench-input",
+        "--module",
+        "/tmp/opencode/stereo-fixed/src/build/Input/libffaudio.so",
+        "--file",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/fixtures/bench-stereo.wav",
+        "--mode",
+        "paced",
+        "--json",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/stereo-fixed/raw/0007-ffaudio-stereo-paced-eq-legacy-benchmark-warmup-0.result.json",
+        "--paced-ms",
+        "2000",
+        "--eq",
+        "--eq-interface",
+        "legacy",
+        "--eq-curve",
+        "benchmark",
+        "--eq-preamp",
+        "0.0",
+        "--eq-bands",
+        "6.0,4.0,2.0,0.0,-2.0,-2.0,0.0,2.0,4.0,6.0",
+        "--eq-before-play"
+      ],
+      "exit_code": 0,
+      "gnu_time": {
+        "wall_seconds": 2.04,
+        "user_seconds": 0.04,
+        "system_seconds": 0.02,
+        "cpu_seconds": 0.06,
+        "max_rss_kb": 45696,
+        "cpu_percent": 3,
+        "exit_code": 0
+      },
+      "result": {
+        "module": "/tmp/opencode/stereo-fixed/src/build/Input/libffaudio.so",
+        "file": "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/fixtures/bench-stereo.wav",
+        "mode": "paced",
+        "processing_enabled": true,
+        "eq_applied": true,
+        "eq_interface": "legacy",
+        "eq_curve": "benchmark",
+        "eq_units": "legacy_units",
+        "eq_preamp": 0,
+        "eq_bands": [
+          6,
+          4,
+          2,
+          0,
+          -2,
+          -2,
+          0,
+          2,
+          4,
+          6
+        ],
+        "claimed": true,
+        "claim_ms": 1.422,
+        "play_call_ms": 1.263,
+        "first_pcm_ms": 1.354,
+        "eof_ms": 0,
+        "stop_ms": 0.114,
+        "total_ms": 2001.801,
+        "seek_target_ms": 10000,
+        "seek_call_ms": 0,
+        "seek_to_first_pcm_ms": -1,
+        "seek_position_ms": 0,
+        "seek_first_pcm_seen": false,
+        "description": "FFmpeg Audio Player",
+        "opens": 1,
+        "closes": 1,
+        "info_calls": 0,
+        "rate": 44100,
+        "channels": 2,
+        "format": "S16_NE",
+        "title": null,
+        "length_ms": 0,
+        "bitrate": 0,
+        "pcm_bytes": 418276,
+        "frames": 104569,
+        "pcm_sha256": "b4f485bbafa13e575ec3c2a42d62cbeadc550f82e0fcf7488ba4fdd9119755ef",
+        "pcm_peak": 3853,
+        "pcm_rms": 1735.928,
+        "left_peak": 3853,
+        "right_peak": 0,
+        "left_rms": 2454.973,
+        "right_rms": 0,
+        "format_ok": true,
+        "duration_ok": true,
+        "ok": true,
+        "error": null
+      },
+      "log_tail": "",
+      "measurement": "warmup",
+      "rep": 0,
+      "eq": {
+        "curve": "benchmark",
+        "description": "Historical benchmark ten-band curve in legacy XMMS units; effective dB uses 0.6020599913279624 dB per legacy unit",
+        "interface": "legacy",
+        "units": "legacy_units",
+        "requested_preamp": 0.0,
+        "requested_bands": [
+          6.0,
+          4.0,
+          2.0,
+          0.0,
+          -2.0,
+          -2.0,
+          0.0,
+          2.0,
+          4.0,
+          6.0
+        ],
+        "effective_preamp_db": 0.0,
+        "effective_bands_db": [
+          3.6123600006103516,
+          2.4082400798797607,
+          1.2041200399398804,
+          0.0,
+          -1.2041200399398804,
+          -1.2041200399398804,
+          0.0,
+          1.2041200399398804,
+          2.4082400798797607,
+          3.6123600006103516
+        ],
+        "apply_timing": "before_play",
+        "band_hz": null
+      }
+    },
+    {
+      "trial_id": "0008-ffaudio-stereo-paced-eq-legacy-benchmark-measured-1",
+      "started_at": "2026-12-31T07:30:51Z",
+      "finished_at": "2026-12-31T07:30:53Z",
+      "elapsed_seconds": 2.0671,
+      "module": "ffaudio",
+      "module_path": "/tmp/opencode/stereo-fixed/src/build/Input/libffaudio.so",
+      "module_sha256": "ac018f0578ce68f17cbdca42f2e4ecc0328bdc623183364528619adabfdfd54c",
+      "fixture": "stereo",
+      "fixture_name": "bench-stereo.wav",
+      "fixture_sha256": "939442b3a9970a534088c33ea85421eba6b7d3473c84a1c29863220c61ce4517",
+      "processing": "eq",
+      "mode": "paced",
+      "target": "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/fixtures/bench-stereo.wav",
+      "command": [
+        "/usr/bin/time",
+        "-f",
+        "%e\t%U\t%S\t%M\t%P\t%x",
+        "-o",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/stereo-fixed/logs/0008-ffaudio-stereo-paced-eq-legacy-benchmark-measured-1.time",
+        "--",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/stereo-fixed/helper/bench-input",
+        "--module",
+        "/tmp/opencode/stereo-fixed/src/build/Input/libffaudio.so",
+        "--file",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/fixtures/bench-stereo.wav",
+        "--mode",
+        "paced",
+        "--json",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/stereo-fixed/raw/0008-ffaudio-stereo-paced-eq-legacy-benchmark-measured-1.result.json",
+        "--paced-ms",
+        "2000",
+        "--eq",
+        "--eq-interface",
+        "legacy",
+        "--eq-curve",
+        "benchmark",
+        "--eq-preamp",
+        "0.0",
+        "--eq-bands",
+        "6.0,4.0,2.0,0.0,-2.0,-2.0,0.0,2.0,4.0,6.0",
+        "--eq-before-play"
+      ],
+      "exit_code": 0,
+      "gnu_time": {
+        "wall_seconds": 2.04,
+        "user_seconds": 0.03,
+        "system_seconds": 0.02,
+        "cpu_seconds": 0.05,
+        "max_rss_kb": 46052,
+        "cpu_percent": 3,
+        "exit_code": 0
+      },
+      "result": {
+        "module": "/tmp/opencode/stereo-fixed/src/build/Input/libffaudio.so",
+        "file": "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/fixtures/bench-stereo.wav",
+        "mode": "paced",
+        "processing_enabled": true,
+        "eq_applied": true,
+        "eq_interface": "legacy",
+        "eq_curve": "benchmark",
+        "eq_units": "legacy_units",
+        "eq_preamp": 0,
+        "eq_bands": [
+          6,
+          4,
+          2,
+          0,
+          -2,
+          -2,
+          0,
+          2,
+          4,
+          6
+        ],
+        "claimed": true,
+        "claim_ms": 1.471,
+        "play_call_ms": 1.205,
+        "first_pcm_ms": 1.292,
+        "eof_ms": 0,
+        "stop_ms": 0.105,
+        "total_ms": 2001.704,
+        "seek_target_ms": 10000,
+        "seek_call_ms": 0,
+        "seek_to_first_pcm_ms": -1,
+        "seek_position_ms": 0,
+        "seek_first_pcm_seen": false,
+        "description": "FFmpeg Audio Player",
+        "opens": 1,
+        "closes": 1,
+        "info_calls": 0,
+        "rate": 44100,
+        "channels": 2,
+        "format": "S16_NE",
+        "title": null,
+        "length_ms": 0,
+        "bitrate": 0,
+        "pcm_bytes": 418284,
+        "frames": 104571,
+        "pcm_sha256": "75ef8242a7e06fd2d1d18fa7ad7f8c421e133bde4a3a4ea6d0e13eebb7bf7cb5",
+        "pcm_peak": 3853,
+        "pcm_rms": 1735.922,
+        "left_peak": 3853,
+        "right_peak": 0,
+        "left_rms": 2454.964,
+        "right_rms": 0,
+        "format_ok": true,
+        "duration_ok": true,
+        "ok": true,
+        "error": null
+      },
+      "log_tail": "",
+      "measurement": "measured",
+      "rep": 1,
+      "eq": {
+        "curve": "benchmark",
+        "description": "Historical benchmark ten-band curve in legacy XMMS units; effective dB uses 0.6020599913279624 dB per legacy unit",
+        "interface": "legacy",
+        "units": "legacy_units",
+        "requested_preamp": 0.0,
+        "requested_bands": [
+          6.0,
+          4.0,
+          2.0,
+          0.0,
+          -2.0,
+          -2.0,
+          0.0,
+          2.0,
+          4.0,
+          6.0
+        ],
+        "effective_preamp_db": 0.0,
+        "effective_bands_db": [
+          3.6123600006103516,
+          2.4082400798797607,
+          1.2041200399398804,
+          0.0,
+          -1.2041200399398804,
+          -1.2041200399398804,
+          0.0,
+          1.2041200399398804,
+          2.4082400798797607,
+          3.6123600006103516
+        ],
+        "apply_timing": "before_play",
+        "band_hz": null
+      }
+    },
+    {
+      "trial_id": "0009-ffaudio-stereo-paced-eq-legacy-benchmark-measured-2",
+      "started_at": "2026-12-31T07:30:53Z",
+      "finished_at": "2026-12-31T07:30:55Z",
+      "elapsed_seconds": 2.0672,
+      "module": "ffaudio",
+      "module_path": "/tmp/opencode/stereo-fixed/src/build/Input/libffaudio.so",
+      "module_sha256": "ac018f0578ce68f17cbdca42f2e4ecc0328bdc623183364528619adabfdfd54c",
+      "fixture": "stereo",
+      "fixture_name": "bench-stereo.wav",
+      "fixture_sha256": "939442b3a9970a534088c33ea85421eba6b7d3473c84a1c29863220c61ce4517",
+      "processing": "eq",
+      "mode": "paced",
+      "target": "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/fixtures/bench-stereo.wav",
+      "command": [
+        "/usr/bin/time",
+        "-f",
+        "%e\t%U\t%S\t%M\t%P\t%x",
+        "-o",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/stereo-fixed/logs/0009-ffaudio-stereo-paced-eq-legacy-benchmark-measured-2.time",
+        "--",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/stereo-fixed/helper/bench-input",
+        "--module",
+        "/tmp/opencode/stereo-fixed/src/build/Input/libffaudio.so",
+        "--file",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/fixtures/bench-stereo.wav",
+        "--mode",
+        "paced",
+        "--json",
+        "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/stereo-fixed/raw/0009-ffaudio-stereo-paced-eq-legacy-benchmark-measured-2.result.json",
+        "--paced-ms",
+        "2000",
+        "--eq",
+        "--eq-interface",
+        "legacy",
+        "--eq-curve",
+        "benchmark",
+        "--eq-preamp",
+        "0.0",
+        "--eq-bands",
+        "6.0,4.0,2.0,0.0,-2.0,-2.0,0.0,2.0,4.0,6.0",
+        "--eq-before-play"
+      ],
+      "exit_code": 0,
+      "gnu_time": {
+        "wall_seconds": 2.04,
+        "user_seconds": 0.04,
+        "system_seconds": 0.02,
+        "cpu_seconds": 0.06,
+        "max_rss_kb": 45744,
+        "cpu_percent": 3,
+        "exit_code": 0
+      },
+      "result": {
+        "module": "/tmp/opencode/stereo-fixed/src/build/Input/libffaudio.so",
+        "file": "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/tqz-15-performance/build/input-bench/fixtures/bench-stereo.wav",
+        "mode": "paced",
+        "processing_enabled": true,
+        "eq_applied": true,
+        "eq_interface": "legacy",
+        "eq_curve": "benchmark",
+        "eq_units": "legacy_units",
+        "eq_preamp": 0,
+        "eq_bands": [
+          6,
+          4,
+          2,
+          0,
+          -2,
+          -2,
+          0,
+          2,
+          4,
+          6
+        ],
+        "claimed": true,
+        "claim_ms": 1.424,
+        "play_call_ms": 1.34,
+        "first_pcm_ms": 1.435,
+        "eof_ms": 0,
+        "stop_ms": 0.133,
+        "total_ms": 2002.294,
+        "seek_target_ms": 10000,
+        "seek_call_ms": 0,
+        "seek_to_first_pcm_ms": -1,
+        "seek_position_ms": 0,
+        "seek_first_pcm_seen": false,
+        "description": "FFmpeg Audio Player",
+        "opens": 1,
+        "closes": 1,
+        "info_calls": 0,
+        "rate": 44100,
+        "channels": 2,
+        "format": "S16_NE",
+        "title": null,
+        "length_ms": 0,
+        "bitrate": 0,
+        "pcm_bytes": 418256,
+        "frames": 104564,
+        "pcm_sha256": "54f9cf3d1d10d1a0ed47b9a3a6499bdd5779e7885321009d1dde379657eca623",
+        "pcm_peak": 3853,
+        "pcm_rms": 1735.966,
+        "left_peak": 3853,
+        "right_peak": 0,
+        "left_rms": 2455.027,
+        "right_rms": 0,
+        "format_ok": true,
+        "duration_ok": true,
+        "ok": true,
+        "error": null
+      },
+      "log_tail": "",
+      "measurement": "measured",
+      "rep": 2,
+      "eq": {
+        "curve": "benchmark",
+        "description": "Historical benchmark ten-band curve in legacy XMMS units; effective dB uses 0.6020599913279624 dB per legacy unit",
+        "interface": "legacy",
+        "units": "legacy_units",
+        "requested_preamp": 0.0,
+        "requested_bands": [
+          6.0,
+          4.0,
+          2.0,
+          0.0,
+          -2.0,
+          -2.0,
+          0.0,
+          2.0,
+          4.0,
+          6.0
+        ],
+        "effective_preamp_db": 0.0,
+        "effective_bands_db": [
+          3.6123600006103516,
+          2.4082400798797607,
+          1.2041200399398804,
+          0.0,
+          -1.2041200399398804,
+          -1.2041200399398804,
+          0.0,
+          1.2041200399398804,
+          2.4082400798797607,
+          3.6123600006103516
+        ],
+        "apply_timing": "before_play",
+        "band_hz": null
+      }
+    }
+  ]
+}

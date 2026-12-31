@@ -50,8 +50,16 @@ codec availability, footprint, equalizer and legacy-plugin checks.
 
 [Equalizer decibel migration](2026-12-29-equalizer-db.md) compares mpg123
 with and without equalization against the historical input benchmark after
-the native dB migration; its seek workload is recorded as missing coverage
-because the shared input harness asserts during seek warm-up.
+the native dB migration; its seek workload was recorded as missing coverage
+because the shared input harness asserted during seek warm-up.
+[Current decoder and equalizer performance](2026-12-31-ffaudio-performance.md)
+records the integrated legacy/ffaudio/Vorbis runs, loopback radio, package
+footprint, equalizer legacy/native curves, the stereo channel-isolation fix
+and proposed retirement budgets. Raw evidence is in
+`ffaudio-bench-current.json`, `ffaudio-bench-eq.json`,
+`ffaudio-bench-stereo-before.json`, `ffaudio-bench-stereo-fixed.json` and
+`ffaudio-bench-footprint.json`; the 96-trial
+`ffaudio-bench-legacy.json` remains unchanged.
 
 ## Running a trace
 

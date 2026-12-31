@@ -12,6 +12,10 @@ typedef struct
 	const guchar *ref_data;
 	gsize ref_len;
 	const GByteArray *seek_data;
+	const char *eq_interface, *eq_curve, *eq_units;
+	double eq_preamp;
+	const double *eq_bands, *eq_band_hz;
+	gboolean eq_enabled, eq_band_hz_valid;
 	gboolean processing_enabled, eq_applied, claimed, ok;
 	gboolean seek_first_pcm_seen, require_exact;
 	int expected_rate, expected_channels, expected_ms, duration_tolerance_ms;
