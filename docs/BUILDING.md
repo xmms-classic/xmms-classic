@@ -9,34 +9,35 @@ publishing in [releases.md](releases.md).
 ## Prerequisites
 
 Required: a C compiler, Meson ≥ 1.3.2, Ninja, `pkg-config`, GTK 4 ≥ 4.10 with
-GLib ≥ 2.0, zlib, the X11 development libraries and the FFmpeg 6.1 development
-libraries. Optional plugins use ALSA (≥ 0.9.0), Ogg Vorbis (≥ 1.0), libmikmod
-(≥ 3.1.5), OpenGL/EGL and Wayland client libraries. `just doctor` reports
-missing required items and optional plugin dev packages such as
-`libvorbis-dev` and `libmikmod-dev`, with Ubuntu install suggestions, without
-installing anything. Run `just doctor` when an optional plugin cannot compile
-locally.
+GLib ≥ 2.0, zlib, the X11 development libraries and FFmpeg 6.1 or newer
+development libraries for the default ffaudio input. Optional plugins use ALSA
+(≥ 0.9.0), Ogg Vorbis (≥ 1.0), libmikmod (≥ 3.1.5), OpenGL/EGL and Wayland
+client libraries. `just doctor` reports missing required items and optional
+plugin dev packages such as `libvorbis-dev` and `libmikmod-dev`, with Ubuntu
+install suggestions, without installing anything. Run `just doctor` when an
+optional plugin cannot compile locally.
 
 On Ubuntu 24.04:
 
 ```sh
 sudo apt install build-essential meson ninja-build pkg-config gettext \
   libgtk-4-dev zlib1g-dev libsm-dev libxxf86vm-dev libasound2-dev \
-  libvorbis-dev libmikmod-dev libgl-dev xfonts-base \
-  libavformat-dev libavcodec-dev libavutil-dev libswresample-dev
+  libavformat-dev libavcodec-dev libavutil-dev libswresample-dev \
+  ffmpeg libvorbis-dev libmikmod-dev libgl-dev xfonts-base
 ```
 
-The AAC and ffaudio input plugins are part of standard builds and require the
-FFmpeg development libraries; minimal builds explicitly disable both with
-`-Daac=disabled -Dffaudio=disabled`. Their tests also need the `ffmpeg` CLI
+FFmpeg is required by standard builds because ffaudio is the primary decoder
+for AAC/ALAC, MPEG audio and the other approved formats. Tests also need the
+`ffmpeg` CLI
 and `ffprobe`. The build enforces the FFmpeg 6.1 API floors:
 libavformat >= 60.16.100, libavcodec >= 60.31.102, libavutil >= 58.29.100
 and libswresample >= 4.12.100. CI exercises FFmpeg 6.1 on Ubuntu 24.04 and
 8.x on Ubuntu 26.04. Tests generate their own short PCM fixtures at runtime;
 no binary fixtures are checked in. The ffaudio input plugin is enabled by
-default; standard builds require FFmpeg, while minimal builds can disable it.
-The supported format matrix, equalizer availability by decoder, dependencies,
-license terms and tested limits are published in
+default; `-Dffaudio=disabled` builds a minimal tree without FFmpeg linkage.
+The legacy WAV and Vorbis inputs stay available until their own retirement
+reviews. The supported format matrix, equalizer availability by decoder,
+dependencies, license terms and tested limits are published in
 [ffaudio-formats.md](ffaudio-formats.md).
 
 ## Just workflows
@@ -98,7 +99,7 @@ build` lists current values. Feature options are `auto`, `enabled` or
 | --- | --- |
 | `--prefix=PATH`, `--libdir=DIR` | Install prefix and library directory |
 | `-Dvorbis=disabled`, `-Dmikmod=disabled`, `-Dopengl=disabled`, `-Dalsa=disabled` | Skip optional plugins |
-| `-Daac=auto\|enabled\|disabled`, `-Dffaudio=enabled\|disabled` | FFmpeg AAC/ALAC and ffaudio input plugins; both default on and require the FFmpeg 6.1 floors unless explicitly disabled for minimal builds |
+| `-Dffaudio=enabled\|disabled` | Default-enabled FFmpeg ffaudio input plugin; standard builds require the FFmpeg 6.1 floors, and `-Dffaudio=disabled` leaves a minimal tree without FFmpeg linkage |
 | `-Done-plugin-dir=true` | Put all plugins in one directory |
 | `-Duser-plugin-dir=false` | Ignore `~/.xmms/Plugins` |
 | `-Dcdda-device=PATH`, `-Dcdda-dir=PATH` | CD audio defaults |

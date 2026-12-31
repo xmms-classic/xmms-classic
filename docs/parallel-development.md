@@ -16,7 +16,7 @@ The implemented commands, bounds and state layout are documented in
 | Trying a change | `just run` | Bring the Meson native build up to date and launch `build/debug/xmms/xmms-classic` with this worktree's development profile. |
 | Checking a specific change | `just test <name>` | Build and run the affected named test in the selected profile; repeat only affected checks while iterating (under 5 seconds warm). |
 | Routine local check | `just smoke` | Run the canonical ten-test smoke suite in the same environment (under 30 seconds warm). |
-| Final revision before pushing | `just preflight` | Incremental `build/preflight/` build with AAC/ffaudio enabled, static guards, lint, PR selection and offline packaging checks; rejects missing prerequisites, failed checks and required or unexpected skips (target under 5 minutes warm). |
+| Final revision before pushing | `just preflight` | Incremental `build/preflight/` build with ffaudio enabled, static guards, lint, PR selection and offline packaging checks; rejects missing prerequisites, failed checks and required or unexpected skips (target under 5 minutes warm). |
 | Reproducing a CI failure | `just ci` | Run the full gate locally on demand. |
 
 Configure a profile with `just build` or `meson setup build/debug`.

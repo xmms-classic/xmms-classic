@@ -26,7 +26,7 @@ TESTS = [
     "test-ffmpeg-decoder",
     "test-audio-fixtures",
     "test-audio-tags",
-    "test-aac",
+    "test-ffaudio",
     "test-ffaudio-format-policy",
     "test-ffaudio-variations",
     "test-ffaudio-network",
@@ -38,7 +38,6 @@ TESTS = [
 ]
 PLUGIN_TARGETS = [
     "xmms-audio-tags",
-    "aac",
     "ffaudio",
     "vorbis",
     "wav",
@@ -55,7 +54,6 @@ FIXTURE_RECIPE = (
 )
 MESON_OPTIONS = [
     "-Dgtk-mcp=disabled",
-    "-Daac=enabled",
     "-Dffaudio=enabled",
     "--buildtype=debug",
     "--wrap-mode=nodownload",
@@ -95,7 +93,7 @@ COVERAGE = {
         "test-audio-tags",
         "test-ffaudio /ffaudio/musepack/sv7-malformed "
         "/ffaudio/musepack/sv8-malformed",
-        "test-aac /aac/reject/malformed",
+        "test-ffaudio /ffaudio/aac/reject",
         "test-audio-stress /audio-stress/fixture-corruption",
     ],
     "truncated_musepack_and_policy_formats": [
@@ -107,7 +105,8 @@ COVERAGE = {
         "WavPack, Musepack, AC-3 and E-AC-3",
     ],
     "late_corrupt_aac_mp4_tails": [
-        "test-aac /aac/late-corrupt /aac/adts-late-corrupt",
+        "test-ffaudio /ffaudio/aac/damaged-required "
+        "/ffaudio/aac/late-corrupt-adts",
         "test-ffaudio-variations",
         "test-audio-stress /audio-stress/fixture-corruption",
     ],

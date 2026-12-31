@@ -31,9 +31,9 @@ the FFmpeg development packages, the local recipe derives and caches a local
 image with those build dependencies before the offline container run.
 
 `packaging/debian/rules` configures with Meson (`--buildtype=plain`,
-`--wrap-mode=nodownload`, `-Dgtk-mcp=disabled`, `-Daac=enabled`,
-`-Dffaudio=enabled`; standard builds now require FFmpeg by default) so
-Debian's compiler flags and multiarch library paths apply. The package links the distribution FFmpeg shared libraries from
+`--wrap-mode=nodownload`, `-Dgtk-mcp=disabled`, `-Dffaudio=enabled`; standard
+builds require FFmpeg by default) so Debian's compiler flags and multiarch
+library paths apply. The package links the distribution FFmpeg shared libraries from
 `libavformat`, `libavcodec`, `libavutil` and `libswresample` (declared in
 `Build-Depends`, recorded in the runtime `Depends` through `dpkg-shlibdeps`);
 the player and CoverViewerXP still do not link FFmpeg directly. The package
@@ -68,7 +68,7 @@ patterns only, so a local note or another unrelated file in `dist/` survives
 `just package-clean`.
 
 `just package appimage` creates a clean source archive, builds the portable
-AppImage with `-Dportable=true -Daac=enabled -Dffaudio=enabled` into
+AppImage with `-Dportable=true -Dffaudio=enabled` into
 `dist/appimage/`, writes `dist/checksums/appimage-SHA256SUMS`, runs
 `tools/check-appimage.sh` against the artifact, and saves the checker output in
 `dist/reports/appimage-report.txt`. The build image installs the Ubuntu 24.04
@@ -85,7 +85,7 @@ docker container elsewhere.
 `tools/check-snap.sh` against the artifact, and saves the checker output in
 `dist/reports/snap-report.txt`. `tools/check-snap.sh` defaults to
 `dist/snap/`. The Snap recipe configures a staged `/usr` portable Meson build
-(`--libdir=lib -Dportable=true -Daac=enabled -Dffaudio=enabled`), stages the
+(`--libdir=lib -Dportable=true -Dffaudio=enabled`), stages the
 Ubuntu 24.04 `libavformat60`, `libavcodec60`, `libavutil58` and
 `libswresample4` shared-library packages, and installs directly into
 `$CRAFT_PART_INSTALL`, with no compiled snap mount prefix. The checker verifies

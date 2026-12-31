@@ -16,8 +16,8 @@ Snap packages, embedded cover art support and the opt-in FFmpeg input plugin
 **On `main`, awaiting release:**
 
 - **Equalizer.** The preamp and ten bands now use −12 to +12 dB throughout
-  the player and `ffaudio` (the legacy `mpg123` decoder is retired). The
-  default skin shows the corrected
+  the player and `ffaudio` (the legacy AAC and `mpg123` decoders are
+  retired). The default skin shows the corrected
   scale. Importing and exporting Winamp EQF files preserves all 64 gain
   levels. FFmpeg filters the two stereo channels independently. Older
   plugins and remote controls keep their historical units.
@@ -55,24 +55,24 @@ move past the usual limits.
 
 ### Expand playback through `ffaudio`
 
-`ffaudio` is now enabled by default and standard builds require FFmpeg. The
-legacy `mpg123` plugin is retired with rollback revision `669e4b29`; the AAC,
-WAV and Vorbis plugins remain available until their separate retirement
+`ffaudio` is enabled by default in standard builds, which require FFmpeg.
+The legacy AAC and `mpg123` plugins are retired (rollback revision `669e4b29`);
+the WAV and Vorbis plugins remain available pending their own retirement
 reviews. MikMod, CD audio and tone generation keep their own plugins.
 
 | Status in `ffaudio` | Audio formats |
 | --- | --- |
-| [Verified local playback](docs/ffaudio-migration.md#current-ffaudio-format-limits) (mono or stereo) | Selected WAV variants, native FLAC, MP3, Ogg Vorbis, AAC and ALAC in MP4/M4A, ADTS AAC, Ogg Opus, WMA in ASF and Monkey's Audio (APE). |
-| Under evaluation | AIFF, WavPack, Musepack SV7 and SV8, AC-3 and E-AC-3. |
+| [Verified local playback](docs/ffaudio-migration.md#current-ffaudio-format-limits) (mono or stereo) | Selected WAV variants, native FLAC, MP3/MP2/Layer I, Ogg Vorbis, Ogg Opus, AAC and ALAC in MP4/M4A, ADTS AAC, AIFF/AIFC, WavPack, Musepack SV7/SV8, AC-3, E-AC-3, Monkey's Audio (APE) and ASF/WMA v1/v2. |
 
 Each [container and codec combination](docs/adr/0013-ffaudio-format-support.md)
 needs its own playback tests. Reading tags or artwork alone does not
 establish playback support.
 
-#### Before switching to `ffaudio` by default
+#### Decoder retirement reviews
 
 Each [decoder replacement](docs/adr/0012-unified-ffaudio-input.md) needs a
-separate review and a way to switch back. The remaining checks include:
+separate review and a way to switch back. AAC and mpg123 are retired; the
+remaining checks include:
 
 1. Compare sound quality, seeking, controls, saved settings and tag editing
    with each existing plugin. For MP3, compare the equalizers at the same
@@ -84,7 +84,7 @@ separate review and a way to switch back. The remaining checks include:
 4. Test malformed files and interrupted playback. Check codec availability,
    licensing and playback in native builds, Debian packages, Snap and AppImage.
 
-Standard builds will require system FFmpeg once primary playback depends on it.
+Standard builds require system FFmpeg now that primary playback depends on it.
 
 ## Other planned work
 

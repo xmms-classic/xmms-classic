@@ -15,7 +15,7 @@ usage()
 	cat >&2 <<'USAGE'
 usage: tools/ffmpeg-build-check.sh <command> [args]
   versions [6.1|8]        check FFmpeg 6.1 library floors and series
-  enabled <dir> [6.1|8]   build with AAC+ffaudio enabled and verify tests
+  enabled <dir> [6.1|8]   build with ffaudio and FFmpeg enabled and verify tests
   minimal <dir>           build with optional FFmpeg disabled and verify
 USAGE
 	exit 2
@@ -201,7 +201,6 @@ verify_enabled_stage()
 	check_staged_common "$_stage"
 	for _relative in \
 		usr/lib/xmms/Input/libffaudio.so \
-		usr/lib/xmms/Input/libaac.so \
 		usr/lib/xmms/libxmms-audio-tags.so; do
 		[ -e "$_stage/$_relative" ] || {
 			echo "ffmpeg-build-check: enabled staged install is missing $_relative" >&2
@@ -211,8 +210,6 @@ verify_enabled_stage()
 	check_plugin "$_stage/usr/lib/xmms/Input/libffaudio.so" \
 		"installed ffaudio input" \
 		get_iplugin_info get_iplugin_eq_db_v1
-	check_plugin "$_stage/usr/lib/xmms/Input/libaac.so" \
-		"installed AAC input" get_iplugin_info
 	check_plugin "$_stage/usr/lib/xmms/libxmms-audio-tags.so" \
 		"installed audio tag provider" \
 		xmms_audio_artwork_provider_read xmms_audio_tags_provider_read
@@ -242,7 +239,6 @@ verify_minimal_stage()
 	_stage=$1
 	check_staged_common "$_stage"
 	for _relative in \
-		usr/lib/xmms/Input/libaac.so \
 		usr/lib/xmms/Input/libffaudio.so \
 		usr/lib/xmms/Input/libmpg123.so \
 		usr/lib/xmms/libxmms-audio-tags.so; do
@@ -259,7 +255,7 @@ cmd_enabled()
 	build_dir=$1
 	expected=${2:-}
 	check_versions "$expected"
-	meson_setup_tree "$build_dir" -Daac=enabled -Dffaudio=enabled
+	meson_setup_tree "$build_dir" -Dffaudio=enabled
 	meson compile -C "$build_dir" -j"$(jobs_for)"
 	rc=0
 	meson test -C "$build_dir" --no-rebuild --print-errorlogs \
@@ -296,10 +292,10 @@ cmd_minimal()
 	[ "$#" -eq 1 ] || usage
 	build_dir=$1
 	meson_setup_tree "$build_dir" \
-		-Daac=disabled -Dffaudio=disabled -Dopengl=disabled \
+		-Dffaudio=disabled -Dopengl=disabled \
 		-Dmikmod=disabled -Dvorbis=disabled -Dalsa=disabled
 	meson compile -C "$build_dir" -j"$(jobs_for)"
-	tests='test-ffmpeg-probe test-ffmpeg-decoder test-audio-fixtures test-aac test-ffaudio test-ffaudio-format-policy test-ffaudio-playlist test-ffaudio-variations test-audio-tags test-audio-artwork test-abi-compat test-plugin-linkage'
+	tests='test-ffmpeg-probe test-ffmpeg-decoder test-audio-fixtures test-ffaudio test-ffaudio-format-policy test-ffaudio-playlist test-ffaudio-variations test-audio-tags test-audio-artwork test-abi-compat test-plugin-linkage'
 	rc=0
 	# shellcheck disable=SC2086
 	meson test -C "$build_dir" --no-rebuild --print-errorlogs \
@@ -311,10 +307,7 @@ cmd_minimal()
 	verify_minimal_stage "$stage" || rc=1
 	for relative in \
 		Input/libinput-ffmpeg.a \
-		Input/libaac-policy.a \
-		Input/libaac.so \
 		Input/libffaudio.so \
-		plugins/Input/libaac.so \
 		plugins/Input/libffaudio.so; do
 		if [ -e "$build_dir/$relative" ]; then
 			echo "ffmpeg-build-check: unexpected FFmpeg build artifact $relative" >&2

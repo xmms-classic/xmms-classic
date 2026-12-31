@@ -295,6 +295,77 @@ static void test_eq_db_extension(void)
 	g_module_close(module);
 }
 
+static GByteArray *render_aac_eq(const char *path, int apply_eq,
+				 const float *bands)
+{
+	InputCapture audio;
+	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
+
+	if (apply_eq == 0)
+		plugin->set_eq(FALSE, 0.0f, (float *) bands);
+	else if (apply_eq == 1)
+	{
+		GModule *module = g_module_open(FFAUDIO_MODULE,
+						G_MODULE_BIND_LOCAL);
+
+		g_assert_nonnull(module);
+		plugin->handle = module;
+		g_assert_true(input_plugin_set_eq_db(plugin, TRUE, 0.0f,
+						     bands));
+		plugin->handle = NULL;
+		g_module_close(module);
+	}
+	plugin->play_file((char *) path);
+	g_assert_cmpint(input_harness_wait_end(), ==, -1);
+	plugin->stop();
+	GByteArray *pcm = g_byte_array_ref(audio.pcm);
+
+	input_harness_close();
+	return pcm;
+}
+
+static double pcm_rms(const GByteArray *pcm)
+{
+	const gint16 *samples = (const gint16 *) pcm->data;
+	guint count = pcm->len / sizeof(gint16);
+	double sum = 0.0;
+
+	g_assert_cmpuint(count, >, 0);
+	for (guint i = 0; i < count; i++)
+		sum += (double) samples[i] * samples[i];
+	return sqrt(sum / count);
+}
+
+static void test_aac_equalizer(void)
+{
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffaudio-aac-eq");
+	GError *error = NULL;
+	AudioFixturePcm spec = audio_fixture_tone_clip(48000, 48000, 1, 1000.0);
+	g_autofree gchar *path = audio_fixture_encode_custom(
+		ctx, &spec, "eq.m4a", "aac", "-ac 1 -c:a aac -f ipod",
+		ffaudio_fixture_tags, &error);
+	float zeros[FFAUDIO_EQ_BANDS] = { 0 };
+	float rock[FFAUDIO_EQ_BANDS] = {
+		8.0f, 4.8f, -5.6f, -8.0f, -3.2f, 4.0f, 8.8f, 11.2f, 11.2f, 11.2f
+	};
+
+	g_assert_no_error(error);
+	g_assert_nonnull(path);
+	g_autoptr(GByteArray) plain = render_aac_eq(path, -1, zeros);
+	g_autoptr(GByteArray) bypass = render_aac_eq(path, 0, zeros);
+	g_autoptr(GByteArray) enabled = render_aac_eq(path, 1, rock);
+
+	g_assert_cmpuint(bypass->len, ==, plain->len);
+	g_assert_cmpmem(bypass->data, bypass->len, plain->data, plain->len);
+	g_assert_cmpuint(enabled->len, ==, plain->len);
+	g_assert_true(memcmp(enabled->data, plain->data, plain->len) != 0);
+	double ratio = pcm_rms(enabled) / pcm_rms(plain);
+
+	g_assert_cmpfloat(ratio, >, 1.1);
+	g_assert_cmpfloat(ratio, <, 2.5);
+}
+
 void ffaudio_register_eq_tests(void)
 {
 	g_test_add_func("/ffaudio/mp3/eq-response", test_eq_response);
@@ -305,4 +376,5 @@ void ffaudio_register_eq_tests(void)
 	g_test_add_func("/ffaudio/mp3/eq-channel-isolation",
 			test_eq_channel_isolation);
 	g_test_add_func("/ffaudio/eq-db-extension", test_eq_db_extension);
+	g_test_add_func("/ffaudio/aac/equalizer", test_aac_equalizer);
 }

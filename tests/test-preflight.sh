@@ -81,8 +81,8 @@ require_text tools/preflight.sh '--build-profile' \
 	'configures and compiles the incremental preflight profile'
 require_text tools/preflight.sh '--reconfigure' \
 	'reconfigures an existing preflight build incrementally'
-require_text tools/preflight.sh '-Daac=enabled -Dffaudio=enabled' \
-	'enables required FFmpeg features explicitly'
+require_text tools/preflight.sh '-Dffaudio=enabled' \
+	'enables required FFmpeg feature explicitly'
 require_text tools/preflight.sh '-Dgtk-mcp=disabled' \
 	'keeps gtk-mcp disabled in the preflight profile'
 require_text tools/preflight.sh 'encoding-guard' \
@@ -270,12 +270,12 @@ def entry(name, index):
             "stderr": "test-charset-repair: SKIP (required dependency missing)\n",
             "duration": 0.01,
         }
-    if mode == "enabled-skip" and name == "test-aac":
+    if mode == "enabled-skip" and name == "test-ffaudio":
         return {
             "name": name,
             "result": "SKIP",
             "stdout": "",
-            "stderr": "test-aac: SKIP (AAC plugin omitted)\n",
+            "stderr": "test-ffaudio: SKIP (ffaudio plugin omitted)\n",
             "duration": 0.01,
         }
     if mode == "optional-skip" and name == "test-vorbis-comments":
@@ -376,7 +376,6 @@ case \$action in
 		mkdir -p "\$bdir/Input" "\$bdir/plugins/Input" "\$bdir/meson-logs"
 		: > "\$bdir/build.ninja"
 		: > "\$bdir/config.h"
-		: > "\$bdir/Input/libaac.so"
 		: > "\$bdir/Input/libffaudio.so"
 		: > "\$bdir/Input/libinput-ffmpeg.a"
 		if [ "\${PREFLIGHT_WITH_VORBIS:-0}" = 1 ]; then
@@ -471,10 +470,10 @@ if [ "$rc" -eq 0 ] &&
 	printf '%s\n' "$out" | grep -q 'preflight: step 1/10 passed: encoding guard' &&
 	printf '%s\n' "$out" | grep -q 'preflight: step 5/10 passed: Cppcheck baseline' &&
 	printf '%s\n' "$out" | grep -q 'preflight: selected pr core (34 tests):' &&
-	printf '%s\n' "$out" | grep -q 'preflight: selected packaging (9 tests):' &&
+	printf '%s\n' "$out" | grep -q 'preflight: selected packaging (10 tests):' &&
 	printf '%s\n' "$out" | grep -q 'preflight: slowest tests: test-golden-parity 12.34s' &&
 	printf '%s\n' "$out" | grep -q 'preflight: PASSED (profile: preflight, elapsed ' &&
-	grep -q '^meson setup .*build/preflight .* -Daac=enabled -Dffaudio=enabled' "$STUB_LOG" &&
+	grep -q '^meson setup .*build/preflight .* -Dffaudio=enabled' "$STUB_LOG" &&
 	grep -q '^meson compile -C .*build/preflight' "$STUB_LOG" &&
 	grep -q '^ci-steps encoding-guard' "$STUB_LOG" &&
 	grep -q '^ci-steps lint' "$STUB_LOG" &&
