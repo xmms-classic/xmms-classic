@@ -241,13 +241,17 @@ bundled runtime packages. The audit resolves license files from the staged or
 extracted root by default; `--copyright-root` explicitly overrides that for
 special audits. It requires the staged `usr/share/doc/xmms-classic/copyright`
 notice and a staged copyright file for each bundled package with staged
-metadata, and fails on missing staged notices, license gaps, a missing or
-unparseable embedded FFmpeg configure configuration in any resolved FFmpeg
-library, or an FFmpeg build with `--enable-nonfree` anywhere in that full
-configure configuration regardless of option order. It never reports a
-pass with a null codec matrix: an unresolved codec probe fails the audit, or with
-`--allow-unavailable-codec-probe` records a top-level `partial` status with
-the reason and exits nonzero. `just package deb` runs the DEB audit in the
+metadata, and requires every linked FFmpeg SONAME (`libavcodec`,
+`libavformat`, `libavutil`, `libswresample`) to resolve to an inspected
+library. Unresolved or unavailable dependencies stay in the JSON report and
+fail the audit, as do incomplete discovery, license gaps, missing staged notices,
+a missing or unparseable embedded FFmpeg configure configuration in
+any resolved FFmpeg library, or an FFmpeg build with `--enable-nonfree`
+anywhere in that full configure configuration regardless of option order. It
+never reports a pass with a null codec matrix: an unresolved codec probe fails
+the audit, or with `--allow-unavailable-codec-probe` records a top-level
+`partial` status with the reason and exits nonzero; incomplete dependency or
+configuration evidence still fails rather than becoming partial or passed. `just package deb` runs the DEB audit in the
 matching Ubuntu 24.04 amd64 environment (and fails with an actionable message
 when that environment is unavailable) rather than allowing an unavailable
 host probe.
