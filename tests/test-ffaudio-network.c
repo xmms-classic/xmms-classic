@@ -389,6 +389,7 @@ int main(int argc, char **argv)
 	ffaudio_register_network_reconnect_tests();
 	ffaudio_register_network_plugin_tests();
 	ffaudio_register_network_radio_plugin_tests();
+	ffaudio_register_network_format_transition_tests();
 	ffaudio_register_network_save_tests();
 	ffaudio_register_network_save_plugin_test();
 	return g_test_run();

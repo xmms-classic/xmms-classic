@@ -1765,6 +1765,8 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/disk-writer/exclusive-collision",
+        "/disk-writer/exclusive-race",
         "/disk-writer/indexed-paths",
         "/disk-writer/naming-absent-title",
         "/disk-writer/naming-basename",
@@ -2598,6 +2600,7 @@
         "/ffaudio/network/headers/stalled-timeout",
         "/ffaudio/network/local-only",
         "/ffaudio/network/ogg-single-request",
+        "/ffaudio/network/plugin/format-transition-pause",
         "/ffaudio/network/plugin/http-playback",
         "/ffaudio/network/plugin/https-bad-cert",
         "/ffaudio/network/plugin/https-bad-hostname",

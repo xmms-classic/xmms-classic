@@ -181,8 +181,7 @@ static void ffaudio_decode(FfDecoder *decoder)
 		g_mutex_unlock(&lock);
 		ret = ff_decoder_read(decoder, &pcm);
 		g_mutex_lock(&lock);
-		if (!playing || seek_ms >= 0)
-			continue;
+		if (!playing || seek_ms >= 0) continue;
 		if (ret < 0)
 		{
 			eof = TRUE;
@@ -191,15 +190,19 @@ static void ffaudio_decode(FfDecoder *decoder)
 		if (pcm.channels != source->channels ||
 		    pcm.sample_rate != source->sample_rate)
 		{
-			while (playing && seek_ms < 0 && !paused &&
-			       plugin.output->buffer_playing())
+			while (playing && seek_ms < 0 &&
+			       (paused || plugin.output->buffer_playing()))
 			{
+				if (paused)
+				{
+					g_cond_wait(&changed, &lock);
+					continue;
+				}
 				g_mutex_unlock(&lock);
 				g_usleep(10000);
 				g_mutex_lock(&lock);
 			}
-			if (!playing || seek_ms >= 0)
-				continue;
+			if (!playing || seek_ms >= 0) continue;
 			int time = MAX(plugin.output->output_time(), 0);
 			plugin.output->close_audio();
 			output_opened = plugin.output->open_audio(
@@ -212,8 +215,6 @@ static void ffaudio_decode(FfDecoder *decoder)
 				continue;
 			}
 			plugin.output->flush(time);
-			if (paused)
-				plugin.output->pause(TRUE);
 			source->sample_rate = pcm.sample_rate;
 			source->channels = pcm.channels;
 		}

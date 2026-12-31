@@ -225,16 +225,7 @@ static gint disk_open(AFormat fmt, gint rate, gint nch)
 	g_free(filename);
 	g_free(title);
 
-	gchar *candidate = disk_writer_naming_indexed_path(path, 0);
-	for (guint index = 1;
-	     g_file_test(candidate, G_FILE_TEST_EXISTS) ||
-	     g_file_test(candidate, G_FILE_TEST_IS_SYMLINK); index++)
-	{
-		g_free(candidate);
-		candidate = disk_writer_naming_indexed_path(path, index);
-	}
-	disk_state.file = fopen(candidate, "wb");
-	g_free(candidate);
+	disk_state.file = disk_writer_naming_open_exclusive(path, NULL);
 	g_free(path);
 
 	if (!disk_state.file)

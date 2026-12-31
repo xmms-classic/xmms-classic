@@ -22,6 +22,7 @@
 #define XMMS_DISK_WRITER_NAMING_H
 
 #include <glib.h>
+#include <stdio.h>
 
 gboolean disk_writer_naming_needs_title(const gchar *filename,
 					gboolean use_suffix);
@@ -33,5 +34,8 @@ gchar *disk_writer_naming_build_path(const gchar *output_dir,
 				     gboolean use_suffix);
 
 gchar *disk_writer_naming_indexed_path(const gchar *path, guint index);
+
+FILE *disk_writer_naming_open_exclusive(const gchar *path,
+					gchar **opened_path);
 
 #endif
