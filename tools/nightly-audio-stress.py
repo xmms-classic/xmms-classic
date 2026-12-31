@@ -28,10 +28,22 @@ TESTS = [
     "test-audio-tags",
     "test-aac",
     "test-ffaudio-format-policy",
+    "test-ffaudio-variations",
     "test-ffaudio-network",
+    "test-audio-output",
+    "test-ffaudio-playlist",
+    "test-ffaudio-ownership",
     "test-audio-stress",
+    "test-audio-sanitizer",
 ]
-PLUGIN_TARGETS = ["xmms-audio-tags", "aac", "ffaudio", "mpg123", "vorbis"]
+PLUGIN_TARGETS = [
+    "xmms-audio-tags",
+    "aac",
+    "ffaudio",
+    "mpg123",
+    "vorbis",
+    "wav",
+]
 FIXTURE_RECIPE = (
     "tests/audio-fixture.h renders deterministic 44.1/48 kHz PCM "
     "(tone, silence, impulse) and encodes with the local ffmpeg CLI into "
@@ -52,9 +64,32 @@ MESON_OPTIONS = [
 
 COVERAGE = {
     "allocation_and_partial_init": [
+        "test-audio-sanitizer /audio-sanitizer/allocation-failures",
         "test-audio-stress /audio-stress/injected-io-and-partial-init",
         "test-ffmpeg-decoder",
         "ASan/LSan and UBSan builds with runtime cleanup",
+    ],
+    "lifecycle_seek_pause_drain_switch_unload_shutdown": [
+        "test-audio-sanitizer /audio-sanitizer/repeated-lifecycle-*",
+        "test-audio-output /audio-output/*/seek-during-drain "
+        "/audio-output/*/prompt-cancellation /audio-output/*/output-failure",
+        "test-ffaudio-playlist pause, switching, EOF and repeated stop",
+        "test-ffaudio-ownership repeated plugin load, disable and unload",
+        "test-ffaudio-network /ffaudio/network/plugin/unload-cleanup "
+        "/ffaudio/network/plugin/pause-stalled-read-stop "
+        "/ffaudio/network/plugin/radio-file-switch "
+        "/ffaudio/network/plugin/radio-pause-seek-shutdown",
+    ],
+    "stop_targets": [
+        "test-audio-output 250 ms local stop assertions",
+        "test-ffaudio-network 1 s network stop assertions",
+    ],
+    "gtk_thread_no_network": [
+        "test-ffaudio-network /ffaudio/network/plugin/http-playback "
+        "zero connections during selection and metadata",
+        "test-ffaudio-network /ffaudio/network/plugin/startup-stop "
+        "play_file returns before stalled headers",
+        "test-ffaudio-network /ffaudio/network/local-only",
     ],
     "malformed_headers_and_tags": [
         "test-ffmpeg-probe",
@@ -286,7 +321,8 @@ def main():
     )
     manifest = {
         "schema": 1,
-        "ticket": "xmms-classic-tqz.34",
+        "ticket": "xmms-classic-tqz.22",
+        "base_ticket": "xmms-classic-tqz.34",
         "seed": f"0x{seed:x}",
         "seeds": [f"0x{item:x}" for item in seeds],
         "fixture_recipe": FIXTURE_RECIPE,

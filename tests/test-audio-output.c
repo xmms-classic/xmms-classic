@@ -233,7 +233,8 @@ static void test_wav_cancel(void)
 	plugin->stop();
 	gint64 elapsed = g_get_monotonic_time() - start;
 
-	g_assert_cmpint(elapsed, <, G_TIME_SPAN_SECOND);
+	g_test_message("local stop %ld ms", (long) (elapsed / 1000));
+	g_assert_cmpint(elapsed, <, 250 * G_TIME_SPAN_MILLISECOND);
 	plugin->stop();
 	g_assert_cmpint(audio.closes, ==, 1);
 	g_assert_cmpint(plugin->get_time(), ==, -1);
@@ -398,7 +399,8 @@ static void test_prompt_cancellation(gconstpointer data)
 	plugin->stop();
 	gint64 elapsed = g_get_monotonic_time() - start;
 
-	g_assert_cmpint(elapsed, <, G_TIME_SPAN_SECOND);
+	g_test_message("local stop %ld ms", (long) (elapsed / 1000));
+	g_assert_cmpint(elapsed, <, 250 * G_TIME_SPAN_MILLISECOND);
 	plugin->stop();
 	g_assert_cmpint(plugin->get_time(), ==, -1);
 	g_assert_cmpint(audio.opens, ==, 1);
@@ -414,7 +416,9 @@ static void test_prompt_cancellation(gconstpointer data)
 	start = g_get_monotonic_time();
 	plugin->stop();
 	elapsed = g_get_monotonic_time() - start;
-	g_assert_cmpint(elapsed, <, G_TIME_SPAN_SECOND);
+	g_test_message("draining local stop %ld ms",
+		       (long) (elapsed / 1000));
+	g_assert_cmpint(elapsed, <, 250 * G_TIME_SPAN_MILLISECOND);
 	g_assert_cmpint(plugin->get_time(), ==, -1);
 	g_assert_cmpint(audio.opens, ==, 2);
 	g_assert_cmpint(audio.closes, ==, 2);

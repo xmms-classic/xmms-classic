@@ -873,24 +873,38 @@ and local FFmpeg CLI fixtures from `tests/audio-fixture.h`; seeded edits add
 trailing data, broken optional tags and damaged required structures. No
 personal media, external hosts, publications or binary fixtures are used.
 
-The `audio-stress` Meson test `test-audio-stress` covers seeded fixture
+The `audio-stress` Meson tests cover the sanitizer failure-injection paths
+tracked by `xmms-classic-tqz.22`. `test-audio-stress` covers seeded fixture
 corruption, repeated decoder open/seek/close cycles, injected AVIO
 allocation-like (`ENOMEM`), `EIO`, `EAGAIN` and truncation failures during
 partial initialization, and deterministic non-blocking send `EAGAIN` timeouts
-and cancellation. `test-ffaudio-format-policy` runs the independent format
+and cancellation. `test-audio-sanitizer` sweeps `av_max_alloc` limits across
+local AVIO buffer allocation, custom input opening and decoder
+packet/frame/codec/resampler conversion, checks partial-state cleanup on each
+early exit, and repeats plugin pause, seek, drain, switching, unload and
+shutdown lifecycles. `test-ffaudio-format-policy` runs the independent format
 policy matrix, Musepack seeking and malformed/truncated cases under the same
-sanitizers. The nightly matrix also runs the existing malformed header/tag,
-AAC/MP4 late-corrupt tail, local HTTP truncation/stall and ASan/LSan or UBSan
-tests with the same seed. `send EAGAIN` stress found and covers the
-`ff_net_write` wait error path.
+sanitizers. The nightly matrix also runs malformed header/tag metadata,
+`test-ffaudio-variations` late-corrupt AAC/MP4 tails, local HTTP truncation
+and stalled connections, `test-audio-output` blocked-output and
+seek-while-draining cases, `test-ffaudio-playlist` pause/switch/EOF cases,
+and `test-ffaudio-ownership` repeated plugin load, disable and unload with
+ASan/LSan or UBSan. Local stop assertions enforce the 250 ms local target and
+the network tests enforce the 1 s network stop target; selection and metadata
+tests assert zero loopback connections and stalled-header playback returns
+before network I/O, verifying no GTK-thread network I/O. `send EAGAIN` stress
+found and covers the `ff_net_write` wait error path. Local stop-target and
+sanitizer evidence is kept separate from pinned CI evidence in
+[the sanitizer failure-injection measurement](measurements/2026-12-31-sanitizer-failure-injection.md).
 
 Bounds are explicit: a 2700-second overall budget and 900-second per-command
 deadline (both safety limits, not performance thresholds), 2 MiB tail-capped
 logs, a 64 MiB output budget, private `TMPDIR` and sanitizer build trees
 removed on success or failure, and child process groups terminated on timeout
 or failure. The nightly target window is 30 to 60 minutes; it is recorded in
-[the 2026-12-31 measurement](measurements/2026-12-31-audio-stress.md) and is not
-enforced as a performance gate. Performance benchmarks stay separate and
+[the 2026-12-31 measurement](measurements/2026-12-31-audio-stress.md) and
+[the sanitizer evidence](measurements/2026-12-31-sanitizer-failure-injection.md)
+and is not enforced as a performance gate. Performance benchmarks stay separate and
 optional (`just bench-build`, `tools/bench-input.py`).
 
 <a id="nightly-coverage-and-restoring-pr-coverage"></a>
@@ -929,8 +943,9 @@ stress checks. Rollback is limited to removing the added jobs and
 `nightly` metadata in `tests/expected-inventory.json`, and
 `tools/nightly-report.py`, `tools/nightly-status.sh`,
 `tools/nightly-stress.sh`, `tools/nightly-audio-stress.py`,
-`tests/test-audio-stress.c`, its Meson registration and inventory entry, and
-`tests/test-nightly-*.sh`; the existing GCC full, archive, Clang cache,
+`tests/test-audio-stress.c`, `tests/test-audio-sanitizer.c`, their Meson
+registrations and inventory entries, and `tests/test-nightly-*.sh`; the
+existing GCC full, archive, Clang cache,
 quarantine and deferred-selection behaviour remain intact, and PR selection is
 unchanged.
 
