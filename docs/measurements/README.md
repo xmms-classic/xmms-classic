@@ -44,6 +44,10 @@ build against main and measures Preferences open and window toggling
 with the tracer off. [Raw pairs](2026-12-26-disabled-overhead.txt)
 include a partial earlier run.
 
+[ffaudio package validation](2026-12-31-ffaudio-packages.md) records the
+native, Debian, AppImage and Snap builds, staged shared-library licensing,
+codec availability, footprint, equalizer and legacy-plugin checks.
+
 [Equalizer decibel migration](2026-12-29-equalizer-db.md) compares mpg123
 with and without equalization against the historical input benchmark after
 the native dB migration; its seek workload was recorded as missing coverage

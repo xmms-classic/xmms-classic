@@ -411,7 +411,8 @@ flowchart LR
 | --- | --- |
 | `packaging/debian/` | `control`, `rules`, `.install` files for `xmms-classic` and `xmms-classic-dev` |
 | `tools/package.sh` | Shared `package`, `package-check`, and `package-clean` backend for `just package`, `just package-check`, and `just package-clean`; creates ignored `dist/{deb,appimage,snap,checksums,reports}/` and checks tools per format |
-| `tools/package-smoke.sh` | Shared staged-package smoke checks for playback, discovery, helpers, and removal |
+| `tools/package-smoke.sh` | Shared staged-package smoke checks for playback, discovery, helpers, ffaudio exports, equalizer, legacy plugin, and removal |
+| `tools/package-audit.py` | Audits staged shared libraries, EQ exports, codec availability, licenses, source/update obligations, and package footprint |
 | `docs/PACKAGING.md` | Packaging commands, artifact layout, prerequisites, and smoke check interface |
 | `tools/source-archive.sh` | Builds and verifies the source archive offline, invoked via `just dist` |
 | `tools/build-deb.sh` | Builds and verifies the runtime and development DEBs from a source archive |

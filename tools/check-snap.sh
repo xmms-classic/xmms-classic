@@ -51,8 +51,10 @@ for entry in \
 	usr/bin/wmxmms \
 	usr/bin/unzip \
 	usr/lib/xmms/Output/libALSA.so \
+	usr/lib/xmms/Input/libffaudio.so \
 	usr/lib/xmms/Input/libmpg123.so \
 	usr/lib/xmms/Input/libvorbis.so \
+	usr/lib/xmms/libxmms-audio-tags.so \
 	usr/lib/xmms/Input/libmikmod.so \
 	usr/lib/xmms/Input/libwav.so \
 	usr/lib/xmms/General/libcoverviewerxp.so \
@@ -85,6 +87,10 @@ done
 
 grep -Eq ' squashfs-root/usr/lib/libxmms\.so\.1(\.|$)' <<<"$listing" ||
 	fail "libxmms.so.1 is missing from the payload"
+for lib in libavformat libavcodec libavutil libswresample; do
+	grep -Eq " squashfs-root/usr/lib/[^/]+/${lib}\\.so\\.[0-9]+(\\.[0-9]+)*$" \
+		<<<"$listing" || fail "staged FFmpeg shared library missing: $lib"
+done
 grep -Eq ' squashfs-root/usr/share/locale/[^/]+/LC_MESSAGES/xmms\.mo$' <<<"$listing" ||
 	fail "installed translations are missing from the payload"
 
@@ -251,11 +257,11 @@ portable_out="$(
 [ "$portable_out" = "xmms-classic $declared_version" ] ||
 	fail "extracted snap launcher printed '$portable_out', expected 'xmms-classic $declared_version'"
 
-smoke_checks=discovery,helpers
+smoke_checks=discovery,helpers,ffaudio
 if command -v xvfb-run >/dev/null 2>&1; then
-	smoke_checks=cvr-default,playback,$smoke_checks
+	smoke_checks=cvr-default,playback,eq,legacy-plugin,$smoke_checks
 else
-	echo "check-snap: xvfb-run not installed; skipped playback and cvr-default smoke checks"
+	echo "check-snap: xvfb-run not installed; skipped playback, equalizer, legacy-plugin and cvr-default smoke checks"
 fi
 env -u DISPLAY "$root/tools/package-smoke.sh" --version "$declared_version" \
 	--checks "$smoke_checks" "$extract" ||
