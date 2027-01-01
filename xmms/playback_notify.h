@@ -25,6 +25,7 @@ void playback_notify_dispatch_metadata(
 	const PlaylistNotifyMetadata *metadata);
 void playback_notify_dispatch_position(
 	const PlaylistNotifyPosition *position);
+gconstpointer playback_notify_position_listener_snapshot(void);
 void playback_notify_dispatch_state(const PlaylistNotifyState *state);
 void playback_notify_state(gboolean shuffle, gboolean repeat,
 			   gboolean advance);

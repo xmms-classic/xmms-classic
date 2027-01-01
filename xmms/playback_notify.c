@@ -42,53 +42,51 @@ gboolean playlist_notify_identity_current(PlaybackIdentity identity)
 		identity.epoch == active.epoch;
 }
 
+typedef enum
+{
+	LISTENER_LIST,
+	LISTENER_METADATA,
+	LISTENER_POSITION,
+	LISTENER_STATE,
+	LISTENER_TRANSITION,
+	LISTENER_KIND_COUNT
+}
+ListenerKind;
+
+typedef union
+{
+	PlaylistNotifyListCallback list;
+	PlaylistNotifyMetadataCallback metadata;
+	PlaylistNotifyPositionCallback position;
+	PlaylistNotifyStateCallback state;
+	PlaylistNotifyTransitionCallback transition;
+}
+ListenerCallback;
+
 typedef struct
 {
 	guint id;
 	gpointer user_data;
+	ListenerCallback callback;
 }
-ListenerBase;
+Listener;
 
 typedef struct
 {
-	ListenerBase base;
-	PlaylistNotifyListCallback callback;
+	gint ref_count;
+	guint count;
+	Listener entries[];
 }
-ListListener;
+ListenerSnapshot;
 
 typedef struct
 {
-	ListenerBase base;
-	PlaylistNotifyMetadataCallback callback;
+	GSList *listeners;
+	ListenerSnapshot *snapshot;
 }
-MetadataListener;
+ListenerRegistry;
 
-typedef struct
-{
-	ListenerBase base;
-	PlaylistNotifyPositionCallback callback;
-}
-PositionListener;
-
-typedef struct
-{
-	ListenerBase base;
-	PlaylistNotifyStateCallback callback;
-}
-StateListener;
-
-typedef struct
-{
-	ListenerBase base;
-	PlaylistNotifyTransitionCallback callback;
-}
-TransitionListener;
-
-static GSList *list_listeners;
-static GSList *metadata_listeners;
-static GSList *position_listeners;
-static GSList *state_listeners;
-static GSList *transition_listeners;
+static ListenerRegistry listener_registries[LISTENER_KIND_COUNT];
 static guint next_listener_id = 1;
 static gint viewport_first, viewport_count;
 
@@ -96,33 +94,83 @@ static GMutex state_mutex;
 static PlaylistNotifyState pending_state;
 static guint state_idle;
 
-static guint register_listener(GSList **list, ListenerBase *base)
+static void rebuild_snapshot_locked(ListenerRegistry *registry)
 {
-	guint id;
+	ListenerSnapshot *old = registry->snapshot;
+	ListenerSnapshot *snapshot = NULL;
+	GSList *node;
+	guint count = g_slist_length(registry->listeners), i = 0;
+
+	if (count)
+	{
+		snapshot = g_malloc(sizeof(ListenerSnapshot) +
+				    count * sizeof(Listener));
+		snapshot->ref_count = 1;
+		snapshot->count = count;
+		for (node = registry->listeners; node;
+		     node = g_slist_next(node))
+			snapshot->entries[i++] = *(Listener *)node->data;
+	}
+	registry->snapshot = snapshot;
+	if (old && g_atomic_int_dec_and_test(&old->ref_count))
+		g_free(old);
+}
+
+static ListenerSnapshot *listener_snapshot_ref(ListenerKind kind)
+{
+	ListenerSnapshot *snapshot;
 
 	g_mutex_lock(&listener_mutex);
-	base->id = next_listener_id++;
-	id = base->id;
-	*list = g_slist_append(*list, base);
+	snapshot = listener_registries[kind].snapshot;
+	if (snapshot)
+		g_atomic_int_inc(&snapshot->ref_count);
+	g_mutex_unlock(&listener_mutex);
+	return snapshot;
+}
+
+static void listener_snapshot_unref(ListenerSnapshot *snapshot)
+{
+	if (snapshot && g_atomic_int_dec_and_test(&snapshot->ref_count))
+		g_free(snapshot);
+}
+
+static guint register_listener(ListenerKind kind, gpointer user_data,
+			       ListenerCallback callback)
+{
+	ListenerRegistry *registry = &listener_registries[kind];
+	Listener *listener;
+	guint id;
+
+	listener = g_new(Listener, 1);
+	listener->user_data = user_data;
+	listener->callback = callback;
+	g_mutex_lock(&listener_mutex);
+	listener->id = next_listener_id++;
+	id = listener->id;
+	registry->listeners = g_slist_append(registry->listeners, listener);
+	rebuild_snapshot_locked(registry);
 	g_mutex_unlock(&listener_mutex);
 	return id;
 }
 
-static void unregister_listener(GSList **list, guint id)
+static void unregister_listener(ListenerKind kind, guint id)
 {
+	ListenerRegistry *registry = &listener_registries[kind];
 	GSList *node;
 
 	if (!id)
 		return;
 	g_mutex_lock(&listener_mutex);
-	for (node = *list; node; node = g_slist_next(node))
+	for (node = registry->listeners; node; node = g_slist_next(node))
 	{
-		ListenerBase *base = node->data;
+		Listener *listener = node->data;
 
-		if (base->id != id)
+		if (listener->id != id)
 			continue;
-		*list = g_slist_delete_link(*list, node);
-		g_free(base);
+		registry->listeners = g_slist_delete_link(registry->listeners,
+							  node);
+		g_free(listener);
+		rebuild_snapshot_locked(registry);
 		break;
 	}
 	g_mutex_unlock(&listener_mutex);
@@ -131,173 +179,144 @@ static void unregister_listener(GSList **list, guint id)
 guint playlist_notify_add_list_listener(PlaylistNotifyListCallback callback,
 					gpointer user_data)
 {
-	ListListener *listener;
+	ListenerCallback cb = { .list = callback };
 
 	if (!callback)
 		return 0;
-	listener = g_new0(ListListener, 1);
-	listener->callback = callback;
-	listener->base.user_data = user_data;
-	return register_listener(&list_listeners, &listener->base);
+	return register_listener(LISTENER_LIST, user_data, cb);
 }
 
 void playlist_notify_remove_list_listener(guint id)
 {
-	unregister_listener(&list_listeners, id);
+	unregister_listener(LISTENER_LIST, id);
 }
 
 guint playlist_notify_add_metadata_listener(
 	PlaylistNotifyMetadataCallback callback, gpointer user_data)
 {
-	MetadataListener *listener;
+	ListenerCallback cb = { .metadata = callback };
 
 	if (!callback)
 		return 0;
-	listener = g_new0(MetadataListener, 1);
-	listener->callback = callback;
-	listener->base.user_data = user_data;
-	return register_listener(&metadata_listeners, &listener->base);
+	return register_listener(LISTENER_METADATA, user_data, cb);
 }
 
 void playlist_notify_remove_metadata_listener(guint id)
 {
-	unregister_listener(&metadata_listeners, id);
+	unregister_listener(LISTENER_METADATA, id);
 }
 
 guint playlist_notify_add_position_listener(
 	PlaylistNotifyPositionCallback callback, gpointer user_data)
 {
-	PositionListener *listener;
+	ListenerCallback cb = { .position = callback };
 
 	if (!callback)
 		return 0;
-	listener = g_new0(PositionListener, 1);
-	listener->callback = callback;
-	listener->base.user_data = user_data;
-	return register_listener(&position_listeners, &listener->base);
+	return register_listener(LISTENER_POSITION, user_data, cb);
 }
 
 void playlist_notify_remove_position_listener(guint id)
 {
-	unregister_listener(&position_listeners, id);
+	unregister_listener(LISTENER_POSITION, id);
 }
 
 guint playlist_notify_add_state_listener(
 	PlaylistNotifyStateCallback callback, gpointer user_data)
 {
-	StateListener *listener;
+	ListenerCallback cb = { .state = callback };
 
 	if (!callback)
 		return 0;
-	listener = g_new0(StateListener, 1);
-	listener->callback = callback;
-	listener->base.user_data = user_data;
-	return register_listener(&state_listeners, &listener->base);
+	return register_listener(LISTENER_STATE, user_data, cb);
 }
 
 void playlist_notify_remove_state_listener(guint id)
 {
-	unregister_listener(&state_listeners, id);
+	unregister_listener(LISTENER_STATE, id);
 }
 
 guint playlist_notify_add_transition_listener(
 	PlaylistNotifyTransitionCallback callback, gpointer user_data)
 {
-	TransitionListener *listener;
+	ListenerCallback cb = { .transition = callback };
 
 	if (!callback)
 		return 0;
-	listener = g_new0(TransitionListener, 1);
-	listener->callback = callback;
-	listener->base.user_data = user_data;
-	return register_listener(&transition_listeners, &listener->base);
+	return register_listener(LISTENER_TRANSITION, user_data, cb);
 }
 
 void playlist_notify_remove_transition_listener(guint id)
 {
-	unregister_listener(&transition_listeners, id);
-}
-
-static GSList *copy_listeners_locked(GSList *source, gsize size)
-{
-	GSList *copy = NULL, *node;
-
-	for (node = source; node; node = g_slist_next(node))
-	{
-		gpointer data = g_memdup2(node->data, size);
-
-		copy = g_slist_prepend(copy, data);
-	}
-	return g_slist_reverse(copy);
+	unregister_listener(LISTENER_TRANSITION, id);
 }
 
 void playback_notify_dispatch_list(void)
 {
-	GSList *listeners, *node;
+	ListenerSnapshot *snapshot = listener_snapshot_ref(LISTENER_LIST);
+	guint i;
 
-	g_mutex_lock(&listener_mutex);
-	listeners = copy_listeners_locked(list_listeners, sizeof(ListListener));
-	g_mutex_unlock(&listener_mutex);
-	for (node = listeners; node; node = g_slist_next(node))
+	for (i = 0; snapshot && i < snapshot->count; i++)
 	{
-		ListListener *listener = node->data;
+		Listener *listener = &snapshot->entries[i];
 
-		listener->callback(listener->base.user_data);
+		listener->callback.list(listener->user_data);
 	}
-	g_slist_free_full(listeners, g_free);
+	listener_snapshot_unref(snapshot);
 }
 
 void playback_notify_dispatch_metadata(
 	const PlaylistNotifyMetadata *metadata)
 {
-	GSList *listeners, *node;
+	ListenerSnapshot *snapshot = listener_snapshot_ref(LISTENER_METADATA);
+	guint i;
 
-	g_mutex_lock(&listener_mutex);
-	listeners = copy_listeners_locked(metadata_listeners,
-					  sizeof(MetadataListener));
-	g_mutex_unlock(&listener_mutex);
-	for (node = listeners; node; node = g_slist_next(node))
+	for (i = 0; snapshot && i < snapshot->count; i++)
 	{
-		MetadataListener *listener = node->data;
+		Listener *listener = &snapshot->entries[i];
 
-		listener->callback(metadata, listener->base.user_data);
+		listener->callback.metadata(metadata, listener->user_data);
 	}
-	g_slist_free_full(listeners, g_free);
+	listener_snapshot_unref(snapshot);
 }
 
 void playback_notify_dispatch_position(
 	const PlaylistNotifyPosition *position)
 {
-	GSList *listeners, *node;
+	ListenerSnapshot *snapshot = listener_snapshot_ref(LISTENER_POSITION);
+	guint i;
+
+	for (i = 0; snapshot && i < snapshot->count; i++)
+	{
+		Listener *listener = &snapshot->entries[i];
+
+		listener->callback.position(position, listener->user_data);
+	}
+	listener_snapshot_unref(snapshot);
+}
+
+gconstpointer playback_notify_position_listener_snapshot(void)
+{
+	gconstpointer snapshot;
 
 	g_mutex_lock(&listener_mutex);
-	listeners = copy_listeners_locked(position_listeners,
-					  sizeof(PositionListener));
+	snapshot = listener_registries[LISTENER_POSITION].snapshot;
 	g_mutex_unlock(&listener_mutex);
-	for (node = listeners; node; node = g_slist_next(node))
-	{
-		PositionListener *listener = node->data;
-
-		listener->callback(position, listener->base.user_data);
-	}
-	g_slist_free_full(listeners, g_free);
+	return snapshot;
 }
 
 void playback_notify_dispatch_state(const PlaylistNotifyState *state)
 {
-	GSList *listeners, *node;
+	ListenerSnapshot *snapshot = listener_snapshot_ref(LISTENER_STATE);
+	guint i;
 
-	g_mutex_lock(&listener_mutex);
-	listeners = copy_listeners_locked(state_listeners,
-					  sizeof(StateListener));
-	g_mutex_unlock(&listener_mutex);
-	for (node = listeners; node; node = g_slist_next(node))
+	for (i = 0; snapshot && i < snapshot->count; i++)
 	{
-		StateListener *listener = node->data;
+		Listener *listener = &snapshot->entries[i];
 
-		listener->callback(state, listener->base.user_data);
+		listener->callback.state(state, listener->user_data);
 	}
-	g_slist_free_full(listeners, g_free);
+	listener_snapshot_unref(snapshot);
 }
 
 static gboolean state_idle_cb(gpointer data)
@@ -450,19 +469,18 @@ void playback_notify_record_transition(PlaylistNotifyTransitionKind kind,
 void playback_notify_dispatch_transition(
 	const PlaylistNotifyTransition *transition)
 {
-	GSList *listeners, *node;
+	ListenerSnapshot *snapshot =
+		listener_snapshot_ref(LISTENER_TRANSITION);
+	guint i;
 
-	g_mutex_lock(&listener_mutex);
-	listeners = copy_listeners_locked(transition_listeners,
-					  sizeof(TransitionListener));
-	g_mutex_unlock(&listener_mutex);
-	for (node = listeners; node; node = g_slist_next(node))
+	for (i = 0; snapshot && i < snapshot->count; i++)
 	{
-		TransitionListener *listener = node->data;
+		Listener *listener = &snapshot->entries[i];
 
-		listener->callback(transition, listener->base.user_data);
+		listener->callback.transition(transition,
+					      listener->user_data);
 	}
-	g_slist_free_full(listeners, g_free);
+	listener_snapshot_unref(snapshot);
 }
 
 void playlist_notify_set_viewport(int first, int count)
