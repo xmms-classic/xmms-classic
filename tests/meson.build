@@ -3583,6 +3583,7 @@ exe = executable(
   'test-vis-frame',
   files(
     'test-vis-frame.c',
+    'test-vis-frame-cases.c',
     '../xmms/vis_frame.c',
     '../xmms/vis_format.c',
     '../libxmms/trace.c',
@@ -5645,6 +5646,7 @@ if have_ffaudio
     'test-ffaudio-playlist',
     files(
       'test-ffaudio-playlist.c',
+      'test-ffaudio-playlist-vis.c',
       'test-ffaudio-playlist-notify.c',
       'test-ffaudio-playlist-identity.c',
       'test-ffaudio-playlist-song-change.c',

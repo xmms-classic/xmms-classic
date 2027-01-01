@@ -422,17 +422,24 @@ the main thread:
    **250 ms (4 Hz) UI rate**, formatting strings only when the displayed
    values change
 6. Refresh the in-process visualizer timer separately at about **30 Hz
-   (33 ms)**, only while playing and a consumer is visible: the built-in
-   analyzer/scope/VU in a visible or shaded window, or an enabled in-process
-   `VisPlugin`. Off, hidden and unconsumed visualizers do no update work
+   (33 ms)**, only while playing and an in-process consumer is visible: the
+   built-in analyzer/scope/VU in a visible or shaded window, or an enabled
+   in-process `VisPlugin`. Off, hidden and unconsumed visualizers do no update
+   work. The same heartbeat publishes the capture predicate: decoder PCM
+   enters the visualization ring only for an in-process consumer or an active
+   `CMD_VIS_FRAME` poll / `CMD_VIS_STREAM` client, so control-socket frame
+   consumers keep working with the built-in visualizer off
 7. Update volume, queued title text and forced redraws, then let skinned
    windows paint dirty widgets through their frame clocks
 
 `input_update_vis(time)` is not called from the heartbeat itself. The
-visualizer timer is attached only while the visibility and consumer predicate
-holds and is removed when the visualizer is off, hidden, stop is requested or
-no consumer exists. Playback checks remain at the 10 Hz heartbeat even when
-every window is hidden, so end-of-track and output failures stay bounded.
+visualizer timer is attached only while the visibility and in-process
+consumer predicate holds and is removed when the visualizer is off, hidden,
+stop is requested or no in-process consumer exists. Visualization capture and
+ring insertion are skipped independently when no built-in/plugin or
+control-frame/vis-stream consumer is active. Playback checks remain at the
+10 Hz heartbeat even when every window is hidden, so end-of-track and output
+failures stay bounded.
 
 Control commands are not processed from this timer. The reader thread wakes
 the main context when ready model or UI work is queued; the owner dispatch

@@ -143,6 +143,13 @@ connection reconnects and resynchronizes; a different core instance
 advances the client generation, resets freshness state and re-requests
 the title. The v1 `CMD_VIS_FRAME` stateless poll and v2 cores without the
 capability bit remain supported as the fallback for older cores and
-existing clients. This exception changes only frame transport: the
-process, display and configuration ownership above, and the player-owned
-vis client lifecycle in ADR 0007, stay unchanged.
+existing clients. Both the v1 poll and the v2 stream count as active
+frame consumers for visualization capture: the decode path enters the
+frame ring only while the built-in visualizer or an enabled `VisPlugin`
+is consumed or a frame request/stream is active, so control-socket frame
+consumers still work with the built-in visualizer off and idle
+visualization skips PCM conversion and copying. Selection remains by
+audible playback time over the bounded timestamped ring. This exception
+changes only frame transport and capture gating: the process, display
+and configuration ownership above, and the player-owned vis client
+lifecycle in ADR 0007, stay unchanged.

@@ -66,7 +66,8 @@ path. Document the reason for each intentional difference.
   the default of ReplayGain off, track and album modes, peak protection
   and existing preferences. Volume and balance stay with the output.
   Legacy visualization receives timestamped blocks of at most 512
-  complete frames.
+  complete frames while a visualizer or frame client consumes them;
+  capture and ring insertion are skipped when no consumer exists.
 - **Output progress.** Keep the [output core's](0004-output-core-owns-the-pipeline.md)
   short-track, backpressure and failure tests. The current worker waits for
   device readiness or an explicit core wake instead of a steady-state 10 ms

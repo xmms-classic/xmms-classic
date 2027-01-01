@@ -366,6 +366,7 @@ void ctrlsocket_backend_shutdown_notify(void)
 void ctrlsocket_backend_client_closed(gint fd)
 {
 	vis_stream_hub_unsubscribe(vis_stream, fd);
+	vis_frame_set_stream_clients(vis_stream_hub_client_count(vis_stream));
 	xmms_ctrl_subscriptions_remove_fd(ctrl_subscriptions, fd);
 }
 
@@ -377,8 +378,11 @@ void ctrlsocket_backend_plugins_changed(void)
 gboolean ctrlsocket_vis_stream_subscribe(
 	gint fd, guint32 request_id, const XmmsCtrlVisStreamRequest *request)
 {
-	return vis_stream_hub_subscribe(vis_stream, fd, request_id, request,
-					g_get_monotonic_time());
+	gboolean ok = vis_stream_hub_subscribe(vis_stream, fd, request_id,
+		request, g_get_monotonic_time());
+
+	vis_frame_set_stream_clients(vis_stream_hub_client_count(vis_stream));
+	return ok;
 }
 
 gboolean ctrlsocket_vis_stream_is_active(gint fd)
@@ -389,6 +393,7 @@ gboolean ctrlsocket_vis_stream_is_active(gint fd)
 void ctrlsocket_vis_stream_tick(void)
 {
 	vis_stream_hub_tick(vis_stream, g_get_monotonic_time());
+	vis_frame_set_stream_clients(vis_stream_hub_client_count(vis_stream));
 }
 
 gint ctrlsocket_vis_stream_wait_ms(void)

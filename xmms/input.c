@@ -174,16 +174,22 @@ InputVisType input_get_vis_type()
 }
 void input_add_vis_pcm(int time, AFormat fmt, int nch, int length, void *ptr)
 {
-	gint16 data[2][VIS_FRAME_PCM_SAMPLES] = {{ 0 }};
+	gint16 data[2][VIS_FRAME_PCM_SAMPLES];
 	int max;
 
-	if (nch < 1)
+	if (nch < 1 || !ptr || !vis_frame_capture_active())
 		return;
 	max = length / nch;
 	if (fmt == FMT_U16_LE || fmt == FMT_U16_BE || fmt == FMT_U16_NE ||
 	    fmt == FMT_S16_LE || fmt == FMT_S16_BE || fmt == FMT_S16_NE)
 		max /= 2;
 	max = CLAMP(max, 0, VIS_FRAME_PCM_SAMPLES);
+	if (fmt == FMT_S16_NE && nch <= 2)
+	{
+		vis_frame_push_interleaved(time, ptr, nch, max);
+		return;
+	}
+	memset(data, 0, sizeof (data));
 	convert_to_s16_ne(fmt, ptr, data[0], data[1], nch, max);
 	vis_frame_push(time, data, nch, max);
 }

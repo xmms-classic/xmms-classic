@@ -12,6 +12,12 @@
 #define VIS_FORMAT_PCM_BOTH (VIS_FORMAT_PCM_MONO | VIS_FORMAT_PCM_STEREO)
 #define VIS_FORMAT_FREQ_BOTH (VIS_FORMAT_FREQ_MONO | VIS_FORMAT_FREQ_STEREO)
 
+gboolean vis_frame_selected_snapshot(gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
+				     gint *nch, guint64 *serial);
+gboolean vis_frame_due_frame(gint time_ms,
+			     gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
+			     gint *nch, guint64 *serial);
+
 guint vis_format_mask(const VisFormatRequest *request);
 void vis_format_compute(guint64 serial,
 			gint16 raw[2][VIS_FRAME_PCM_SAMPLES], gint nch,
