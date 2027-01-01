@@ -52,8 +52,8 @@ internally, so historical trial units remain comparable. `--eq-interfaces
 legacy,native` selects the legacy callback and the optional
 `get_iplugin_eq_db_v1` native decibel path; `--eq-curves` selects named
 curves whose interface, units, requested gains and effective dB are recorded
-in `eq_curves` and each raw trial (`benchmark`, `rock`, `endpoints` are
-defined in the driver). `--eq-before-play` is emitted automatically for
+in `eq_curves` and each raw trial (`benchmark`, `rock`, `endpoints` and
+`flat` are defined in the driver). `--eq-before-play` is emitted automatically for
 ffaudio so its stored equalizer is active before the first decoded chunk.
 
 `footprint` measures module bytes, the `ldd` dependency closure, the owning

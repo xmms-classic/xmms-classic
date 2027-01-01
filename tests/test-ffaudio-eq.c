@@ -260,6 +260,84 @@ static void test_eq_channel_isolation(void)
 	}
 }
 
+static double reference_biquad_tick(FfBiquad *b, double x)
+{
+	double y = b->b0 * x + b->b1 * b->x1 + b->b2 * b->x2 -
+		   b->a1 * b->y1 - b->a2 * b->y2;
+
+	b->x2 = b->x1;
+	b->x1 = x;
+	b->y2 = b->y1;
+	b->y1 = y;
+	return y;
+}
+
+static void reference_process(const FfEqualizer *eq, float *samples,
+			      int frames, int channels)
+{
+	FfEqualizer reference = *eq;
+
+	for (int i = 0; i < frames; i++)
+		for (int c = 0; c < channels; c++)
+		{
+			double value = reference.preamp *
+				       samples[i * channels + c];
+
+			for (int band = 0; band < FFAUDIO_EQ_BANDS; band++)
+				value = reference_biquad_tick(
+					&reference.band[c][band], value);
+			samples[i * channels + c] = value;
+		}
+}
+
+static void test_eq_zero_band_skip(void)
+{
+	static const float curves[][FFAUDIO_EQ_BANDS] = {
+		{ 0 },
+		{ 8.0f, 0.0f, -5.6f, 0.0f, 0.0f, 4.0f, 0.0f, 11.2f, 0.0f, 0.0f },
+		{ 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 12.0f },
+	};
+	static const float preamps[] = { 0.0f, 3.0f, -6.0f };
+	const int frames = 257;
+	const int channels = 2;
+	const int count = frames * channels;
+
+	for (guint curve = 0; curve < G_N_ELEMENTS(curves); curve++)
+		for (guint p = 0; p < G_N_ELEMENTS(preamps); p++)
+		{
+			FfEqualizer eq;
+			float *input = g_new(float, count);
+			float *expected = g_new(float, count);
+			float *actual = g_new(float, count);
+			guint32 state = 12345u + curve * 97u + p;
+
+			for (int i = 0; i < count; i++)
+			{
+				state = state * 1664525u + 1013904223u;
+				input[i] = ((float)(state >> 8) + 0.5f) /
+					16777216.0f * 1.2f - 0.6f;
+			}
+			ff_equalizer_set(&eq, TRUE, preamps[p], curves[curve],
+					 48000);
+			memcpy(expected, input, count * sizeof(float));
+			reference_process(&eq, expected, frames, channels);
+			for (int band = 0; band < FFAUDIO_EQ_BANDS; band++)
+				if (curves[curve][band] == 0.0f)
+					for (int c = 0; c < 2; c++)
+						eq.band[c][band].x1 =
+						eq.band[c][band].x2 =
+						eq.band[c][band].y1 =
+						eq.band[c][band].y2 = NAN;
+			memcpy(actual, input, count * sizeof(float));
+			ff_equalizer_process(&eq, actual, frames, channels);
+			g_assert_cmpmem(actual, count * sizeof(float),
+					expected, count * sizeof(float));
+			g_free(input);
+			g_free(expected);
+			g_free(actual);
+		}
+}
+
 static void test_eq_db_extension(void)
 {
 	GModule *module = g_module_open(FFAUDIO_MODULE, G_MODULE_BIND_LOCAL);
@@ -375,6 +453,8 @@ void ffaudio_register_eq_tests(void)
 	g_test_add_func("/ffaudio/mp3/eq-effect-chain", test_eq_effect_chain);
 	g_test_add_func("/ffaudio/mp3/eq-channel-isolation",
 			test_eq_channel_isolation);
+	g_test_add_func("/ffaudio/mp3/eq-zero-band-skip",
+			test_eq_zero_band_skip);
 	g_test_add_func("/ffaudio/eq-db-extension", test_eq_db_extension);
 	g_test_add_func("/ffaudio/aac/equalizer", test_aac_equalizer);
 }

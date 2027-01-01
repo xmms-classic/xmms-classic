@@ -40,9 +40,15 @@ void ff_equalizer_set(FfEqualizer *eq, gboolean active, float preamp_db,
 	g_return_if_fail(bands_db != NULL);
 	g_return_if_fail(rate > 0);
 
+	memset(eq, 0, sizeof *eq);
 	eq->active = active;
+	eq->active_count = 0;
+	memset(eq->active_band, 0, sizeof eq->active_band);
 	if (!active)
+	{
+		eq->bypass = TRUE;
 		return;
+	}
 	eq->rate = rate;
 	eq->preamp = pow(10.0, clamp_db((double) preamp_db) / 20.0);
 	for (int i = 0; i < FFAUDIO_EQ_BANDS; i++)
@@ -55,10 +61,12 @@ void ff_equalizer_set(FfEqualizer *eq, gboolean active, float preamp_db,
 				eq->band[c][i] = (FfBiquad){ .b0 = 1.0 };
 			continue;
 		}
+		eq->active_band[eq->active_count++] = (guint8) i;
 		for (int c = 0; c < 2; c++)
 			biquad_peaking(&eq->band[c][i], rate,
 				       ffaudio_eq_band_hz[i], db);
 	}
+	eq->bypass = eq->active_count == 0 && eq->preamp == 1.0;
 }
 
 static double biquad_tick(FfBiquad *b, double x)
@@ -81,15 +89,19 @@ void ff_equalizer_process(FfEqualizer *eq, float *samples, int frames,
 	g_return_if_fail(frames >= 0);
 	g_return_if_fail(channels >= 1 && channels <= 2);
 
-	if (!eq->active)
+	if (!eq->active || eq->bypass)
 		return;
 	for (int i = 0; i < frames; i++)
 		for (int c = 0; c < channels; c++)
 		{
 			double value = eq->preamp * samples[i * channels + c];
 
-			for (int band = 0; band < FFAUDIO_EQ_BANDS; band++)
+			for (int k = 0; k < eq->active_count; k++)
+			{
+				int band = eq->active_band[k];
+
 				value = biquad_tick(&eq->band[c][band], value);
+			}
 			samples[i * channels + c] = value;
 		}
 }
