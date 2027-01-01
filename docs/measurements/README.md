@@ -80,6 +80,11 @@ per-trial files stay ignored and the committed summary is
 same workloads after moving UI display refresh to 4 Hz with cached values and
 gating the ~30 Hz in-process visualizer timer; the committed summary is
 `2027-01-01-playback-heartbeat.json`.
+[Visualization capture gating](2027-01-02-vis-capture.md) compares the same
+workloads after gating decoder PCM capture on a consumer predicate, writing
+native S16 directly into the ring and selecting frames by binary search; its
+committed summaries are `2027-01-02-vis-capture-before.json` and
+`2027-01-02-vis-capture-after.json`.
 
 [Output worker event-driven wait](2027-01-01-output-wait.md) records the
 before/after `Output/core` worker CPU and wakeups for `xmms-classic-4q1l.2`

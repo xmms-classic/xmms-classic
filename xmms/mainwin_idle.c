@@ -21,6 +21,7 @@
 #include "libxmms/trace_input.h"
 #include "main_internal.h"
 #include "mainwin_refresh.h"
+#include "vis_frame.h"
 
 #define UI_REFRESH_US \
 	(MAINWIN_UI_REFRESH_INTERVAL_MS * G_TIME_SPAN_MILLISECOND)
@@ -90,8 +91,10 @@ gboolean mainwin_idle_vis_consumer_visible(void)
 
 static void sync_vis_source(gboolean playing, gint time)
 {
-	gboolean want = playing && time >= 0 &&
-		mainwin_idle_vis_consumer_visible();
+	gboolean consumer = mainwin_idle_vis_consumer_visible();
+	gboolean want = playing && time >= 0 && consumer;
+
+	vis_frame_set_inprocess_consumer(consumer);
 
 	if (!want)
 	{
@@ -319,6 +322,7 @@ void mainwin_idle_stop(void)
 		g_source_remove(vis_source_id);
 		vis_source_id = 0;
 	}
+	vis_frame_set_inprocess_consumer(FALSE);
 }
 
 void mainwin_idle_set_clock(gint64 (*clock)(void))

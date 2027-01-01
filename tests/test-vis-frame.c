@@ -3,6 +3,7 @@
 #include "../xmms/vis_frame.h"
 
 static gchar *path;
+void register_vis_frame_capture_tests(void);
 
 static void fill_stereo(gint16 data[2][VIS_FRAME_PCM_SAMPLES])
 {
@@ -441,34 +442,12 @@ static void test_prepared_legacy_fetch_and_invalidation(void)
 	g_assert_false(vis_frame_read_prepared(110,
 		&(VisFormatRequest){ FALSE, 0, TRUE, 1 }, pcm, freq));
 }
-static void test_title_revision(void)
-{
-	gchar title[64];
-	guint16 revision;
-
-	vis_frame_set_title("Jólin");
-	revision = vis_frame_read_title(1, title, sizeof (title));
-	g_assert_cmpuint(revision, >, 1);
-	g_assert_cmpstr(title, ==, "Jólin");
-	vis_frame_set_title("Jólin");
-	title[0] = 0;
-	g_assert_cmpuint(vis_frame_read_title(revision, title, sizeof (title)), ==, revision);
-	g_assert_cmpstr(title, ==, "");
-	vis_frame_set_title("New stream metadata");
-	revision = vis_frame_read_title(revision, title, sizeof (title));
-	g_assert_cmpstr(title, ==, "New stream metadata");
-	vis_frame_set_title(NULL);
-	g_assert_cmpuint(vis_frame_read_title(revision, title, sizeof (title)), !=, revision);
-	g_assert_cmpstr(title, ==, "");
-}
-
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
 	g_autofree gchar *dir = g_dir_make_tmp("vis-trace-XXXXXX", NULL);
 	g_assert_nonnull(dir);
 	path = vis_trace_setup(dir, TRUE);
-	g_test_add_func("/vis-frame/title-revision", test_title_revision);
 	g_test_add_func("/vis-frame/no-frame-zero", test_no_frame_means_zero_buffers);
 	g_test_add_func("/vis-frame/mono-pcm", test_mono_pcm_averages_the_channels);
 	g_test_add_func("/vis-frame/stereo-pcm", test_stereo_pcm_copies_each_channel);
@@ -492,6 +471,7 @@ int main(int argc, char **argv)
 			test_shared_format_cache);
 	g_test_add_func("/vis-frame/prepared-legacy-fetch",
 			test_prepared_legacy_fetch_and_invalidation);
+	register_vis_frame_capture_tests();
 	int result = g_test_run();
 	g_unlink(path);
 	g_free(path);

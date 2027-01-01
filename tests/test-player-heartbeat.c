@@ -62,6 +62,7 @@ void input_update_vis(gint time)
 
 void vis_playback_start(void) {}
 void vis_playback_stop(void) {}
+void vis_frame_set_inprocess_consumer(gboolean active) { (void) active; }
 void playlist_notify_playback_position(gint time_ms)
 {
 	(void) time_ms;
