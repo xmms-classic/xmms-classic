@@ -655,17 +655,22 @@ audio_flags_fixture = executable(
 test(
   'test-bare-launch',
   test_runner,
-  args: [
+  args: test_timeout_long_args + [
     '--xvfb',
     '--keep-wayland',
-    tests_source_dir / 'test-bare-launch.sh',
-    build_root,
+    tests_source_dir / 'pytest' / 'run-cases.sh',
+    tests_source_dir / 'pytest' / 'test_bare_launch.py',
+    tests_source_dir / 'pytest' / 'test_profile_launch.py',
   ],
-  env: test_env,
+  env: test_env + [
+    'XMMS_CLASSIC_BIN=' + xmms_binary,
+    'XMMS_BUILD_ROOT=' + build_root,
+    'XMMS_SOURCE_ROOT=' + source_root,
+  ],
   workdir: tests_build_dir,
   suite: ['integration', 'ui'],
   depends: [xmms_classic],
-  timeout: test_timeout,
+  timeout: test_timeout_long,
 )
 test(
   'test-c-lint',
@@ -3534,6 +3539,26 @@ test(
   suite: ['integration', 'ui'],
   depends: [profile_client, xmms_classic],
   timeout: test_timeout_extended,
+  is_parallel: false,
+)
+
+test(
+  'test-pytest-enqueue-cases',
+  test_runner,
+  args: test_timeout_long_args + [
+    '--xvfb',
+    tests_source_dir / 'pytest' / 'run-cases.sh',
+    tests_source_dir / 'pytest' / 'test_remote_enqueue.py',
+  ],
+  env: test_env + [
+    'XMMS_CLASSIC_BIN=' + xmms_binary,
+    'XMMS_PROFILE_CLIENT=' + (tests_build_dir / 'test-profile-client'),
+    'XMMS_PACING_OUTPUT=' + (tests_build_dir / 'libfixture-pacing-output.so'),
+  ],
+  workdir: tests_build_dir,
+  suite: ['integration', 'ui'],
+  depends: [profile_client, cmdline_pacing_output, xmms_classic],
+  timeout: test_timeout_long,
   is_parallel: false,
 )
 
