@@ -13,7 +13,8 @@ stops at the first failure:
 1. build the `debug` profile;
 2. run `just lint` (mandatory Cppcheck plus the available changed-code
    checks);
-3. run the canonical ten-test `smoke` suite.
+3. run the canonical 11-test `smoke` suite (including the pytest CLI cases;
+   the locked uv environment is provisioned on first use).
 
 Each step composes the existing Just recipes, so it keeps the profile,
 scheduler, per-worktree lock, bounded logs, and focused-run bounds. Step
@@ -87,10 +88,11 @@ The historical Autotools flags remain only in the comparison measurements.
 | `just ubsan [tests...]` | `build/ubsan/` | Configures with `-Db_sanitize=undefined`, builds and runs the same bounded set with `UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1` and its suppression file. |
 | `just tsan [tests...]` | `build/tsan/` | Probes the C compiler's ThreadSanitizer runtime, then builds with `-Db_sanitize=thread` and runs the bounded set with `TSAN_OPTIONS`. If the compiler or runtime cannot execute a TSan probe, the command prints a skip and exits zero without installing anything. |
 
-The sanitizer recipes default to the canonical ten-test smoke suite. Passing
-compiled test names, for example `just asan test-prefs-config`, builds only
-those targets and runs them instead; shell-backed tests are rejected with a
-hint to use `just test <name>`. Runtime options stop on the first finding so
+The sanitizer recipes default to the ten compiled C smoke tests used by the
+bounded diagnostics. Passing compiled test names, for example
+`just asan test-prefs-config`, builds only those targets and runs them instead;
+shell-backed and pytest-backed tests are rejected with a hint to use
+`just test <name>`. Runtime options stop on the first finding so
 an unsuppressed ASan, LSan, UBSan, or TSan error fails the command.
 
 The bounded set avoids legacy partial-link test targets such as

@@ -1,31 +1,36 @@
 # XMMS Classic testing strategy
 
-Aim for a trustworthy answer in minutes on a player PR. The current PR
-gate runs an explicit stable core and fast audio, keeps the archive check to
-packaging inputs, removes duplicated lint and caches Clang compilation.
-Nightly runs the full suite, offline archive and package rehearsals. See
-[current commands and exclusions](TESTING.md#required-pr-and-manual-selections).
-The remaining work in `xmms-classic-9fbp` implements [ADR 0021](adr/0021-selective-pr-verification.md).
+Aim for a trustworthy answer in minutes on a player PR. The PR gate runs an
+explicit stable core, the fast audio suite and targeted area checks, keeps the
+archive check to packaging inputs, avoids duplicated lint and caches Clang
+compilation. Black-box Python scenarios run through the locked uv environment
+and TAP launcher; native tests keep the in-process, ABI, byte-exact and tooling
+checks. Nightly runs the full suite, offline archive, package rehearsals and
+compatibility, dependency and stress matrices. See
+[current commands and exclusions](TESTING.md#required-pr-and-manual-selections)
+and the [test classification](test-classification.md).
 
 ## Where to test
 
 | Stage | Target coverage | Time goal |
 |---|---|---|
-| While editing | Affected tests on a warm build | Under 5 seconds |
-| Routine local check | Fast core on a warm build | Under 30 seconds |
+| While editing | Affected tests on a warm build, with test targets built on demand | Under 5 seconds |
+| Routine local check | Canonical smoke suite on a warm build | Under 30 seconds |
 | Before a player PR | One deterministic offline preflight on the final revision, including lint and relevant packaging checks | Under 5 minutes warm |
 | Required player PR checks | Clean build, quality checks, critical behaviours and affected areas | Under 8 minutes median first, then 2 to 3 minutes typical and under 5 minutes at p95 |
 | Nightly | Full suite, other configurations, extended UI combinations, stress and archive checks | Aim for under 30 minutes |
 | Release | Pristine export, full extracted suite, staged installation and [distribution verification](releases.md) | Allow time to finish |
 
 `just preflight` implements the final-revision local preflight on an
-incremental build. On 2026-12-30 a warm GCC 15.3.0 / Meson 1.10.1 / FFmpeg
-8.1.2 run completed its 63 selected tests in 166–372 s depending on the
-representative UI set and host load, within the five-minute warm target. Use
-`just checks-for-diff` for affected checks while iterating. Humans and agents
-follow the same rules. Repeat a specific scenario under investigation. Record
-the revision, settings, skips and failed attempts. Keep physical audio devices,
-live radio and external services out of routine verification.
+incremental build with 63 selected tests (35 PR core, 18 `audio-fast` and 10
+packaging contract tests). It requires `uv` and a provisioned worktree `.venv`
+or warm uv cache for the pytest-backed cases. Recorded baseline and post-batch
+timings, regression thresholds and reproduction commands are in
+[build-baseline.md](build-baseline.md) and [docs/measurements/](measurements/README.md).
+Use `just checks-for-diff` for affected checks while iterating. Humans and
+agents follow the same rules. Repeat a specific scenario when diagnosing it;
+record the revision, settings, skips and failed attempts. Keep physical audio
+devices, live radio and external services out of routine verification.
 
 ## What a player PR must protect
 
@@ -46,18 +51,28 @@ live radio and external services out of routine verification.
 Add checks for the changed area: format and damage cases for decoders,
 extended interaction cases for window code, ABI and linkage for plugins,
 offline installation for packaging, and isolation and failure handling for
-runner changes. Use broader checks when classification is uncertain.
-Keep the existing fast paths for documentation and isolated agent tooling.
-Shared CI and packaging scripts can affect the player.
+runner changes. Use broader checks when classification is uncertain. Keep
+the fast paths for documentation and isolated agent tooling. Shared CI and
+packaging scripts can affect the player.
 
 ## What belongs in the tooling
 
-Meson registers and schedules tests. GLib supplies assertions and fixtures.
-Use Ninja for incremental builds, Just for commands and GitHub Actions for
-CI. Derive local and CI selection from the same rules. Keep independent
-expectations that catch missing coverage. Retain custom support for isolated
-test profiles, displays, process cleanup and simulated output until a
-replacement demonstrates the same guarantees.
+Meson registers and schedules every test. Ninja builds incrementally, Just
+provides developer commands and GitHub Actions runs CI. Derive local and CI
+selection from the same rules and keep independent expectations that catch
+missing coverage. Default builds produce the player and runtime artifacts
+only: every test-only target is non-default and every test declares its build
+and staging dependencies, so callers establish freshness before
+`--no-rebuild` and `just build`/`just run` never carry test artifacts.
+
+Native GLib and shell tests cover ownership, lifetime, ABI, callbacks, GTK
+threading, real-time pacing, low-level structures, byte-exact pixel or audio
+expectations, sanitizer internals and build/lint/runner/packaging tooling
+contracts. Black-box behaviour observable through the player CLI, process,
+files, control socket, X display, UI workflow or generated media belongs in
+`tests/pytest/` and runs through the locked uv environment and TAP launcher.
+Never use a global pytest or let a test mutate `uv.lock`. Keep custom support
+for isolated test profiles, displays, process cleanup and simulated output.
 
 Use readiness signals, bounded state checks and controlled clocks in place
 of guessed delays. Keep deadlines for hangs. During review, identify each
@@ -71,8 +86,10 @@ escaped regressions. There is no quota for deletions.
 Show selection reasons, active tests, elapsed time and the slowest checks.
 Keep the failing phase, case, expected and observed values, build settings,
 display, load and closest local reproduction command. Preserve stdout and
-stderr before cleanup. Use local results and CI artifacts to retain failure
-history and distinguish cancellations, timeouts and missing results.
+stderr before cleanup. Pytest failures keep TAP case paths, node IDs and
+captured output; a provisioning failure is a test failure, never a skip. Use
+local results and CI artifacts to retain failure history and distinguish
+cancellations, timeouts and missing results.
 
 A retry cannot erase a failure. Before taking an intermittent check out of
 required PRs, assess whether the change caused it. Record the evidence,
@@ -82,38 +99,19 @@ behaviour. An optional dependency skip has a different meaning and needs a
 documented reason. Investigate nightly failures against the last good
 revision and restore PR protection when coverage is missing.
 
-## Baseline and delivery order
+## Measurement and delivery order
 
-The December 29 and 30, 2026 sample paired 22 PR updates across
-[CI](https://github.com/xmms-classic/xmms-classic/actions/workflows/ci.yml)
-and [Release gates](https://github.com/xmms-classic/xmms-classic/actions/workflows/release-gates.yml).
-Thirteen came from one branch. Of 14 updates with both first attempts
-complete, median elapsed time was 15m25s. For nine ultimately successful
-updates, median time including retries was 29m27s. Five Release gates runs
-passed after failing on the same revision. This sample cannot establish a
-stable p95 or explain the failures.
+Use recorded measurements to judge whether a change improves verification.
+The Meson build and test baseline and post-batch comparison are recorded in
+[build-baseline.md](build-baseline.md), the [tzkp baseline](measurements/2027-01-01-tzkp-build-test-baseline.md)
+and the [post-batch report](measurements/2027-01-01-tzkp-post-batch-build-test.md);
+reproduce them with `tools/bench-meson.py` and `tools/bench-tzkp-workloads.py`.
+Keep declared 2x thresholds and recorded skips visible when re-measuring.
 
-On [PR 354](https://github.com/xmms-classic/xmms-classic/actions/runs/52741692164/job/163236298816),
-Clang took 14m59s. Testing accounted for 11m03s, including 8m54s in 51
-serialized tests. Window and CoverViewerXP interactions accounted for
-3m51s and the snap, resize and UI stress group took 2m07s. These are costs
-from one run. The [archive worker](https://github.com/xmms-classic/xmms-classic/actions/runs/52741692164/job/163236298864)
-finished only 44 seconds before Clang. Reducing either job alone leaves the
-other on the path to merge.
-
-1. Separate archive validation, reduce serialized GUI work, show actionable
-   failures and remove proven duplication. Keep the existing required
-   summary and failure propagation.
-2. Select affected checks, introduce preflight, enforce quarantine expiry
-   and make nightly failures actionable. Confirm deferred cases actually
-   execute before moving more work off PRs.
-3. Review remaining cases and share fixtures and compilation where flags
-   and isolation permit. Simplify wrappers and contracts based on evidence.
-
-After each batch, use GitHub Actions attempt and job timestamps for comparable
-player revisions. Measure from the first workflow's creation to the last
-required result, including queue time. Report queue time separately and
-avoid adding concurrent job durations. Record first-attempt outcome, time
-to green including retries, cancellations, sample size and newly discovered
+For CI reliability, use GitHub Actions attempt and job timestamps for
+comparable player revisions. Measure from the first workflow's creation to the
+last required result, including queue time. Report queue time separately and
+avoid adding concurrent job durations. Record first-attempt outcome, time to
+green including retries, cancellations, sample size and newly discovered
 nightly failures. Aim for zero unexplained failures, silent required skips
 and routine retries. Reorder the next batch by time saved and reruns avoided.

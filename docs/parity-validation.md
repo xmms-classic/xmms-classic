@@ -1,9 +1,9 @@
 # Phase 9 compatibility and performance validation
 
 This report records `xmms-classic-9bj.10.1` against the phase 0 baseline
-([build-baseline.md](build-baseline.md),
-[build-baseline.json](measurements/build-baseline.json) and
-[autotools-phase0.md](inventory/autotools-phase0.md)) on the same host
+([build-baseline.json](measurements/build-baseline.json) and
+[autotools-phase0.md](inventory/autotools-phase0.md); the current Meson
+baseline is in [build-baseline.md](build-baseline.md)) on the same host
 (`Ryzen-3600`, Ubuntu 26.10 x86-64, GCC 15.3.0, GTK 4.24.1, GLib 2.90.0,
 Meson 1.10.1, Ninja 1.13.2, Just 1.45.0). The measured revision is
 `af3d928`; the tree only adds comparison tools and records this evidence.

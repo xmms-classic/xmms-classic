@@ -14,9 +14,9 @@ The implemented commands, bounds and state layout are documented in
 | When | Command | What happens |
 | --- | --- | --- |
 | Trying a change | `just run` | Bring the Meson native build up to date and launch `build/debug/xmms/xmms-classic` with this worktree's development profile. |
-| Checking a specific change | `just test <name>` | Build and run the affected named test in the selected profile; repeat only affected checks while iterating (under 5 seconds warm). |
-| Routine local check | `just smoke` | Run the canonical ten-test smoke suite in the same environment (under 30 seconds warm). |
-| Final revision before pushing | `just preflight` | Incremental `build/preflight/` build with ffaudio enabled, static guards, lint, PR selection and offline packaging checks; rejects missing prerequisites, failed checks and required or unexpected skips (target under 5 minutes warm). |
+| Checking a specific change | `just test <name>` | Build the affected named test's on-demand artifacts and run it in the selected profile; repeat only affected checks while iterating (under 5 seconds warm). Pytest scenarios provision the locked `.venv` on first use and run offline once warm. |
+| Routine local check | `just smoke` | Run the canonical 11-test smoke suite in the same environment (under 30 seconds warm). |
+| Final revision before pushing | `just preflight` | Incremental `build/preflight/` build with ffaudio enabled, static guards, lint, 63 selected PR/packaging tests (including pytest CLI cases) and offline packaging checks; requires `uv` and a provisioned `.venv` or warm uv cache, and rejects missing prerequisites, failed checks and required or unexpected skips (target under 5 minutes warm). |
 | Reproducing a CI failure | `just ci` | Run the full gate locally on demand. |
 
 Configure a profile with `just build` or `meson setup build/debug`.
@@ -126,16 +126,23 @@ saving is small and mostly on runs where GCC was the slowest worker.
 A post-change median should be recorded here once about ten code PRs
 have run with the Clang-only gate.
 
-For each draft or ready code PR, start three release jobs on standard
-GitHub-hosted Linux runners:
+For each draft or ready code PR, run the CI guards, the dedicated Pytest
+scenarios job (which provisions the locked uv environment and requires the
+pytest registrations), and the release jobs on standard GitHub-hosted Linux
+runners:
 
 ```text
-C lint (pinned image) ───────────────────────────┐
-source archive → offline verify (no Git) ───────┼→ gates (noble pinned image)
-Meson Clang build → headless tests ─────────────┘
+C lint (pinned image) ─────────────────────────────────────┐
+source archive → offline verify (no Git) ──────────────────┼→ gates (noble pinned image)
+Meson Clang build → headless tests (PR selection) ─────────┘
+Pytest scenarios (uv provision → required pytest registrations) → required checks
 ```
 
-Clang runs the [PR player selection](TESTING.md#required-pr-and-manual-selections).
+Clang runs the [PR player selection](TESTING.md#required-pr-and-manual-selections),
+including the migrated pytest scenarios; the dedicated Pytest job proves the
+locked environment can be provisioned and re-provisioned offline. Release
+gates and nightly archive workers warm the same uv cache before provisioning
+the extracted tree offline.
 The PR archive worker verifies the offline build, staged installation and
 source integrity. Manual release gates also test the extracted player.
 GCC coverage comes from the nightly workflow

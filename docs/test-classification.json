@@ -17,9 +17,9 @@
     "Build, lint, runner and packaging tooling contracts."
   ],
   "verification_gaps": [
-    "prefs-save slow-apply-close abort: test-prefs-save-local and test-prefs-save-trace are in-process natives; the abort scenario has no passing evidence recorded yet.",
-    "output-pacing required-skip: test-output-pacing carries --require but skips without its device pacing condition; its required result is unproven.",
-    "archive testlog.json: nightly results_path results/testlog.json is not retained by the archive worker, so nightly-only failures cannot be diffed."
+    "closed: prefs-save slow-apply-close abort: closed-peer control writes now return quietly without a fatal warning, and /prefs-save/slow-apply-close is a required case in test-prefs-save-local.",
+    "closed: output-pacing required-skip: test-output-pacing runs both required cases against the simulated output fixture and fails instead of skipping when pacing fails; only an absent ALSA plugin still skips the registration.",
+    "closed: archive testlog.json: source-archive stages meson-logs/*.json including testlog.json before cleanup, and the nightly archive check reads */meson-logs/testlog.json."
   ],
   "batches": [
     {
@@ -35,8 +35,8 @@
         "test-wmxmms-dock"
       ],
       "rationale": "Black-box launch and CLI scenario observable from the spawned player process, its files and the control socket",
-      "start": "tests/pytest/ for the migrated launch, prefs and UI scenarios; tests/test-profile-coexistence.sh and tests/test-cmdline-launch.c replaced or narrowed by their pytest and native counterparts",
-      "verify": "run the new pytest files directly with python3 -m pytest (no uv); then meson test -C build/<profile> for the retained native selection of the touched areas; sh tools/ci-steps.sh meson-test build/ci full before batch close"
+      "start": "tests/pytest/test_cli.py, test_bare_launch.py, test_profile_launch.py, test_remote_enqueue.py, test_profile_coexistence.py, test_two_core_launch.py, test_prefs_launch.py, test_hidpi_startup.py and test_wmxmms_dock.py; test-cmdline-launch retains the native deny-self-socket and playqueue cases, and test-wmxmms-playback stays native.",
+      "verify": "Completed; verify with the locked uv environment and on-demand test targets: just test <pytest-name>, then sh tools/ci-steps.sh meson-test build/ci full before closing a batch."
     },
     {
       "id": "B2",
@@ -70,9 +70,9 @@
         "test-scale-manual-match",
         "test-scale-seams"
       ],
-      "rationale": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
-      "start": "tests/ for test-dock-resnap and siblings; new pytest files under tests/pytest/b2-*/",
-      "verify": "run the new pytest files directly with python3 -m pytest (no uv); then meson test -C build/<profile> for the retained native selection of the touched areas; sh tools/ci-steps.sh meson-test build/ci full before batch close"
+      "rationale": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moved to pytest.",
+      "start": "tests/pytest/ window, geometry, dock-resnap, drag, placement, recovery and CoverViewerXP snap/resize scenario files; test-cvr-default-e2e, test-cvr-default-layout-e2e, test-cvr-default-layout-e2e-representative and test-cvr-upgrade-e2e stay native after source review.",
+      "verify": "Completed; verify with the locked uv environment and on-demand test targets: just test <pytest-name>, then sh tools/ci-steps.sh meson-test build/ci full before closing a batch."
     },
     {
       "id": "B3",
@@ -100,17 +100,17 @@
         "test-plugin-config-saves-opengl",
         "test-vis-window-keep-awake"
       ],
-      "rationale": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
-      "start": "tests/pytest/test_prefs_preset_live.py moves the live preset case; tests/test-prefplugin*, test-prefs-general-reload and test-plugin-config-saves* stay native after source review (in-process widget, callbacks, plugin ABI and byte-exact audio).",
-      "verify": "run the new pytest files directly with python3 -m pytest (no uv); then meson test -C build/<profile> for the retained native selection of the touched areas; sh tools/ci-steps.sh meson-test build/ci full before batch close"
+      "rationale": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moved to pytest.",
+      "start": "tests/pytest/test_save_dialog.py, test_popup_interaction.py, test_eq_presets_popup.py, test_jtf_search_ui.py, test_jtf_search_ui_representative.py, test_keyboard_shortcuts.py and test_prefs_preset_live.py; test-menu-flyout, test-menu-flyout-edge, test-menu-popup, test-popup-position, test-filebrowser, test-prefplugin*, test-prefs-general-reload, test-plugin-config-saves* and test-vis-window-keep-awake stay native after source review.",
+      "verify": "Completed; verify with the locked uv environment and on-demand test targets: just test <pytest-name>, then sh tools/ci-steps.sh meson-test build/ci full before closing a batch."
     },
     {
       "id": "B4",
       "name": "Media and file-info black-box scenarios",
       "tests": [],
-      "rationale": "Reclassified native after source review: all six drivers call in-process plugin/GTK/work APIs or assert byte-exact PCM, so they stay native.",
-      "start": "No pytest migration; tests/test-ffaudio-* and async file-info drivers stay in tests/.",
-      "verify": "run the new pytest files directly with python3 -m pytest (no uv); then meson test -C build/<profile> for the retained native selection of the touched areas; sh tools/ci-steps.sh meson-test build/ci full before batch close"
+      "rationale": "Reclassified native after source review: the ffaudio and file-info drivers call in-process plugin/GTK/work APIs or assert byte-exact PCM, so they stayed native.",
+      "start": "no pytest migration; the ffaudio/file-info drivers remain native because they exercise in-process plugin/GTK/work APIs or byte-exact PCM.",
+      "verify": "Completed; verify with the locked uv environment and on-demand test targets: just test <pytest-name>, then sh tools/ci-steps.sh meson-test build/ci full before closing a batch."
     },
     {
       "id": "B5",
@@ -119,9 +119,9 @@
         "test-playlist-wheel",
         "test-vis-launch"
       ],
-      "rationale": "Split: the spawn-and-interact part moves to pytest; the byte-exact pixel or frame parity assertions stay native in C.",
-      "start": "tests/pytest/test_vis_launch.py and tests/pytest/test_playlist_wheel.py move the spawn-and-interact cases; tests/test-vis-launch.c and tests/test-playlist-wheel.c stay as narrowed native pixel parity drivers",
-      "verify": "run the new pytest files directly with python3 -m pytest (no uv); then meson test -C build/<profile> for the retained native selection of the touched areas; sh tools/ci-steps.sh meson-test build/ci full before batch close"
+      "rationale": "Split: the spawn-and-interact part moved to pytest; the byte-exact pixel or frame parity assertions stayed native in C.",
+      "start": "tests/pytest/test_vis_launch.py and tests/pytest/test_playlist_wheel.py carry the spawn-and-interact cases; test-vis-launch-parity (tests/test-vis-launch.c) and test-playlist-wheel-parity (tests/test-playlist-wheel.c) keep native pixel parity.",
+      "verify": "Completed; verify with the locked uv environment and on-demand test targets: just test <pytest-name>, then sh tools/ci-steps.sh meson-test build/ci full before closing a batch."
     }
   ],
   "tests": [
@@ -362,7 +362,7 @@
         "--keep-wayland"
       ],
       "classification": "pytest",
-      "reason": "Black-box launch and CLI scenario observable from the spawned player process, its files and the control socket; moves to pytest.",
+      "reason": "Black-box launch and CLI scenario observable from the spawned player process, its files and the control socket; migrated to pytest.",
       "batch": "B1"
     },
     {
@@ -706,7 +706,7 @@
         "--geometry"
       ],
       "classification": "pytest",
-      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; moves to pytest.",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; migrated to pytest.",
       "batch": "B2"
     },
     {
@@ -724,7 +724,7 @@
         "--geometry"
       ],
       "classification": "pytest",
-      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; moves to pytest.",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; migrated to pytest.",
       "batch": "B2"
     },
     {
@@ -742,7 +742,7 @@
         "--geometry"
       ],
       "classification": "pytest",
-      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; moves to pytest.",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; migrated to pytest.",
       "batch": "B2"
     },
     {
@@ -760,7 +760,7 @@
         "--geometry"
       ],
       "classification": "pytest",
-      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; moves to pytest.",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; migrated to pytest.",
       "batch": "B2"
     },
     {
@@ -1125,7 +1125,7 @@
       "timeout": 180,
       "flags": [],
       "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
+      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; migrated to pytest.",
       "batch": "B2"
     },
     {
@@ -1161,7 +1161,7 @@
         "--geometry"
       ],
       "classification": "pytest",
-      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; moves to pytest.",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; migrated to pytest.",
       "batch": "B2"
     },
     {
@@ -1263,7 +1263,7 @@
         "--xvfb"
       ],
       "classification": "pytest",
-      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; moves to pytest.",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; migrated to pytest.",
       "batch": "B3"
     },
     {
@@ -1642,7 +1642,7 @@
         "--geometry"
       ],
       "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
+      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; migrated to pytest.",
       "batch": "B2"
     },
     {
@@ -1660,7 +1660,7 @@
         "--geometry"
       ],
       "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
+      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; migrated to pytest.",
       "batch": "B2"
     },
     {
@@ -1739,7 +1739,7 @@
         "--xvfb"
       ],
       "classification": "pytest",
-      "reason": "Black-box launch and CLI scenario observable from the spawned player process, its files and the control socket; moves to pytest.",
+      "reason": "Black-box launch and CLI scenario observable from the spawned player process, its files and the control socket; migrated to pytest.",
       "batch": "B1"
     },
     {
@@ -1881,7 +1881,7 @@
         "--xvfb"
       ],
       "classification": "pytest",
-      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; moves to pytest.",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; migrated to pytest.",
       "batch": "B3"
     },
     {
@@ -1898,7 +1898,7 @@
         "--xvfb"
       ],
       "classification": "pytest",
-      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; moves to pytest.",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; migrated to pytest.",
       "batch": "B3"
     },
     {
@@ -1915,7 +1915,7 @@
         "--xvfb"
       ],
       "classification": "pytest",
-      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; moves to pytest.",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; migrated to pytest.",
       "batch": "B3"
     },
     {
@@ -1983,8 +1983,8 @@
     },
     {
       "name": "test-opengl-quit",
-      "target": "build/classify/plugins/Visualization/libogl_spectrum.so",
-      "kind": "binary",
+      "target": "tests/pytest/test_opengl_quit.py",
+      "kind": "pytest",
       "suites": [
         "integration",
         "plugins",
@@ -1997,7 +1997,7 @@
         "--require"
       ],
       "classification": "pytest",
-      "reason": "Black-box quit contract observable from the spawned player process, the control socket and the X display; moves to pytest.",
+      "reason": "Black-box quit contract observable from the spawned player process, the control socket and the X display; migrated to pytest.",
       "batch": ""
     },
     {
@@ -2227,7 +2227,7 @@
         "--require"
       ],
       "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
+      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; migrated to pytest.",
       "batch": "B2"
     },
     {
@@ -2245,7 +2245,7 @@
         "--require"
       ],
       "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
+      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; migrated to pytest.",
       "batch": "B2"
     },
     {
@@ -2310,7 +2310,7 @@
         "--geometry"
       ],
       "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
+      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; migrated to pytest.",
       "batch": "B2"
     },
     {
@@ -2464,7 +2464,7 @@
         "--xvfb"
       ],
       "classification": "pytest",
-      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; moves to pytest.",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; migrated to pytest.",
       "batch": "B3"
     },
     {
@@ -2622,7 +2622,7 @@
         "--xvfb"
       ],
       "classification": "pytest",
-      "reason": "Black-box launch and CLI scenario observable from the spawned player process, its files and the control socket; moves to pytest.",
+      "reason": "Black-box launch and CLI scenario observable from the spawned player process, its files and the control socket; migrated to pytest.",
       "batch": "B1"
     },
     {
@@ -2654,7 +2654,7 @@
         "--xvfb"
       ],
       "classification": "pytest",
-      "reason": "Black-box config persistence and equalizer auto-load through the spawned player process, control socket and generated media/config files; moves to pytest.",
+      "reason": "Black-box config persistence and equalizer auto-load through the spawned player process, control socket and generated media/config files; migrated to pytest.",
       "batch": "B3"
     },
     {
@@ -2738,8 +2738,8 @@
     },
     {
       "name": "test-profile-coexistence",
-      "target": "tests/test-profile-coexistence.sh",
-      "kind": "script",
+      "target": "tests/pytest/test_profile_coexistence.py",
+      "kind": "pytest",
       "suites": [
         "integration",
         "ui"
@@ -2752,7 +2752,7 @@
         "--xvfb"
       ],
       "classification": "pytest",
-      "reason": "Black-box launch and CLI scenario observable from the spawned player process, its files and the control socket; moves to pytest.",
+      "reason": "Black-box launch and CLI scenario observable from the spawned player process, its files and the control socket; migrated to pytest.",
       "batch": "B1"
     },
     {
@@ -2893,7 +2893,7 @@
         "--xvfb"
       ],
       "classification": "pytest",
-      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; moves to pytest.",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; migrated to pytest.",
       "batch": "B3"
     },
     {
@@ -2911,7 +2911,7 @@
         "--geometry"
       ],
       "classification": "pytest",
-      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; moves to pytest.",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; migrated to pytest.",
       "batch": "B2"
     },
     {
@@ -2929,7 +2929,7 @@
         "--geometry"
       ],
       "classification": "pytest",
-      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; moves to pytest.",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; migrated to pytest.",
       "batch": "B2"
     },
     {
@@ -2948,7 +2948,7 @@
         "--geometry"
       ],
       "classification": "pytest",
-      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; moves to pytest.",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; migrated to pytest.",
       "batch": "B2"
     },
     {
@@ -3054,7 +3054,7 @@
         "--xvfb"
       ],
       "classification": "pytest",
-      "reason": "Black-box launch and CLI scenario observable from the spawned player process, its files and the control socket; moves to pytest.",
+      "reason": "Black-box launch and CLI scenario observable from the spawned player process, its files and the control socket; migrated to pytest.",
       "batch": "B1"
     },
     {
@@ -3483,7 +3483,7 @@
         "--require"
       ],
       "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
+      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; migrated to pytest.",
       "batch": "B2"
     },
     {
@@ -3498,7 +3498,7 @@
       "timeout": 180,
       "flags": [],
       "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
+      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; migrated to pytest.",
       "batch": "B2"
     },
     {
@@ -3544,7 +3544,7 @@
         "--geometry"
       ],
       "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
+      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; migrated to pytest.",
       "batch": "B2"
     },
     {
@@ -3562,7 +3562,7 @@
         "--geometry"
       ],
       "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
+      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; migrated to pytest.",
       "batch": "B2"
     },
     {
@@ -3594,7 +3594,7 @@
         "--require"
       ],
       "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
+      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; migrated to pytest.",
       "batch": "B2"
     },
     {
@@ -3612,7 +3612,7 @@
         "--require"
       ],
       "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
+      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; migrated to pytest.",
       "batch": "B2"
     },
     {
@@ -3630,7 +3630,7 @@
         "--geometry"
       ],
       "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
+      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; migrated to pytest.",
       "batch": "B2"
     },
     {
@@ -3648,7 +3648,7 @@
         "--geometry"
       ],
       "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
+      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; migrated to pytest.",
       "batch": "B2"
     },
     {
@@ -3666,7 +3666,7 @@
         "--geometry"
       ],
       "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
+      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; migrated to pytest.",
       "batch": "B2"
     },
     {
@@ -3698,7 +3698,7 @@
         "--xvfb"
       ],
       "classification": "pytest",
-      "reason": "Black-box launch and CLI scenario observable from the spawned player process, its files and the control socket; moves to pytest.",
+      "reason": "Black-box launch and CLI scenario observable from the spawned player process, its files and the control socket; migrated to pytest.",
       "batch": "B1"
     },
     {
@@ -3792,7 +3792,7 @@
     },
     {
       "name": "test-pytest-cli-cases",
-      "target": "tests/pytest",
+      "target": "tests/pytest/test_cli.py",
       "kind": "pytest",
       "suites": [
         "smoke",
@@ -3812,7 +3812,7 @@
     },
     {
       "name": "test-pytest-enqueue-cases",
-      "target": "tests/pytest",
+      "target": "tests/pytest/test_remote_enqueue.py",
       "kind": "pytest",
       "suites": [
         "integration",
@@ -3842,7 +3842,7 @@
     },
     {
       "name": "test-pytest-sample-cases",
-      "target": "tests/pytest",
+      "target": "tests/pytest/test-sample-cases.py",
       "kind": "pytest",
       "suites": [
         "portability",
@@ -3864,7 +3864,7 @@
     },
     {
       "name": "test-pytest-tap-mapping",
-      "target": "tests/pytest",
+      "target": "tests/test-pytest-tap-mapping.py",
       "kind": "pytest",
       "suites": [
         "portability",
@@ -3879,7 +3879,7 @@
     },
     {
       "name": "test-pytest-wiring",
-      "target": "tests/pytest",
+      "target": "tests/test-pytest-wiring.py",
       "kind": "pytest",
       "suites": [
         "portability",

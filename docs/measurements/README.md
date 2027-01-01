@@ -36,6 +36,18 @@ collects the archive, duplicate-check, classification, shared-compilation,
 tooling-size and retention before/after measurements for `xmms-classic-9fbp`,
 including residual gaps and rollback.
 
+[Meson build and test baseline](2027-01-01-tzkp-build-test-baseline.md)
+records the tzkp epic baseline for configure, clean, no-change, source, plugin
+and header rebuilds, ccache, concurrent worktrees, focused recipes, smoke,
+preflight selection and the full suite; raw samples are in
+`2027-01-01-tzkp-baseline.json` and `2027-01-01-tzkp-workloads.json`.
+[Post-batch measurement](2027-01-01-tzkp-post-batch-build-test.md) compares
+the landed on-demand-build and pytest changes against that baseline, decides
+the declared 2x thresholds and records the fixed regressions; raw samples are
+in `2027-01-01-tzkp-post-batch-build.json` and
+`2027-01-01-tzkp-post-batch-workloads.json`. The active summary and
+reproduction commands are in [build-baseline.md](../build-baseline.md).
+
 [Visualizer baseline](2026-12-26-visualizers.md) compares classic callbacks,
 direct GL and offscreen EGL. [Raw traces](vis-2026-12-26/) cover all three runs.
 

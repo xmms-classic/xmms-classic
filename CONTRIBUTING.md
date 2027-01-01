@@ -22,12 +22,16 @@ compatibility, reliability, security, or maintainability on current systems.
 Install a C toolchain, Meson ≥ 1.3.2, Ninja, `pkg-config`, GTK4/GLib2
 development packages, zlib, and the FFmpeg development libraries required by
 ffaudio. ALSA, OpenGL, the Vorbis comment editor, and MikMod development
-packages enable their respective features. See the
-[README](README.md#requirements) for details.
+packages enable their respective features. Running the Python scenarios also
+needs `uv`; uv and pytest are test-only tools, not build or runtime
+dependencies. See the [README](README.md#requirements) for details.
 
 ```sh
 just build
-just test
+just test test-xentry        # focused native test while iterating
+just test test-pytest-cli-cases  # focused Python scenario
+just smoke                   # routine local smoke suite
+just preflight               # final-revision check before a player PR
 ```
 
 Without Just, configure and build a Meson profile directly:
@@ -35,12 +39,29 @@ Without Just, configure and build a Meson profile directly:
 ```sh
 meson setup build/debug --buildtype=debug -Dgtk-mcp=disabled
 meson compile -C build/debug
+meson test -C build/debug test-xentry --print-errorlogs
 meson test -C build/debug --print-errorlogs
 ```
 
-`just test` / `meson test` runs the regression tests. GUI tests start their
-own Xvfb display; the file-browser tests need an X11 display and are skipped
-with an explanation when Xvfb is unavailable.
+`just test` / `meson test` runs the regression tests; focused `just test <name>`
+builds the selected test's non-default targets on demand before running the
+bounded `--no-rebuild` command. Default builds contain only the player and
+runtime plugins, so use `sh tools/ensure-test-artifacts.sh build/debug <name>`
+(or a Just recipe) before a hand-run `meson test --no-rebuild`. GUI tests start
+their own Xvfb display; the file-browser tests need an X11 display and are
+skipped with an explanation when Xvfb is unavailable.
+
+Python scenarios live in `tests/pytest/` and run through the locked uv
+environment (`pyproject.toml`, `uv.lock`). Provision it with
+`tools/provision-pytest-env.sh` (first run may download; later
+`tools/provision-pytest-env.sh --offline` runs use the warm cache, and
+`--check` validates). `just test <name>` provisions `.venv` automatically on
+first use; never call a global `pytest` or edit `uv.lock` by hand (use
+`uv lock` after changing dependencies). See
+[docs/TESTING.md](docs/TESTING.md) for the pytest layout, fixtures, case paths,
+inventory entry and failure diagnostics, and
+[docs/test-classification.md](docs/test-classification.md) for which tests are
+native or pytest scenarios and how to replace a native test.
 
 Build-tree vis host plugin tests run with `XMMS_DATA_DIR` unset and resolve
 assets from `vis/plugins/<name>/assets/`; set `XMMS_DATA_DIR` explicitly only

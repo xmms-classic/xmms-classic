@@ -5,15 +5,19 @@ For the division of local, PR, nightly and release checks, see the
 current implementation.
 
 Tests are registered in [`tests/meson.build`](../tests/meson.build) with the
-expected inventory in [`tests/expected-inventory.json`](../tests/expected-inventory.json).
-Suites are `unit`, `integration`, `plugins`, `audio`, `audio-stress`, `ui`,
-`pixel`, `smoke`, `packaging`, and `portability`; a test can belong to several
-suites. The named `audio-fast`, `audio-standard`, `audio-full`,
-`audio-corrupt`, and `audio-output` selections are described below, and
-`audio-stress` is the extended sanitizer/failure-injection suite described
-under [Extended audio stress and sanitizers](#extended-audio-stress-and-sanitizers). Build prerequisites and options
-are in [BUILDING.md](BUILDING.md); package builds and smoke checks are in
-[PACKAGING.md](PACKAGING.md).
+expected inventory in [`tests/expected-inventory.json`](../tests/expected-inventory.json);
+the current 235-test classification (196 native, 39 pytest scenarios) is in
+[test-classification.md](test-classification.md). Suites are `unit`,
+`integration`, `plugins`, `audio`, `audio-stress`, `ui`, `pixel`, `smoke`,
+`packaging`, and `portability`; a test can belong to several suites. Native C
+and shell tests live under `tests/`; black-box Python scenarios live under
+`tests/pytest/` and run through the locked uv environment and TAP launcher.
+The named `audio-fast`, `audio-standard`, `audio-full`, `audio-corrupt`, and
+`audio-output` selections are described below, and `audio-stress` is the
+extended sanitizer/failure-injection suite described under
+[Extended audio stress and sanitizers](#extended-audio-stress-and-sanitizers).
+Build prerequisites and options are in [BUILDING.md](BUILDING.md); package
+builds and smoke checks are in [PACKAGING.md](PACKAGING.md).
 
 ## Commands
 
@@ -43,26 +47,41 @@ Focused Just tests build the selected profile (`XMMS_PROFILE`, default
 Because default builds stay player-and-runtime-only, every test caller first
 establishes the selected tests' on-demand artifacts; see
 [Fresh on-demand test artifacts](#fresh-on-demand-test-artifacts) below.
-`meson test` also works directly after `meson setup`/`meson compile`; GUI tests
-start their own Xvfb display through `tests/meson/run-test.sh` and do not need
-an outer `xvfb-run`. Tests that need X11 or Xvfb report an explicit skip when
-the display helper is unavailable.
+Plain `meson test -C build/<profile> <name>` also works from a configured
+profile: Meson builds the named test and its declared dependencies, including
+non-default test targets. `meson test --no-rebuild` requires a preceding build
+or a freshness proof (see below). GUI tests start their own Xvfb display
+through `tests/meson/run-test.sh` and do not need an outer `xvfb-run`. Tests
+that need X11 or Xvfb report an explicit skip when the display helper is
+unavailable.
 
 `just preflight` runs the deterministic offline final-revision check on the
 incremental `build/preflight/` profile: static guards, lint, a ffaudio-enabled
-build, the shared PR selection (34 core tests plus the 18-test `audio-fast`
-suite) and the offline packaging contract suite, for 62 selected tests and
-their required TAP cases. It rejects missing prerequisites, failed
-checks, omitted cases and required or unexpected skips, while allowing
-documented optional feature skips only when the matching feature artifact is
-absent. It leaves user profiles untouched and keeps stress, live services and
-hardware outside the run. See [dev-profiles.md](dev-profiles.md) for the
-focused, routine and final-revision workflow.
+build, the shared PR selection (35 core tests plus the 18-test `audio-fast`
+suite) and the offline packaging contract suite, for 63 selected tests and
+their required TAP cases. It requires `uv` and a provisioned worktree `.venv`
+or warm uv cache for the pytest-backed PR cases; provision the environment
+once with `tools/provision-pytest-env.sh` before an offline run. Preflight
+rejects missing prerequisites, failed checks, omitted cases and required or
+unexpected skips, while allowing documented optional feature skips only when
+the matching feature artifact is absent. It leaves user profiles untouched and
+keeps stress, live services and hardware outside the run. See
+[dev-profiles.md](dev-profiles.md) for the focused, routine and final-revision
+workflow.
 
 ## Fresh on-demand test artifacts
 
-Default builds produce player and runtime artifacts only. Every test and
-build caller therefore establishes freshness before relying on `--no-rebuild`:
+Default builds produce player and runtime artifacts only. Every target in
+`tests/meson.build` sets `build_by_default: false`, and every test that
+consumes a build product through its command, arguments or environment
+declares that product in `depends:` (executables, staged plugin stamps and
+generated fixtures). `tools/check-test-targets.py` runs as the required
+`test-build-target-audit` test and rejects a new default test target or a
+test that refers to a `tests_build_dir/` product without `depends:`. When
+adding a test, put build/staging dependencies in `depends:` and keep test-only
+targets non-default; plain `just build` and `just run` must stay free of test
+artifacts. Every test and build caller establishes freshness before relying on
+`--no-rebuild`:
 
 - `tools/test-selection-targets.py` resolves a test selection (names,
   `--suite`, or `--all`) against the build directory's Meson introspection
@@ -85,6 +104,10 @@ build caller therefore establishes freshness before relying on `--no-rebuild`:
 - `tests/meson/run-test.sh` provisions the offline pytest environment
   (`.venv`, via `tools/provision-pytest-env.sh`) on first use, so
   pytest-backed selections work from a fresh worktree.
+- Run `sh tools/ensure-test-artifacts.sh <build-dir> <name>...`,
+  `--suite <suite>` or `--all` directly before a hand-invoked
+  `meson test --no-rebuild` when you are not using a Just or selection
+  helper.
 
 Caller audit for remaining `--no-rebuild` uses:
 
@@ -104,44 +127,161 @@ known-fresh build.
 
 ## Python tests with uv and pytest
 
-Python-side tests live under `tests/pytest/`. The application build and the
-native test suites stay independent of uv and pytest; ADR 0011 keeps Meson
-and Ninja authoritative, and Meson still selects and schedules everything.
-`tests/meson/run-test.sh` keeps ownership of profiles, displays, deadlines
-and descendant cleanup.
+Black-box CLI, process, filesystem, control-socket, UI and generated-media
+scenarios live under `tests/pytest/`. The application build and native test
+suites stay independent of uv and pytest; ADR 0011 keeps Meson and Ninja
+authoritative, and Meson still selects and schedules every test.
+`tests/meson/run-test.sh` keeps ownership of private profiles, displays,
+deadlines and descendant cleanup. See [test-classification.md](test-classification.md)
+for which tests are pytest scenarios and which remain native.
 
-Provision the worktree-local environment (`.venv/`, gitignored):
+### Pytest layout and environment
+
+| Path | Purpose |
+| --- | --- |
+| `pyproject.toml`, `uv.lock` | Locked Python test environment (`pytest>=8,<9`, Python >= 3.11, `pythonpath = ["tests/pytest"]`). |
+| `tools/provision-pytest-env.sh` | Local worktree environment sync, offline sync and validation. |
+| `tools/ci-provision-pytest.sh` | CI/archive cache warm: installs pinned uv when absent, seeds the uv-managed Python, proves offline re-provisioning, then runs `--check`. |
+| `tests/pytest/run-cases.sh` | Meson-launched wrapper that selects the provisioned environment interpreter and runs `tap_runner.py`. |
+| `tests/pytest/tap_runner.py` | Validates the environment stamp and translates pytest results to TAP with stable slash-prefixed case paths. |
+| `tests/pytest/conftest.py`, `fixture_support.py` | Fixtures and helpers: isolated HOME/profile, temporary sockets, child process groups with deadlines and generated WAV files. |
+| `tests/pytest/x11_support.py`, `window_support.py`, `scale_scenario.py`, `prefs_fake_server.py`, `coverviewerxp_*.py`, `jtf_search_ui.py` | Shared X11/XTest, window, scale, preferences fake-server and UI scenario helpers. |
+| `tests/pytest/test_*.py` | Scenario files and the sample/tooling cases. |
+
+The environment is worktree-local at `.venv/` (gitignored). Override it with
+an absolute `XMMS_PYTEST_VENV_DIR` when a test needs a disposable environment
+outside the source tree; `tools/source-archive.sh` uses that for extracted
+archives. The stamp `.venv/xmms-pytest.stamp` fingerprints `uv.lock`,
+`requires-python` from `pyproject.toml` and `tests/pytest/tap_runner.py`.
+Provisioning serializes on a lock under `${TMPDIR:-/tmp}` keyed by the
+environment path, builds into a sibling temporary directory, writes the
+stamp, and atomically renames the environment into place, so parallel test
+processes cannot observe a half-built venv.
+
+Provision or validate the environment:
 
 ```sh
 tools/provision-pytest-env.sh             # first provision; may download
 tools/provision-pytest-env.sh --offline   # warm run; no network access
 tools/provision-pytest-env.sh --check     # validate without changing
+uv lock --check                           # verify uv.lock matches pyproject.toml
 ```
 
-`uv.lock` is committed and must never change during a test run. Warm runs
-work fully offline: they download no Python and no packages and use no
-global pytest. Missing uv, a missing or stale environment, or a wrong
-interpreter fails with an actionable message instead of falling back.
+`uv.lock` is committed and must never change during a test run. Provisioning
+uses `uv sync --frozen`; a test run never updates the lockfile and never
+falls back to a global `pytest`. Missing `uv`, a missing or stale environment
+or a wrong interpreter fails with an actionable message. Warm runs are fully
+offline: the first online provision populates the uv wheel and interpreter
+caches, and later `--offline` runs download nothing. `UV_CACHE_DIR` and
+`UV_PYTHON_INSTALL_DIR` control those caches; CI keeps both inside
+`.uv-cache` and keys the cache on `uv.lock`.
 
-Run pytest through the TAP launcher, always with the environment
-interpreter:
+To update dependencies, edit `pyproject.toml`, run `uv lock`, commit both
+files, and re-provision with `tools/provision-pytest-env.sh` (online once,
+then verify `--offline --check`). `tests/meson/run-test.sh` invokes
+`tools/provision-pytest-env.sh` on first use when `.venv/bin/python` is
+missing, so `just test <pytest-name>` works from a fresh worktree; subsequent
+warm selections run offline from the existing `.venv` or warm uv cache.
+
+Run pytest through the TAP launcher, always with the environment interpreter
+(or through `just test <name>`, which does this for you):
 
 ```sh
-.venv/bin/python tests/pytest/tap_runner.py tests/pytest/test-sample-cases.py
+.venv/bin/python tests/pytest/tap_runner.py tests/pytest/test-sample-cases.py -k passes
+tests/pytest/run-cases.sh -k passes tests/pytest/test-sample-cases.py
+just test test-pytest-cli-cases
 ```
 
-stdout carries TAP with one stable slash-prefixed path per pytest
-parameter (for example `ok 1 /cli/help/short`); the pytest node IDs and
-captured output stay in the `# ` diagnostic blocks. Collection errors,
-setup and teardown failures surface as `not ok` results and a non-zero
-exit; run-test.sh keeps reporting timeouts through its own diagnostics.
+The complete `test-sample-cases.py` file intentionally includes failing and
+teardown-failing cases to exercise the TAP mapping; `-k passes` selects a
+passing case for a quick smoke check.
 
-Reusable fixtures (isolated HOME, test profile, temporary sockets, child
-process groups with deadlines, generated WAV files) live in
-`tests/pytest/fixture_support.py` and are exposed by
-`tests/pytest/conftest.py`. The guard tests
-(`meson test -C build/debug test-pytest-env-guard test-pytest-tap-mapping`)
-cover the TAP mapping and the provisioning refusals.
+stdout carries TAP version 14 with one stable slash-prefixed path per pytest
+parameter (for example `ok 1 /cli/help/short`); pytest node IDs and captured
+output stay in the `# ` diagnostic blocks. Collection errors, setup and
+teardown failures surface as `not ok` results and a non-zero exit;
+`run-test.sh` keeps reporting timeouts through its own diagnostics.
+
+### Adding a Python scenario and case path
+
+1. Add `tests/pytest/test_<name>.py` with pytest functions and, when needed,
+   `pytest.mark.parametrize` ids. Use `fixture_support.py`/`conftest.py`
+   fixtures (`isolated_home_fixture`, `test_profile`, `unix_socket`,
+   `child_factory`, `wav_fixture`) and existing scenario helpers instead of
+   adding private copies or binary fixtures. Keep tests offline and
+   deterministic: generated media, private temporary paths, explicit
+   deadlines, no wall-clock assertions, no live sound server or external
+   network.
+2. Choose a stable case path. `tap_runner.py` derives it from the pytest node
+   ID: files under `tests/pytest/` drop that prefix and `.py`; each component
+   drops a leading `test_` or `test-` and splits on `_` and `-`; the function
+   name is appended the same way; parameters follow, split on `_` and `-`.
+   For example `tests/pytest/test_cli.py::test_help[short]` becomes
+   `/cli/help/short`, and `test-sample-cases.py` parametrized `short` becomes
+   `/sample/cases/parametrized/short`. Pick function and parameter names to
+   make those paths readable and treat them as stable after registration.
+3. Register the test in `tests/meson.build` with `test_runner` and
+   `tests_source_dir / 'pytest' / 'run-cases.sh'` followed by the pytest
+   arguments/file. Add `--xvfb` (and `--geometry` or `--require <path>` when
+   the scenario needs them) before the launcher; pass built paths through
+   `env:` such as `XMMS_CLASSIC_BIN`, `XMMS_PROFILE_CLIENT`,
+   `XMMS_PACING_OUTPUT`, `XMMS_SOURCE_ROOT` and `XMMS_BUILD_ROOT`. Declare every
+   consumed executable, plugin stage or generated fixture in `depends:`, set
+   `build_by_default: false` on its target, choose the suites, timeout and
+   `is_parallel: false` to match nearby scenarios. The
+   `test-build-target-audit` guard enforces the non-default and `depends:`
+   rules.
+4. Add or update the matching entry in `tests/expected-inventory.json`:
+   suites identical to Meson, `policy` (`required` or `optional`),
+   `required_cases` with the exact slash paths, `exact_cases: true` for exact
+   scenarios, and `skip_policies`/`allowed_case_skips` with exact reason text
+   and either `missing_command` or `absent_artifacts`. Update `pr`/`pr.areas`,
+   `ui_case_sets` or `nightly` metadata when the scenario affects selection.
+   Keep `docs/test-classification.md` and `.json` current. Run
+   `sh tests/test-inventory.sh . build/<profile>` and
+   `tools/check-test-inventory.py --meson-build-dir build/<profile>` for the
+   registered/executed contract.
+5. Run `just test <name>` while iterating (it freshens the on-demand native
+   artifacts and provisions the locked uv environment on first use), then run
+   the affected selection and `sh tools/ci-steps.sh meson-test build/ci full`
+   before handing off a broad change. For an offline check on a fresh
+   checkout, provision once with network available, then run with the warm
+   cache; a missing or stale environment fails rather than skipping.
+
+### Failure diagnostics
+
+Provisioning failures name the missing `uv`, stale/missing environment or
+failing `uv sync` command and tell you to run `tools/provision-pytest-env.sh`;
+`tools/provision-pytest-env.sh --check` validates without changing anything.
+Pytest failures keep the TAP case path (`not ok N /...`) on stdout, the
+original node ID and captured output in the following `#` diagnostic block,
+and a non-zero process exit. Timeouts and stuck descendants are reported by
+`tests/meson/run-test.sh` with its `TIMEOUT`/`WATCHDOG` diagnostics.
+`tools/test-report.py` preserves pytest node IDs in failure reports, and
+`tools/meson-test-selection.sh` prints a failed test's full stdout and stderr
+from Meson's JSON log. See [Diagnosable test failures](#diagnosable-test-failures).
+
+The guard tests
+(`meson test -C build/debug test-pytest-env-guard test-pytest-tap-mapping test-pytest-wiring`)
+cover the provisioning refusals, TAP mapping and registration contract.
+
+### CI and nightly provisioning
+
+The `Pytest scenarios (ubuntu-24.04)` job in `ci.yml` restores the workspace
+uv cache, runs `tools/ci-provision-pytest.sh` (installs pinned uv 0.13.10 when
+the image lacks it, seeds the uv-managed Python, proves the warm cache can
+re-provision offline and validates with `--check`), configures and builds
+`build/pytest` offline, then runs the required pytest registrations
+`test-pytest-env-guard`, `test-pytest-tap-mapping`, `test-pytest-sample-cases`,
+`test-pytest-wiring` and `test-pytest-cli-cases` with `--no-rebuild`. A
+missing or stale environment fails the job instead of skipping the pytest
+tests. Release-gates and nightly Meson/archive jobs restore the same
+`UV_CACHE_DIR` inside `.uv-cache` and run `tools/ci-provision-pytest.sh`
+before a test selection that includes pytest scenarios or before offline
+archive verification, so the extracted tree can provision its locked
+environment without network access. The dedicated CI job and the release-gate
+PR selection together keep the pytest harness contracts and migrated scenarios
+required; nightly runs the same full set through the locked environment.
 
 ## Audio selections
 
@@ -157,8 +297,8 @@ The audio recipes build the selected profile and then use
   `test-ffaudio-network`. Generated fixtures and
   representative damage are `test-audio-fixtures`, `test-vorbis-comments`,
   `test-ffaudio`, `test-ffaudio-variations`, and `test-audio-tags`.
-  AAC/ALAC/ADTS coverage runs the ffaudio harness after legacy AAC retirement,
-  including trailing data with `moov` before and after `mdat`, truncated and
+  AAC/ALAC/ADTS coverage runs through the ffaudio harness, including
+  trailing data with `moov` before and after `mdat`, truncated and
   invalid box trees, encryption markers, DRM/video-only rejection, stream
   selection, `.m4v`, attached pictures, equalizer bypass and an enabled
   migrated curve; File Info covers malformed duration and bitrate as unknown.
@@ -216,9 +356,10 @@ transitions carry `audio-output`. The complete `test-ffaudio-variations`
 executable now runs in PR fast as well as standard and full.
 
 The fast selection uses only generated local inputs and simulated output. It
-excludes live radio, personal music directories, real audio hardware, and
-performance thresholds. `test-output-pacing` opens a real ALSA device and has
-wall-clock thresholds, so it belongs to none of these new selections.
+excludes live radio, personal music directories, real audio hardware and
+performance thresholds. `test-output-pacing` drives the simulated output
+fixture with real-time pacing bounds, so it belongs to none of these new
+selections.
 `test-audio-library` uses its generated temporary fixtures; the explicit-root
 `just test-audio-library` command remains separate. Full is the offline local
 suite, not the extended stress suite described under
@@ -240,7 +381,7 @@ player behaviours to reliable checks:
 | Golden comparisons | `test-golden-parity`, `test-pixel-baselines`, reference media comparisons in `audio-fast` |
 | Playlist recovery | `test-playlist-model`, `test-ffaudio-playlist` |
 | Representative UI | `test-window-geometry`, `test-window-layout`, `test-window-recovery`, `test-golden-parity` and the representative UI checks in the mapping below |
-| Core smoke helpers | The ten `smoke` suite tests |
+| Core smoke helpers | The eleven `smoke` suite tests, including `test-pytest-cli-cases` |
 
 The first pass runs the explicit core; the second runs `audio-fast`, including
 real host playlist recovery. The C lint worker runs the tree scan and the
@@ -450,32 +591,16 @@ to `full`.
 
 ### Diagnosable test failures
 
-Ticket `xmms-classic-aec` records the silent `test-bare-launch` failure
-seen in release-gates run `51766425524`, job `160033430334`. The
-Meson 1.3.2 job log showed only `ok - bare --version runs and prints the
-version` before exit 1 because `tests/meson/run-test.sh`'s `release_lock`
-closed the Xvfb lock with `exec 9>&- 2>/dev/null`. With no command word,
-that redirection changed the runner shell's own stderr to `/dev/null` for
-every `--xvfb` test, discarding the script's `not ok` lines and final
-failure count. The original intermittent probe failure was therefore not
-recoverable from that log, and no product change was made without a
-reproduction.
-
-The runner now closes fd 9 without redirecting stderr, and
-`test-runner-xvfb` checks that a `--xvfb` child's stderr reaches the caller.
-The bare-launch contract now runs as pytest cases (`tests/pytest/
-test_bare_launch.py` plus `test_profile_launch.py`) with node IDs preserved
-in TAP diagnostics; the historical shell driver traced its phase, failure
-count, child exit status and renderer logs through an exit trap. The shared
-`tools/meson-test-selection.sh` helper also prints the failed test's full
-stdout and stderr from Meson's JSON test log on any failure, falling back to
-the `result` field for Meson versions before `is_fail` was added, so Meson's
-failure snippet cannot truncate or omit them in CI, the archive check, or
-local runs. Local checks on 2026-12-30: `just test test-bare-launch
-test-runner-xvfb test-runner-env test-dual-ci test-source-archive` passed
-5/5, `sh tests/test-runner-xvfb.sh` passed, and a fake failing launch
-printed its `not ok` lines, child exit status, phase and trace through
-`run-test.sh --xvfb`.
+`tests/meson/run-test.sh` keeps a `--xvfb` child's stderr connected to the
+caller and emits structured `FAILURE` diagnostics with status, command,
+phase, elapsed time, limit, display, profile, load and tracked processes.
+`tests/pytest/tap_runner.py` keeps pytest node IDs and captured output in the
+`#` diagnostic blocks while stdout carries only TAP case paths.
+`tools/meson-test-selection.sh` prints the failed test's full stdout and
+stderr from Meson's JSON test log on any failure, falling back to the
+`result` field for Meson versions before `is_fail` was added, so Meson's
+failure snippet cannot truncate or omit them in CI, the archive check or
+local runs.
 
 `tools/test-report.py` reads Meson JSON, TAP, `run-test.sh` diagnostics and
 raw CI logs. Failure reports include the case, build/profile, display, load or
@@ -530,15 +655,14 @@ failure with leaked children no longer keep Meson's output pipes open.
 Tests can report the current phase by writing a short label to
 `$XMMS_TEST_PHASE_FILE`, which the runner creates in the private temporary
 directory and includes in timeout, watchdog and signal diagnostics. C spawn
-tests use `test_set_phase()`; `test-window-recovery-behavior-e2e` reports
-display setup before each `XOpenDisplay`, window launch, settling, drag,
-bring-into-view and quit phases. The shared spawn helper also sets
-`PR_SET_PDEATHSIG` and verifies the original parent PID on children so a
-crashed test does not leave a player or window manager behind. The Xvfb/X11
-e2e audit found no unbounded event waits: the only `XNextEvent` calls drain
-events after `XPending` in tests, or belong to standalone `mini-wm`. Blocking
-`XOpenDisplay` or `XSync` calls are bounded by the runner deadline and
-session/token cleanup. `test-runner-timeout` deterministically exercises a
+tests use `test_set_phase()`; pytest scenarios keep their case and captured
+output in TAP diagnostics while the runner owns display and deadline
+reporting. The shared spawn helper also sets `PR_SET_PDEATHSIG` and verifies the original
+parent PID on children so a crashed test does not leave a player or window
+manager behind. Xvfb/X11 e2e waits stay bounded: `XNextEvent` calls drain
+events after `XPending` in tests or belong to standalone `mini-wm`, and
+blocking `XOpenDisplay` or `XSync` calls are bounded by the runner deadline
+and session/token cleanup. `test-runner-timeout` deterministically exercises a
 TERM-ignoring fake stuck test and child tree, leaked stdout children, processes
 that escape their process group or session (including a clean-environment
 session escape), Xvfb timeout cleanup, setup lock
@@ -547,70 +671,22 @@ temporary-path cleanup, and SIGSTOP-frozen runner watchdog recovery with
 diagnostics. `test-runner-xvfb` covers normal, aborted and
 SIGKILLed runner display lifecycle.
 
-The other flaky CI tests in the epic were checked under repetition and
-load on 2026-12-30. The stale-snapshot test failed 697 times in 6,949 runs
-across 40 CPU-pinned workers before its expectation moved, then passed
-10,538 runs. `test-enlarge-wm-layout` passed 10 consecutive runs beside 8
-CPU spinners, with the slowest at 11.74 s. The CVR default-layout e2e
-failed on run 2 beside 8 CPU busy loops before polling was added, then
-passed 8 consecutive load runs covering all scale cases and group move.
 
-### Warm-build measurements
+### Build and test measurements
 
-Warm, no-rebuild samples on 2026-12-24 used GCC 15.3.0, Meson 1.10.1,
-FFmpeg 8.1.2, a debugoptimized build with AAC and ffaudio enabled, and Meson's
-default parallel test execution. These are wall-clock observations rather than
-enforced limits. Rows through simulated output are the `f291ead` baseline. The
-last row measures the current 16-test fast selection with shared variations.
-
-| Selection | Tests | Measured | Target |
-| --- | ---: | ---: | ---: |
-| Required PR total | 114 | 219.56 s | existing job timeout |
-| PR fast | 15 | 9.21 s | 30 s |
-| Local standard | 25 | 9.30 s | 1 min |
-| Local full | 28 | 9.49 s | 10 min |
-| Damage | 6 | 8.94 s | none |
-| Simulated output | 6 | 8.82 s | none |
-| PR fast with shared variations | 16 | 17.14 s | 30 s |
-
-The December 24 warm run passed all 16 fast tests in 17.14 s, 12.86 s below
-the 30-second target. The combined selection changed after this measurement.
-
-The 30-second target applies to `audio-fast` alone. The baseline combined PR
-selection also included non-audio tests. Its measured 219.56 s runtime is
-recorded here rather than enforced as a new threshold. The baseline run passed all 99 non-audio and 15
-fast-audio tests. Full-selection list verification also matched all 128
-unrestricted tests.
-
-On 2026-12-30, warm local GCC 15.3.0 and Meson 1.10.1 runs on an enabled
-debugoptimized build measured the previous 37-test PR selection at 67.22 s and
-the updated 43-test selection at 63.51 s with `--num-processes 4`. The updated
-selection passed 23 core and 19 fast-audio tests; the host lacked Ogg Vorbis
-development files, so one documented optional feature test skipped. The
-release-gates Clang run installs that dependency and sets
-`XMMS_PR_REQUIRE_RESULTS=1`, which rejects that skip.
-
-On 2026-12-30, a warm local GCC 15.3.0 / Meson 1.10.1 debugoptimized
-`build/ci` run compared the nine affected UI full matrices with their
-representative registrations using `--num-processes 1` and the runner's
-private profiles and Xvfb displays. All nine passed on the first attempt in
-each schedule. The full run took 218.22 s and launched 130 player processes;
-the representative run took 81.93 s and launched 44. For the five initial
-targets (window startup, first drag, snap, resize and 100k search), the same
-comparison was 165.92 s / 95 launches versus 57.09 s / 29 launches. The
-per-test serial times were: startup 45.81 s to 10.20 s, first drag 27.48 s to
-10.19 s, snap 55.95 s to 17.32 s, resize 18.33 s to 17.32 s, search 18.35 s
-to 2.06 s, placement/upgrade 15.30 s to 5.11 s, CVRLayout 12.24 s to 6.13 s,
-scale layout/restart 19.37 s to 8.17 s, and recovery 5.11 s to 5.12 s
-(unchanged three cases). The complete matrices remain in full and nightly
-runs; the split changes PR selection only. `test-ui-schedule` and the
-selection contract tests passed; the local strict PR audio run had one
-documented host Vorbis-comment skip and one transient `test-codec-file-info`
-SIGSEGV that passed immediately on rerun.
+The current Meson build and test baseline, the declared 2x regression
+thresholds and the post-batch comparison are recorded in
+[build-baseline.md](build-baseline.md) and
+[docs/measurements/2027-01-01-tzkp-build-test-baseline.md](measurements/2027-01-01-tzkp-build-test-baseline.md) /
+[docs/measurements/2027-01-01-tzkp-post-batch-build-test.md](measurements/2027-01-01-tzkp-post-batch-build-test.md).
+Reproduce with `tools/bench-meson.py` and `tools/bench-tzkp-workloads.py`
+against clean extracted revisions; raw samples live beside the reports.
+These measurements are evidence and comparison thresholds, not CI wall-clock
+assertions.
 
 Standard builds enable ffaudio and require FFmpeg because it provides WAV,
-AAC/ALAC and Vorbis playback after the legacy plugin retirements. A minimal
-build configured with `-Dffaudio=disabled` skips `test-ffaudio`,
+AAC/ALAC, MPEG audio and Vorbis playback. A minimal build configured with
+`-Dffaudio=disabled` skips `test-ffaudio`,
 `test-ffaudio-configure`, `test-ffaudio-file-info`, `test-ffaudio-network`,
 `test-ffaudio-ownership`, `test-ffaudio-playlist`, `test-ffaudio-variations`,
 and `test-ffaudio-format-policy` wherever selected; full also skips
@@ -827,6 +903,43 @@ executed `testlog.json` with the expected inventory. Optional feature tests
 undocumented skips fail inventory verification. `just ci` runs the same
 verification as CI for a complete executed result set.
 
+### Expected inventory schema
+
+`tests/expected-inventory.json` is the independent source for test identity,
+selection and skip expectations; `tools/check-test-inventory.py` validates it
+against Meson introspection or `meson test --list` and against
+`testlog.json`. Its top-level fields are:
+
+- `tests`: one entry per registered test keyed by Meson test name. Each entry
+  has `suites` (must match Meson registration), `policy` (`required` or
+  `optional`), optional `skip_policies` for optional tests with exact `reason`
+  text and either `missing_command` or `absent_artifacts`, `required_cases`
+  (TAP paths that must execute and pass), optional `exact_cases: true` to
+  reject any unlisted executed case, and `allowed_case_skips` with exact
+  `case`/`reason` pairs for documented optional case skips. Required tests
+  cannot skip; required cases cannot skip; undocumented test or case skips,
+  duplicate TAP identities, missing required cases and unlisted exact cases
+  fail validation.
+- `smoke`: the canonical smoke suite names; must match the tests carrying the
+  `smoke` suite.
+- `pr`: `core` required PR tests, `suites` such as `audio-fast`, and
+  `areas` targeted additions for changed-path areas. `pr-deferred` and
+  `quarantine.entries` govern temporary deferral; every quarantine entry needs
+  `test`, owner, defect issue, UTC expiry, observed-failure evidence,
+  assessment, equivalent protection and `local_command`.
+- `ui_case_sets`: representative/full UI case mapping and matrix counts for
+  PR/ nightly schedules.
+- `nightly`: check metadata, artifacts, `results_path` and expected coverage
+  including the preserved archive `*/meson-logs/testlog.json`.
+- `version`: inventory schema version.
+
+When adding or replacing a test, update its entry and any `pr`/`ui_case_sets`/
+`nightly` metadata together with `tests/meson.build` and
+`docs/test-classification.md`/`.json`. Inspect selection and quarantine
+metadata without running tests via
+`sh tools/meson-test-selection.sh <build-dir> pr --list` and
+`sh tools/meson-test-selection.sh --check-quarantine`.
+
 ### Test environment and profiles
 
 `tests/meson/run-test.sh` starts every test with a fresh private profile.
@@ -943,16 +1056,24 @@ GCC full test run and adds comprehensive development coverage without
 becoming release automation:
 
 - GCC full selection on Ubuntu 24.04 (`Nightly Meson build`), including the
-  deferred UI matrices, audio full/corrupt/output suites and the 100k UI
-  search. The existing `--check-deferred` and `--report-quarantine` checks
-  remain.
+  deferred UI matrices, audio full/corrupt/output suites, the migrated pytest
+  scenarios and the 100k UI search. The job restores the shared uv cache and
+  runs `tools/ci-provision-pytest.sh` before the suite, so a missing or stale
+  pytest environment fails instead of skipping as 77. The existing
+  `--check-deferred` and `--report-quarantine` checks remain.
 - Clang full selection with the shared compiler cache (`Nightly Clang full
   suite`), covering the compiler compatibility matrix.
 - FFmpeg 6.1 enabled on Ubuntu 24.04 and FFmpeg 8 enabled on Ubuntu 26.04
   (`Nightly FFmpeg * enabled`) plus the minimal-dependency build without
   optional FFmpeg, ALSA, OpenGL, MikMod or the Vorbis comment editor
   (`Nightly minimal dependencies`).
-- The offline source archive on Ubuntu 24.04 (`Nightly offline archive`).
+- The offline source archive on Ubuntu 24.04 (`Nightly offline archive`). The
+  job warms the same uv cache with `tools/ci-provision-pytest.sh`; full
+  archive verification provisions the extracted tree's locked pytest
+  environment offline into a venv outside the extracted source and stages
+  `meson-logs/*.json`, including `testlog.json`, under
+  `archive-verification-logs/*/meson-logs/` before cleanup for the coverage
+  report.
 - Bounded ASan and UBSan smoke stress checks plus the extended audio stress
   and sanitizer matrix (`Nightly stress and sanitizers`, `xmms-classic-tqz.34`)
   described below.
@@ -1095,21 +1216,18 @@ evidence with an owner, defect issue, expiry, assessment, protection and local
 reproduction command; a passing retry is not evidence. Keep the failing case
 in nightly and restore PR blocking when the fix lands.
 
-Before this batch, nightly ran the GCC full suite, archive verification and a
-Clang cache warm without a unified coverage report, compatibility/dependency
-or bounded stress jobs. After it, those matrices run nightly and the report
-proves moved cases executed. Retained coverage is the GCC full suite, archive
-and quarantine/deferred checks plus the new Clang, FFmpeg 6.1/8, minimal and
-stress checks. Rollback is limited to removing the added jobs and
+Nightly retains the GCC full suite, archive and quarantine/deferred checks
+plus the Clang, FFmpeg 6.1/8, minimal and stress matrices, with the locked
+pytest environment provisioned before they run and the archive testlog
+preserved. Rollback is limited to removing the added jobs and
 `nightly-coverage-report` step from `.github/workflows/nightly.yml`, the
 `nightly` metadata in `tests/expected-inventory.json`, and
 `tools/nightly-report.py`, `tools/nightly-status.sh`,
 `tools/nightly-stress.sh`, `tools/nightly-audio-stress.py`,
 `tests/test-audio-stress.c`, `tests/test-audio-sanitizer.c`, their Meson
 registrations and inventory entries, and `tests/test-nightly-*.sh`; the
-existing GCC full, archive, Clang cache,
-quarantine and deferred-selection behaviour remain intact, and PR selection is
-unchanged.
+existing GCC full, archive, Clang cache, quarantine and deferred-selection
+behaviour remain intact, and PR selection is unchanged.
 
 ## Real audio hardware and live radio
 
@@ -1125,5 +1243,13 @@ CI safety rules.
 
 `just dist` verifies the distributed source archive from a clean extraction:
 offline Meson setup, compile, required tests, staged install, build cleanup,
-source integrity and checksums. See [BUILDING.md](BUILDING.md) for source
-archive details.
+source integrity and checksums. Full verification requires `uv` and either a
+warm uv cache (warm it once with `tools/ci-provision-pytest.sh`) or an existing
+environment; `tools/source-archive.sh` provisions the extracted tree's locked
+pytest environment offline into a temporary venv outside the extracted source,
+so the source manifest stays clean, and stages `meson-logs/*.json` (including
+`testlog.json`) before cleanup. Missing uv or a cold cache fails with an
+actionable message and never falls back to a global pytest.
+`XMMS_ARCHIVE_TEST_SELECTION=pr` runs packaging-only checks without player
+tests. See [BUILDING.md](BUILDING.md) for archive details and
+[dev-profiles.md](dev-profiles.md) for the `just dist` workflow.

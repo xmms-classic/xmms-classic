@@ -26,8 +26,13 @@ description and acceptance criteria. If the reference is ambiguous, ask.
   run the recommended checks: focused `just test <name>` or `just smoke` for
   player code, standalone tests for agent tooling, and proofreading plus the
   encoding guard for docs. Skip whole-tree player gates for non-player diffs.
-  Add new tests to `tests/meson.build` and `tests/expected-inventory.json`
-  when needed.
+  Choose native or pytest from `docs/test-classification.md`; add tests to
+  `tests/meson.build` (non-default targets with explicit `depends:`) and
+  `tests/expected-inventory.json` (suites, policy, exact cases and skip rules),
+  and keep `docs/test-classification.*` current. Run pytest scenarios through
+  the locked uv environment (`tools/provision-pytest-env.sh`; `just test`
+  provisions `.venv` on first use); never call a global `pytest` or edit
+  `uv.lock` by hand.
 - Run `just lint` when C code or release tooling changed and handle relevant
   sanitizer/audio checks from the ticket. Do not ignore reproducible failures.
 - Report verification as separate local checks, skips with reasons, and pinned

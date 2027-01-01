@@ -37,7 +37,9 @@ Find a tight pass/fail signal that goes red on this exact bug before forming a
 theory. Prefer the cheapest XMMS Classic seam that exercises the real bug:
 
 1. Focused C/GLib test through an existing harness (`tests/input-harness.*`,
-   plugin or model seam), run with `just test <name>`.
+   plugin or model seam) or a black-box pytest scenario under `tests/pytest/`,
+   run with `just test <name>` (it freshens on-demand targets and provisions the
+   locked uv environment; see `docs/TESTING.md` and `docs/test-classification.md`).
 2. A bounded reproduction using `just test-audio-output` or a fake
    `OutputPlugin` clock/backpressure/error path instead of a live sound server.
 3. Generated audio fixture test using `tests/audio-fixture.h` or the existing
@@ -104,14 +106,20 @@ record that as an architecture finding rather than adding a misleading test.
 
 When a correct seam exists:
 
-1. Turn the minimized repro into a failing test at that seam. Register new
-   tests in `tests/meson.build` and `tests/expected-inventory.json` when
-   needed.
+1. Turn the minimized repro into a failing test at that seam, choosing native
+   or pytest from `docs/test-classification.md`. Register new tests in
+   `tests/meson.build` (non-default targets with explicit `depends:`) and
+   `tests/expected-inventory.json`, and update the classification record when
+   the test is added or replaced. Run pytest scenarios through the locked uv
+   environment, never a global `pytest`.
 2. Watch it fail. If code or fixture mutation forced the red, prove the
    mutation landed against a pristine copy.
 3. Apply the smallest fix.
 4. Watch the test pass and rerun focused checks (`just test <name>`,
-   `just lint`; `just asan`/`ubsan`/`tsan`/`valgrind` if relevant).
+   `just lint`; `just asan`/`ubsan`/`tsan`/`valgrind` if relevant). If a
+   pytest environment is missing or stale, run
+   `tools/provision-pytest-env.sh` (or `--offline` once warm); do not fall
+   back to a global pytest.
 5. Rerun the original feedback loop against the unminimized scenario.
 
 Preserve plugin ABI, exported symbols, socket framing, configuration paths,

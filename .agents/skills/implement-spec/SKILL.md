@@ -45,8 +45,10 @@ if a blocker or ownership conflict requires more investigation.
    - follow `AGENTS.md`, `docs/STANDARDS.md` and `docs/parallel-development.md`;
      use `graft ask "<question>" --source` first for structure, behavior and
      change impact. Finish discovery before editing;
-   - work test-first with Meson only. Use `just checks-for-diff` and follow
-     `AGENTS.md` for focused checks, `unslop` and Conventional Commits;
+   - work test-first with Meson only, choosing native or pytest scenarios from
+     `docs/test-classification.md`; run Python scenarios through the locked uv
+     environment and never call global `pytest`. Use `just checks-for-diff` and
+     follow `AGENTS.md` for focused checks, `unslop` and Conventional Commits;
    - merge any newer integration tip, rerun affected checks, push to `origin`
      and report branch, commit, changed paths, risks, checks and blockers.
      Follow `docs/agents/verification-reports.md` for evidence.

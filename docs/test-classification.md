@@ -1,19 +1,19 @@
-# Test classification and pytest migration batches
+# Test classification and native test policy
 
-Ticket xmms-classic-tzkp.1.2. Every configured test name from
-`tests/meson.build` (235 `test()` registrations, joined with
-`tests/expected-inventory.json` by name) appears once below with a
-classification and a reason. Machine-readable copy:
-[test-classification.json](test-classification.json). No test behavior
-changed in this ticket.
+Every configured test name from `tests/meson.build` (235 `test()`
+registrations, joined with `tests/expected-inventory.json` by name) appears
+once below with its classification and a reason. Machine-readable copy:
+[test-classification.json](test-classification.json). The classification was
+introduced by xmms-classic-tzkp.1.2 and refreshed after the pytest migration
+batches in xmms-classic-tzkp.3.7. It records the current tree rather than
+migration instructions.
 
 ## Method and check
 
-Classification is joined to the configuration: the target, suites,
-policy, timeout and runner flags come from
-`meson introspect --tests <builddir>` on a configured build, the suites
-and policy from the expected inventory. Re-verify with plain python3,
-no uv and no pytest:
+Classification is joined to the configuration: the target, suites, policy,
+timeout and runner flags come from `meson introspect --tests <builddir>` on a
+configured build, the suites and policy from the expected inventory.
+Re-verify with plain python3, no uv and no pytest:
 
 ```sh
 meson introspect --tests build/<profile> > /tmp/tests.json
@@ -31,13 +31,18 @@ EOF
 
 - **pytest** — black-box behavior observable through the player CLI or
   process, files, the control socket, the X display, UI workflows or
-  generated media.
+  generated media. These scenarios live under `tests/pytest/` and run through
+  the locked uv environment and TAP launcher described in [TESTING.md](TESTING.md#python-tests-with-uv-and-pytest).
 - **native** — ownership and lifetime, ABI, callbacks, GTK threading,
-  real-time clock and backpressure, low-level structures, byte-exact
-  pixel or audio checks, sanitizer and Valgrind internals, and the
-  build, lint, runner and packaging tooling contracts.
-- **split** — black-box parts move to pytest while native assertions
-  stay in C.
+  real-time clock and backpressure, low-level structures, byte-exact pixel or
+  audio checks, sanitizer and Valgrind internals, and the build, lint, runner,
+  packaging and pytest-tooling contracts. The `test-pytest-*` registrations
+  stay classified native; the harness tests exercise the pytest runner and
+  wiring, while `test-pytest-enqueue-cases` covers the remote-enqueue
+  scenario through it.
+- **split** — a black-box interaction moved to pytest while byte-exact
+  assertions stayed native; the current tree records both halves as separate
+  tests, so no entry remains split.
 
 Native retention criteria:
 
@@ -51,77 +56,91 @@ Native retention criteria:
 
 Summary: native 196, pytest 39, split 0, total 235.
 
-## Known verification gaps
+## Replacing a native test or adding a test
 
-- prefs-save slow-apply-close abort: test-prefs-save-local and test-prefs-save-trace are in-process natives; the abort scenario has no passing evidence recorded yet.
-- output-pacing required-skip: test-output-pacing carries --require but skips without its device pacing condition; its required result is unproven.
-- archive testlog.json: nightly results_path results/testlog.json is not retained by the archive worker, so nightly-only failures cannot be diffed.
+Choose the layer from the classification rules. A black-box scenario that can
+observe the player process, CLI, files, control socket, display or generated
+media belongs in `tests/pytest/`; keep native C/GLib when it asserts in-process
+widget state, callbacks, plugin ABI, byte-exact pixels or PCM, sanitizer
+internals or a tooling contract. When splitting a native driver, keep the
+byte-exact parity test native and move only the spawn-and-interact cases.
 
-## Migration batches (in order)
+To replace a native test:
 
-No migration quota; each batch lands only with its verification steps
-green and the replaced native scenarios removed or narrowed in the
-same change. Batches 1-4 are pytest moves; batch 5 splits two tests.
+1. Add the pytest scenario under `tests/pytest/` with stable case paths
+   (see [TESTING.md](TESTING.md#adding-a-python-scenario-and-case-path)),
+   register it in `tests/meson.build` with explicit `depends:` on every built
+   binary, plugin stage or fixture, and add the exact `required_cases` (and
+   `exact_cases: true` where appropriate) to `tests/expected-inventory.json`.
+2. Run `just test <test-name>` while iterating; this freshens on-demand
+   artifacts and provisions the locked uv environment. Confirm failure
+   controls on a mutated expectation before deleting the old driver.
+3. Update this document and `test-classification.json` together, remove the
+   replaced native driver only after the pytest cases pass, and keep any
+   retained native core documented in the reason column.
+4. Run the affected native selection and `sh tools/ci-steps.sh meson-test build/ci full`
+   before closing a broad batch.
+
+When adding any test, keep test-only targets `build_by_default: false`, declare
+`depends:`, update `pr`/`ui_case_sets`/`nightly` inventory metadata when
+selection changes, and preserve the skip policy: required tests and required
+cases may not skip; optional tests need an exact documented reason plus a
+`missing_command` or `absent_artifacts` condition. Required PR coverage and
+the skipped-case rules are in [TESTING.md](TESTING.md#required-pr-and-manual-selections).
+
+## Closed verification gaps
+
+The three gaps recorded at classification are closed:
+
+- **prefs-save slow-apply-close abort** — closed-peer control writes now
+  return quietly without a fatal warning (covered by `test-ctrlproto` quiet
+  close cases), and `/prefs-save/slow-apply-close` is a required case in
+  `test-prefs-save-local`.
+- **output-pacing required-skip** — `test-output-pacing` runs both
+  `/output-pacing/plugin-paces-playback` and
+  `/output-pacing/failing-control-violates-clock` against the simulated output
+  fixture; a pacing failure fails the case, and only an absent ALSA plugin
+  keeps the registration skip.
+- **archive testlog.json** — `tools/source-archive.sh` stages
+  `meson-logs/*.json` before cleanup, so full archive verification preserves
+  `meson-logs/testlog.json`, and the nightly archive check reads
+  `*/meson-logs/testlog.json`.
+
+## Migration batches (completed)
+
+The batches below were the pytest migration plan; all landed and the replaced
+native scenarios were removed or narrowed in the same change. Test names and
+current classification remain authoritative in the table.
 
 ### B1: CLI launch and remote enqueue
 
 Rationale: Black-box launch and CLI scenario observable from the spawned player process, its files and the control socket.
 
-Starting files: `tests/pytest/test_cli.py`, `tests/pytest/test_bare_launch.py`, `tests/pytest/test_profile_launch.py`, `tests/pytest/test_remote_enqueue.py`, `tests/pytest/test_profile_coexistence.py`, `tests/pytest/test_two_core_launch.py`, `tests/pytest/test_prefs_launch.py`, `tests/pytest/test_hidpi_startup.py`, `tests/pytest/test_wmxmms_dock.py`. `tests/test-wmxmms-playback` stays native (in-process playback client protocol).
-
-Verify: run the new pytest files directly with
-`python3 -m pytest tests/pytest` (no uv), then
-`meson test -C build/<profile>` for the retained native selection of
-the touched areas, and `sh tools/ci-steps.sh meson-test build/ci full`
-before closing the batch.
+Outcome: `tests/pytest/test_cli.py`, `test_bare_launch.py`, `test_profile_launch.py`, `test_remote_enqueue.py`, `test_profile_coexistence.py`, `test_two_core_launch.py`, `test_prefs_launch.py`, `test_hidpi_startup.py` and `test_wmxmms_dock.py` carry the migrated cases. `test-cmdline-launch` keeps the native deny-self-socket and playqueue cases; `test-wmxmms-playback` stays native.
 
 ### B2: Shell-driven window scenarios
 
-Rationale: XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.
+Rationale: XTest-driven scenarios against real spawned windows over Xvfb; user-observable UI workflows.
 
-Starting files: `tests/test-dock-resnap.*`, `tests/test-window-drag.*`, `tests/test-window-cover-drag.*`, `tests/test-window-positions.*`, `tests/test-window-startup-e2e.*`, `tests/test-window-startup-e2e-representative.*`, `tests/test-window-startup-scale-e2e.*`, `tests/test-window-recovery-e2e.*`, `tests/test-window-recovery-behavior-e2e.*`, `tests/test-window-monitor-recovery-e2e.*`, `tests/test-first-drag-e2e.*`, `tests/test-first-drag-e2e-representative.*`, `tests/test-placement-cancel-e2e.*`, `tests/test-placement-cancel-e2e-representative.*`, `tests/test-coverviewerxp-resize.*`, `tests/test-coverviewerxp-resize-representative.*`, `tests/test-coverviewerxp-snap.*`, `tests/test-coverviewerxp-snap-representative.*`, `tests/test-cvr-default-e2e.*`, `tests/test-cvr-default-layout-e2e.*`, `tests/test-cvr-default-layout-e2e-representative.*`, `tests/test-cvr-upgrade-e2e.*`, `tests/test-enlarge-wm-layout.*`, `tests/test-playlist-snap.*`, `tests/test-scale-layout-restart.*`, `tests/test-scale-manual-match.*`, `tests/test-scale-seams.*`.
-
-Verify: run the new pytest files directly with
-`python3 -m pytest tests/pytest` (no uv), then
-`meson test -C build/<profile>` for the retained native selection of
-the touched areas, and `sh tools/ci-steps.sh meson-test build/ci full`
-before closing the batch.
+Outcome: window, geometry, dock-resnap, drag, placement, recovery and CoverViewerXP snap/resize scenarios live under `tests/pytest/`. `test-cvr-default-e2e`, `test-cvr-default-layout-e2e`, `test-cvr-default-layout-e2e-representative` and `test-cvr-upgrade-e2e` stayed native after source review.
 
 ### B3: Menus, dialogs, popups and preferences UI
 
-Rationale: XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.
+Rationale: XTest-driven scenarios against real spawned windows over Xvfb; user-observable UI workflows.
 
-Starting files: `tests/test-save-dialog.*`, `tests/test-popup-interaction.*`, `tests/test-eq-presets-popup.*`, `tests/test-jtf-search-ui.*`, `tests/test-jtf-search-ui-representative.*`, `tests/test-menu-flyout.*`, `tests/test-menu-flyout-edge.*`, `tests/test-menu-popup.*`, `tests/test-popup-position.*`, `tests/test-keyboard-shortcuts.*`, `tests/test-filebrowser.*`, `tests/test-prefs-preset-live.*` (migrated to `tests/pytest/test_prefs_preset_live.py`), `tests/test-vis-window-keep-awake.*`; `tests/test-prefplugin*`, `tests/test-prefs-general-reload.*` and `tests/test-plugin-config-saves*` reclassified native after source review (in-process widget, callbacks, plugin ABI and byte-exact audio).
-
-Verify: run the new pytest files directly with
-`python3 -m pytest tests/pytest` (no uv), then
-`meson test -C build/<profile>` for the retained native selection of
-the touched areas, and `sh tools/ci-steps.sh meson-test build/ci full`
-before closing the batch.
+Outcome: `tests/pytest/test_save_dialog.py`, `test_popup_interaction.py`, `test_eq_presets_popup.py`, `test_jtf_search_ui.py`, `test_jtf_search_ui_representative.py`, `test_keyboard_shortcuts.py` and `test_prefs_preset_live.py` carry the migrated cases. `test-menu-flyout`, `test-menu-flyout-edge`, `test-menu-popup`, `test-popup-position`, `test-filebrowser`, `test-prefplugin*`, `test-prefs-general-reload`, `test-plugin-config-saves*` and `test-vis-window-keep-awake` stayed native after source review.
 
 ### B4: Media and file-info black-box scenarios
 
-Rationale: Black-box media and file-info scenario through the player process and generated media files; moves to pytest.
+Rationale: Reclassified native after source review: the ffaudio and file-info drivers call in-process plugin/GTK/work APIs or assert byte-exact PCM.
 
-Starting files: `tests/test-ffaudio-configure.*`, `tests/test-ffaudio-file-info.*`, `tests/test-ffaudio-ownership.*`, `tests/test-ffaudio-variations.*`, `tests/test-file-info-async.*`, `tests/test-vorbis-fileinfo-async.*` (reclassified native after source review: in-process plugin/GTK/work APIs and byte-exact PCM; no pytest migration).
-
-Verify: run the new pytest files directly with
-`python3 -m pytest tests/pytest` (no uv), then
-`meson test -C build/<profile>` for the retained native selection of
-the touched areas, and `sh tools/ci-steps.sh meson-test build/ci full`
-before closing the batch.
+Outcome: no pytest migration; the drivers remain native.
 
 ### B5: Split follow-ups: keep pixel parity native
 
-Rationale: Split: the spawn-and-interact part moves to pytest; the byte-exact pixel or frame parity assertions stay native in C.
+Rationale: The spawn-and-interact part moved to pytest; byte-exact pixel assertions stayed native in C.
 
-Starting files: `tests/pytest/test_playlist_wheel.py`, `tests/pytest/test_vis_launch.py`; native parity stays in `tests/test-playlist-wheel-parity` (driver `tests/test-playlist-wheel.c`) and `tests/test-vis-launch-parity` (narrowed driver `tests/test-vis-launch.c`).
-
-Verify: run the new pytest files directly with
-`python3 -m pytest tests/pytest` (no uv), then
-`meson test -C build/<profile>` for the retained native selection of
-the touched areas, and `sh tools/ci-steps.sh meson-test build/ci full`
-before closing the batch.
+Outcome: `tests/pytest/test_vis_launch.py` and `tests/pytest/test_playlist_wheel.py` carry the interaction cases; `test-vis-launch-parity` (`tests/test-vis-launch.c`) and `test-playlist-wheel-parity` (`tests/test-playlist-wheel.c`) keep native pixel parity.
 
 ## Per-test classification
 
@@ -244,7 +263,7 @@ before closing the batch.
 | `test-menu-flyout` | tests/test-menu-flyout | ui | optional | --xvfb | native | In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native. | - |
 | `test-menu-flyout-edge` | tests/test-menu-flyout-edge | ui | optional | --xvfb | native | In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native. | - |
 | `test-menu-popup` | tests/test-menu-popup | ui | optional | --xvfb | native | In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native. | - |
-| `test-opengl-quit` | plugins/Visualization/libogl_spectrum.so | integration plugins ui | optional | --xvfb --require | pytest | black-box quit contract | - |
+| `test-opengl-quit` | tests/pytest/test_opengl_quit.py | integration plugins ui | optional | --xvfb --require | pytest | black-box quit contract | - |
 | `test-opengl-resize` | plugins/Visualization/libogl_spectrum.so | pixel plugins ui | optional | --require | native | byte-exact pixel | - |
 | `test-output-coherence` | tests/test-output-coherence | audio audio-full audio-output audio-standard unit | required | - | native | byte-exact audio | - |
 | `test-output-convert` | tests/test-output-convert | audio audio-full audio-standard unit | required | - | native | byte-exact audio | - |
@@ -271,9 +290,9 @@ before closing the batch.
 | `test-plugin-config-saves-opengl` | plugins/Visualization/libogl_spectrum.so | plugins ui | optional | --xvfb --require | native | In-process plugin ABI test dlopens the OpenGL visualization plugin, drives its configure dialog and asserts saved config contents with GTK widget state; plugin ABI and widget internals stay native. | - |
 | `test-plugin-config-writer-guard` | python3 | portability unit | required | - | native | in-process core unit | - |
 | `test-pytest-cli-cases` | tests/pytest/test_cli.py | smoke unit | required | -k help or version | native | pytest tooling contract | - |
-| `test-pytest-enqueue-cases` | tests/pytest/test_remote_enqueue.py | integration ui | optional | --xvfb | native | pytest tooling contract | - |
+| `test-pytest-enqueue-cases` | tests/pytest/test_remote_enqueue.py | integration ui | required | --xvfb | native | pytest tooling contract | - |
 | `test-pytest-env-guard` | tests/test-pytest-env-guard.py | portability unit | required | - | native | pytest tooling contract | - |
-| `test-pytest-sample-cases` | tests/pytest/test-sample-cases.py | portability unit | optional | -k passes or writes_wav or parametrized | native | pytest tooling contract | - |
+| `test-pytest-sample-cases` | tests/pytest/test-sample-cases.py | portability unit | required | -k passes or writes_wav or parametrized | native | pytest tooling contract | - |
 | `test-pytest-tap-mapping` | tests/test-pytest-tap-mapping.py | portability unit | required | --timeout 170 | native | pytest tooling contract | - |
 | `test-pytest-wiring` | tests/test-pytest-wiring.py | portability unit | required | --timeout 170 | native | pytest tooling contract | - |
 | `test-plugin-dialog` | tests/test-plugin-dialog | integration ui | optional | --xvfb | native | in-process GTK widget | - |

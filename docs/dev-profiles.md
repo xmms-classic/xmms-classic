@@ -19,13 +19,13 @@ remain the direct interface: each profile configures `build/<profile>/` and
 | `just setup [profile]` | Configure `build/<profile>/` (`debug` default; also `release`, `debugoptimized`, `asan`, `ubsan`, `tsan`, `coverage`, `ci`). |
 | `just build [profile]` | Configure a missing profile, then build through the shared native slot, per-worktree lock, 10-minute bounds and profile logs. `XMMS_BUILD_JOBS` may lower the approved six-job cap. |
 | `just run [profile] [args...]` | Build, release the slot and lock, then launch `build/<profile>/xmms/xmms-classic` with the worktree's `XMMS_USER_DIR`/`TMPDIR` and `XMMS_SOCKET_ABSTRACT` cleared. |
-| `just test [--verbose] [test names...]` | Build the selected profile (`XMMS_PROFILE`, default `debug`) through the scheduler, then run focused Meson tests with `--no-rebuild` under bounds. With no names it runs the canonical `smoke` suite. Successful non-terminal runs print a compact summary; `--verbose` or `XMMS_VERBOSE=1` prints the full Meson output. |
-| `just test-suite <suite>` | Run one canonical Meson suite: `unit`, `integration`, `plugins`, `audio`, `audio-stress`, `ui`, `pixel`, `smoke`, `packaging`, or `portability`. Unknown suites are rejected. |
+| `just test [--verbose] [test names...]` | Build the selected profile (`XMMS_PROFILE`, default `debug`) and the selected tests' non-default artifacts on demand through the scheduler, then run focused Meson tests with `--no-rebuild` under bounds. With no names it runs the 11-test canonical `smoke` suite. Pytest-backed selections provision the locked `.venv` on first use through `tests/meson/run-test.sh` and run through `tests/pytest/run-cases.sh`. Successful non-terminal runs print a compact summary; `--verbose` or `XMMS_VERBOSE=1` prints the full Meson output. |
+| `just test-suite <suite>` | Run one canonical Meson suite: `unit`, `integration`, `plugins`, `audio`, `audio-stress`, `ui`, `pixel`, `smoke`, `packaging`, or `portability`, or a named audio selection or shared `pr`/`full` selection. Freshens the selected artifacts before the bounded `--no-rebuild` run. Unknown suites are rejected. |
 | `just test-audio-library PATH [args...]` | Build the selected profile, then scan an explicit local music directory read-only through the built XMMS input plugins with a discard sink. It never follows symlinks, contacts network services or writes settings/playlists/reports; counts print only aggregate outcomes and local paths stay local. |
-| `just smoke` | Run the canonical ten-test smoke suite through the Meson test runner; GUI tests start their own Xvfb as needed. |
+| `just smoke` | Run the canonical 11-test smoke suite through the Meson test runner, freshening on-demand targets first; GUI tests start their own Xvfb as needed. |
 | `just check` | Run the local verification gate in order: build `debug`, `just lint`, and the `smoke` suite. Compose existing recipes, fail fast, and print each step. |
-| `just preflight` | Run the deterministic offline final-revision preflight on the incremental `build/preflight/` profile. It checks required prerequisites, the four static guards, the Cppcheck baseline, changed-code quality checks, an explicit ffaudio-enabled build, the shared PR selection and the offline packaging contract suite, then verifies selected results, required TAP cases and enabled-feature skips. Fails on missing prerequisites, required or unexpected skips, failed checks and missing enabled-feature artifacts; reports selected tests, slowest checks, documented optional feature skips and elapsed time. |
-| `just ci` | Run the full required verification with the same commands GitHub Actions runs (shared `tools/ci-steps.sh` steps): the ci.yml encoding, comment-ratio, file-length and architecture guards; C lint; the offline source archive verification; the Meson dual build with GCC and Clang (an absent Clang is an honest skip, never an install); and the FFmpeg-enabled (8.x locally, 6.1 or 8.x in CI) and FFmpeg-minimal build checks that fail unexpected skips. Runs natively under the shared native slot and the approved gate bound, keeps credentials and publishing in the workflows. |
+| `just preflight` | Run the deterministic offline final-revision preflight on the incremental `build/preflight/` profile. It checks required prerequisites, the four static guards, the Cppcheck baseline, changed-code quality checks, an explicit ffaudio-enabled build, the shared PR selection (35 core tests and 18 `audio-fast` tests) and the 10-test offline packaging contract suite, for 63 selected tests, then verifies selected results, required TAP cases and enabled-feature skips. Requires `uv` and a provisioned worktree `.venv` or warm uv cache for the pytest-backed PR cases. Fails on missing prerequisites, required or unexpected skips, failed checks and missing enabled-feature artifacts; reports selected tests, slowest checks, documented optional feature skips and elapsed time. |
+| `just ci` | Run the full required verification with the same commands GitHub Actions runs (shared `tools/ci-steps.sh` steps): the ci.yml encoding, comment-ratio, file-length and architecture guards; C lint; the offline source archive verification; the Meson dual build with GCC and Clang (an absent Clang is an honest skip, never an install); and the FFmpeg-enabled (8.x locally, 6.1 or 8.x in CI) and FFmpeg-minimal build checks that fail unexpected skips. The full suite includes the pytest scenarios through the locked uv environment, provisioned on demand when `.venv` is absent. Runs natively under the shared native slot and the approved gate bound, keeps credentials and publishing in the workflows. |
 | `just checks-for-diff [base]` | Report the changed-path scope against `base` (default `origin/main`) and print the matching local checks using the shared classifier rules. For player changes it prints affected areas, path reasons, the shared local/CI test selection plan and deferred area coverage, then maps changed test and source paths through `tools/find-test-targets.py` to direct `just test <targets>` candidates; shared-file targets that map to multiple tests are listed separately or summarized with a reminder to choose relevant tests or run `just smoke`. For agent-tooling changes it prints the matching standalone contract tests, and for docs changes it prints the documentation checks. Falls back conservatively to all player areas and generic test guidance when the base or a path is unknown. |
 | `just deep-check` | Run the extended gate in order: ASan, UBSan, coverage, the controlled warning policy for available GCC/Clang compilers, TSan, and Valgrind; optional TSan/Valgrind skips exit zero honestly. |
 | `just test-audio-hardware [args...]` | Opt-in release validation on real ALSA and PipeWire-backed ALSA audio with packaged builds. It plays sound, records device/backend versions and unavailable checks, writes a sanitized report under `dist/reports/`, and is never run by automated CI. See [audio-hardware-validation.md](audio-hardware-validation.md). |
@@ -58,6 +58,20 @@ remain the direct interface: each profile configures `build/<profile>/` and
 | `just reset-mcp` | Reset only this worktree's persistent MCP profile (settings, playlists and control sockets) to fresh defaults. Refuses while an inspection player or its control socket is active; the development profile and other worktrees are untouched. |
 | `just clean [profile]` | Bounded `meson compile --clean` for the selected profile only. |
 | `just distclean` | Remove the known profile directories and isolated `build/mcp` under `build/`; leave worktree profiles and unrelated files alone. |
+
+Python scenarios use the same commands: `just test test-pytest-cli-cases`
+freshens the built player and runs the CLI cases through the locked uv
+environment. `.venv` is worktree-local and gitignored; override it with an
+absolute `XMMS_PYTEST_VENV_DIR` if needed. `tests/meson/run-test.sh` runs
+`tools/provision-pytest-env.sh` on first use, so a fresh worktree provisions
+on the first pytest-backed selection; later warm runs need no network and use
+the existing environment or warm uv cache. Provision or validate explicitly
+with `tools/provision-pytest-env.sh`, `--offline` or `--check`; update
+`uv.lock` only with `uv lock` after editing `pyproject.toml`. Never call a
+global `pytest`. The layout, case-path mapping, fixtures and offline/CI
+provisioning are in [TESTING.md](TESTING.md#python-tests-with-uv-and-pytest);
+native versus pytest retention is in
+[test-classification.md](test-classification.md).
 
 `just test-audio-library PATH` requires the explicit root, uses a temporary
 empty settings directory, skips symbolic links and special files, and never
@@ -108,12 +122,15 @@ temporary profile.
 `just preflight` selects the `preflight` build profile under `build/preflight/`
 (or `XMMS_PREFLIGHT_PROFILE`), defaulting to an incremental debugoptimized
 configuration with `-Dgtk-mcp=disabled -Dffaudio=enabled`.
-It requires `git`, Meson, Ninja, a C compiler, `pkg-config`, `python3`,
+It requires `git`, Meson, Ninja, a C compiler, `pkg-config`, `python3`, `uv`,
 `cppcheck`, `ffmpeg`, `ffprobe`, `Xvfb`, `xauth`, `just`, `flock`, `timeout`,
 `tar`, `gzip`, `sha256sum`, `nm`, `awk`, `sed` and basic shell utilities, plus
 the FFmpeg 6.1-or-8.x library floors checked by
-`tools/ffmpeg-build-check.sh versions`. Missing prerequisites fail before any
-build and nothing is installed.
+`tools/ffmpeg-build-check.sh versions`. The PR selection includes pytest CLI
+cases, so provide a provisioned worktree `.venv` or warm uv cache first
+(`tools/provision-pytest-env.sh`); a missing or stale environment fails the
+pytest step instead of skipping. Missing prerequisites fail before any build
+and nothing is installed.
 
 The steps are the encoding, comment-ratio, file-length and architecture
 guards; the mandatory Cppcheck baseline; changed-code quality checks; the
@@ -124,11 +141,9 @@ cases, undocumented skips, and skips whose documented missing command or
 absent feature artifact is actually present. It also requires the enabled
 ffaudio artifact and reports documented optional-feature skips, selected test
 names, the slowest tests and per-step plus total elapsed time. Stress, live
-radio, network services and real audio hardware stay out of preflight. On
-2026-12-30 a warm local GCC 15.3.0 / Meson 1.10.1 / FFmpeg 8.1.2 run on an
-enabled debugoptimized build completed the full preflight in 165 s (2m45s)
-before the representative UI split; the later 63-test preflight took 372 s
-under concurrent worktree load, still under the 5-minute warm target.
+radio, network services and real audio hardware stay out of preflight. The
+recorded baseline and post-batch timings, thresholds and reproduction commands
+are in [build-baseline.md](build-baseline.md) and [measurements/](measurements/README.md).
 
 Profiles are independent of the worktree development profile: selecting
 `release` keeps the same profile ID, settings, temporary directory and logs.
@@ -293,8 +308,8 @@ contacting a control socket.
 
 ## Concurrent profile coexistence
 
-`tests/test-profile-coexistence.sh` (`just test test-profile-coexistence`)
-is the local coexistence scenario. It runs a simulated installed player, two
+`tests/pytest/test_profile_coexistence.py`
+(`just test test-profile-coexistence`) is the local coexistence scenario. It runs a simulated installed player, two
 disposable Git worktree profiles through the `just run` wrapper backend, two
 separate MCP profile players and a direct automated-test-profile player at
 once on the runner's private Xvfb display, using generated silent WAV
@@ -333,8 +348,15 @@ MCP disabled.
 ## Source archive and package checks
 
 `just ci` runs the encoding, comment-ratio, file-length and architecture
-guards, C lint, the Meson GCC/Clang build and test trees, and the offline source archive
-verification (`tools/source-archive.sh`), using the same `tools/ci-steps.sh`
-steps as GitHub Actions. `just dist` builds and verifies the archive locally;
-`just package <format>` builds and gates each maintained package format in
-containers where the host differs from Ubuntu 24.04. Both require the same tools and no credentials; publishing stays in the workflows.
+guards, C lint, the Meson GCC/Clang build and test trees, and the offline
+source archive verification (`tools/source-archive.sh`), using the same
+`tools/ci-steps.sh` steps as GitHub Actions. The full suite includes the
+pytest scenarios through the locked uv environment. `just dist` builds and
+verifies the archive locally; full verification requires `uv` and a warm uv
+cache (warm it with `tools/ci-provision-pytest.sh` or provision once online),
+provisions the extracted tree's environment offline into a temporary venv
+outside the source, and preserves `meson-logs/testlog.json`. Packaging-only
+archive checks accept `XMMS_ARCHIVE_TEST_SELECTION=pr`. `just package
+<format>` builds and gates each maintained package format in containers where
+the host differs from Ubuntu 24.04. All require no credentials; publishing
+stays in the workflows.

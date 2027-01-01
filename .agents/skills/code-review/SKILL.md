@@ -133,9 +133,12 @@ XMMS-specific checks the Standards subagent should verify when applicable:
 - Public ABI/plugin vtable/symbol/config/skin compatibility preserved.
 - GTK work stays off background threads; playlist locks are not held across
   slow I/O.
-- Tests follow `docs/TESTING.md`: focused `just test`, inventory coverage,
-  no binary fixtures, deterministic offline behavior, documented skips, and
-  no wall-clock assertions in registered tests.
+- Tests follow `docs/TESTING.md` and `docs/test-classification.md`: focused
+  `just test`, inventory coverage and exact case/skip policy, native versus
+  pytest classification kept current, pytest scenarios only through the locked
+  uv environment (no global pytest or hand-edited `uv.lock`), non-default test
+  targets with explicit `depends:`, no binary fixtures, deterministic offline
+  behavior, documented skips, and no wall-clock assertions in registered tests.
 - File-length/comment-ratio guards and `just lint` evidence are present.
 - No credentials, personal paths, uploaded reports, or `.beads` files in the
   diff.

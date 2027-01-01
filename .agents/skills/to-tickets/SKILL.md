@@ -43,8 +43,12 @@ and is small enough for one fresh implementer context window.
 - Tracker state is Dolt-backed: only the parent session mutates Beads; child
   implementers receive ticket ids and work from `bd show`.
 - The repository is Meson-only. Do not create Autotools-related work.
-- Prefer tickets that can pass focused `just test <name>` checks. Full CI is
-  deferred to the integration PR unless the user asks otherwise.
+- Prefer tickets that can pass focused `just test <name>` checks; note whether
+  the work is native or a pytest scenario under `tests/pytest/` per
+  `docs/test-classification.md` (locked uv environment, never global pytest)
+  and test-only targets need non-default `build_by_default: false` with explicit
+  `depends:`. Full CI is deferred to the integration PR unless the user asks
+  otherwise.
 - Keep personal media, credentials, binary fixtures, and network-only tests
   out of tickets; use generated fixtures and local-only checks.
 
