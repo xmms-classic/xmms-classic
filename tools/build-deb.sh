@@ -223,7 +223,8 @@ for entry in \
 	"usr/share/xmms/coverviewerxp/empty_cover.jpg" \
 	"usr/share/doc/xmms-classic/copyright" \
 	"usr/share/doc/xmms-classic/COPYING"; do
-	if ! printf '%s\n' "$runtime_listing" | grep -F -- "./$entry" >/dev/null; then
+	if ! printf '%s\n' "$runtime_listing" |
+		awk -v path="./$entry" '$6 == path { found = 1 } END { exit !found }'; then
 		echo "error: runtime package is missing $entry" >&2
 		exit 1
 	fi
@@ -245,7 +246,8 @@ for entry in \
 	"usr/lib/$multiarch/libxmms.so" \
 	"usr/lib/$multiarch/pkgconfig/xmms-classic.pc" \
 	"usr/share/aclocal/xmms.m4"; do
-	if ! printf '%s\n' "$dev_listing" | grep -F -- "./$entry" >/dev/null; then
+	if ! printf '%s\n' "$dev_listing" |
+		awk -v path="./$entry" '$6 == path { found = 1 } END { exit !found }'; then
 		echo "error: development package is missing $entry" >&2
 		exit 1
 	fi

@@ -42,5 +42,8 @@ override_dh_auto_install:
 override_dh_auto_clean:
 	rm -rf build
 
+override_dh_compress:
+	dh_compress -Xusr/share/doc/xmms-classic/COPYING
+
 override_dh_missing:
 	dh_missing --fail-missing
