@@ -56,16 +56,19 @@ is not a CI timing gate.
 ## Steady-state CPU and wakeups
 
 Median (min-max) over five 10-second runs per workload. Runtime CPU is from
-per-thread `schedstat` as a percentage of one core; the `xmms-classic` and
-`ffaudio` columns are that thread's runtime in milliseconds over 10 seconds.
-The switch column is `xmms-classic` voluntary context switches.
+per-thread `schedstat` as a percentage of one core; the `xmms-classic` column
+is the main thread (tid equal to the player pid) and the `ffaudio` column is
+the decoder thread. Both are runtime in milliseconds over 10 seconds. The
+switch column is main-thread `xmms-classic` voluntary context switches;
+unnamed helper threads that share the main thread's name are excluded rather
+than summed.
 
 | Workload | Runtime CPU % before | Runtime CPU % after | `xmms-classic` ms before | `xmms-classic` ms after | `xmms-classic` switches before | After |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| short-title | 0.652 (0.586-0.712) | 0.558 (0.450-0.637) | 30.2 (26.9-32.3) | 18.6 (16.2-20.9) | 1013 (965-1019) | 578 (573-578) |
-| long-title | 1.568 (1.340-1.828) | 2.032 (1.877-2.722) | 122.0 (104.1-143.6) | 159.4 (150.3-209.0) | 1847 (1679-2067) | 1756 (1679-1762) |
-| vis-analyzer | 1.417 (1.277-1.513) | 1.698 (1.642-1.836) | 105.9 (92.9-112.7) | 128.2 (124.1-138.1) | 1400 (1293-1436) | 1529 (1421-1580) |
-| eq-flat | 0.949 (0.947-0.987) | 0.847 (0.791-0.902) | 31.2 (30.6-32.5) | 18.6 (16.9-20.8) | 1030 (986-1038) | 579 (578-579) |
+| short-title | 0.652 (0.586-0.712) | 0.558 (0.450-0.637) | 27.9 (24.5-29.2) | 15.6 (13.7-17.4) | 794 (746-800) | 359 (354-359) |
+| long-title | 1.568 (1.340-1.828) | 2.032 (1.877-2.722) | 118.8 (101.8-140.8) | 155.9 (147.1-203.8) | 1628 (1460-1848) | 1537 (1460-1543) |
+| vis-analyzer | 1.417 (1.277-1.513) | 1.698 (1.642-1.836) | 103.0 (90.1-110.1) | 125.6 (120.7-135.3) | 1181 (1074-1217) | 1310 (1202-1361) |
+| eq-flat | 0.949 (0.947-0.987) | 0.847 (0.791-0.902) | 28.5 (27.8-29.6) | 15.7 (14.2-17.3) | 811 (767-819) | 360 (359-360) |
 
 `ffaudio` runtime and switches stayed in their prior range: for example
 short-title `ffaudio` was 35.6 ms before and 37.6 ms after, with 1149
@@ -87,21 +90,21 @@ runs. `player.tick` is `player.tick.begin`.
 ## Observations
 
 - The heartbeat tick is now a stable 20 per 2-second trace window (10 Hz)
-  across all workloads instead of 84-149. Non-scrolling `xmms-classic`
-  runtime fell about 40% (30.2 to 18.6 ms short-title, 31.2 to 18.6 ms
-  eq-flat) and its voluntary switches fell about 43% (1013 to 578, 1030 to
-  579).
+  across all workloads instead of 84-149. Non-scrolling main-thread
+  `xmms-classic` runtime fell about 44% (27.9 to 15.6 ms short-title, 28.5 to
+  15.7 ms eq-flat) and its voluntary switches fell about 55% (794 to 359, 811
+  to 360).
 - The analyzer transform rate fell from about 38 Hz to about 29 Hz, within
   the ~30 Hz cap. Its widget paint count rose from 7 to 41 per 2 seconds
   because the prior 100 Hz heartbeat left the internal analyzer redraw
   coalesced; this slice does not optimize visualizer capture or draw cost,
   which remain in the visualization-capture slice `xmms-classic-4q1l.6`.
 - Long smooth-scrolling title paint count rose from 49 to 64 per 2 seconds
-  and `xmms-classic` runtime from 122 to 159 ms because the independent 30 ms
-  title-scroll timer is no longer throttled by the 100 Hz heartbeat. Reducing
-  that timer and hidden/non-scrolling title repaints belongs to
-  `xmms-classic-4q1l.5`; this measurement records the interaction for that
-  slice.
+  and main-thread `xmms-classic` runtime from 118.8 to 155.9 ms because the
+  independent 30 ms title-scroll timer is no longer throttled by the 100 Hz
+  heartbeat. Reducing that timer and hidden/non-scrolling title repaints
+  belongs to `xmms-classic-4q1l.5`; this measurement records the interaction
+  for that slice.
 - `vis.draw` and `input.draw` counts for the visualizer-off workloads stayed
   flat at 4 per 2 seconds, confirming that hidden or unused visualization
   adds no refresh work.

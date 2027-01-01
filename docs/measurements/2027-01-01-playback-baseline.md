@@ -85,22 +85,26 @@ The standard deviation is for runtime CPU percentage of one core.
 | vis-analyzer | 0.1418 (0.1277-0.1514) | 1.417 (1.277-1.513) | 0.14 (0.10-0.14) | 2552 (2450-2587) | 29 (16-92) | 0.087 |
 | eq-flat | 0.0949 (0.0947-0.0987) | 0.949 (0.947-0.987) | 0.08 (0.08-0.09) | 2179 (2135-2187) | 17 (16-20) | 0.016 |
 
-Wall time was 10.003 s (10.003-10.004) for every workload. The two threads
-with measurable activity were `ffaudio` and `xmms-classic`; all other
-threads (`gmain`, `llvmpipe-*`, pool, pango and persistence threads) recorded
-zero CPU ticks and zero context switches at the sampling window boundary.
+Wall time was 10.003 s (10.003-10.004) for every workload. The main
+`xmms-classic` thread (tid equal to the player pid) and `ffaudio` carried the
+measurable steady-state activity; unnamed helper threads that share the
+`xmms-classic` name add a few milliseconds and context switches, and `gmain`,
+`llvmpipe-*`, pool, pango and persistence threads recorded zero CPU ticks and
+zero context switches at the sampling window boundary. The per-thread table
+reports the main thread separately from same-name helper threads; process
+totals include all threads.
 
 ## Per-thread runtime and wakeups
 
 Median (min-max) milliseconds of `schedstat` runtime over the same 10-second
-window.
+window for the main `xmms-classic` thread and `ffaudio`.
 
-| Workload | `ffaudio` ms | `xmms-classic` ms | `ffaudio` voluntary switches | `xmms-classic` voluntary switches | `xmms-classic` nonvoluntary |
+| Workload | `ffaudio` ms | `xmms-classic` main ms | `ffaudio` voluntary switches | `xmms-classic` main voluntary switches | `xmms-classic` main nonvoluntary |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| short-title | 35.6 (31.7-38.9) | 30.2 (26.9-32.3) | 1149 | 1013 | 6 |
-| long-title | 34.9 (29.9-40.0) | 122.0 (104.2-143.6) | 1150 | 1847 | 32 |
-| vis-analyzer | 36.4 (34.9-38.7) | 105.9 (92.9-112.7) | 1151 | 1400 | 17 |
-| eq-flat | 64.1 (63.5-66.2) | 31.2 (30.6-32.5) | 1149 | 1030 | 6 |
+| short-title | 35.6 (31.7-38.9) | 27.9 (24.5-29.2) | 1149 | 794 | 5 |
+| long-title | 34.9 (29.9-40.0) | 118.8 (101.8-140.8) | 1150 | 1628 | 32 |
+| vis-analyzer | 36.4 (34.9-38.7) | 103.0 (90.1-110.1) | 1151 | 1181 | 15 |
+| eq-flat | 64.1 (63.5-66.2) | 28.5 (27.8-29.6) | 1149 | 811 | 5 |
 
 ## Trace stage counts
 
@@ -123,18 +127,20 @@ and repeated windows rather than single runs.
 ## Baseline observations
 
 - Short-title playback with visualization and equalizer off costs about
-  0.65% of one core and 2163 voluntary switches per 10 seconds, split almost
-  evenly between the `ffaudio` and `xmms-classic` threads.
-- Long smooth-scrolling titles raise `xmms-classic` runtime from 30.2 to
-  122.0 ms per 10 seconds, add about 834 voluntary switches, and raise
-  `input.draw`/`input.paint` counts from 2/s to about 24/s.
-- The default analyzer raises `xmms-classic` runtime to 105.9 ms per 10
-  seconds and produces about 38 `vis.transform` events per second; `vis.draw`
-  occurs less often because drawing is coalesced.
+  0.65% of one core and 2163 voluntary switches per 10 seconds across all
+  threads (1149 on `ffaudio`, 794 on the main `xmms-classic` thread and the
+  rest on unnamed helper threads).
+- Long smooth-scrolling titles raise main-thread `xmms-classic` runtime from
+  27.9 to 118.8 ms per 10 seconds, add about 834 main-thread voluntary
+  switches, and raise `input.draw`/`input.paint` counts from 2/s to about
+  24/s.
+- The default analyzer raises main-thread `xmms-classic` runtime to 103.0 ms
+  per 10 seconds and produces about 38 `vis.transform` events per second;
+  `vis.draw` occurs less often because drawing is coalesced.
 - Flat active equalizer raises total CPU from 0.652% to 0.949% of one core
   and raises only `ffaudio` runtime from 35.6 to 64.1 ms per 10 seconds
-  (+28.5 ms), consistent with processing ten zero-dB bands; the UI thread is
-  unchanged.
+  (+28.5 ms), consistent with processing ten zero-dB bands; the main
+  `xmms-classic` thread stays near 28 ms (27.9 to 28.5 ms).
 - Trace-enabled runs emitted about 460-500 stage lines per second including
   the per-chunk visualization capture stages. They stay separate from CPU
   measurements so tracer work is not counted as playback CPU. Optimization

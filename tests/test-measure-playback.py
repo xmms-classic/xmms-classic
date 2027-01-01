@@ -6,6 +6,7 @@ gate. These tests cover its workload definitions, /proc parsing, trace stage
 counting, summary statistics, redaction and CLI contract without starting a
 player or display.
 """
+import argparse
 import importlib.util
 import json
 import subprocess
@@ -117,6 +118,105 @@ class MeasurePlaybackContractTest(unittest.TestCase):
         self.assertAlmostEqual(by_tid[3]["cpu_seconds"], 0.06)
         self.assertEqual(by_tid[3]["present_at_start"], False)
         self.assertEqual(by_tid[1]["present_at_start"], True)
+
+    def test_thread_deltas_identity_and_main_thread_separation(self):
+        before = {
+            100: {"name": "xmms-classic", "utime": 10, "stime": 0,
+                  "runtime_ns": 0, "voluntary_ctxt_switches": 1,
+                  "nonvoluntary_ctxt_switches": 0},
+            101: {"name": "xmms-classic", "utime": 1, "stime": 0,
+                  "runtime_ns": 0, "voluntary_ctxt_switches": 2,
+                  "nonvoluntary_ctxt_switches": 0},
+        }
+        after = {
+            100: {"name": "xmms-classic", "utime": 20, "stime": 0,
+                  "runtime_ns": 100000000, "voluntary_ctxt_switches": 5,
+                  "nonvoluntary_ctxt_switches": 0},
+            101: {"name": "xmms-classic", "utime": 5, "stime": 0,
+                  "runtime_ns": 40000000, "voluntary_ctxt_switches": 9,
+                  "nonvoluntary_ctxt_switches": 0},
+        }
+        deltas = self.tool.thread_deltas(before, after, 100, pid=100)
+        by_tid = {entry["tid"]: entry for entry in deltas["threads"]}
+        self.assertEqual(by_tid[100]["pid"], 100)
+        self.assertTrue(by_tid[100]["is_main_thread"])
+        self.assertFalse(by_tid[101]["is_main_thread"])
+        # Raw identity stays per-thread; the summary separates the main
+        # thread from same-name helper threads instead of summing them.
+        summary = self.tool.thread_summary([{
+            "pid": 100,
+            "threads": deltas["threads"],
+        }])
+        self.assertIn("xmms-classic (main)", summary)
+        self.assertIn("xmms-classic (non-main)", summary)
+        self.assertAlmostEqual(
+            summary["xmms-classic (main)"]["runtime_seconds"]["median"], 0.1)
+        self.assertEqual(
+            summary["xmms-classic (main)"]
+            ["voluntary_ctxt_switches"]["median"], 4)
+        self.assertAlmostEqual(
+            summary["xmms-classic (non-main)"]["runtime_seconds"]["median"],
+            0.04)
+        self.assertEqual(
+            summary["xmms-classic (non-main)"]
+            ["voluntary_ctxt_switches"]["median"], 7)
+
+    def test_audio_output_policy_rejects_hardware_paths(self):
+        for plugin in ("libvis_sink.so", "libcore_sink.so"):
+            self.tool.validate_audio_path(
+                Path("/build/tools") / plugin, None)
+            self.tool.validate_audio_path(
+                Path("/build/tools") / plugin, "null")
+            with self.assertRaises(ValueError):
+                self.tool.validate_audio_path(
+                    Path("/build/tools") / plugin, "hw:0,0")
+            with self.assertRaises(ValueError):
+                self.tool.validate_audio_path(
+                    Path("/build/tools") / plugin, "default")
+        self.tool.validate_audio_path("/private/Plugins/libALSA.so", "null")
+        with self.assertRaises(ValueError):
+            self.tool.validate_audio_path(
+                "/private/Plugins/libALSA.so", None)
+        with self.assertRaises(ValueError):
+            self.tool.validate_audio_path(
+                "/private/Plugins/libALSA.so", "default")
+        with self.assertRaises(ValueError):
+            self.tool.validate_audio_path(
+                "/private/Plugins/libALSA.so", "hw:0,0")
+        with self.assertRaises(ValueError):
+            self.tool.validate_audio_path(
+                "/private/Plugins/libpipewire.so", "null")
+        with self.assertRaises(ValueError):
+            self.tool.render_player_config(
+                Path("/build"), self.tool.WORKLOADS["short-title"],
+                "/private/Plugins/libALSA.so", "hw:0,0")
+
+    def test_environment_reports_actual_isolated_output(self):
+        args = argparse.Namespace(
+            output_plugin="/build/tools/libvis_sink.so", alsa_device=None)
+        env = self.tool.build_environment(Path("/build"), args, [])
+        output = env["isolation"]["output"]
+        self.assertIn("libvis_sink.so", output)
+        self.assertIn("discard", output)
+        self.assertIn("no physical audio device", output)
+        args = argparse.Namespace(
+            output_plugin="/build/Plugins/libALSA.so", alsa_device="null")
+        env = self.tool.build_environment(Path("/build"), args, [])
+        output = env["isolation"]["output"]
+        self.assertIn("libALSA.so", output)
+        self.assertIn("pcm_device=null", output)
+        self.assertIn("no physical audio device", output)
+        self.assertNotIn("real-time discard sink", output)
+
+    def test_cli_rejects_hardware_audio_paths_before_build(self):
+        for extra in (["--alsa-device", "hw:0,0"],
+                      ["--output-plugin", "/private/libpipewire.so"]):
+            proc = subprocess.run(
+                [sys.executable, str(TOOL), "run", "--build",
+                 "/nonexistent-build", *extra],
+                capture_output=True, text=True)
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertIn("isolated", proc.stderr)
 
     def test_trace_stage_counting_uses_byte_offset(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -2,10 +2,12 @@
 """Measure steady-state player playback CPU, wakeups and trace counts.
 
 Runs a fresh isolated player on a private Xvfb display and temporary
-HOME/TMPDIR/XMMS_USER_DIR, plays locally generated MP3 fixtures through a null
-ALSA device, records per-thread /proc CPU and context switches plus player
-trace stage counts, and writes machine-readable JSON. Opt-in only: this tool is
-not a CI timing gate and needs no perf privileges.
+HOME/TMPDIR/XMMS_USER_DIR, plays locally generated MP3 fixtures through an
+isolated measurement discard sink or an explicit ALSA null device, records
+per-thread /proc CPU and context switches plus player trace stage counts, and
+writes machine-readable JSON. Opt-in only: this tool is not a CI timing gate
+and needs no perf privileges. Hardware-backed output plugins and ALSA devices
+are rejected before any trial starts.
 """
 import argparse
 import hashlib
@@ -24,6 +26,15 @@ DEFAULT_FIXTURE_DURATION = 30.0
 TICK_HZ = os.sysconf("SC_CLK_TCK")
 TRACE_STAGES = ("player.tick", "vis.draw", "vis.transform", "input.draw",
                 "input.paint")
+
+# Only built-in measurement sinks and the ALSA plugin with an explicit
+# isolated null PCM are accepted; everything else could open live hardware.
+MEASUREMENT_SINK_PLUGINS = {
+    "libvis_sink.so": "real-time discard sink",
+    "libcore_sink.so": "Output/core paced discard sink",
+}
+ISOLATED_ALSA_PLUGIN = "libALSA.so"
+ISOLATED_ALSA_DEVICES = ("null",)
 
 FIXTURES = {
     "short": {
@@ -184,12 +195,53 @@ def summarize_samples(values):
     }
 
 
+def validate_audio_path(output_plugin, alsa_device):
+    plugin_name = Path(output_plugin).name
+    if (alsa_device is not None and
+            alsa_device not in ISOLATED_ALSA_DEVICES):
+        raise ValueError(
+            "alsa device %r is outside the isolated set (%s); refusing a "
+            "hardware-backed or default device" % (
+                alsa_device, ", ".join(ISOLATED_ALSA_DEVICES)))
+    if plugin_name in MEASUREMENT_SINK_PLUGINS:
+        return plugin_name
+    if plugin_name == ISOLATED_ALSA_PLUGIN:
+        if alsa_device is None:
+            raise ValueError(
+                "output plugin %s requires an explicit isolated ALSA device "
+                "(%s); refusing the hardware-backed default" % (
+                    plugin_name, ", ".join(ISOLATED_ALSA_DEVICES)))
+        return plugin_name
+    raise ValueError(
+        "output plugin %r is outside the isolated measurement sinks (%s) "
+        "and %s" % (
+            plugin_name, ", ".join(sorted(MEASUREMENT_SINK_PLUGINS)),
+            ISOLATED_ALSA_PLUGIN))
+
+
+def output_description(plugin_name, alsa_device):
+    if plugin_name in MEASUREMENT_SINK_PLUGINS:
+        description = "output plugin %s (%s) copied to the private profile" % (
+            plugin_name, MEASUREMENT_SINK_PLUGINS[plugin_name])
+        if alsa_device is not None:
+            description += (
+                "; isolated ALSA setting pcm_device=%s is unused by the sink" %
+                alsa_device)
+        return description + "; no physical audio device"
+    return (
+        "output plugin %s copied to the private profile with private config "
+        "pcm_device=%s (isolated ALSA null discard); no physical audio device "
+        "and no system ALSA configuration modified" % (
+            plugin_name, alsa_device))
+
+
 def render_player_config(build, workload, output_plugin=None,
                          alsa_device=None):
     vis_type = 0 if workload["visualizer"] == "analyzer" else 2
     eq_active = "TRUE" if workload["equalizer"] == "flat" else "FALSE"
     if output_plugin is None:
         output_plugin = Path(build) / "tools/libvis_sink.so"
+    validate_audio_path(output_plugin, alsa_device)
     lines = [
         "[xmms]",
         "output_plugin=%s" % output_plugin,
@@ -225,7 +277,7 @@ def render_player_config(build, workload, output_plugin=None,
     ]
     for band in range(10):
         lines.append("equalizer_band%d=0.0" % band)
-    if alsa_device:
+    if alsa_device is not None:
         lines += [
             "[ALSA]",
             "pcm_device=%s" % alsa_device,
@@ -359,7 +411,7 @@ def read_thread_snapshot(pid, proc_root=Path("/proc")):
     return result
 
 
-def thread_deltas(before, after, ticks_hz=TICK_HZ):
+def thread_deltas(before, after, ticks_hz=TICK_HZ, pid=None):
     zero = {
         "name": "exited", "utime": 0, "stime": 0, "runtime_ns": 0,
         "voluntary_ctxt_switches": 0, "nonvoluntary_ctxt_switches": 0,
@@ -398,6 +450,9 @@ def thread_deltas(before, after, ticks_hz=TICK_HZ):
             "voluntary_ctxt_switches": voluntary,
             "nonvoluntary_ctxt_switches": nonvoluntary,
         }
+        if pid is not None:
+            record["pid"] = pid
+            record["is_main_thread"] = tid == pid
         threads.append(record)
         totals["user_seconds"] += user
         totals["system_seconds"] += system
@@ -466,13 +521,8 @@ def build_environment(build, args, prefixes):
     plugin_name = Path(output_plugin).name if output_plugin else \
         "libvis_sink.so"
     alsa_device = getattr(args, "alsa_device", None)
-    output_desc = "output plugin %s copied to the private profile" % (
-        plugin_name)
-    if alsa_device:
-        output_desc += " using ALSA device %s; no physical audio device" % (
-            alsa_device)
-    else:
-        output_desc += " real-time discard sink; no physical audio device"
+    validate_audio_path(plugin_name, alsa_device)
+    output_desc = output_description(plugin_name, alsa_device)
     sample_file = None
     sample_command = None
     compile_commands = Path(build) / "compile_commands.json"
@@ -698,7 +748,7 @@ def run_trial(build, fixtures, workload_name, definition, fixture,
         trace_end = trace.stat().st_size
         trace_result = (count_trace_stages(trace, trace_offset, trace_end)
                         if trace_enabled else None)
-        deltas = thread_deltas(baseline, latest, TICK_HZ)
+        deltas = thread_deltas(baseline, latest, TICK_HZ, pid=player.pid)
         wall = max(ended - started, 1e-9)
         for item in deltas["threads"]:
             item["cpu_fraction_of_wall"] = item["cpu_seconds"] / wall
@@ -731,6 +781,7 @@ def run_trial(build, fixtures, workload_name, definition, fixture,
             "measured_at": utcnow(),
             "duration_seconds": duration,
             "wall_seconds": wall,
+            "pid": player.pid,
             "fixture": fixture["name"],
             "fixture_sha256": fixture["sha256"],
             "config_sha256": hashlib.sha256(
@@ -764,23 +815,59 @@ def run_trial(build, fixtures, workload_name, definition, fixture,
             shutil.rmtree(root, ignore_errors=True)
 
 
+def main_thread_tid(trial):
+    threads = trial["threads"]
+    for item in threads:
+        if item.get("is_main_thread") is True:
+            return item["tid"]
+    pid = trial.get("pid")
+    if pid is not None:
+        return pid
+    return min((item["tid"] for item in threads), default=None)
+
+
 def thread_summary(trials):
-    names = sorted({item["name"] for trial in trials
-                    for item in trial["threads"]})
+    main_names = set()
+    for trial in trials:
+        main_tid = main_thread_tid(trial)
+        for item in trial["threads"]:
+            if item["tid"] == main_tid:
+                main_names.add(item["name"])
+    grouped = {}
+    for trial in trials:
+        main_tid = main_thread_tid(trial)
+        for item in trial["threads"]:
+            name = item["name"]
+            is_main = item["tid"] == main_tid
+            if is_main:
+                key = name + " (main)"
+            elif name in main_names:
+                key = name + " (non-main)"
+            else:
+                key = name
+            entry = grouped.setdefault(key, {
+                "name": name,
+                "is_main_thread": is_main,
+                "present": {},
+            })
+            rows = entry["present"].setdefault(
+                id(trial), (trial, []))[1]
+            rows.append(item)
     result = {}
-    for name in names:
-        present = []
-        for trial in trials:
-            rows = [item for item in trial["threads"] if item["name"] == name]
-            if rows:
-                present.append((trial, rows))
-        entry = {"present_runs": len(present)}
+    for key in sorted(grouped):
+        entry = grouped[key]
+        present = list(entry["present"].values())
+        summary = {
+            "name": entry["name"],
+            "is_main_thread": entry["is_main_thread"],
+            "present_runs": len(present),
+        }
         for field in ("user_seconds", "system_seconds", "cpu_seconds",
                       "runtime_seconds", "voluntary_ctxt_switches",
                       "nonvoluntary_ctxt_switches"):
-            entry[field] = summarize_samples(
+            summary[field] = summarize_samples(
                 sum(row[field] for row in rows) for _, rows in present)
-        result[name] = entry
+        result[key] = summary
     return result
 
 
@@ -882,13 +969,15 @@ def write_json(path, value):
 
 
 def cmd_run(args):
+    validate_audio_path(
+        args.output_plugin or "libvis_sink.so", args.alsa_device)
     build = resolve_build(args)
     output_plugin = (Path(args.output_plugin).resolve()
                      if args.output_plugin else
                      build / "tools/libvis_sink.so")
     if not output_plugin.exists():
         raise RuntimeError("output plugin is missing: %s" % output_plugin)
-    plugin_name = output_plugin.name
+    plugin_name = validate_audio_path(output_plugin, args.alsa_device)
     fixtures_dir = Path(args.fixtures) if args.fixtures else (
         ROOT / "build/playback-measure/fixtures")
     fixtures_dir = fixtures_dir.resolve()
@@ -1020,10 +1109,14 @@ def build_parser():
     run.add_argument("--profile", default="debugoptimized",
                      help="build/<profile> to measure (default debugoptimized)")
     run.add_argument("--build", help="explicit build directory path")
-    run.add_argument("--output-plugin",
-                     help="output plugin file to copy into the private profile")
-    run.add_argument("--alsa-device",
-                     help="configure the ALSA plugin with this pcm_device")
+    run.add_argument(
+        "--output-plugin",
+        help="isolated output plugin to copy into the private profile: "
+             "libvis_sink.so (default), libcore_sink.so, or libALSA.so "
+             "with --alsa-device null")
+    run.add_argument(
+        "--alsa-device",
+        help="isolated ALSA pcm_device (only null); required with libALSA.so")
     run.add_argument("--fixtures", help="fixture directory")
     run.add_argument("--out", default="build/playback-measure/current",
                      help="output directory for raw trials and summary.json")
