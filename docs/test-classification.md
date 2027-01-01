@@ -54,7 +54,7 @@ Native retention criteria:
 - Sanitizer and Valgrind internals.
 - Build, lint, runner and packaging tooling contracts.
 
-Summary: native 196, pytest 39, split 0, total 235.
+Summary: native 194, pytest 41, split 0, total 235.
 
 ## Replacing a native test or adding a test
 
@@ -289,8 +289,8 @@ Outcome: `tests/pytest/test_vis_launch.py` and `tests/pytest/test_playlist_wheel
 | `test-plugin-config-saves-alsa` | plugins/Output/libALSA.so | plugins ui | optional | --xvfb --require | native | In-process plugin ABI test dlopens the ALSA output plugin, drives its configure dialog and asserts saved config contents with GTK widget state; plugin ABI and widget internals stay native. | - |
 | `test-plugin-config-saves-opengl` | plugins/Visualization/libogl_spectrum.so | plugins ui | optional | --xvfb --require | native | In-process plugin ABI test dlopens the OpenGL visualization plugin, drives its configure dialog and asserts saved config contents with GTK widget state; plugin ABI and widget internals stay native. | - |
 | `test-plugin-config-writer-guard` | python3 | portability unit | required | - | native | in-process core unit | - |
-| `test-pytest-cli-cases` | tests/pytest/test_cli.py | smoke unit | required | -k help or version | native | pytest tooling contract | - |
-| `test-pytest-enqueue-cases` | tests/pytest/test_remote_enqueue.py | integration ui | required | --xvfb | native | pytest tooling contract | - |
+| `test-pytest-cli-cases` | tests/pytest/test_cli.py | smoke unit | required | -k help or version | pytest | black-box launch/CLI | B1 |
+| `test-pytest-enqueue-cases` | tests/pytest/test_remote_enqueue.py | integration ui | required | --xvfb | pytest | black-box launch/remote enqueue | B1 |
 | `test-pytest-env-guard` | tests/test-pytest-env-guard.py | portability unit | required | - | native | pytest tooling contract | - |
 | `test-pytest-sample-cases` | tests/pytest/test-sample-cases.py | portability unit | required | -k passes or writes_wav or parametrized | native | pytest tooling contract | - |
 | `test-pytest-tap-mapping` | tests/test-pytest-tap-mapping.py | portability unit | required | --timeout 170 | native | pytest tooling contract | - |

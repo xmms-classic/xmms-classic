@@ -101,8 +101,8 @@ for pytest_arg in "$@"; do
 			if [ ! -x "$pytest_venv/bin/python" ] &&
 				[ -f "$pytest_root/tools/provision-pytest-env.sh" ]; then
 				echo "run-test.sh: provisioning the offline pytest environment at $pytest_venv" >&2
-				sh "$pytest_root/tools/provision-pytest-env.sh" >&2 || {
-					echo "run-test.sh: pytest environment provisioning failed; run tools/provision-pytest-env.sh" >&2
+				sh "$pytest_root/tools/provision-pytest-env.sh" --offline >&2 || {
+					echo "run-test.sh: offline pytest provisioning failed; warm the uv cache once with tools/provision-pytest-env.sh (needs network) and retry" >&2
 					exit 1
 				}
 			fi

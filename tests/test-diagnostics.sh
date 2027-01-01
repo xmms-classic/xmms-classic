@@ -123,7 +123,7 @@ require_text tools/dev-just.sh 'skip valgrind:' 'reports a clean Valgrind skip'
 require_text tools/dev-just.sh 'run-valgrind.sh' 'runs Valgrind through the bounded helper'
 require_text tools/dev-just.sh 'coverage-report.py' 'generates coverage through the reporting helper'
 require_text tools/dev-just.sh 'gcovr' 'requires gcovr for coverage reports'
-require_text tools/dev-just.sh '--suite smoke' 'runs the bounded sanitizer smoke suite'
+require_text tools/dev-just.sh 'diagnostic_smoke_tests' 'runs the bounded sanitizer smoke list'
 require_text tools/dev-just.sh '--suite unit' 'runs the unit suite for coverage by default'
 require_text tools/dev-just.sh 'gcda' 'clears stale coverage counts before coverage runs'
 
@@ -424,7 +424,7 @@ if [ "$rc" -eq 0 ] &&
 	grep -q '^meson compile -C .*build/asan -j 6 test-xentry .*test-vis-frame$' "$STUB_LOG" &&
 	grep -q 'ASAN_OPTIONS=abort_on_error=1:detect_leaks=1:suppressions=.*/tools/asan-suppressions.txt' "$STUB_LOG" &&
 	grep -q 'LSAN_OPTIONS=suppressions=.*/tools/lsan-suppressions.txt' "$STUB_LOG" &&
-	grep -q '^meson test -C .*build/asan --no-rebuild --print-errorlogs --suite smoke$' "$STUB_LOG" &&
+	grep -q '^meson test -C .*build/asan --no-rebuild --print-errorlogs test-xentry .*test-vis-frame$' "$STUB_LOG" &&
 	printf '%s\n' "$out" | grep -q 'asan smoke suite.*passed' &&
 	grep -q 'owner=just-asan:' "$sched/events.log" &&
 	grep -q 'release native owner=just-asan:' "$sched/events.log"; then
@@ -440,7 +440,7 @@ if [ "$rc" -eq 0 ] &&
 	grep -q '^meson setup .*build/ubsan .* -Dgtk-mcp=disabled --buildtype=debug -Db_sanitize=undefined$' "$STUB_LOG" &&
 	grep -q '^meson compile -C .*build/ubsan -j 6 test-xentry .*test-vis-frame$' "$STUB_LOG" &&
 	grep -q 'UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1:suppressions=.*/tools/ubsan-suppressions.txt' "$STUB_LOG" &&
-	grep -q '^meson test -C .*build/ubsan --no-rebuild --print-errorlogs --suite smoke$' "$STUB_LOG" &&
+	grep -q '^meson test -C .*build/ubsan --no-rebuild --print-errorlogs test-xentry .*test-vis-frame$' "$STUB_LOG" &&
 	printf '%s\n' "$out" | grep -q 'ubsan smoke suite.*passed'; then
 	ok "just ubsan builds the ubsan profile and runs smoke with suppressions"
 else
@@ -503,7 +503,7 @@ if [ "$tsan_probe_ok" -eq 1 ]; then
 		grep -q '^meson setup .*build/tsan .* -Dgtk-mcp=disabled --buildtype=debug -Db_sanitize=thread$' "$STUB_LOG" &&
 		grep -q '^meson compile -C .*build/tsan -j 6 test-xentry .*test-vis-frame$' "$STUB_LOG" &&
 		grep -q 'TSAN_OPTIONS=halt_on_error=1:second_deadlock_stack=1:suppressions=.*/tools/tsan-suppressions.txt' "$STUB_LOG" &&
-		grep -q '^meson test -C .*build/tsan --no-rebuild --print-errorlogs --suite smoke$' "$STUB_LOG" &&
+		grep -q '^meson test -C .*build/tsan --no-rebuild --print-errorlogs test-xentry .*test-vis-frame$' "$STUB_LOG" &&
 		printf '%s\n' "$out" | grep -q 'tsan smoke suite.*passed'; then
 		ok "just tsan builds the tsan profile and runs smoke with suppressions"
 	else

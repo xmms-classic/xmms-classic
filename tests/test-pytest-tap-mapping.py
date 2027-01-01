@@ -9,8 +9,9 @@ Two layers:
   over the sample cases; the TAP plan, result lines and exit status must
   match the sample contract.
 
-Skips with exit 77 when uv or the pytest environment is unavailable; the
-provisioning contract itself is covered by test-pytest-env-guard.py.
+Fails with an actionable message when uv or the pytest environment is
+unavailable; it never skips. The provisioning refusals are covered by
+test-pytest-env-guard.py.
 """
 from pathlib import Path
 import os
@@ -34,7 +35,6 @@ EXPECTED_RESULTS = [
     ("ok", "/sample/cases/writes/wav"),
     ("ok", "/sample/cases/parametrized/short"),
     ("ok", "/sample/cases/parametrized/long"),
-    ("ok", "/sample/cases/teardown/fails"),
     ("not ok", "/sample/cases/teardown/fails"),
 ]
 
@@ -77,12 +77,10 @@ class RunThroughRunnerTest(unittest.TestCase):
         if check.returncode != 0:
             sync = provision(["--offline"])
             if sync.returncode != 0:
-                # run-test.sh treats 77 as SKIP; keep the reason actionable.
-                sys.stderr.write(
-                    "SKIP: pytest environment unavailable: %s\n"
+                raise RuntimeError(
+                    "pytest environment unavailable: %s"
                     % sync.stderr.strip()
                 )
-                os._exit(77)
 
     def test_run_test_sh_emits_expected_tap(self):
         venv_dir = os.environ.get("XMMS_PYTEST_VENV_DIR") or str(ROOT / ".venv")
@@ -102,11 +100,12 @@ class RunThroughRunnerTest(unittest.TestCase):
             cwd=str(ROOT),
         )
         # The sample suite intentionally contains failing cases and a
-        # teardown failure: the runner must report FAILURE, not crash.
+        # teardown failure: the runner must report FAILURE, not crash, and
+        # the teardown failure replaces the passing call result in place.
         self.assertNotEqual(result.returncode, 0)
         lines = result.stdout.splitlines()
         self.assertEqual(lines[0], "TAP version 14")
-        self.assertRegex(lines[1], r"^1..7$")
+        self.assertRegex(lines[1], r"^1..6$")
         results = []
         for line in lines:
             match = re.match(r"^(not ok|ok) \d+ (\S+)", line)
@@ -115,7 +114,7 @@ class RunThroughRunnerTest(unittest.TestCase):
         self.assertEqual(results, EXPECTED_RESULTS)
         # Node IDs stay in the diagnostics, one per emitted result.
         node_ids = [line for line in lines if "node: tests/pytest/" in line]
-        self.assertEqual(len(node_ids), 7)
+        self.assertEqual(len(node_ids), 6)
         self.assertIn(
             "node: tests/pytest/test-sample-cases.py::test_parametrized[short]",
             "\n".join(node_ids),

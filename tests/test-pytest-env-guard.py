@@ -3,8 +3,8 @@
 
 Every refusal case must fail visibly with an actionable message even when a
 global pytest exists on PATH: the runner never falls back to it. Pure-mapping
-tests need no uv at all; environment cases are skipped with exit 77 when uv
-is missing.
+tests need no uv at all; they fail with an actionable message when uv is
+missing and never fall back to a global pytest.
 """
 from pathlib import Path
 import os

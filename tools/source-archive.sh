@@ -200,6 +200,8 @@ list_source_files()
 				\( -path './.git' -o -path './.beads' -o -path './.agents' \
 				-o -path './.opencode' -o -path './.worktrees' \
 				-o -path './build' -o -path './dist' \
+				-o -path './.venv' -o -path './.venv.lock' \
+				-o -path './.uv-cache' \
 				-o -path './deb-artifacts' -o -path './snap-artifacts' \
 				-o -path './appimage-artifacts' -o -path './parts' \
 				-o -path './prime' -o -path './stage' \

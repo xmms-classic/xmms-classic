@@ -6,7 +6,7 @@ current implementation.
 
 Tests are registered in [`tests/meson.build`](../tests/meson.build) with the
 expected inventory in [`tests/expected-inventory.json`](../tests/expected-inventory.json);
-the current 235-test classification (196 native, 39 pytest scenarios) is in
+the current 235-test classification (194 native, 41 pytest scenarios) is in
 [test-classification.md](test-classification.md). Suites are `unit`,
 `integration`, `plugins`, `audio`, `audio-stress`, `ui`, `pixel`, `smoke`,
 `packaging`, and `portability`; a test can belong to several suites. Native C
@@ -57,8 +57,8 @@ unavailable.
 
 `just preflight` runs the deterministic offline final-revision check on the
 incremental `build/preflight/` profile: static guards, lint, a ffaudio-enabled
-build, the shared PR selection (35 core tests plus the 18-test `audio-fast`
-suite) and the offline packaging contract suite, for 63 selected tests and
+build, the shared PR selection (36 core tests plus the 18-test `audio-fast`
+suite) and the offline packaging contract suite, for 64 selected tests and
 their required TAP cases. It requires `uv` and a provisioned worktree `.venv`
 or warm uv cache for the pytest-backed PR cases; provision the environment
 once with `tools/provision-pytest-env.sh` before an offline run. Preflight
@@ -102,8 +102,9 @@ artifacts. Every test and build caller establishes freshness before relying on
 - `tools/preflight.sh` freshens `--suite packaging` before its packaging
   contract suite.
 - `tests/meson/run-test.sh` provisions the offline pytest environment
-  (`.venv`, via `tools/provision-pytest-env.sh`) on first use, so
-  pytest-backed selections work from a fresh worktree.
+  (`.venv`, via `tools/provision-pytest-env.sh --offline`) on first use, so
+  pytest-backed selections work from a fresh worktree with a warm uv cache.
+  A cold cache fails with an actionable message instead of downloading.
 - Run `sh tools/ensure-test-artifacts.sh <build-dir> <name>...`,
   `--suite <suite>` or `--all` directly before a hand-invoked
   `meson test --no-rebuild` when you are not using a Just or selection
@@ -179,9 +180,11 @@ caches, and later `--offline` runs download nothing. `UV_CACHE_DIR` and
 To update dependencies, edit `pyproject.toml`, run `uv lock`, commit both
 files, and re-provision with `tools/provision-pytest-env.sh` (online once,
 then verify `--offline --check`). `tests/meson/run-test.sh` invokes
-`tools/provision-pytest-env.sh` on first use when `.venv/bin/python` is
-missing, so `just test <pytest-name>` works from a fresh worktree; subsequent
-warm selections run offline from the existing `.venv` or warm uv cache.
+`tools/provision-pytest-env.sh --offline` on first use when
+`.venv/bin/python` is missing, so `just test <pytest-name>` works from a
+fresh worktree with a warm uv cache and downloads nothing; a cold cache fails
+with the same actionable message. Subsequent warm selections run offline
+from the existing `.venv`.
 
 Run pytest through the TAP launcher, always with the environment interpreter
 (or through `just test <name>`, which does this for you):

@@ -374,6 +374,11 @@ typedef struct XmmsCtrlV2Client XmmsCtrlV2Client;
 
 int xmms_ctrl_read_all(int fd, void *buf, size_t count);
 int xmms_ctrl_write_all(int fd, const void *buf, size_t count);
+/* Like xmms_ctrl_write_all(), but treats EPIPE/ECONNRESET as an expected
+ * peer cancellation instead of warning. Use only where a client may cancel
+ * while a reply is in flight. */
+int xmms_ctrl_write_all_tolerate_peer_close(int fd, const void *buf,
+					    size_t count);
 gboolean xmms_ctrl_send_request(int fd, guint16 command, const void *data, guint32 length);
 gboolean xmms_ctrl_send_reply(int fd, const void *data, guint32 length);
 gboolean xmms_ctrl_send_ack(int fd);

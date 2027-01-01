@@ -272,7 +272,7 @@ player-and-runtime-only. Python scenarios use the committed uv lockfile:
 once warm or `--check` to validate), and `tests/meson/run-test.sh` provisions it
 on first use. Never call a global `pytest`. `just preflight` builds
 `build/preflight/` incrementally with ffaudio enabled, runs the static guards,
-lint, the shared PR selection (35 core plus 18 fast-audio tests, including the
+lint, the shared PR selection (36 core plus 18 fast-audio tests, including the
 pytest CLI cases), and the 10-test offline packaging contract suite, and
 verifies selected results and enabled features instead of accepting silent
 optional skips. It needs the documented tools, including `uv` and a

@@ -218,7 +218,7 @@ Tests are registered in [`tests/meson.build`](../../tests/meson.build) and run
 with `meson test` or `just test`. Suites are `unit`, `integration`, `plugins`,
 `audio`, `audio-stress`, `ui`, `pixel`, `smoke`, `packaging`, and
 `portability`; feature dependencies such as missing OpenGL or ALSA are
-reported as documented skips. The tree registers 235 tests: 196 native and 39
+reported as documented skips. The tree registers 235 tests: 194 native and 41
 pytest scenarios, classified in [test-classification.md](../test-classification.md);
 five `test-pytest-*` harness/tooling registrations stay classified native.
 

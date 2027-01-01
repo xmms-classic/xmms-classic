@@ -126,10 +126,28 @@ class TapReporter:
         self.fileobj = fileobj
         self.rootdir = rootdir
         self.lines = []
+        self.case_lines = {}
         self.failed = 0
 
     def _write(self, text):
         self.lines.append(text)
+
+    def _record(self, report, text):
+        self.case_lines[report.nodeid] = len(self.lines)
+        self._write(text)
+
+    @staticmethod
+    def _skip_reason(report):
+        longrepr = getattr(report, "longrepr", None)
+        text = ""
+        if isinstance(longrepr, tuple) and len(longrepr) >= 3:
+            text = str(longrepr[2])
+            prefix = "Skipped: "
+            if text.startswith(prefix):
+                text = text[len(prefix):]
+        elif getattr(report, "longreprtext", ""):
+            text = report.longreprtext.strip().splitlines()[-1]
+        return text.strip()
 
     def flush(self):
         self.fileobj.write("TAP version 14\n1..%d\n" % len(self.lines))
@@ -160,31 +178,52 @@ class TapReporter:
         if not ok:
             self.failed += 1
         header = "%s %d %s" % (outcome, len(self.lines) + 1, path)
-        self._write(self._block(header, extra_directive, report))
+        self._record(report, self._block(header, extra_directive, report))
+
+    def _emit_skip(self, report):
+        path = tap_path(report.nodeid, self.rootdir)
+        reason = self._skip_reason(report)
+        header = "ok %d %s # SKIP" % (len(self.lines) + 1, path)
+        if reason:
+            header = "%s %s" % (header, reason)
+        self._record(
+            report,
+            self._block(header, ("node: %s" % report.nodeid,), report),
+        )
+
+    def _merge_teardown_failure(self, report):
+        path = tap_path(report.nodeid, self.rootdir)
+        existing = self.case_lines.get(report.nodeid)
+        if existing is None:
+            self._emit(False, report, ("teardown failed",))
+            return
+        current = self.lines[existing]
+        if current.startswith("not ok"):
+            self.lines[existing] = current + self._diagnostics(
+                report, ("teardown failed",)
+            ) + "\n"
+            return
+        header = "not ok %d %s" % (existing + 1, path)
+        self.failed += 1
+        self.lines[existing] = self._block(
+            header, ("teardown failed",), report
+        )
 
     # pytest hookimpls (plugin registered via pytest.main plugins=...)
     def pytest_runtest_logreport(self, report):
         if report.when == "setup":
             if report.outcome == "skipped":
-                reason = ""
-                if isinstance(report.longrepr, tuple):
-                    reason = str(report.longrepr[2])
-                header = "ok %d %s # SKIP" % (
-                    len(self.lines) + 1,
-                    tap_path(report.nodeid, self.rootdir),
-                )
-                self._write(
-                    self._block(
-                        header, ("node: %s" % report.nodeid, reason), report
-                    )
-                )
+                self._emit_skip(report)
             elif report.outcome == "failed":
                 self._emit(False, report, ("setup failed",))
         elif report.when == "call":
-            self._emit(report.outcome in ("passed", "skipped"), report)
+            if report.outcome == "skipped":
+                self._emit_skip(report)
+            else:
+                self._emit(report.outcome == "passed", report)
         else:  # teardown
             if report.outcome == "failed":
-                self._emit(False, report, ("teardown failed",))
+                self._merge_teardown_failure(report)
 
     def pytest_collectreport(self, report):
         if report.outcome != "passed":
@@ -221,7 +260,13 @@ def main(argv):
     # Timeout-style exits come from run-test.sh, never from here; any pytest
     # failure (collection error, failed call or teardown) maps to exit 1 so
     # the runner's result contract sees FAILURE with our TAP on stdout.
-    if code in (0, 5):  # 5: no tests collected but the plan was emitted
+    if code == 5:
+        # An empty selection is a silent skip; fail the registration instead.
+        sys.stderr.write(
+            "tap_runner.py: pytest collected no tests for this registration\n"
+        )
+        return 1
+    if code == 0:
         return 0 if reporter.failed == 0 else 1
     return 1
 

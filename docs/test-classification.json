@@ -3,8 +3,8 @@
   "ticket": "xmms-classic-tzkp.1.2",
   "basis": "meson introspect --tests (configured build) joined with tests/expected-inventory.json by test name",
   "summary": {
-    "native": 196,
-    "pytest": 39,
+    "native": 194,
+    "pytest": 41,
     "split": 0
   },
   "native_retention": [
@@ -3806,9 +3806,9 @@
         "or",
         "version"
       ],
-      "classification": "native",
-      "reason": "pytest foundation, runner and wiring tooling contract; stays native.",
-      "batch": ""
+      "classification": "pytest",
+      "reason": "Black-box player CLI help and version scenario observable through the spawned process.",
+      "batch": "B1"
     },
     {
       "name": "test-pytest-enqueue-cases",
@@ -3821,9 +3821,9 @@
       "policy": "required",
       "timeout": 180,
       "flags": [],
-      "classification": "native",
-      "reason": "pytest foundation, runner and wiring tooling contract; stays native.",
-      "batch": ""
+      "classification": "pytest",
+      "reason": "Black-box remote enqueue and session-targeted client scenario through the spawned processes and control socket.",
+      "batch": "B1"
     },
     {
       "name": "test-pytest-env-guard",

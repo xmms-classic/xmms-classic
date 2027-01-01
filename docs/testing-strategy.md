@@ -22,7 +22,7 @@ and the [test classification](test-classification.md).
 | Release | Pristine export, full extracted suite, staged installation and [distribution verification](releases.md) | Allow time to finish |
 
 `just preflight` implements the final-revision local preflight on an
-incremental build with 63 selected tests (35 PR core, 18 `audio-fast` and 10
+incremental build with 64 selected tests (36 PR core, 18 `audio-fast` and 10
 packaging contract tests). It requires `uv` and a provisioned worktree `.venv`
 or warm uv cache for the pytest-backed cases. Recorded baseline and post-batch
 timings, regression thresholds and reproduction commands are in

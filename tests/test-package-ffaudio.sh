@@ -185,6 +185,8 @@ require_text docs/PACKAGING.md 'glib-networking' \
 	'packaging docs declare the Debian TLS test prerequisite'
 require_text tools/package-audit.py 'names.append(f"{name}-base")' \
 	'package audit accepts the gcc-N-base copyright notice for gcc-N ELF notes'
+require_text tools/package-audit.py 'forbidden_payload_entries' \
+	'package audit rejects runtime/test environment paths'
 require_text tools/package-audit.py 'build_config_status' \
 	'package audit records missing or unparseable FFmpeg configuration'
 require_text docs/PACKAGING.md 'every linked FFmpeg SONAME' \
@@ -315,6 +317,31 @@ PY
 		not_ok "package audit records staged libraries, exports, licenses, and codec probe (rc $rc)"
 		[ -f "$report" ] && cat "$report" >&2
 	fi
+
+	# A shipped uv/pytest environment must fail the audit.
+	if python3 - "$report" <<'PY'
+import json, sys
+report = json.load(open(sys.argv[1]))
+assert report["runtime_environment_absent"] is True
+assert report["runtime_environment_found"] == []
+PY
+	then
+		ok "package audit reports no runtime/test environment in the payload"
+	else
+		not_ok "package audit reports no runtime/test environment in the payload"
+	fi
+	mkdir -p "$stage/usr/bin"
+	: > "$stage/usr/bin/uv"
+	rc=0
+	out=$(python3 "$tools/package-audit.py" --format native --version 9.9.9 \
+		--stage "$stage" --report "$dir/envbad.json" 2>&1) || rc=$?
+	if [ "$rc" -ne 0 ] &&
+		printf '%s\n' "$out" | grep -q 'runtime/test environment path: usr/bin/uv'; then
+		ok "package audit rejects uv in the payload"
+	else
+		not_ok "package audit rejects uv in the payload (rc $rc)"
+	fi
+	rm -f "$stage/usr/bin/uv"
 
 	# A missing EQ export must fail the audit.
 	cat > "$dir/noeq.c" <<'EOF'

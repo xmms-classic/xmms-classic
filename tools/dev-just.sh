@@ -1046,8 +1046,12 @@ cmd_sanitizer()
 		run_profile_tests "$_san_profile" 'just-'"$_san_profile" \
 			"focused $_san_profile tests" "$@"
 	else
+		set -f
+		# shellcheck disable=SC2086
+		set -- $diagnostic_smoke_tests
+		set +f
 		run_profile_tests "$_san_profile" 'just-'"$_san_profile" \
-			"$_san_profile smoke suite" --suite smoke
+			"$_san_profile smoke suite" "$@"
 	fi
 }
 

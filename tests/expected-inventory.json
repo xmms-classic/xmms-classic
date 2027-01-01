@@ -142,6 +142,7 @@
     "core": [
       "test-charset-repair",
       "test-pytest-cli-cases",
+      "test-pytest-enqueue-cases",
       "test-ctrlproto",
       "test-ctrlsocket-address",
       "test-eq-state",
@@ -1685,7 +1686,8 @@
         "/ctrlproto/truncated-payload-is-rejected",
         "/ctrlproto/v2-client-add-rejected",
         "/ctrlproto/v2-client-bounds-event-stash",
-        "/ctrlproto/write-all-reports-peer-close-quietly",
+        "/ctrlproto/write-all-tolerates-peer-close-quietly",
+        "/ctrlproto/write-all-warns-on-peer-close",
         "/ctrlproto/write-all-warns-on-real-failure",
         "/ctrlproto/v2-client-matches-replies-by-id",
         "/ctrlproto/v2-client-outcomes",
@@ -4305,7 +4307,6 @@
       ],
       "exact_cases": true,
       "required_cases": [
-        "/profile/coexistence/launch",
         "/profile/coexistence/isolation",
         "/profile/coexistence/socket/isolation",
         "/profile/coexistence/restart",
@@ -4317,6 +4318,10 @@
         {
           "case": "/profile/coexistence/direct/vs/wrapper",
           "reason": "source is not a Git worktree"
+        },
+        {
+          "case": "/profile/coexistence/launch",
+          "reason": "MCP-enabled binary check skipped: build/mcp or gtk-mcp unavailable"
         }
       ]
     },

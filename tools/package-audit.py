@@ -728,6 +728,32 @@ print(json.dumps(result))
     }
 
 
+FORBIDDEN_PAYLOAD_NAMES = {
+    "uv", "uvx", "pytest", "pyproject.toml", "uv.lock",
+}
+FORBIDDEN_PAYLOAD_COMPONENTS = {
+    ".venv", ".uv-cache", ".worktrees", "worktree-profiles",
+}
+
+
+def forbidden_payload_entries(stage: Path) -> list[str]:
+    """Return staged paths that would ship a developer or test environment."""
+    found: list[str] = []
+    for dirpath, dirnames, filenames in os.walk(stage):
+        dirnames.sort()
+        for name in list(dirnames) + sorted(filenames):
+            path = Path(dirpath) / name
+            rel = str(path.relative_to(stage))
+            parts = Path(rel).parts
+            if name in FORBIDDEN_PAYLOAD_NAMES or any(
+                part in FORBIDDEN_PAYLOAD_COMPONENTS
+                or part.startswith(("pytest-", "uv-", "_pytest"))
+                for part in parts
+            ):
+                found.append(rel)
+    return sorted(set(found))
+
+
 def audit(stage: Path, format_name: str, artifact: Path | None,
           version: str, revision: str, copyright_root: Path,
           allow_unavailable_codec_probe: bool) -> dict[str, object]:
@@ -740,6 +766,11 @@ def audit(stage: Path, format_name: str, artifact: Path | None,
     plugin_exports: dict[str, list[str]] = {}
     plugin_details: dict[str, dict[str, object]] = {}
     errors: list[str] = []
+    runtime_env_found = forbidden_payload_entries(stage)
+    for rel in runtime_env_found:
+        errors.append(
+            f"package payload contains a runtime/test environment path: {rel}"
+        )
     if not staged_notice_available(stage, "xmms-classic"):
         errors.append(f"missing required staged notice: {REQUIRED_PROJECT_NOTICE}")
     for relative, expected in EXPECTED_PLUGIN_EXPORTS.items():
@@ -1102,6 +1133,8 @@ def audit(stage: Path, format_name: str, artifact: Path | None,
             else None
         ),
         "package_metadata": metadata,
+        "runtime_environment_absent": not runtime_env_found,
+        "runtime_environment_found": runtime_env_found,
         "plugin_exports": plugin_exports,
         "plugin_details": plugin_details,
         "libraries": sorted(libraries, key=lambda item: str(item["path"])),

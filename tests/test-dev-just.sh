@@ -1364,7 +1364,7 @@ EOF
 			test-suite "$selection" 2>&1) || rc=$?
 		selected=0
 		if [ "$selection" = pr ]; then
-			grep -Eq -- '^meson test -C .*build/debug --no-rebuild test-charset-repair test-pytest-cli-cases test-ctrlproto .* --print-errorlogs --logbase pr-core$' "$STUB_LOG" &&
+			grep -Eq -- '^meson test -C .*build/debug --no-rebuild test-charset-repair test-pytest-cli-cases test-pytest-enqueue-cases test-ctrlproto .* --print-errorlogs --logbase pr-core$' "$STUB_LOG" &&
 				grep -q -- '^meson test -C .*build/debug --no-rebuild --suite audio-fast --print-errorlogs --logbase pr-audio-fast$' "$STUB_LOG" || selected=$?
 		else
 			grep -q -- '^meson test -C .*build/debug --no-rebuild --print-errorlogs$' "$STUB_LOG" &&
