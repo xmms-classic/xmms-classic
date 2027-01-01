@@ -61,8 +61,7 @@ struct output_core
 	int wake_read;
 	int wake_write;
 	pthread_mutex_t notify_lock;
-	OutputCoreNotifyFunc notify;
-	void *notify_ctx;
+	struct OutputCoreNotifySlot *notify;
 };
 
 static inline int output_core_ring_used_locked(output_core *core)
@@ -74,6 +73,7 @@ static inline int output_core_ring_used_locked(output_core *core)
 
 extern void (*output_core_fail_probe)(void);
 extern void (*output_core_stop_probe)(void);
+extern void (*output_core_wait_probe)(void);
 
 #define PUMP_WAIT_US 10000
 #define OUTPUT_CORE_WAIT_FOREVER (-1)

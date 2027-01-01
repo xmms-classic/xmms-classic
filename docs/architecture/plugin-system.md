@@ -167,10 +167,12 @@ header. It returns a validated descriptor for the module's `OutputPlugin` with
 `register_wait` and `unregister_wait` callbacks. The callback is invoked when
 ring space becomes available and when pause, flush, format change, stop or
 failure state changes; bundled ALSA and Disk Writer forward it to
-`Output/core`, which invokes it without holding its locks. Callers without the
-extension, including older third-party output plugins, retain the documented
-timed condition-wait fallback. The installed `OutputPlugin` vtable layout is
-unchanged.
+`Output/core`, which invokes it without holding its locks. A callback may
+re-register or unregister itself; unregistering waits for other in-flight
+invocations before returning so callback context stays valid. Callers without
+the extension, including older third-party output plugins, retain the
+documented timed condition-wait fallback. The installed `OutputPlugin` vtable
+layout is unchanged.
 
 ### EffectPlugin — PCM transform
 

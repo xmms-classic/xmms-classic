@@ -19,8 +19,19 @@ typedef struct
 	int (*close_calls)(void);
 	int (*flush_calls)(void);
 	int (*flush_time)(void);
+	int (*backpressure_calls)(void);
+	int (*notify_calls)(void);
+	int (*pause_writes)(void);
+	int (*device_written_bytes)(void);
 	void (*allow)(int bytes);
 	void (*fail)(void);
+	void (*notify)(void);
+	void (*wait_free_calls)(int target);
+	void (*wait_write_calls)(int target);
+	void (*wait_flush_calls)(int target);
+	void (*wait_backpressure_calls)(int target);
+	void (*wait_notify_calls)(int target);
+	void (*wait_device_written)(int target);
 } NotifyOutput;
 
 static void put_le16(guint8 *out, guint16 value)
@@ -73,6 +84,12 @@ static gchar *make_wav(const char *name, guint frames)
 	return path;
 }
 
+static void load_symbol(GModule *module, const char *name, gpointer *out)
+{
+	g_assert_true(g_module_symbol(module, name, out));
+	g_assert_nonnull(*out);
+}
+
 static NotifyOutput load_notify_output(void)
 {
 	NotifyOutput out = { 0 };
@@ -86,54 +103,33 @@ static NotifyOutput load_notify_output(void)
 	out.plugin = get_info();
 	g_assert_nonnull(out.plugin);
 	out.plugin->handle = out.module;
-	g_assert_true(g_module_symbol(out.module, "fixture_notify_output_free_calls",
-				      &symbol));
-	out.free_calls = (int (*)(void)) symbol;
-	g_module_symbol(out.module, "fixture_notify_output_write_calls", &symbol);
-	out.write_calls = (int (*)(void)) symbol;
-	g_module_symbol(out.module, "fixture_notify_output_close_calls", &symbol);
-	out.close_calls = (int (*)(void)) symbol;
-	g_module_symbol(out.module, "fixture_notify_output_flush_calls", &symbol);
-	out.flush_calls = (int (*)(void)) symbol;
-	g_module_symbol(out.module, "fixture_notify_output_flush_time", &symbol);
-	out.flush_time = (int (*)(void)) symbol;
-	g_module_symbol(out.module, "fixture_notify_output_allow", &symbol);
-	out.allow = (void (*)(int)) symbol;
-	g_module_symbol(out.module, "fixture_notify_output_fail", &symbol);
-	out.fail = (void (*)(void)) symbol;
-	g_assert_nonnull(out.allow);
-	g_assert_nonnull(out.fail);
+#define LOAD_FIELD(type, field, name) \
+	do { \
+		load_symbol(out.module, "fixture_notify_output_" name, &symbol); \
+		out.field = (type) symbol; \
+	} while (0)
+	LOAD_FIELD(int (*)(void), free_calls, "free_calls");
+	LOAD_FIELD(int (*)(void), write_calls, "write_calls");
+	LOAD_FIELD(int (*)(void), close_calls, "close_calls");
+	LOAD_FIELD(int (*)(void), flush_calls, "flush_calls");
+	LOAD_FIELD(int (*)(void), flush_time, "flush_time");
+	LOAD_FIELD(int (*)(void), backpressure_calls, "backpressure_calls");
+	LOAD_FIELD(int (*)(void), notify_calls, "notify_calls");
+	LOAD_FIELD(int (*)(void), pause_writes, "pause_writes");
+	LOAD_FIELD(int (*)(void), device_written_bytes,
+		   "device_written_bytes");
+	LOAD_FIELD(void (*)(int), allow, "allow");
+	LOAD_FIELD(void (*)(void), fail, "fail");
+	LOAD_FIELD(void (*)(void), notify, "notify");
+	LOAD_FIELD(void (*)(int), wait_free_calls, "wait_free_calls");
+	LOAD_FIELD(void (*)(int), wait_write_calls, "wait_write_calls");
+	LOAD_FIELD(void (*)(int), wait_flush_calls, "wait_flush_calls");
+	LOAD_FIELD(void (*)(int), wait_backpressure_calls,
+		   "wait_backpressure_calls");
+	LOAD_FIELD(void (*)(int), wait_notify_calls, "wait_notify_calls");
+	LOAD_FIELD(void (*)(int), wait_device_written, "wait_device_written");
+#undef LOAD_FIELD
 	return out;
-}
-
-static void wait_for_counter(int (*getter)(void), int target)
-{
-	gint64 deadline = g_get_monotonic_time() + 3 * G_TIME_SPAN_SECOND;
-
-	while (getter() < target && g_get_monotonic_time() < deadline)
-		g_usleep(1000);
-	g_assert_cmpint(getter(), >=, target);
-}
-
-static void wait_until_stable(NotifyOutput *out)
-{
-	gint64 deadline;
-
-	wait_for_counter(out->free_calls, 1);
-	wait_for_counter(out->write_calls, 1);
-	gint polls = out->free_calls();
-	gint writes = out->write_calls();
-
-	deadline = g_get_monotonic_time() + 3 * G_TIME_SPAN_SECOND;
-	while (g_get_monotonic_time() < deadline)
-	{
-		g_usleep(50000);
-		if (out->free_calls() == polls && out->write_calls() == writes)
-			return;
-		polls = out->free_calls();
-		writes = out->write_calls();
-	}
-	g_error("ffaudio producer did not settle at the output ring");
 }
 
 static InputPlugin *start_notify_playback(NotifyOutput *out,
@@ -146,7 +142,7 @@ static InputPlugin *start_notify_playback(NotifyOutput *out,
 	audio->channels = 1;
 	plugin->output = out->plugin;
 	plugin->play_file((char *) path);
-	wait_until_stable(out);
+	out->wait_backpressure_calls(1);
 	return plugin;
 }
 
@@ -166,21 +162,27 @@ static void test_notify_waits_without_polling(void)
 	NotifyOutput out = load_notify_output();
 	InputCapture audio;
 	InputPlugin *plugin;
-	int polls, writes;
+	int polls, writes, notifications;
 
 	if (!FFAUDIO_MODULE[0] || !FIXTURE_NOTIFY_OUTPUT[0])
 		return;
 	plugin = start_notify_playback(&out, &audio, path);
 	polls = out.free_calls();
 	writes = out.write_calls();
+	notifications = out.notify_calls();
 	g_assert_cmpint(writes, >, 0);
-	g_usleep(150000);
-	g_assert_cmpint(out.free_calls(), ==, polls);
+
+	/* A state notification without new ring space must wake the
+	   producer exactly once for one recheck, not a timed poll. */
+	out.notify();
+	out.wait_notify_calls(notifications + 1);
+	out.wait_free_calls(polls + 1);
+	g_assert_cmpint(out.free_calls(), ==, polls + 1);
 	g_assert_cmpint(out.write_calls(), ==, writes);
 
 	out.allow(8192);
-	wait_for_counter(out.write_calls, writes + 1);
-	wait_for_counter(out.free_calls, polls + 1);
+	out.wait_write_calls(writes + 1);
+	out.wait_free_calls(polls + 2);
 	stop_notify_playback(plugin, &out);
 	g_assert_cmpint(g_remove(path), ==, 0);
 }
@@ -191,18 +193,23 @@ static void test_notify_pause_resume_and_stop(void)
 	NotifyOutput out = load_notify_output();
 	InputCapture audio;
 	InputPlugin *plugin;
-	int writes;
+	int writes, notifications;
 
 	if (!FFAUDIO_MODULE[0] || !FIXTURE_NOTIFY_OUTPUT[0])
 		return;
 	plugin = start_notify_playback(&out, &audio, path);
 	writes = out.write_calls();
+	notifications = out.notify_calls();
 	plugin->pause(TRUE);
-	g_usleep(100000);
-	g_assert_cmpint(out.write_calls(), ==, writes);
-	plugin->pause(FALSE);
+	out.wait_notify_calls(notifications + 1);
 	out.allow(8192);
-	wait_for_counter(out.write_calls, writes + 1);
+	out.notify();
+	g_assert_cmpint(out.write_calls(), ==, writes);
+	g_assert_cmpint(out.pause_writes(), ==, 0);
+
+	plugin->pause(FALSE);
+	out.wait_write_calls(writes + 1);
+	g_assert_cmpint(out.pause_writes(), ==, 0);
 	plugin->stop();
 	g_assert_cmpint(plugin->get_time(), ==, -1);
 	g_assert_cmpint(out.close_calls(), ==, 1);
@@ -224,10 +231,10 @@ static void test_notify_seek_flushes(void)
 	plugin = start_notify_playback(&out, &audio, path);
 	writes = out.write_calls();
 	plugin->seek(1);
-	wait_for_counter(out.flush_calls, 1);
+	out.wait_flush_calls(1);
 	g_assert_cmpint(out.flush_time(), ==, 1000);
 	out.allow(8192);
-	wait_for_counter(out.write_calls, writes + 1);
+	out.wait_write_calls(writes + 1);
 	stop_notify_playback(plugin, &out);
 	g_assert_cmpint(g_remove(path), ==, 0);
 }
@@ -238,15 +245,11 @@ static void test_notify_output_failure(void)
 	NotifyOutput out = load_notify_output();
 	InputCapture audio;
 	InputPlugin *plugin;
-	gint64 deadline;
 
 	if (!FFAUDIO_MODULE[0] || !FIXTURE_NOTIFY_OUTPUT[0])
 		return;
 	plugin = start_notify_playback(&out, &audio, path);
 	out.fail();
-	deadline = g_get_monotonic_time() + 2 * G_TIME_SPAN_SECOND;
-	while (plugin->get_time() != -2 && g_get_monotonic_time() < deadline)
-		g_usleep(1000);
 	g_assert_cmpint(plugin->get_time(), ==, -2);
 	plugin->stop();
 	g_assert_cmpint(plugin->get_time(), ==, -1);

@@ -57,6 +57,7 @@ void output_core_destroy(output_core *core)
 		return;
 
 	g_free(core->buffer);
+	output_core_set_notify(core, NULL, NULL);
 	output_core_wake_close(core);
 	pthread_cond_destroy(&core->state_cond);
 	pthread_mutex_destroy(&core->state_lock);

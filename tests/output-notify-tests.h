@@ -65,4 +65,46 @@ static void test_notify_producer_events(void)
 	g_free(f);
 }
 
+#
+typedef struct
+{
+	output_core *core;
+	int calls;
+} SelfUnregisterProbe;
+
+static void notify_self_unregister_cb(void *ctx)
+{
+	SelfUnregisterProbe *probe = ctx;
+
+	probe->calls++;
+	output_core_set_notify(probe->core, NULL, NULL);
+}
+
+static void test_notify_self_unregistration_body(void)
+{
+	Fixture *f = fixture_new();
+	SelfUnregisterProbe probe = { f->core, 0 };
+
+	fixture_start(f, 1024, 0, 0, 20, FALSE);
+	output_core_set_prebuffer(f->core, FALSE);
+	output_core_set_notify(f->core, notify_self_unregister_cb, &probe);
+	output_core_pause(f->core, TRUE);
+	g_assert_cmpint(probe.calls, ==, 1);
+	output_core_pause(f->core, FALSE);
+	g_assert_cmpint(probe.calls, ==, 1);
+	fixture_free(f);
+}
+
+static void test_notify_self_unregistration(void)
+{
+	if (!g_test_subprocess())
+	{
+		g_test_trap_subprocess(NULL, 2 * G_TIME_SPAN_SECOND, 0);
+		g_test_trap_assert_passed();
+		return;
+	}
+
+	test_notify_self_unregistration_body();
+}
+
 #endif
