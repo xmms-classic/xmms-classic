@@ -133,6 +133,47 @@ if effect == "missing-case":
             entry["stdout"] = "\n".join(lines[:-1]) + "\n"
             break
 
+# Pytest case accountability effects (xmms-classic-tzkp.3.2): every
+# malformed, skipped, failed or missing pytest-shaped result must fail
+# the nightly report through the real consumer.
+if effect.startswith("pytest-"):
+    for entry in full_log:
+        if entry["name"] != "test-pytest-cli-cases":
+            continue
+        cases = entry["stdout"].splitlines()
+        if effect == "pytest-skip-required-case":
+            entry["stdout"] = "\n".join(
+                line + " # SKIP audio hardware busy"
+                if line.endswith(" /cli/help/long") else line
+                for line in cases
+            ) + "\n"
+        elif effect == "pytest-duplicate-case":
+            dup = next(
+                line for line in cases if line.endswith(" /cli/help/long"))
+            entry["stdout"] = "\n".join([dup, dup] + cases[1:]) + "\n"
+        elif effect == "pytest-failed-case":
+            entry["stdout"] = "\n".join(
+                line.replace("ok ", "not ok ", 1)
+                if line.endswith(" /cli/help/short") else line
+                for line in cases
+            ) + "\n"
+        elif effect == "pytest-provision-failure":
+            entry["result"] = "FAIL"
+            entry["stdout"] = ""
+            entry["stderr"] = (
+                "run-cases.sh: no pytest environment at /home/xmms/.venv; "
+                "run tools/provision-pytest-env.sh first\n"
+            )
+        elif effect == "pytest-timeout":
+            entry["result"] = "TIMEOUT"
+        elif effect == "pytest-collection-error":
+            entry["result"] = "FAIL"
+            entry["stdout"] = ""
+            entry["stderr"] = (
+                "ERROR tests/pytest/test_cli.py: collection failed: "
+                "ImportError while importing conftest\n"
+            )
+
 def write(path, entries_list):
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8") as stream:
@@ -322,6 +363,103 @@ else
 	not_ok "reports a missing moved case and missing selected test (rc $rc)"
 	printf '%s\n' "$out" >&2
 fi
+
+	write_fixture "$dir/pytest-skip-required" "pytest-skip-required-case"
+	rc=0
+	out=$(python3 "$report" --inventory "$inventory" \
+		--artifacts "$dir/pytest-skip-required/artifacts" \
+		--revision 1111111111111111111111111111111111111111 \
+		--last-good-revision 2222222222222222222222222222222222222222 2>&1) || rc=$?
+	if [ "$rc" -ne 0 ] &&
+		require_out "$out" 'kind: case-skip' 'rejects a skipped required pytest case' &&
+		require_out "$out" 'test: test-pytest-cli-cases' 'names the pytest test with the skipped case' &&
+		require_out "$out" 'case: /cli/help/long' 'names the skipped required pytest case' &&
+		require_out "$out" 'audio hardware busy' 'keeps the skip reason visible'; then
+		ok "rejects a skipped required pytest case"
+	else
+		not_ok "rejects a skipped required pytest case (rc $rc)"
+		printf '%s\n' "$out" >&2
+	fi
+
+	write_fixture "$dir/pytest-duplicate" "pytest-duplicate-case"
+	rc=0
+	out=$(python3 "$report" --inventory "$inventory" \
+		--artifacts "$dir/pytest-duplicate/artifacts" \
+		--revision 1111111111111111111111111111111111111111 \
+		--last-good-revision 2222222222222222222222222222222222222222 2>&1) || rc=$?
+	if [ "$rc" -ne 0 ] &&
+		require_out "$out" 'kind: duplicate-case' 'rejects a duplicate pytest case' &&
+		require_out "$out" 'test: test-pytest-cli-cases' 'names the pytest test with the duplicate case' &&
+		require_out "$out" 'case: /cli/help/long' 'names the duplicate pytest case'; then
+		ok "rejects a duplicate pytest case"
+	else
+		not_ok "rejects a duplicate pytest case (rc $rc)"
+		printf '%s\n' "$out" >&2
+	fi
+
+	write_fixture "$dir/pytest-failed-case" "pytest-failed-case"
+	rc=0
+	out=$(python3 "$report" --inventory "$inventory" \
+		--artifacts "$dir/pytest-failed-case/artifacts" \
+		--revision 1111111111111111111111111111111111111111 \
+		--last-good-revision 2222222222222222222222222222222222222222 2>&1) || rc=$?
+	if [ "$rc" -ne 0 ] &&
+		require_out "$out" 'kind: case-failure' 'rejects a failed pytest case' &&
+		require_out "$out" 'test: test-pytest-cli-cases' 'names the pytest test with the failed case' &&
+		require_out "$out" 'case: /cli/help/short' 'names the failed pytest case'; then
+		ok "rejects a failed pytest case"
+	else
+		not_ok "rejects a failed pytest case (rc $rc)"
+		printf '%s\n' "$out" >&2
+	fi
+
+	write_fixture "$dir/pytest-provision" "pytest-provision-failure"
+	rc=0
+	out=$(python3 "$report" --inventory "$inventory" \
+		--artifacts "$dir/pytest-provision/artifacts" \
+		--revision 1111111111111111111111111111111111111111 \
+		--last-good-revision 2222222222222222222222222222222222222222 2>&1) || rc=$?
+	if [ "$rc" -ne 0 ] &&
+		require_out "$out" 'kind: test-failure' 'rejects a pytest provisioning failure' &&
+		require_out "$out" 'test: test-pytest-cli-cases' 'names the pytest test that could not run' &&
+		require_out "$out" 'run tools/provision-pytest-env.sh first' \
+			'keeps the provisioning diagnostic visible'; then
+		ok "rejects a pytest provisioning failure instead of counting it as a pass or skip"
+	else
+		not_ok "rejects a pytest provisioning failure instead of counting it as a pass or skip (rc $rc)"
+		printf '%s\n' "$out" >&2
+	fi
+
+	write_fixture "$dir/pytest-timeout" "pytest-timeout"
+	rc=0
+	out=$(python3 "$report" --inventory "$inventory" \
+		--artifacts "$dir/pytest-timeout/artifacts" \
+		--revision 1111111111111111111111111111111111111111 \
+		--last-good-revision 2222222222222222222222222222222222222222 2>&1) || rc=$?
+	if [ "$rc" -ne 0 ] &&
+		require_out "$out" 'kind: timeout' 'rejects a timed out pytest test' &&
+		require_out "$out" 'test: test-pytest-cli-cases' 'names the timed out pytest test'; then
+		ok "rejects a timed out pytest test"
+	else
+		not_ok "rejects a timed out pytest test (rc $rc)"
+		printf '%s\n' "$out" >&2
+	fi
+
+	write_fixture "$dir/pytest-collection-error" "pytest-collection-error"
+	rc=0
+	out=$(python3 "$report" --inventory "$inventory" \
+		--artifacts "$dir/pytest-collection-error/artifacts" \
+		--revision 1111111111111111111111111111111111111111 \
+		--last-good-revision 2222222222222222222222222222222222222222 2>&1) || rc=$?
+	if [ "$rc" -ne 0 ] &&
+		require_out "$out" 'kind: test-failure' 'rejects a pytest collection error' &&
+		require_out "$out" 'test: test-pytest-cli-cases' 'names the pytest test whose collection failed' &&
+		require_out "$out" 'collection failed' 'keeps the collection diagnostic visible'; then
+		ok "rejects a pytest collection error"
+	else
+		not_ok "rejects a pytest collection error (rc $rc)"
+		printf '%s\n' "$out" >&2
+	fi
 
 rc=0
 out=$(python3 "$metrics" --required-workflow "Release gates" \
