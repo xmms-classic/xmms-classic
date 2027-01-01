@@ -249,8 +249,6 @@ static gboolean sample_is_stale(const VisStreamClient *client,
 static void note_sample(VisStreamClient *client,
 			const XmmsCtrlVisStreamFrame *sample)
 {
-	if (!sample->serial)
-		return;
 	client->have_last = TRUE;
 	client->last_serial = sample->serial;
 	client->last_playback_id = sample->playback_id;
@@ -394,6 +392,11 @@ gint vis_stream_hub_tick(VisStreamHub *hub, gint64 now_us)
 		client->next_due_us = now_us +
 			(gint64) client->refresh_ms * 1000;
 		if (sample_is_stale(client, &sample))
+			continue;
+		if (client->have_last &&
+		    sample.serial == client->last_serial &&
+		    sample.playback_id == client->last_playback_id &&
+		    !(sample.stream_flags & XMMS_CTRL_VIS_STREAM_FLAG_TITLE))
 			continue;
 		frame = wrap_v2_frame(XMMS_CTRL_V2_FRAME_EVENT, 0,
 				      CMD_VIS_STREAM_FRAME, &sample);

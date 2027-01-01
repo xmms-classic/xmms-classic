@@ -192,6 +192,8 @@ gpointer vis_render_poller_thread(gpointer data)
 				if (!vis_frame_stream_is_connected(stream))
 					g_usleep((gulong) MIN(app->refresh_ms, 50) *
 						 1000);
+				else
+					last_success = g_get_monotonic_time();
 				if (g_get_monotonic_time() - last_success >
 				    POLL_GRACE_US)
 				{

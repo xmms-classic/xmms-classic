@@ -60,8 +60,10 @@ static void test_prepared_legacy_frame_and_socket_progress(void)
 {
 	XmmsCtrlVisRequest request = { XMMS_CTRL_VIS_WANT_FREQ, 1, 1, 0 };
 	XmmsCtrlVisFrame frame;
+	XmmsCtrlVisFrame reference;
 	FakeBackend fake = { 0 };
 	XmmsCtrlBackend backend = fake_backend(&fake);
+	VisFormatRequest formats = { FALSE, 0, TRUE, 1 };
 	gint16 source[2][VIS_FRAME_PCM_SAMPLES];
 	guint before;
 
@@ -69,32 +71,90 @@ static void test_prepared_legacy_frame_and_socket_progress(void)
 	vis_frame_clear();
 	fill_vis_source(source);
 	vis_frame_push(100, source, 2, VIS_FRAME_PCM_SAMPLES);
-	g_assert_true(vis_frame_select(100));
+	legacy_time = 100;
 	before = transform_count();
 	request_vis_frame(&backend, &request, &frame);
-	g_assert_cmpuint(frame.flags, ==, 0);
+	g_assert_cmpuint(frame.flags, ==, XMMS_CTRL_VIS_FRAME_VALID);
 	g_assert_cmpuint(frame.wants, ==, request.wants);
 	g_assert_cmpuint(frame.pcm_channels, ==, 0);
 	g_assert_cmpuint(frame.freq_channels, ==, 1);
-	g_assert_cmpuint(transform_count() - before, ==, 0);
-
-	vis_frame_prepare_requested();
 	g_assert_cmpuint(transform_count() - before, ==, 1);
 	request_vis_frame(&backend, &request, &frame);
 	g_assert_cmpuint(frame.flags, ==, XMMS_CTRL_VIS_FRAME_VALID);
-	g_assert_cmpuint(frame.freq_channels, ==, 1);
 	g_assert_cmpuint(transform_count() - before, ==, 1);
+	vis_frame_request_formats(&formats);
+	g_assert_true(vis_frame_select(100));
+	vis_frame_prepare_requested();
+	g_assert_cmpuint(transform_count() - before, ==, 1);
+	g_assert_true(vis_frame_select_compute(100, &formats,
+					       reference.pcm, reference.freq,
+					       NULL));
+	g_assert_cmpmem(frame.freq, sizeof (frame.freq),
+			reference.freq, sizeof (reference.freq));
 
 	legacy_time = 110;
 	vis_frame_push(110, source, 2, VIS_FRAME_PCM_SAMPLES);
 	request_vis_frame(&backend, &request, &frame);
-	g_assert_cmpuint(frame.flags, ==, 0);
-	g_assert_cmpuint(transform_count() - before, ==, 1);
+	g_assert_cmpuint(frame.flags, ==, XMMS_CTRL_VIS_FRAME_VALID);
+	g_assert_cmpuint(transform_count() - before, ==, 2);
+	vis_frame_request_formats(&formats);
 	g_assert_true(vis_frame_select(110));
 	vis_frame_prepare_requested();
-	request_vis_frame(&backend, &request, &frame);
 	g_assert_cmpuint(transform_count() - before, ==, 2);
-	g_assert_cmpuint(frame.flags, ==, XMMS_CTRL_VIS_FRAME_VALID);
+	vis_frame_clear();
+}
+
+static void test_serve_audible_serial_race(void)
+{
+	XmmsCtrlVisRequest request = { XMMS_CTRL_VIS_WANT_FREQ, 1, 1, 0 };
+	XmmsCtrlVisFrame frame;
+	VisFormatRequest formats = { FALSE, 0, TRUE, 1 };
+	gint16 source[2][VIS_FRAME_PCM_SAMPLES];
+	guint64 previous = 0;
+	double next_push = -40.0, next_idle = 0;
+	gint next_poll = 0;
+	guint pushes = 0, served = 0, invalid = 0;
+
+	vis_frame_clear();
+	vis_frame_request_formats(&formats);
+	for (gint now = 0; now < 10000; now++)
+	{
+		while (next_push <= now)
+		{
+			fill_vis_source(source);
+			source[0][0] = (gint16) pushes;
+			vis_frame_push((gint) next_push + 40, source, 2,
+				       VIS_FRAME_PCM_SAMPLES);
+			pushes++;
+			next_push += 512000.0 / 44100.0;
+		}
+		if (now >= next_idle)
+		{
+			if (vis_frame_select(now))
+				vis_frame_prepare_requested();
+			next_idle += 10.0;
+		}
+		if (now == next_poll)
+		{
+			guint64 serial = 0;
+
+			served++;
+			if (!vis_frame_serve_request_serial(now, &request,
+							    &frame, &serial) ||
+			    !(frame.flags & XMMS_CTRL_VIS_FRAME_VALID) ||
+			    !serial)
+				invalid++;
+			else
+			{
+				g_assert_cmpuint(serial, >=, previous);
+				previous = serial;
+			}
+			next_poll += 16;
+		}
+	}
+	g_test_message("served=%u invalid=%u", served, invalid);
+	g_assert_cmpuint(invalid, ==, 0);
+	g_assert_cmpuint(served, >=, 600);
 	vis_frame_clear();
 }
 
@@ -239,10 +299,14 @@ int main(int argc, char **argv)
 			test_vis_empty_frame_is_defined);
 	g_test_add_func("/ctrlserver/vis-prepared-cache",
 			test_prepared_legacy_frame_and_socket_progress);
+	g_test_add_func("/ctrlserver/vis-audible-serial-race",
+			test_serve_audible_serial_race);
 	g_test_add_func("/ctrlserver/vis-stream-wire",
 			test_vis_stream_wire_layout);
 	g_test_add_func("/ctrlserver/vis-stream-title-stale",
 			test_vis_stream_hub_title_and_stale);
+	g_test_add_func("/ctrlserver/vis-stream-dedup-idle",
+			test_vis_stream_hub_dedup_and_idle);
 	g_test_add_func("/ctrlserver/vis-stream-stalled-control",
 			test_vis_stream_hub_stalled_and_control);
 	int result = g_test_run();

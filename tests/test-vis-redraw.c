@@ -249,7 +249,7 @@ static void test_classic_and_legacy_share_frequency(void)
 					"\"stage\":\"vis.transform\"") - before,
 			 ==, 1);
 	g_assert_true(vis_frame_select_compute(100,
-		&(VisFormatRequest){ FALSE, 0, TRUE, 1 }, NULL, freq));
+		&(VisFormatRequest){ FALSE, 0, TRUE, 1 }, NULL, freq, NULL));
 	g_assert_cmpuint(vis_trace_count(path,
 					"\"stage\":\"vis.transform\"") - before,
 			 ==, 1);
