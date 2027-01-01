@@ -16,6 +16,7 @@ typedef struct
 	int starts;
 	int start_calls;
 	int start_failures;
+	gboolean always_writable;
 	int delay_errno;
 	int delay_errno_once;
 	int delay_frames;

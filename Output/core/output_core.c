@@ -117,6 +117,7 @@ gboolean output_core_start(output_core *core, int buffer_size,
 	core->published_time = 0;
 	core->written = 0;
 	core->output_bytes = 0;
+	core->busy_count = 0;
 	core->prebuffer = TRUE;
 	core->remove_prebuffer = FALSE;
 	core->flush = -1;
@@ -189,7 +190,8 @@ gboolean output_core_drain(output_core *core)
 	{
 		while (output_core_ring_used(core) > 0 &&
 		       output_core_is_going(core))
-			output_core_pump_once(core);
+			if (!output_core_pump_once(core) && output_core_is_going(core))
+				g_usleep(PUMP_WAIT_US);
 	}
 	else
 	{
@@ -328,6 +330,7 @@ void output_core_note_format_change(output_core *core)
 		core->output_time_offset +=
 			(core->output_bytes * 1000) / core->output.bps;
 	core->output_bytes = 0;
+	core->busy_count = 0;
 	pthread_mutex_unlock(&core->state_lock);
 }
 
@@ -405,6 +408,7 @@ void output_core_flush_apply(output_core *core, int time, guint64 written,
 	core->published_time = time;
 	core->written = written;
 	core->output_bytes = 0;
+	core->busy_count = 0;
 	if (reset_ring)
 		core->rd_index = core->wr_index = 0;
 	if (reset_prebuffer)

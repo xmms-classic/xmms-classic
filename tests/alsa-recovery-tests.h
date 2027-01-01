@@ -6,16 +6,17 @@
 /* One terminal measurement latches the gone memory while the device
    stays healthy and full, so the readiness bypass forces a write into
    the full buffer: the write must recheck and report busy. */
-static void stale_gone_write_scenario(int once_errno)
+static void full_device_scenario(int once_errno)
 {
 	AlsaThresholdDevice device;
 	char *data;
+	int tail = once_errno ? 2048 : 176;
 	int total = 0;
 	int guard = 0;
 
 	threshold_device_init(&device, 44100, 2);
-	data = g_malloc(device.buffer_bytes + 2048);
-	memset(data, 0x5a, device.buffer_bytes + 2048);
+	data = g_malloc(device.buffer_bytes + tail);
+	memset(data, 0x5a, device.buffer_bytes + tail);
 	threshold_core_start(&device);
 	output_core_free(core);
 	output_core_free(core);
@@ -27,9 +28,31 @@ static void stale_gone_write_scenario(int once_errno)
 	}
 	g_assert_cmpint(device.queued_bytes, ==, device.buffer_bytes);
 	g_assert_cmpint(device.state, ==, SND_PCM_STATE_RUNNING);
-	g_assert_true(output_core_write(core, data + total, 2048));
-	g_assert_cmpint(output_core_used(core), ==, 2048);
+	g_assert_true(output_core_write(core, data + total, tail));
+	g_assert_cmpint(output_core_used(core), ==, tail);
 
+	if (!once_errno)
+	{
+		device.always_writable = TRUE;
+		device.delay_errno_once = -EAGAIN;
+		output_core_pump_once(core);
+		g_assert_cmpint(device.delay_errno_once, ==, 0);
+		device.delay_frames = -1;
+		for (int i = 0; i < 300; i++)
+			output_core_pump_once(core);
+		device.delay_frames = 0;
+		alsa_pause(TRUE);
+		output_core_pump_once(core);
+		device.state = SND_PCM_STATE_RUNNING;
+		for (int i = 0; i < 1000; i++)
+			output_core_pump_once(core);
+		g_assert_true(output_core_is_paused(core));
+		g_assert_false(output_core_failed(core));
+		alsa_pause(FALSE);
+		for (int i = 0; i < 300; i++)
+			output_core_pump_once(core);
+		g_assert_cmpint(output_core_used(core), ==, tail);
+	}
 	device.delay_errno = once_errno;
 	g_assert_cmpint(alsa_get_output_time(), !=, -2);
 	device.delay_errno = 0;
@@ -45,18 +68,25 @@ static void stale_gone_write_scenario(int once_errno)
 	g_assert_true(output_core_is_going(core));
 	g_assert_false(output_core_failed(core));
 	g_assert_cmpint(alsa_get_output_time(), !=, -2);
+	g_assert_true(threshold_device_play_all(&device));
+	g_assert_cmpmem(device.played->data, device.played->len, data, total + tail);
 	threshold_core_stop(&device);
 	g_free(data);
 }
 
+static void test_busy_pause_recovery(void)
+{
+	full_device_scenario(0);
+}
+
 static void test_stale_gone_write_reports_busy(void)
 {
-	stale_gone_write_scenario(-ENODEV);
+	full_device_scenario(-ENODEV);
 }
 
 static void test_stale_gone_write_reports_busy_ebadfd(void)
 {
-	stale_gone_write_scenario(-EBADFD);
+	full_device_scenario(-EBADFD);
 }
 
 /* A usable start-decision measurement must clear the latch. */

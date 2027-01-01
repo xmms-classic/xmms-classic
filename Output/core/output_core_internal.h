@@ -34,6 +34,8 @@ struct output_core
 
 	gint status;
 	gboolean transfer_pending;
+	int busy_count;
+	int busy_used;
 	pthread_mutex_t state_lock;
 	pthread_mutex_t pause_lock;
 	gboolean prebuffer;
@@ -64,6 +66,8 @@ static inline int output_core_ring_used_locked(output_core *core)
 
 extern void (*output_core_fail_probe)(void);
 extern void (*output_core_stop_probe)(void);
+
+#define PUMP_WAIT_US 10000
 
 gboolean output_core_pump_once(output_core *core);
 int output_core_ring_used(output_core *core);

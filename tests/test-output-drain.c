@@ -135,21 +135,30 @@ static void test_stale_final_sample_clamps(void)
 typedef struct
 {
 	int calls;
+	int blocked;
+	int queued;
 } BusySink;
 
 static int busy_sink_write(void *ctx, const char *buf, int len)
 {
 	(void) buf;
-	return ((BusySink *) ctx)->calls++ ? len : OUTPUT_CORE_WRITE_BUSY;
+	BusySink *sink = ctx;
+	return ++sink->calls > sink->blocked ? len : OUTPUT_CORE_WRITE_BUSY;
+}
+
+static int busy_sink_used(void *ctx)
+{
+	return ((BusySink *) ctx)->queued;
 }
 
 static const OutputCoreOps busy_ops = {
 	.write_chunk = busy_sink_write,
+	.device_buffer_used = busy_sink_used,
 };
 
 static void test_busy_write_retries_without_failure(void)
 {
-	BusySink bs = { 0 };
+	BusySink bs = { .blocked = 1 };
 	output_core *core;
 	OutputCoreFormat fmt;
 	char data[64];
@@ -175,9 +184,42 @@ static void test_busy_write_retries_without_failure(void)
 	output_core_destroy(core);
 }
 
+static void test_busy_limit(void)
+{
+	BusySink sink = { .blocked = 800, .queued = 64 };
+	output_core *core = output_core_new(&busy_ops, &sink);
+	OutputCoreFormat fmt;
+	char data[176] = { 0 };
+
+	output_core_format_set(&fmt, 0, 44100, 2, 176400,
+			       OUTPUT_SAMPLE_S16, TRUE);
+	output_core_set_formats(core, &fmt, &fmt, &fmt);
+	g_assert_true(output_core_start(core, 4096, 0, 0, 176, FALSE, FALSE));
+	g_assert_true(output_core_write(core, data, sizeof(data)));
+	for (int i = 0; i < 400; i++)
+		output_core_pump_once(core);
+	sink.queued -= 4;
+	for (int i = 0; i < 401; i++)
+		output_core_pump_once(core);
+	g_assert_cmpint(sink.calls, ==, 801);
+	g_assert_cmpint(output_core_ring_used(core), ==, 0);
+	sink.blocked = 1400;
+	g_assert_true(output_core_write(core, data, sizeof(data)));
+	for (int i = 0; i < 498; i++)
+		output_core_pump_once(core);
+	g_assert_true(output_core_is_going(core));
+	g_assert_false(output_core_drain(core));
+	g_assert_cmpint(sink.calls, ==, 1301);
+	g_assert_cmpint(output_core_output_time(core), ==, -2);
+	output_core_stop(core);
+	output_core_destroy(core);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
+	g_test_add_func("/output-drain/busy-limit",
+			test_busy_limit);
 	g_test_add_func("/output-drain/busy-write-retries",
 			test_busy_write_retries_without_failure);
 	g_test_add_func("/output-drain/returns-on-failed-write",
