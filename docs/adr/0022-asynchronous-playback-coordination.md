@@ -68,8 +68,10 @@ path. Document the reason for each intentional difference.
   Legacy visualization receives timestamped blocks of at most 512
   complete frames.
 - **Output progress.** Keep the [output core's](0004-output-core-owns-the-pipeline.md)
-  short-track, backpressure and failure tests. Unknown device delay
-  cannot prove drain. A retained tail, even shorter than a millisecond,
+  short-track, backpressure and failure tests. The current worker waits for
+  device readiness or an explicit core wake instead of a steady-state 10 ms
+  timeout; the asynchronous path retains that event-driven wake contract.
+  Unknown device delay cannot prove drain. A retained tail, even shorter than a millisecond,
   must keep the track active during pause and allow seeking. A published
   failure must remain visible through stop. Keep the legacy recovery
   test for a stuck playing flag when reliable positive clocks establish

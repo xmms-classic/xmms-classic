@@ -50,6 +50,24 @@ if xtst_for_tools.found() and cc.has_header(
 endif
 
 shared_module('vis_sink', 'vis-sink.c', dependencies: [glib_dep], install: false)
+shared_module(
+  'core_sink',
+  files(
+    'core-sink.c',
+    '../Output/core/output_core.c',
+    '../Output/core/output_convert.c',
+    '../Output/core/output_pause.c',
+    '../Output/core/output_pump.c',
+    '../Output/core/output_wake.c',
+  ),
+  include_directories: [
+    include_directories('..'),
+    include_directories('../Output/core'),
+  ],
+  dependencies: [glib_dep, threads_dep],
+  c_args: ['-DHAVE_CONFIG_H'],
+  install: false,
+)
 executable(
   'vis-observe',
   'vis-observe.c',

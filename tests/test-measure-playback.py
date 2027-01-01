@@ -175,6 +175,13 @@ class MeasurePlaybackContractTest(unittest.TestCase):
         self.assertIn("output_plugin=/private/Plugins/libvis_sink.so", config)
         self.assertIn("vis_type=0", config)
         self.assertIn("equalizer_active=FALSE", config)
+        config = self.tool.render_player_config(
+            Path("/build"), self.tool.WORKLOADS["short-title"],
+            "/private/Plugins/libALSA.so", "null")
+        self.assertIn("output_plugin=/private/Plugins/libALSA.so", config)
+        self.assertIn("[ALSA]\n", config)
+        self.assertIn("pcm_device=null", config)
+        self.assertIn("soft_volume=TRUE", config)
 
     def test_cli_lists_workloads(self):
         proc = subprocess.run(
@@ -185,7 +192,8 @@ class MeasurePlaybackContractTest(unittest.TestCase):
         proc = subprocess.run(
             [sys.executable, str(TOOL), "run", "--help"],
             capture_output=True, text=True, check=True)
-        for option in ("--profile", "--build", "--duration", "--reps",
+        for option in ("--profile", "--build", "--output-plugin",
+                       "--alsa-device", "--duration", "--reps",
                        "--trace-duration", "--trace-reps", "--workloads",
                        "--out", "--combined"):
             self.assertIn(option, proc.stdout)

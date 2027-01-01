@@ -112,7 +112,7 @@ sequenceDiagram
         end
     end
     PL->>IP: input_set_eq_db(on, preamp_db, bands_db)
-    Note over UI,VIS: idle_func later calls<br/>vis_playback_start + input_update_vis
+    Note over UI,VIS: heartbeat calls vis_playback_start;<br/>gated 30 Hz timer calls input_update_vis
 ```
 
 Key points from the code:
@@ -179,7 +179,11 @@ flowchart TB
 Effects and conversion run **before** the ring, on the decode thread, inside
 `output_core_write()`. The worker thread applies pending pause/flush state and
 adapter soft volume, then moves ring chunks to the device, so the input never
-touches device APIs and the worker never runs plugins.
+touches device APIs and the worker never runs plugins. The worker waits for
+ring work, device readiness or an explicit core wake instead of a periodic
+timeout; stop, pause, flush, reopen, format change and failure wake it
+promptly. The ALSA adapter includes the core wake descriptor in its wait and
+reuses its poll descriptor storage without per-wait allocation.
 
 ### Back-pressure contract
 
@@ -310,7 +314,7 @@ sequenceDiagram
     IP->>Q: input_add_vis_pcm(time=written_time, fmt, nch, len, ptr)
     Note over Q: convert_to_s16_ne<br/>store up to 512 samples/ch
 
-    loop ~UI timer tick
+    loop ~30 Hz when visible or consumed
         IDLE->>IP: input_get_time()
         IDLE->>Q: input_update_vis(time)
         Q-->>IDLE: nearest due vis_node (or none)
@@ -425,7 +429,7 @@ flowchart TB
 | GTK main | UI, preferences, playlist edits |
 | Control-socket reader | Accept clients, answer read-only getters and vis frames, queue model/UI work, wake the main context |
 | Playlist-persist worker | Debounce dirty playlist changes and write default playlist snapshots atomically |
-| `idle_func` | Poll `input_get_time()`, advance playlist on EOF, drain vis queue |
+| `idle_func` | 10 Hz heartbeat: poll `input_get_time()`, advance playlist on EOF, notify position; 4 Hz cached display refresh; 30 Hz vis timer while consumed |
 | Input plugin | Blocking decode, effects/convert via the output adapter, `buffer_free` wait, `write_audio` |
 | Output worker | Drain the ring buffer and write to ALSA/disk; apply pause/flush state and ALSA soft volume |
 
@@ -491,7 +495,7 @@ flowchart TB
     M --> N["worker: alsa_write_chunk<br/>soft vol → write"]
     N --> O["snd_pcm_writei → speakers"]
     I --> Q["vis queue"]
-    R["idle_func"] --> Q
+    R["gated 30 Hz vis timer"] --> Q
     Q --> S["FFT + Vis plugins + skin analyzer"]
 ```
 

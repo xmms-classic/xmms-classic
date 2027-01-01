@@ -20,6 +20,120 @@
 
 #include "libxmms/trace_input.h"
 #include "main_internal.h"
+#include "mainwin_refresh.h"
+
+#define UI_REFRESH_US \
+	(MAINWIN_UI_REFRESH_INTERVAL_MS * G_TIME_SPAN_MILLISECOND)
+
+typedef enum
+{
+	DISPLAY_NONE,
+	DISPLAY_PLAYBACK,
+	DISPLAY_COUNTDOWN
+}
+DisplayMode;
+
+typedef struct
+{
+	DisplayMode mode;
+	gint64 last_ui_us;
+	gboolean ui_valid;
+	gboolean ui_due;
+	gboolean have_sample;
+	gint last_sample_ms;
+	gint last_length_ms;
+	gint time_ms;
+	gint length_ms;
+	gint countdown_seconds;
+}
+PlayerDisplay;
+
+static PlayerDisplay display;
+static gboolean waiting;
+static gint64 countdown_started_us;
+static guint vis_source_id;
+static gint64 (*idle_clock)(void) = g_get_monotonic_time;
+
+static gint64 now_us(void)
+{
+	return idle_clock();
+}
+
+static gboolean skinned_visible(GtkWidget *window, gboolean config_visible)
+{
+	if (!config_visible)
+		return FALSE;
+	if (!window)
+		return TRUE;
+	return gtk_widget_get_visible(window) &&
+		gtk_widget_get_mapped(window);
+}
+
+gboolean mainwin_idle_vis_consumer_visible(void)
+{
+	Vis *vis = active_vis;
+
+	if (get_vis_enabled_list())
+		return TRUE;
+	if (cfg.vis_type == VIS_OFF)
+		return FALSE;
+	if (vis && !vis->vs_widget.visible)
+		return FALSE;
+	if (cfg.player_shaded && skinned_visible(mainwin, cfg.player_visible))
+		return TRUE;
+	if (vis == playlistwin_vis)
+		return vis && skinned_visible(playlistwin, cfg.playlist_visible);
+	if (vis == mainwin_vis)
+		return vis && skinned_visible(mainwin, cfg.player_visible);
+	return vis != NULL;
+}
+
+static void sync_vis_source(gboolean playing, gint time)
+{
+	gboolean want = playing && time >= 0 &&
+		mainwin_idle_vis_consumer_visible();
+
+	if (!want)
+	{
+		if (vis_source_id)
+		{
+			g_source_remove(vis_source_id);
+			vis_source_id = 0;
+		}
+		return;
+	}
+	if (!vis_source_id)
+		vis_source_id = g_timeout_add(MAINWIN_VIS_REFRESH_INTERVAL_MS,
+					      mainwin_idle_vis_tick, NULL);
+}
+
+gboolean mainwin_idle_vis_tick(gpointer data)
+{
+	gint time;
+
+	(void) data;
+	if (!get_input_playing() || !mainwin_idle_vis_consumer_visible())
+	{
+		vis_source_id = 0;
+		return G_SOURCE_REMOVE;
+	}
+	time = input_get_time();
+	if (time < 0)
+	{
+		vis_source_id = 0;
+		return G_SOURCE_REMOVE;
+	}
+	input_update_vis(time);
+	return G_SOURCE_CONTINUE;
+}
+
+void mainwin_idle_reset_display(void)
+{
+	display.have_sample = FALSE;
+	display.ui_valid = FALSE;
+	display.ui_due = TRUE;
+	mainwin_refresh_reset();
+}
 
 static void output_retry_clicked(GtkButton *button, gpointer data)
 {
@@ -61,60 +175,80 @@ static void output_failed(void)
 			XRaiseWindow(GDK_DISPLAY_XDISPLAY(gdk_display_get_default()),
 				     GDK_SURFACE_XID(surface));
 	}
+}
 
+static void refresh_ui(void)
+{
+	if (display.mode == DISPLAY_COUNTDOWN)
+		mainwin_refresh_countdown(display.countdown_seconds);
+	else if (display.mode == DISPLAY_PLAYBACK)
+		mainwin_refresh_playback(display.time_ms, display.length_ms);
+}
+
+static void maybe_refresh_ui(gint64 now)
+{
+	if (display.mode == DISPLAY_NONE)
+		return;
+	if (!display.ui_due && display.ui_valid &&
+	    now - display.last_ui_us < UI_REFRESH_US)
+		return;
+	refresh_ui();
+	display.last_ui_us = now;
+	display.ui_valid = TRUE;
+	display.ui_due = FALSE;
+}
+
+static void update_countdown(gint64 now)
+{
+	gint elapsed, timeleft;
+
+	if (!waiting)
+	{
+		waiting = TRUE;
+		countdown_started_us = now;
+		display.ui_due = TRUE;
+	}
+	elapsed = (gint)((now - countdown_started_us) / G_USEC_PER_SEC);
+	timeleft = cfg.pause_between_songs_time - elapsed;
+	if (timeleft < 0)
+		timeleft = 0;
+	if (display.mode != DISPLAY_COUNTDOWN ||
+	    display.countdown_seconds != timeleft)
+		display.ui_due = TRUE;
+	display.mode = DISPLAY_COUNTDOWN;
+	display.countdown_seconds = timeleft;
+	if (elapsed >= cfg.pause_between_songs_time)
+	{
+		playlist_eof_reached();
+		waiting = FALSE;
+	}
 }
 
 gint idle_func(gpointer data)
 {
 	XMMS_TRACE_CALLBACK("player.tick");
-	gint time, t, length;
-	gchar stime_prefix;
-	static gboolean waiting = FALSE;
-	static gint count = 0;
+	gint time = -1, length;
+	gboolean playing = get_input_playing();
+	gint64 now = now_us();
 
-	static GTimer *pause_timer = NULL;
-
-	if (get_input_playing())
+	(void) data;
+	if (playing)
 	{
 		vis_playback_start();
 		time = input_get_time();
 		if (time == -1)
 		{
-			if(cfg.pause_between_songs)
-			{
-				gint timeleft;
-				if(!waiting)
-				{
-					if(!pause_timer)
-						pause_timer = g_timer_new();
-					else
-						g_timer_reset(pause_timer);
-					waiting = TRUE;
-				}
-				timeleft = cfg.pause_between_songs_time -
-					(gint)g_timer_elapsed(pause_timer, NULL);
-				mainwin_view_set_countdown_numbers(timeleft / 600,
-								   (timeleft / 60) % 10,
-								   (timeleft / 10) % 6,
-								   timeleft % 10);
-				if (!mainwin_controls_shaded_progress_pressed())
-				{
-					char min[3], sec[3];
-
-					sprintf(min,"%2.2d", timeleft / 60);
-					sprintf(sec,"%2.2d", timeleft % 60);
-					mainwin_view_set_shaded_time_text(min, sec);
-				}
-
-				playlistwin_set_time(timeleft*1000, 0, TIMER_ELAPSED);
-			}
-
-			if(!cfg.pause_between_songs ||
-			   g_timer_elapsed(pause_timer,NULL) >=
-			   cfg.pause_between_songs_time)
+			if (cfg.pause_between_songs)
+				update_countdown(now);
+			else
 			{
 				playlist_eof_reached();
 				waiting = FALSE;
+			}
+			if (!cfg.pause_between_songs || !waiting)
+			{
+				display.mode = DISPLAY_NONE;
+				mainwin_idle_reset_display();
 			}
 		}
 		else if (time == -2)
@@ -122,96 +256,41 @@ gint idle_func(gpointer data)
 			output_report_init_failure();
 			output_failed();
 			mainwin_stop_pushed();
+			waiting = FALSE;
+			display.mode = DISPLAY_NONE;
+			mainwin_idle_reset_display();
 		}
 		else
 		{
-			gint minus = 10, ten_min, min, ten_sec, sec;
-
 			length = playlist_get_current_length();
 			playlist_notify_playback_position(time);
-			playlistwin_set_time(time, length, cfg.timer_mode);
-			input_update_vis(time);
-
-			if (cfg.timer_mode == TIMER_REMAINING)
-			{
-				if (length != -1)
-				{
-					minus = 11;
-					t = length - time;
-					stime_prefix = '-';
-				}
-				else
-				{
-					t = time;
-					stime_prefix = ' ';
-				}
-			}
-			else
-			{
-				t = time;
-				stime_prefix = ' ';
-			}
-			t /= 1000;
-
-			if (!cfg.timer_minutes_only)
-			{
-				if (t >= 100 * 60)
-					t /= 60;
-				ten_min = t / 600;
-				min = (t / 60) % 10;
-				ten_sec = (t / 10) % 6;
-				sec = t % 10;
-			}
-			else
-			{
-				if ( ((t/(100*60)) % 10) > 0 )
-					minus = (t / (100 * 60)) % 10;
-				ten_min = (t / (10 * 60)) % 10;
-				min = (t / 60) % 10;
-				ten_sec = (t / 10) % 6;
-				sec = t % 10;
-			}
-			mainwin_view_set_time_numbers(minus, ten_min, min, ten_sec, sec);
-
-			if (!mainwin_controls_shaded_progress_pressed())
-			{
-				gchar tmin[16], tsec[16];
-
-				sprintf(tmin, "%c%2.2d", stime_prefix, t / 60);
-				sprintf(tsec, "%2.2d", t % 60);
-				mainwin_view_set_shaded_time_text(tmin, tsec);
-			}
-
-			time /= 1000;
-			length /= 1000;
-			if (length > 0)
-			{
-				if (time > length)
-					mainwin_controls_set_progress(219, 13);
-				else
-					mainwin_controls_set_progress((time * 219) / length,
-								      ((time * 12) / length) + 1);
-			}
-			else
-				mainwin_controls_set_progress(0, 1);
-		}
-
-		if(time != -1)
+			if (!display.have_sample || time < display.last_sample_ms ||
+			    time - display.last_sample_ms >= 500 ||
+			    length != display.last_length_ms ||
+			    display.mode == DISPLAY_COUNTDOWN)
+				display.ui_due = TRUE;
+			display.have_sample = TRUE;
+			display.last_sample_ms = time;
+			display.last_length_ms = length;
+			display.mode = DISPLAY_PLAYBACK;
+			display.time_ms = time;
+			display.length_ms = length;
+			display.countdown_seconds = 0;
 			waiting = FALSE;
+		}
 	}
 	else
 	{
 		vis_playback_stop();
+		waiting = FALSE;
+		display.mode = DISPLAY_NONE;
+		mainwin_idle_reset_display();
 	}
 
+	maybe_refresh_ui(now);
+	sync_vis_source(playing && time >= 0, time);
 
-	if (!count)
-	{
-		read_volume(VOLSET_UPDATE);
-		count = 10;
-	}
-	else
-		count--;
+	read_volume(VOLSET_UPDATE);
 
 	if (mainwin_title_text)
 	{
@@ -231,5 +310,23 @@ gint idle_func(gpointer data)
 	}
 
 	return TRUE;
+}
 
+void mainwin_idle_stop(void)
+{
+	if (vis_source_id)
+	{
+		g_source_remove(vis_source_id);
+		vis_source_id = 0;
+	}
+}
+
+void mainwin_idle_set_clock(gint64 (*clock)(void))
+{
+	idle_clock = clock ? clock : g_get_monotonic_time;
+	memset(&display, 0, sizeof (display));
+	display.mode = DISPLAY_NONE;
+	waiting = FALSE;
+	countdown_started_us = 0;
+	mainwin_refresh_reset();
 }

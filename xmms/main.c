@@ -363,7 +363,8 @@ int main(int argc, char **argv)
 	cvr_first_run_layout_schedule_startup();
 	window_recovery_monitor_init();
 
-	mainwin_timeout_tag = g_timeout_add(10, idle_func, NULL);
+	mainwin_timeout_tag = g_timeout_add(MAINWIN_HEARTBEAT_INTERVAL_MS,
+					    idle_func, NULL);
 	playlist_start_get_info_thread();
 
 	enable_x11r5_session_management(argc, argv);

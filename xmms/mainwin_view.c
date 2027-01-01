@@ -288,6 +288,7 @@ void mainwin_update_song_info(void)
 
 void mainwin_clear_song_info(void)
 {
+	mainwin_idle_reset_display();
 	vis_frame_set_title(NULL);
 	pthread_mutex_lock(&title_mutex);
 	g_free(mainwin_title_text);
