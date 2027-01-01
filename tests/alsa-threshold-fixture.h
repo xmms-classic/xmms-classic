@@ -17,6 +17,7 @@ typedef struct
 	int start_calls;
 	int start_failures;
 	gboolean always_writable;
+	gboolean block_writes;
 	int delay_errno;
 	int delay_errno_once;
 	int delay_frames;
@@ -73,6 +74,8 @@ static int threshold_device_write(AlsaThresholdDevice *device,
 
 	if (device->state != SND_PCM_STATE_PREPARED &&
 	    device->state != SND_PCM_STATE_RUNNING)
+		return 0;
+	if (device->block_writes)
 		return 0;
 	free_bytes = device->buffer_bytes - device->queued_bytes;
 	accepted = MIN(bytes, free_bytes);

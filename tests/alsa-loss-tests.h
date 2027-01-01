@@ -124,9 +124,7 @@ static void test_terminal_error_writes_fail_promptly(void)
 	g_assert_cmpint(alsa_get_output_time(), !=, -2);
 	g_test_expect_message(NULL, G_LOG_LEVEL_WARNING,
 			      "*alsa_write_chunk*write error*");
-	guard = 0;
-	while (output_core_is_going(core) && guard++ < 100)
-		output_core_pump_once(core);
+	output_core_pump_once(core);
 	g_test_assert_expected_messages();
 	g_assert_true(output_core_failed(core));
 	g_assert_cmpint(alsa_get_output_time(), ==, -2);

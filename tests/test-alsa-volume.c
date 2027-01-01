@@ -421,6 +421,10 @@ int main(int argc, char **argv)
 			test_paused_drain_reports_playing);
 	g_test_add_func("/alsa-volume/stale-fallback-holds-position",
 			test_stale_fallback_holds_position);
+	g_test_add_func("/alsa-volume/stale-gone-unknown-recheck",
+			test_stale_gone_unknown_recheck);
+	g_test_add_func("/alsa-volume/busy-recheck-progress",
+			test_busy_recheck_progress);
 	g_test_add_func("/alsa-volume/busy-pause-recovery",
 			test_busy_pause_recovery);
 	g_test_add_func("/alsa-volume/stale-gone-write-reports-busy",

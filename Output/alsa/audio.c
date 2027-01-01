@@ -278,7 +278,7 @@ static int alsa_write_chunk(void *ctx, const char *data, int length)
 	const char *src = data;
 	char *scaled = NULL;
 	gboolean busy = FALSE;
-	int total = 0;
+	int total = 0, used = -1;
 	(void) ctx;
 	pthread_mutex_lock(&alsa_mutex);
 	if (!alsa_pcm)
@@ -316,13 +316,14 @@ static int alsa_write_chunk(void *ctx, const char *data, int length)
 			if (err < 0)
 			{
 				/* Backpressure on a live device is not a failure. */
-				if (err == -EAGAIN && total == 0 &&
-				    alsa_device_used_locked() != OUTPUT_CORE_DEVICE_GONE &&
-				    !alsa_gone && snd_pcm_state(alsa_pcm) == SND_PCM_STATE_RUNNING)
+				if (err == -EAGAIN && total == 0)
 				{
-					busy = TRUE;
-					break;
+					used = alsa_device_used_locked();
+					busy = used != OUTPUT_CORE_DEVICE_GONE &&
+						snd_pcm_state(alsa_pcm) == SND_PCM_STATE_RUNNING;
 				}
+				if (busy)
+					break;
 				g_warning("alsa_write_chunk(): write error: %s",
 					  snd_strerror(-err));
 				break;
@@ -331,7 +332,7 @@ static int alsa_write_chunk(void *ctx, const char *data, int length)
 	}
 	g_free(scaled);
 	pthread_mutex_unlock(&alsa_mutex);
-	return busy ? OUTPUT_CORE_WRITE_BUSY : total;
+	return busy ? output_core_write_busy(core, used) : total;
 }
 
 static gboolean alsa_wait_writable(void *ctx, int timeout_us)
