@@ -3433,6 +3433,11 @@
           "reason": "SKIP: Xvfb is not available",
           "missing_command": "Xvfb"
         }
+      ],
+      "exact_cases": true,
+      "required_cases": [
+        "/opengl/quit/plugin/window/appears",
+        "/opengl/quit/exits/cleanly"
       ]
     },
     "test-opengl-resize": {
@@ -4256,6 +4261,22 @@
         {
           "reason": "SKIP: git is not available",
           "missing_command": "git"
+        }
+      ],
+      "exact_cases": true,
+      "required_cases": [
+        "/profile/coexistence/launch",
+        "/profile/coexistence/isolation",
+        "/profile/coexistence/socket/isolation",
+        "/profile/coexistence/restart",
+        "/profile/coexistence/mcp/reset",
+        "/profile/coexistence/isolation/failure",
+        "/profile/coexistence/cleanup"
+      ],
+      "allowed_case_skips": [
+        {
+          "case": "/profile/coexistence/direct/vs/wrapper",
+          "reason": "source is not a Git worktree"
         }
       ]
     },

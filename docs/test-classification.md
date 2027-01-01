@@ -1,7 +1,7 @@
 # Test classification and pytest migration batches
 
 Ticket xmms-classic-tzkp.1.2. Every configured test name from
-`tests/meson.build` (224 `test()` registrations, joined with
+`tests/meson.build` (231 `test()` registrations, joined with
 `tests/expected-inventory.json` by name) appears once below with a
 classification and a reason. Machine-readable copy:
 [test-classification.json](test-classification.json). No test behavior
@@ -49,7 +49,7 @@ Native retention criteria:
 - Sanitizer and Valgrind internals.
 - Build, lint, runner and packaging tooling contracts.
 
-Summary: native 160, pytest 62, split 2, total 224.
+Summary: native 166, pytest 63, split 2, total 231.
 
 ## Known verification gaps
 
@@ -67,7 +67,7 @@ same change. Batches 1-4 are pytest moves; batch 5 splits two tests.
 
 Rationale: Black-box launch and CLI scenario observable from the spawned player process, its files and the control socket.
 
-Starting files: `tests/test-cmdline-launch.*`, `tests/test-bare-launch.*`, `tests/test-two-core-launch.*`, `tests/test-prefs-launch.*`, `tests/test-hidpi-startup.*`, `tests/test-profile-coexistence.*`, `tests/test-wmxmms-dock.*`, `tests/test-wmxmms-playback.*`.
+Starting files: `tests/pytest/test_cli.py`, `tests/pytest/test_bare_launch.py`, `tests/pytest/test_profile_launch.py`, `tests/pytest/test_remote_enqueue.py`, `tests/test-profile-coexistence.sh` (retired by xmms-classic-tzkp.3.7 in favor of `tests/pytest/test_profile_coexistence.py`), `tests/test-two-core-launch.*`, `tests/test-prefs-launch.*`, `tests/test-hidpi-startup.*`, `tests/test-wmxmms-dock.*`, `tests/test-wmxmms-playback.*`.
 
 Verify: run the new pytest files directly with
 `python3 -m pytest tests/pytest` (no uv), then
@@ -140,10 +140,11 @@ before closing the batch.
 | `test-audio-sanitizer` | tests/test-audio-sanitizer | audio-stress | optional | - | native | byte-exact audio | - |
 | `test-audio-stress` | tests/test-audio-stress | audio-stress | optional | - | native | byte-exact audio | - |
 | `test-audio-tags` | tests/test-audio-tags | audio audio-corrupt audio-fast audio-full audio-standard unit | optional | - | native | byte-exact audio | - |
-| `test-bare-launch` | tests/test-bare-launch.sh | integration ui | optional | --xvfb --keep-wayland | pytest | black-box launch/CLI | B1 |
+| `test-bare-launch` | tests/pytest/test_bare_launch.py | integration ui | optional | --xvfb --keep-wayland | pytest | black-box launch/CLI | B1 |
 | `test-bitmap-font` | tests/test-bitmap-font | ui unit | optional | --xvfb | native | in-process GTK widget | - |
 | `test-blur-scope-render` | plugins/Visualization/libbscope.so | pixel plugins ui | optional | --require | native | byte-exact pixel | - |
 | `test-build-parity` | tests/test-build-parity.sh | integration packaging portability | required | --timeout 290 | native | tooling contract | - |
+| `test-build-target-audit` | tools/check-test-targets.py | portability unit | required | - | native | pytest tooling contract | - |
 | `test-c-lint` | tests/test-c-lint.sh | portability unit | required | --timeout 290 | native | tooling contract | - |
 | `test-charset-repair` | tests/test-charset-repair | smoke unit | required | - | native | byte-exact audio | - |
 | `test-christmas-tree-audio` | tests/test-christmas-tree-audio | unit | required | - | native | in-process core unit | - |
@@ -241,7 +242,7 @@ before closing the batch.
 | `test-menu-flyout` | tests/test-menu-flyout | ui | optional | --xvfb | pytest | black-box UI shell | B3 |
 | `test-menu-flyout-edge` | tests/test-menu-flyout-edge | ui | optional | --xvfb | pytest | black-box UI shell | B3 |
 | `test-menu-popup` | tests/test-menu-popup | ui | optional | --xvfb | pytest | black-box UI shell | B3 |
-| `test-opengl-quit` | plugins/Visualization/libogl_spectrum.so | integration plugins ui | optional | --xvfb --require | native | in-process GTK widget | - |
+| `test-opengl-quit` | plugins/Visualization/libogl_spectrum.so | integration plugins ui | optional | --xvfb --require | pytest | black-box quit contract | - |
 | `test-opengl-resize` | plugins/Visualization/libogl_spectrum.so | pixel plugins ui | optional | --require | native | byte-exact pixel | - |
 | `test-output-coherence` | tests/test-output-coherence | audio audio-full audio-output audio-standard unit | required | - | native | byte-exact audio | - |
 | `test-output-convert` | tests/test-output-convert | audio audio-full audio-standard unit | required | - | native | byte-exact audio | - |
@@ -266,6 +267,12 @@ before closing the batch.
 | `test-plugin-config-saves-alsa` | plugins/Output/libALSA.so | plugins ui | optional | --xvfb --require | pytest | black-box UI shell | B3 |
 | `test-plugin-config-saves-opengl` | plugins/Visualization/libogl_spectrum.so | plugins ui | optional | --xvfb --require | pytest | black-box UI shell | B3 |
 | `test-plugin-config-writer-guard` | python3 | portability unit | required | - | native | in-process core unit | - |
+| `test-pytest-cli-cases` | tests/pytest/test_cli.py | smoke unit | required | -k help or version | native | pytest tooling contract | - |
+| `test-pytest-enqueue-cases` | tests/pytest/test_remote_enqueue.py | integration ui | optional | --xvfb | native | pytest tooling contract | - |
+| `test-pytest-env-guard` | tests/test-pytest-env-guard.py | portability unit | required | - | native | pytest tooling contract | - |
+| `test-pytest-sample-cases` | tests/pytest/test-sample-cases.py | portability unit | optional | -k passes or writes_wav or parametrized | native | pytest tooling contract | - |
+| `test-pytest-tap-mapping` | tests/test-pytest-tap-mapping.py | portability unit | required | --timeout 170 | native | pytest tooling contract | - |
+| `test-pytest-wiring` | tests/test-pytest-wiring.py | portability unit | required | --timeout 170 | native | pytest tooling contract | - |
 | `test-plugin-dialog` | tests/test-plugin-dialog | integration ui | optional | --xvfb | native | in-process GTK widget | - |
 | `test-plugin-linkage` | tests/test-plugin-linkage.sh | audio audio-fast audio-full audio-standard plugins | required | - | native | tooling contract | - |
 | `test-pluginenum` | tests/test-pluginenum | integration plugins unit | required | - | native | lifecycle/ABI internals | - |
@@ -287,7 +294,7 @@ before closing the batch.
 | `test-prefs-trace` | tests/test-prefs-trace | integration ui | required | - | native | in-process GTK widget | - |
 | `test-prefsclient` | tests/test-prefsclient | integration unit | required | - | native | in-process protocol dispatch | - |
 | `test-prefsclient-baseline` | tests/test-prefsclient-baseline | integration unit | required | - | native | in-process protocol dispatch | - |
-| `test-profile-coexistence` | tests/test-profile-coexistence.sh | integration ui | optional | --timeout 230 --xvfb | pytest | black-box launch/CLI | B1 |
+| `test-profile-coexistence` | tests/pytest/test_profile_coexistence.py | integration ui | optional | --timeout 230 --xvfb | pytest | black-box launch/CLI | B1 |
 | `test-quality-tools` | tests/test-quality-tools.sh | portability unit | required | --timeout 290 | native | tooling contract | - |
 | `test-quarantine-gates` | tests/test-quarantine.sh | portability unit | required | --timeout 290 | native | tooling contract | - |
 | `test-release-tools` | tests/test-release-tools.sh | packaging | required | - | native | tooling contract | - |

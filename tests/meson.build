@@ -3562,12 +3562,15 @@ test(
   test_runner,
   args: test_timeout_extended_args + [
     '--xvfb',
-    tests_source_dir / 'test-profile-coexistence.sh',
-    source_root,
-    build_root,
-    tests_build_dir / 'test-profile-client',
+    tests_source_dir / 'pytest' / 'run-cases.sh',
+    tests_source_dir / 'pytest' / 'test_profile_coexistence.py',
   ],
-  env: test_env,
+  env: test_env + [
+    'XMMS_CLASSIC_BIN=' + xmms_binary,
+    'XMMS_SOURCE_ROOT=' + source_root,
+    'XMMS_BUILD_ROOT=' + build_root,
+    'XMMS_PROFILE_CLIENT=' + (tests_build_dir / 'test-profile-client'),
+  ],
   workdir: tests_build_dir,
   suite: ['integration', 'ui'],
   depends: [profile_client, xmms_classic],
@@ -4277,10 +4280,14 @@ test(
     opengl_module,
     '--skip-message',
     'test-opengl-quit: SKIP (in-process OpenGL plugin not built)',
-    tests_source_dir / 'test-opengl-quit.sh',
-    build_root,
+    tests_source_dir / 'pytest' / 'run-cases.sh',
+    tests_source_dir / 'pytest' / 'test_opengl_quit.py',
   ],
-  env: test_env, workdir: tests_build_dir, suite: ['plugins', 'ui', 'integration'],
+  env: test_env + [
+    'XMMS_CLASSIC_BIN=' + xmms_binary,
+    'XMMS_BUILD_ROOT=' + build_root,
+  ],
+  workdir: tests_build_dir, suite: ['plugins', 'ui', 'integration'],
   depends: [xmms_classic] + test_depends_opengl, timeout: test_timeout,
 )
 
