@@ -3,6 +3,7 @@
 #include "configure.h"
 #include "equalizer.h"
 #include "network.h"
+#include "notify.h"
 #include "plugin-utils.h"
 #include "policy.h"
 #include "replaygain.h"
@@ -35,6 +36,11 @@ static PlaybackIdentity playback_identity;
 static gint16 ffaudio_vis_buffer[512 * 2];
 static gint16 ffaudio_out_buffer[512 * 2];
 static float ffaudio_eq_buffer[512 * 2];
+static void ffaudio_wake_locked(void)
+{
+	g_cond_broadcast(&changed);
+	ffaudio_notify_signal();
+}
 void ffaudio_store_eq(int on, gfloat preamp_db, const gfloat *bands_db)
 {
 	g_mutex_lock(&eq_lock);
@@ -79,13 +85,10 @@ static void ffaudio_write(const FfPcm *pcm)
 			g_cond_wait(&changed, &lock);
 			continue;
 		}
-		int space = out->buffer_free();
+		int space = ffaudio_notify_wait_space(out, stride, &lock,
+						      &changed);
 		if (space < stride)
-		{
-			g_cond_wait_until(&changed, &lock,
-					  g_get_monotonic_time() + 10000);
 			continue;
-		}
 		int size = MIN(bytes - offset, MIN(space, 512 * stride));
 		size -= size % stride;
 		int frames = size / stride;
@@ -133,18 +136,6 @@ static void ffaudio_write(const FfPcm *pcm)
 		out->write_audio((void *)out_data, size);
 		offset += size;
 	}
-}
-static void ffaudio_apply_stream_title(void)
-{
-	if (!source) return;
-	gchar *title = ffaudio_take_stream_title();
-	if (!title)
-		return;
-	playlist_set_info_identity(playback_identity, title,
-				   ff_metadata_duration_int(source->duration_ms),
-				   ff_metadata_bitrate_int(source->bitrate_bps),
-				   source->sample_rate, source->channels);
-	g_free(title);
 }
 static void ffaudio_decode(FfDecoder *decoder)
 {
@@ -207,10 +198,11 @@ static void ffaudio_decode(FfDecoder *decoder)
 			{
 				output_error = eof = TRUE;
 				playing = FALSE;
-				g_cond_broadcast(&changed);
+				ffaudio_wake_locked();
 				continue;
 			}
 			int time = MAX(output_time, 0);
+			ffaudio_notify_unregister(plugin.output);
 			plugin.output->close_audio();
 			output_opened = plugin.output->open_audio(
 				FMT_S16_NE, pcm.sample_rate, pcm.channels);
@@ -218,14 +210,15 @@ static void ffaudio_decode(FfDecoder *decoder)
 			{
 				output_error = eof = TRUE;
 				playing = FALSE;
-				g_cond_broadcast(&changed);
+				ffaudio_wake_locked();
 				continue;
 			}
+			ffaudio_notify_register(plugin.output);
 			plugin.output->flush(time);
 			source->sample_rate = pcm.sample_rate;
 			source->channels = pcm.channels;
 		}
-		ffaudio_apply_stream_title();
+		ffaudio_apply_stream_title(source, playback_identity);
 		ffaudio_write(&pcm);
 	}
 }
@@ -262,14 +255,14 @@ static gpointer ffaudio_worker(gpointer data)
 		g_mutex_lock(&lock);
 		source = NULL;
 		open_done = TRUE;
-		g_cond_broadcast(&changed);
+		ffaudio_wake_locked();
 		g_mutex_unlock(&lock);
 		return NULL;
 	}
 	g_mutex_lock(&lock);
 	source = input;
 	open_done = TRUE;
-	g_cond_broadcast(&changed);
+	ffaudio_wake_locked();
 	while (!playing && !ff_interrupted(&cancel))
 		g_cond_wait(&changed, &lock);
 	if (playing)
@@ -293,7 +286,7 @@ static void ffaudio_stop(void)
 	while (output_claimed)
 		g_cond_wait(&changed, &lock);
 	ff_cancel_request(&cancel);
-	g_cond_signal(&changed);
+	ffaudio_wake_locked();
 	/* open_done stays as the worker left it. The worker sets it TRUE on
 	 * every exit path; resetting it here could leave play waiting on an
 	 * already-exited worker. */
@@ -307,7 +300,10 @@ static void ffaudio_stop(void)
 	g_clear_pointer(&current_path, g_free);
 	ffaudio_clear_stream_title();
 	if (close_output)
+	{
+		ffaudio_notify_unregister(plugin.output);
 		plugin.output->close_audio();
+	}
 }
 static void ffaudio_start_output(void)
 {
@@ -333,7 +329,7 @@ static void ffaudio_start_output(void)
 		g_mutex_lock(&lock);
 		opening = FALSE;
 		output_claimed = FALSE;
-		g_cond_broadcast(&changed);
+		ffaudio_wake_locked();
 		g_mutex_unlock(&lock);
 		return;
 	}
@@ -345,10 +341,11 @@ static void ffaudio_start_output(void)
 		opening = FALSE;
 		output_claimed = FALSE;
 		ff_cancel_request(&cancel);
-		g_cond_broadcast(&changed);
+		ffaudio_wake_locked();
 		g_mutex_unlock(&lock);
 		return;
 	}
+	ffaudio_notify_register(plugin.output);
 	ff_audio_config_load(&config);
 	rg_config.use_replaygain = config.use_replaygain;
 	rg_config.use_anticlip = config.use_anticlip;
@@ -374,10 +371,13 @@ static void ffaudio_start_output(void)
 		opening = FALSE;
 	}
 	output_claimed = FALSE;
-	g_cond_broadcast(&changed);
+	ffaudio_wake_locked();
 	g_mutex_unlock(&lock);
 	if (!committed)
+	{
+		ffaudio_notify_unregister(plugin.output);
 		plugin.output->close_audio();
+	}
 }
 static void ffaudio_play(char *path)
 {
@@ -415,7 +415,7 @@ static void ffaudio_pause(short value)
 	{
 		paused = value;
 		plugin.output->pause(value);
-		g_cond_signal(&changed);
+		ffaudio_wake_locked();
 	}
 	g_mutex_unlock(&lock);
 }
@@ -430,7 +430,7 @@ static void ffaudio_seek(int seconds)
 	if (seekable)
 	{
 		seek_ms = CLAMP((gint64)seconds * 1000, 0, G_MAXINT);
-		g_cond_signal(&changed);
+		ffaudio_wake_locked();
 	}
 	g_mutex_unlock(&lock);
 }

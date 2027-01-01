@@ -146,7 +146,7 @@ flowchart TB
         D3["add_vis_pcm(written_time, fmt, nch, len, ptr)"]
         D4{"buffer_free() >= needed?"}
         D5["write_audio(ptr, length)"]
-        D6[sleep / retry]
+        D6["wait for notification or legacy retry"]
         D1 --> D2 --> D3 --> D4
         D4 -->|yes| D5 --> D1
         D4 -->|no| D6 --> D4
@@ -200,10 +200,24 @@ The input thread must not overrun the output buffer:
 | `pause(paused)` | Pause/resume device |
 | `close_audio()` | Tear down stream |
 
-A common pattern is: **tap vis first** (using `written_time()`), then **spin
-on `buffer_free()`**, then **`write_audio`**. That keeps the visualization
-queue aligned with what the output has accepted, not with wall-clock decode
-time.
+A common pattern is: **tap vis first** (using `written_time()`), then wait
+until `buffer_free()` has space, then **`write_audio`**. That keeps the
+visualization queue aligned with what the output has accepted, not with
+wall-clock decode time.
+
+Output plugins may export the optional `get_oplugin_notify_v1` symbol declared
+with `XmmsOutputNotifyV1` in the installed `xmms/plugin.h` header. The
+descriptor carries the plugin pointer and `register_wait`/`unregister_wait`
+callbacks; the caller validates its magic, version, size and plugin pointer.
+`Output/core` invokes the registered callback outside its state and pause
+locks when ring space is released or pause, flush, format change, stop or
+failure state changes. Bundled ALSA and Disk Writer export the extension and
+register the core notifier, so ffaudio waits on the callback condition plus
+transport events instead of waking every 10 ms while the ring is full. Input
+plugins look up the extension through the output plugin's module handle; a
+legacy output plugin without it keeps the timed 10 ms condition wait fallback
+and remains fully compatible. The installed `OutputPlugin` vtable layout is
+unchanged.
 
 ---
 

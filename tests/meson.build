@@ -349,6 +349,18 @@ fixture_output_plugin = shared_module(
   install: false,
   build_by_default: false,
 )
+fixture_notify_output_plugin = shared_module(
+  'fixture-notify-output',
+  files('fixture-notify-output-plugin.c'),
+  include_directories: test_include_dirs + [
+    include_directories('../Output/core'),
+  ],
+  dependencies: common_deps + [threads_dep],
+  link_with: [outputcore],
+  c_args: test_common_c_args,
+  install: false,
+  build_by_default: false,
+)
 cmdline_pacing_output = shared_module(
   'fixture-pacing-output',
   files('fixture-pacing-output-plugin.c'),
@@ -5837,12 +5849,17 @@ endif
 if have_ffaudio
   audio_output_c_args = test_common_c_args + [
     '-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"',
+    '-DFIXTURE_NOTIFY_OUTPUT="' +
+      fixture_notify_output_plugin.full_path() + '"',
   ]
   exe = executable(
     'test-audio-output',
-    files('test-audio-output.c', 'input-harness.c'),
-    include_directories: test_include_dirs,
-    dependencies: common_deps + dl_deps,
+    files('test-audio-output.c', 'test-ffaudio-notify.c',
+      'input-harness.c'),
+    include_directories: test_include_dirs + [
+      include_directories('../Output/core'),
+    ],
+    dependencies: common_deps + [gmodule_dep] + dl_deps,
     link_with: libxmms,
     export_dynamic: true,
     link_args: ['-Wl,--no-as-needed'],
@@ -5857,7 +5874,7 @@ if have_ffaudio
     env: test_env,
     workdir: tests_build_dir,
     suite: audio_fast_suites + ['audio-output', 'integration'],
-    depends: [exe, ffaudio_stage],
+    depends: [exe, ffaudio_stage, fixture_notify_output_plugin],
     timeout: test_timeout,
   )
 else

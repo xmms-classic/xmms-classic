@@ -54,6 +54,30 @@ typedef struct
 }
 OutputPlugin;
 
+#define XMMS_OUTPUT_NOTIFY_V1_MAGIC 0x584F4E31u
+#define XMMS_OUTPUT_NOTIFY_V1_VERSION 1u
+
+typedef void (*XmmsOutputNotifyCallback)(gpointer data);
+typedef struct _XmmsOutputNotifyV1 XmmsOutputNotifyV1;
+
+struct _XmmsOutputNotifyV1
+{
+	guint32 magic;
+	guint32 version;
+	guint32 struct_size;
+	OutputPlugin *plugin;
+	gboolean (*register_wait)(OutputPlugin *plugin,
+				  XmmsOutputNotifyCallback callback,
+				  gpointer data);
+	void (*unregister_wait)(OutputPlugin *plugin,
+				XmmsOutputNotifyCallback callback,
+				gpointer data);
+};
+
+typedef const XmmsOutputNotifyV1 *(*XmmsGetOutputNotifyV1Func)(
+	OutputPlugin *plugin);
+const XmmsOutputNotifyV1 *get_oplugin_notify_v1(OutputPlugin *plugin);
+
 typedef struct
 {
 	void *handle;

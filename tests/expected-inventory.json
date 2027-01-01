@@ -843,6 +843,10 @@
       ],
       "required_cases": [
         "/audio-output/ffaudio/permanently-busy",
+        "/audio-output/ffaudio/notify-output-failure",
+        "/audio-output/ffaudio/notify-pause-resume-stop",
+        "/audio-output/ffaudio/notify-seek-flush",
+        "/audio-output/ffaudio/notify-waits-without-polling",
         "/audio-output/ffaudio/lagging-clock",
         "/audio-output/ffaudio/seek-during-drain",
         "/audio-output/ffaudio/short-clip",
@@ -3562,6 +3566,7 @@
       "policy": "required",
       "required_cases": [
         "/output-core/event-wait-controls",
+        "/output-core/notify-producer-events",
         "/output-core/flush",
         "/output-core/format-change-accounting",
         "/output-core/output-time",

@@ -5,6 +5,9 @@
 #include <libavutil/common.h>
 #include <math.h>
 #include "config.h"
+#include "../ffmpeg/probe.h"
+#include "xmms/playlist.h"
+#include "xmms/playlist_notify.h"
 
 #define FFAUDIO_DESCRIPTION "FFmpeg Audio Player"
 
@@ -78,4 +81,21 @@ void ffaudio_clear_stream_title(void)
 	g_clear_pointer(&stream_title, g_free);
 	stream_title_pending = FALSE;
 	g_mutex_unlock(&stream_title_lock);
+}
+
+void ffaudio_apply_stream_title(const FfInput *source,
+				PlaybackIdentity identity)
+{
+	gchar *title;
+
+	if (!source)
+		return;
+	title = ffaudio_take_stream_title();
+	if (!title)
+		return;
+	playlist_set_info_identity(identity, title,
+				   ff_metadata_duration_int(source->duration_ms),
+				   ff_metadata_bitrate_int(source->bitrate_bps),
+				   source->sample_rate, source->channels);
+	g_free(title);
 }

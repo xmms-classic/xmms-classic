@@ -65,6 +65,27 @@ void output_core_wake(output_core *core)
 	(void) write(core->wake_write, &byte, 1);
 }
 
+void output_core_set_notify(output_core *core, OutputCoreNotifyFunc notify,
+			    void *ctx)
+{
+	if (!core)
+		return;
+	pthread_mutex_lock(&core->notify_lock);
+	core->notify = notify;
+	core->notify_ctx = ctx;
+	pthread_mutex_unlock(&core->notify_lock);
+}
+
+void output_core_notify(output_core *core)
+{
+	if (!core)
+		return;
+	pthread_mutex_lock(&core->notify_lock);
+	if (core->notify)
+		core->notify(core->notify_ctx);
+	pthread_mutex_unlock(&core->notify_lock);
+}
+
 void output_core_wake_drain(output_core *core)
 {
 	char buf[64];
