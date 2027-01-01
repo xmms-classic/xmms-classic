@@ -22,6 +22,14 @@ here=$(CDPATH='' cd -- "$here" && pwd -P) || exit 1
 build_dir=$1
 shift
 
+# A bare ninja pass regenerates Meson introspection when meson.build changed,
+# so the resolver sees current test registrations. Skipped when the build
+# directory is not configured; the resolver then reports any missing
+# introspection clearly.
+if [ -f "$build_dir/build.ninja" ]; then
+	ninja -C "$build_dir" || exit $?
+fi
+
 targets=$(python3 "$here/test-selection-targets.py" "$build_dir" "$@") || exit $?
 [ -n "$targets" ] || exit 0
 

@@ -210,7 +210,8 @@ dev_meson_cmd_ninja_targets()
 {
 	# Build exact build.ninja output paths, including custom-target stamps
 	# that `meson compile` cannot address. Caller resolves paths with
-	# tools/test-selection-targets.py.
+	# tools/test-selection-targets.py. A bare pass runs first so Meson
+	# introspection reflects any meson.build change before resolution.
 	_dm_profile=$1
 	_dm_jobs=${2:-6}
 	shift 2
@@ -222,6 +223,8 @@ dev_meson_cmd_ninja_targets()
 		return 2
 	fi
 	dev_meson_check_normal_profile "$_dm_profile" || return $?
+	ninja -C "$_dm_dir" -j "$_dm_jobs" || return $?
+	[ "$#" -gt 0 ] || return 0
 	ninja -C "$_dm_dir" -j "$_dm_jobs" "$@"
 }
 

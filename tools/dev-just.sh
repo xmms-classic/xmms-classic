@@ -626,6 +626,9 @@ freshen_profile_tests()
 	elif [ "$#" -eq 0 ]; then
 		return 0
 	fi
+	# Refresh Meson introspection before resolving so a meson.build change
+	# (for example newly registered tests) is visible to the resolver.
+	build_profile_ninja_targets "$_fpt_profile" "regen:$_fpt_owner"
 	_fpt_targets=$(python3 "$here/test-selection-targets.py" \
 		"$root/build/$_fpt_profile" "$@") || exit $?
 	[ -n "$_fpt_targets" ] || return 0
