@@ -130,6 +130,10 @@ require_text tools/check-appimage.sh 'libffaudio.so' \
 	'AppImage checker gates the ffaudio plugin'
 require_text tools/check-appimage.sh 'libavformat' \
 	'AppImage checker gates bundled FFmpeg shared libraries'
+require_text tools/build-appimage.sh '/lib/*) _src=/usr$_src' \
+	'AppImage resolves merged-usr library paths for copyright notices'
+require_text tools/build-appimage.sh 'source:Package' \
+	'AppImage stages source-package copyright notices for ELF note packages'
 
 # Staged smoke checks and audit wiring.
 require_text tools/package-smoke.sh 'check_ffaudio' \
@@ -179,6 +183,8 @@ require_text docs/PACKAGING.md 'staged notices' \
 	'packaging docs require staged copyright notices'
 require_text docs/PACKAGING.md 'glib-networking' \
 	'packaging docs declare the Debian TLS test prerequisite'
+require_text tools/package-audit.py 'names.append(f"{name}-base")' \
+	'package audit accepts the gcc-N-base copyright notice for gcc-N ELF notes'
 require_text tools/package-audit.py 'build_config_status' \
 	'package audit records missing or unparseable FFmpeg configuration'
 require_text docs/PACKAGING.md 'every linked FFmpeg SONAME' \

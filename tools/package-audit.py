@@ -304,10 +304,18 @@ def package_notes(path: Path) -> list[dict[str, str]]:
 
 
 def staged_notice_paths(root: Path, name: str) -> list[Path]:
-    return [
-        root / "usr" / "share" / "doc" / name / "copyright",
-        root / "usr" / "local" / "share" / "doc" / name / "copyright",
-    ]
+    names = [name]
+    if name.startswith("gcc-") and not name.endswith("-base"):
+        # Ubuntu GCC runtime ELF notes name the gcc-N source package while
+        # the installed copyright file lives under gcc-N-base.
+        names.append(f"{name}-base")
+    paths = []
+    for candidate in names:
+        paths.append(root / "usr" / "share" / "doc" / candidate / "copyright")
+        paths.append(
+            root / "usr" / "local" / "share" / "doc" / candidate / "copyright"
+        )
+    return paths
 
 
 def staged_notice_available(root: Path, name: str) -> bool:
