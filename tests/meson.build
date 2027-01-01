@@ -6585,6 +6585,7 @@ exe = executable(
   'test-ctrlproto',
   files(
     'test-ctrlproto.c',
+    'test-ctrlproto-peer-close.c',
     'test-ctrlproto-wire.c',
     'test-ctrlproto-v2.c',
     'test-ctrlproto-v2-client.c',
