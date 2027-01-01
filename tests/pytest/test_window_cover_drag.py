@@ -1,4 +1,4 @@
-"""Detached cover drag and top-bar scenarios (ports test-window-drag.c TEST_COVER_ONLY)."""
+"""Detached cover drag and top-bar scenarios (TEST_COVER_ONLY subset)."""
 import ctypes
 import time
 

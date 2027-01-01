@@ -1,4 +1,4 @@
-"""Detached playlist drag scenarios (ports test-window-drag.c)."""
+"""Detached playlist drag scenarios."""
 import pytest
 
 from window_support import (

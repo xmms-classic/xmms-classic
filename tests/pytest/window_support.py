@@ -525,7 +525,7 @@ def covered_drag(display, window, start, dx, dy):
 
 def spawn_isolated_player(root, user_dir=None, extra_env=None,
                           binary=None):
-    """Spawn like test-placement-cancel-support.h spawn_player."""
+    """Spawn an isolated player process with a private home and profile."""
     root = Path(root)
     home = root / "home"
     home.mkdir(parents=True, exist_ok=True)

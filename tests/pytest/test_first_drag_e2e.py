@@ -1,4 +1,4 @@
-"""Immediate first-drag scenarios (ports test-first-drag-e2e.c)."""
+"""Immediate first-drag scenarios."""
 import time
 
 import pytest

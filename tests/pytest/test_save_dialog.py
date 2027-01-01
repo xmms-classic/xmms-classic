@@ -1,6 +1,6 @@
 """Playlist save dialog cancel flow (xmms-classic-tzkp.3.7).
 
-Ports tests/test-save-dialog.c: choosing SAVE from the playlist popup opens
+Covers the former native dialog scenario: choosing SAVE from the playlist popup opens
 a single "Save playlist" dialog; cancelling it with Escape unmaps the
 dialog without killing the player across repeated cycles, and the player
 log stays free of GTK criticals.

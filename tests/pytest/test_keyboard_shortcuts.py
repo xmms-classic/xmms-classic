@@ -1,6 +1,6 @@
 """Keyboard shortcut scenarios through XTest (xmms-classic-tzkp.3.7).
 
-Ports tests/test-keyboard-shortcuts.c: main window menu shortcuts open
+Covers the former native scenario: main window menu shortcuts open
 Preferences and quit, global shortcuts work from the playlist and
 equalizer windows, equalizer keys adjust gain, and keyboard input stays
 responsive while a control-socket SET_VOLUME flood runs.

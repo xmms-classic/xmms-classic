@@ -1,6 +1,6 @@
 """Two-player shared profile cases (xmms-classic-tzkp.3.7).
 
-Ports tests/test-two-core-launch.c and its order/enlarge helpers: two real
+Covers the former native two-player scenario and its order/enlarge helpers: two real
 players share one XMMS_USER_DIR while the test drives session-targeted
 playlists, configuration edits, optimistic apply conflicts, stale journal
 ignoring, first-run equalizer migration and peer enlarge reconciliation over

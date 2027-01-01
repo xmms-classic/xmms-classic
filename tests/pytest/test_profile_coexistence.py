@@ -1,6 +1,6 @@
 """Worktree, MCP and installed profile coexistence cases (xmms-classic-tzkp.3.7).
 
-Ports tests/test-profile-coexistence.sh: seven players (a simulated
+Covers the former shell coexistence scenario: seven players (a simulated
 installation, two disposable worktree profiles, two MCP profiles, the
 automated test profile and a direct dev launch) run concurrently on the
 runner display with generated silent audio, checking per-profile

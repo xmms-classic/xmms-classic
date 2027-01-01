@@ -1,6 +1,6 @@
 """HiDPI startup sizing contract cases (xmms-classic-tzkp.3.7).
 
-Ports tests/test-hidpi-startup.c: each case launches the real player on a
+Covers the former native startup scenario: each case launches the real player on a
 disposable profile and display with a chosen Xft.dpi resource or screen
 geometry, waits for the main window to settle and compares its size and
 placement with the startup scale rules. Private Xvfb servers cover the 4K,

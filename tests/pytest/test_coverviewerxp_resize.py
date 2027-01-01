@@ -1,6 +1,6 @@
 """CoverViewerXP grip resize regression scenarios (xmms-classic-tzkp.3.7).
 
-Ports tests/test-coverviewerxp-resize.c over 1920x1200: stepped grip drags
+Covers the former native resize scenario over 1920x1200: stepped grip drags
 apply live without throttling warnings and leave the saved size and trace
 contract intact, and releasing outside stops resize until the next grip
 press.

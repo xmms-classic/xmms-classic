@@ -1,6 +1,6 @@
 """Representative CoverViewerXP grip resize cases (xmms-classic-tzkp.3.7).
 
-Ports the representative registration of tests/test-coverviewerxp-resize.c:
+Covers the representative registration of the retired native resize scenario:
 both cases with 16 stepped motions over 1920x1200.
 
 TAP paths: /coverviewerxp/resize/representative/live/stepped/drag/no/throttle/warnings,

@@ -1,6 +1,6 @@
 """Scale layout, restart and policy scenarios (xmms-classic-tzkp.3.7).
 
-Ports tests/test-scale-layout-restart.c and its fresh-profile and policy
+Covers the former native layout scenario and its fresh-profile and policy
 parts over 2560x1440: scale toggles keep or restore baseline geometry across
 quit and restart, fresh profiles save their chosen scale, sync gates cannot
 resurrect stale enlargements, and explicit or legacy scale settings persist.

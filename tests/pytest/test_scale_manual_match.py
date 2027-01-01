@@ -1,6 +1,6 @@
 """Manual cover size match before a scale toggle (xmms-classic-tzkp.3.7).
 
-Ports tests/test-scale-manual-match.c: dragging the cover grip to match the
+Covers the former native manual-match scenario: dragging the cover grip to match the
 232px skin height makes the round trip through the next scale return to the
 matched cover geometry.
 

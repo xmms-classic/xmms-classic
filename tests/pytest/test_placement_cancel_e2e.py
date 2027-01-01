@@ -1,4 +1,4 @@
-"""First-run placement cancellation scenarios (ports test-placement-cancel-e2e.c)."""
+"""First-run placement cancellation scenarios."""
 import time
 
 import pytest

@@ -1,6 +1,6 @@
 """wmxmms dock interaction cases (xmms-classic-tzkp.3.7).
 
-Ports tests/test-wmxmms-dock.c: a Python fake control server implements the
+Covers the former native scenario: a Python fake control server implements the
 legacy command protocol and the v2 subscription handshake against the real
 wmxmms binary on a disposable display. A subscriber and a legacy fallback
 dock both render at the requested geometry, accept a volume drag and four

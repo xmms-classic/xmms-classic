@@ -1,4 +1,4 @@
-"""Recovery behavior scenarios (ports test-window-recovery-behavior-e2e.c)."""
+"""Recovery behavior scenarios."""
 import os
 import time
 

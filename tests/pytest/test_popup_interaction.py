@@ -1,6 +1,6 @@
 """Playlist editor popup hold, highlight and selection (xmms-classic-tzkp.3.7).
 
-Ports tests/test-popup-interaction.c: holding the playlist SUB button opens
+Covers the former native scenario: holding the playlist SUB button opens
 a skinned popup at the requested spot, Escape and right click dismiss it
 without clearing tracks, pointer movement over a partly covered popup
 moves the highlight, and releasing on SUB_ALL clears the playlist. Runs

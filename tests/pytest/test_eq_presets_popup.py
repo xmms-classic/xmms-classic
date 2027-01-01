@@ -1,6 +1,6 @@
 """Equalizer presets flyout anchoring at scale 2 (xmms-classic-tzkp.3.7).
 
-Ports tests/test-eq-presets-popup.c: with GDK_SCALE=2 the press of the
+Covers the former native popup scenario: with GDK_SCALE=2 the press of the
 equalizer PRESETS button opens a skinned flyout near the button rather
 than away from the window.
 

@@ -1,4 +1,4 @@
-"""Playlist resize snapping scenarios (ports test-playlist-snap.c)."""
+"""Playlist resize snapping scenarios."""
 import os
 import time
 

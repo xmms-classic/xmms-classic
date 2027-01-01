@@ -1,6 +1,6 @@
 """Scale seam and stale-sync regression scenarios (xmms-classic-tzkp.3.7).
 
-Ports tests/test-scale-seams.c over 2560x1440: scale round trips across
+Covers the former native seams scenario over 2560x1440: scale round trips across
 window arrangements, hidden windows rejoining the current scale, shaded and
 unlinked windows, matched cover sizes, 100 toggles without drift, and the
 FIFO-gated stale config.sync snapshot regression.

@@ -1,4 +1,4 @@
-"""Startup scale history and resnap scenarios (ports test-window-startup-scale-e2e.c)."""
+"""Startup scale history and resnap scenarios."""
 import os
 
 import pytest

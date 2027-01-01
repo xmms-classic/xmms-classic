@@ -1,6 +1,6 @@
 """Jump-to-file 100k search UI scenario (xmms-classic-tzkp.3.7).
 
-Ports tests/test-jtf-search-ui.c in its full 100,000-entry case set:
+Covers the former native scenario in its full 100,000-entry case set:
 typing "needle" narrows to three matches, remote adding five matching
 tracks updates the result count to eight, and selecting the second entry
 moves the playlist to position 102.

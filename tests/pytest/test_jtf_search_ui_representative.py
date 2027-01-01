@@ -1,7 +1,7 @@
 """Jump-to-file representative search UI scenario (xmms-classic-tzkp.3.7).
 
-Ports the representative 1,000-entry registration of
-tests/test-jtf-search-ui.c: typing "needle" narrows to three matches,
+Covers the representative 1,000-entry registration of the retired native
+scenario: typing "needle" narrows to three matches,
 remote adding five matching tracks updates the result count to eight, and
 selecting the second entry moves the playlist to position 102.
 

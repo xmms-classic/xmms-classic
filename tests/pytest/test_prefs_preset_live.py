@@ -1,6 +1,6 @@
 """Live preferences preset settings and persistence (xmms-classic-tzkp.3.7).
 
-Ports tests/test-prefs-preset-live.c: a real player starts against an
+Covers the former native preset scenario: a real player starts against an
 isolated profile with a pacing output plugin, a legacy equalizer preset
 and a preference client registered over the control socket. The case
 checks default and updated preset settings, ignored out-of-band file

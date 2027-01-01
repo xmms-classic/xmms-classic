@@ -1,6 +1,6 @@
 """Bare dev-launch contract cases (xmms-classic-tzkp.3.4).
 
-Replaces the process-level phases of tests/test-bare-launch.sh: the build
+Replaces the retired shell bare-launch scenario: the build
 tree player must start with no LD_LIBRARY_PATH and no GDK_BACKEND prefix,
 map its windows on the X server and resolve the in-tree libxmms rather
 than a stale system copy. WAYLAND_DISPLAY stays ambient on purpose: the

@@ -1,4 +1,4 @@
-"""Startup geometry and recovery scenarios (ports test-window-startup-e2e.c).
+"""Startup geometry and recovery scenarios.
 
 Covers saved coordinates, negative coordinates, malformed coordinates,
 malformed dimensions and legacy unset positions across scales 1-3, or only

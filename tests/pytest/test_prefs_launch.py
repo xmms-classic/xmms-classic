@@ -1,6 +1,6 @@
 """Preferences client lifecycle and batched-load cases (xmms-classic-tzkp.3.7).
 
-Ports tests/test-prefs-launch.c and its batch, conflict, present and shutdown
+Covers the former native scenario and its batch, conflict, present and shutdown
 helpers: preferences box lifecycle through the real player and xmms-prefs
 client, slow-peer dismissal, batched snapshot/plugin loading and fallback,
 startup failure, interrupted apply reconciliation, conflict merge quietness,

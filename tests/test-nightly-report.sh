@@ -89,7 +89,7 @@ def tap_cases(name, cases, skip_last=False, fail_case=None):
     dropped = False
     for number, case in enumerate(cases, 1):
         if (effect == "drop-moved-case" and name == "test-first-drag-e2e"
-                and case == "/first-drag/stationary-press-scales"
+                and case == "/first/drag/e2e/stationary/press/scales"
                 and not dropped):
             dropped = True
             continue
@@ -323,7 +323,7 @@ out=$(python3 "$report" --inventory "$inventory" \
 if [ "$rc" -ne 0 ] &&
 	require_out "$out" 'kind: moved-case-missing' 'reports an unexecuted moved case' &&
 	require_out "$out" 'test: test-first-drag-e2e' 'names the moved case test' &&
-	require_out "$out" 'case: /first-drag/stationary-press-scales' \
+	require_out "$out" 'case: /first/drag/e2e/stationary/press/scales' \
 		'names the missing moved case' &&
 	require_out "$out" 'tracking: beads:xmms-classic-9fbp.10' \
 		'uses the quarantine tracking path for the moved case'; then

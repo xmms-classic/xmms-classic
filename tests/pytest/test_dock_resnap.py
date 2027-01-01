@@ -1,4 +1,4 @@
-"""Dock resnap and enlarge toggle scenarios (ports test-dock-resnap.c)."""
+"""Dock resnap and enlarge toggle scenarios."""
 import ctypes
 import os
 import time

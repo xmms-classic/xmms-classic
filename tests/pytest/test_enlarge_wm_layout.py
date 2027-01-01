@@ -1,6 +1,6 @@
 """Window-manager aware enlarged layout scenarios (xmms-classic-tzkp.3.7).
 
-Ports tests/test-enlarge-wm-layout.c over 6144x3456 with GDK_SCALE=2 and the
+Covers the former native layout scenario over 6144x3456 with GDK_SCALE=2 and the
 mini window manager: entering enlarged layout docks the windows into a scale
 3 arrangement, toggles converge, and Ctrl+D works from the cover window.
 

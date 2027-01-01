@@ -1,4 +1,4 @@
-"""Bring-into-view recovery scenarios (ports test-window-recovery-e2e.c)."""
+"""Bring-into-view recovery scenarios."""
 import os
 
 from window_support import (

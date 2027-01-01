@@ -1,6 +1,6 @@
 """Direct-launch worktree profile contract cases (xmms-classic-tzkp.3.4).
 
-Replaces the worktree-profile phase of tests/test-bare-launch.sh: a direct
+Replaces the retired shell worktree-profile phase: a direct
 uninstalled launch resolves the same worktree profile as `just run`
 before reading settings or opening the control socket, a simulated
 installation keeps the default profile, and a broken profile stops before

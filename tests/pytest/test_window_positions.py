@@ -1,4 +1,4 @@
-"""Window position save-disabled defaults (ports test-window-positions.c).
+"""Window position save-disabled defaults.
 
 With save_window_positions=FALSE the player lays out the default docked
 layout centred on the screen at scales 1-3 without overwriting the saved

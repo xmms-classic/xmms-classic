@@ -1,6 +1,6 @@
 """OpenGL plugin quit contract cases (xmms-classic-tzkp.3.7).
 
-Replaces tests/test-opengl-quit.sh: with the in-process OpenGL spectrum
+Replaces the retired shell quit scenario: with the in-process OpenGL spectrum
 plugin enabled, a graceful quit must exit cleanly. The plugin used to
 putenv() a string literal from its own module; dlclose() left that
 pointer in environ and the next getenv() during exit crashed.

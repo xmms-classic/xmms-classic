@@ -1,4 +1,4 @@
-"""Monitor recovery and placement metadata scenarios (ports test-window-monitor-recovery-e2e.c)."""
+"""Monitor recovery and placement metadata scenarios."""
 import os
 import time
 

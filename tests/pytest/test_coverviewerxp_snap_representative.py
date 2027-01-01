@@ -1,6 +1,6 @@
 """Representative CoverViewerXP resize snapping cases (xmms-classic-tzkp.3.7).
 
-Ports the representative registration of tests/test-coverviewerxp-snap.c:
+Covers the representative registration of the retired native snap scenario:
 eight cases at scale 1 over 1920x1600.
 
 TAP paths: /coverviewerxp/snap/representative/stack/height/all/scales,

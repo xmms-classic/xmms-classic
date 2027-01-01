@@ -1,6 +1,6 @@
 """CoverViewerXP and playlist resize snapping (xmms-classic-tzkp.3.7).
 
-Ports tests/test-coverviewerxp-snap.c in the full 1-3 scale matrix over
+Covers the former native snap scenario in the full 1-3 scale matrix over
 1920x1600: grip resize snaps the cover to the stack height, both orders,
 independent axes, snap distance, workarea bounds, playlist movement and
 spanning playlist geometry.

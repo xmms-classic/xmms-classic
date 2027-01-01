@@ -1,10 +1,8 @@
 """Shared black-box player window fixture for the scale and layout scenarios.
 
-Ports the process-level helpers from tests/test-scale-seams-support.c,
-tests/test-sync-gate-support.c, tests/test-spawn-common.c and the resize
-snapping fixture into Python so the migrated pytest scenarios spawn the real
-player on the runner display and observe only X11 windows, X input, process
-files and the resource manager.
+Builds on the process-level helpers in tests/test-spawn-common.c so the
+migrated pytest scenarios spawn the real player on the runner display and
+observe only X11 windows, X input, process files and the resource manager.
 """
 import ctypes
 import ctypes.util
