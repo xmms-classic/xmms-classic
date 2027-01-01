@@ -543,10 +543,10 @@
           "search-stress"
         ],
         "representative_cases": [
-          "/jtf-ui/search-representative-latest-sort-activate"
+          "/jtf/search/ui/representative/search/latest/sort/activate"
         ],
         "full_cases": [
-          "/jtf-ui/search-100k-latest-sort-activate"
+          "/jtf/search/ui/search/100k/latest/sort/activate"
         ],
         "representative_matrix": "1 case with 1,000 playlist entries, 1 player launch",
         "full_matrix": "1 case with 100,000 playlist entries, 1 player launch"
@@ -1998,8 +1998,9 @@
       ],
       "policy": "required",
       "required_cases": [
-        "/eq-presets-popup/hidpi-anchor"
-      ]
+        "/eq/presets/popup/hidpi/anchor"
+      ],
+      "exact_cases": true
     },
     "test-eq-display": {
       "suites": [
@@ -3307,8 +3308,9 @@
       ],
       "policy": "required",
       "required_cases": [
-        "/jtf-ui/search-100k-latest-sort-activate"
-      ]
+        "/jtf/search/ui/search/100k/latest/sort/activate"
+      ],
+      "exact_cases": true
     },
     "test-jtf-search-ui-representative": {
       "suites": [
@@ -3317,8 +3319,9 @@
       ],
       "policy": "required",
       "required_cases": [
-        "/jtf-ui/search-representative-latest-sort-activate"
-      ]
+        "/jtf/search/ui/representative/search/latest/sort/activate"
+      ],
+      "exact_cases": true
     },
     "test-keyboard-shortcuts": {
       "suites": [
@@ -3333,12 +3336,13 @@
         }
       ],
       "required_cases": [
-        "/keyboard-shortcuts/equalizer-keys-adjust-gain",
-        "/keyboard-shortcuts/global-shortcuts-work-from-equalizer",
-        "/keyboard-shortcuts/global-shortcuts-work-from-playlist",
-        "/keyboard-shortcuts/input-fair-during-control-flood",
-        "/keyboard-shortcuts/main-window-activates-menu-shortcuts"
-      ]
+        "/keyboard/shortcuts/equalizer/keys/adjust/gain",
+        "/keyboard/shortcuts/global/shortcuts/work/from/equalizer",
+        "/keyboard/shortcuts/global/shortcuts/work/from/playlist",
+        "/keyboard/shortcuts/input/fair/during/control/flood",
+        "/keyboard/shortcuts/main/window/activates/menu/shortcuts"
+      ],
+      "exact_cases": true
     },
     "test-menu-declaration": {
       "suites": [
@@ -3947,10 +3951,11 @@
       ],
       "policy": "required",
       "required_cases": [
-        "/popup-interaction/highlight-and-select-scale2",
-        "/popup-interaction/highlight-and-select-with-wm",
-        "/popup-interaction/highlight-and-select-wm-less"
-      ]
+        "/popup/interaction/highlight/and/select/scale2",
+        "/popup/interaction/highlight/and/select/with/wm",
+        "/popup/interaction/highlight/and/select/wm/less"
+      ],
+      "exact_cases": true
     },
     "test-popup-position": {
       "suites": [
@@ -4363,8 +4368,9 @@
       ],
       "policy": "required",
       "required_cases": [
-        "/save-dialog/popup-save-cancel-keeps-player"
-      ]
+        "/save/dialog/popup/save/cancel/keeps/player"
+      ],
+      "exact_cases": true
     },
     "test-scale-layout-restart": {
       "suites": [

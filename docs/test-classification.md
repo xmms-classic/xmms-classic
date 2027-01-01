@@ -49,7 +49,7 @@ Native retention criteria:
 - Sanitizer and Valgrind internals.
 - Build, lint, runner and packaging tooling contracts.
 
-Summary: native 166, pytest 63, split 2, total 231.
+Summary: native 172, pytest 57, split 2, total 231.
 
 ## Known verification gaps
 
@@ -198,7 +198,7 @@ before closing the batch.
 | `test-eq-preset-helpers` | tests/test-eq-preset-helpers | unit | required | - | native | in-process core unit | - |
 | `test-eq-preset-incomplete` | tests/test-eq-preset-incomplete | unit | required | - | native | in-process core unit | - |
 | `test-eq-presets-isolation` | sh | portability unit | required | - | native | in-process core unit | - |
-| `test-eq-presets-popup` | tests/test-eq-presets-popup | integration ui | required | - | pytest | black-box UI shell | B3 |
+| `test-eq-presets-popup` | tests/pytest/test_eq_presets_popup.py | integration ui | required | --xvfb | pytest | black-box UI shell | B3 |
 | `test-eq-state` | tests/test-eq-state | smoke unit | required | - | native | in-process core unit | - |
 | `test-eq-store-migration` | tests/test-eq-store-migration | unit | required | - | native | in-process core unit | - |
 | `test-eq-winamp-codec` | tests/test-eq-winamp-codec | unit | required | - | native | in-process core unit | - |
@@ -219,7 +219,7 @@ before closing the batch.
 | `test-ffmpeg-probe` | tests/test-ffmpeg-probe | audio audio-fast audio-full audio-standard unit | optional | - | native | byte-exact audio | - |
 | `test-file-info-async` | tests/test-file-info-async | integration ui | optional | --xvfb | pytest | black-box media/files | B4 |
 | `test-file-length-guard` | tests/test-file-length-guard.sh | portability unit | required | - | native | tooling contract | - |
-| `test-filebrowser` | tests/test-filebrowser | ui | optional | --xvfb | pytest | black-box UI shell | B3 |
+| `test-filebrowser` | tests/test-filebrowser | ui | optional | --xvfb | native | In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native. | - |
 | `test-first-drag-e2e` | 2560x1440x24 | integration pr-deferred ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
 | `test-first-drag-e2e-representative` | 2560x1440x24 | integration ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
 | `test-font-load` | tests/test-font-load | unit | required | - | native | in-process core unit | - |
@@ -235,13 +235,13 @@ before closing the batch.
 | `test-intl-generated-sources` | tests/test-intl-generated-sources.sh | packaging portability | required | - | native | tooling contract | - |
 | `test-inventory` | tests/test-inventory.sh | portability unit | required | - | native | tooling contract | - |
 | `test-jtf-search` | tests/test-jtf-search | smoke unit | required | - | native | in-process core unit | - |
-| `test-jtf-search-ui` | tests/test-jtf-search-ui | integration ui | required | - | pytest | black-box UI shell | B3 |
-| `test-jtf-search-ui-representative` | tests/test-jtf-search-ui | integration ui | required | - | pytest | black-box UI shell | B3 |
-| `test-keyboard-shortcuts` | tests/test-keyboard-shortcuts | integration ui | optional | --xvfb | pytest | black-box UI shell | B3 |
+| `test-jtf-search-ui` | tests/pytest/test_jtf_search_ui.py | integration ui | required | --xvfb | pytest | black-box UI shell | B3 |
+| `test-jtf-search-ui-representative` | tests/pytest/test_jtf_search_ui_representative.py | integration ui | required | --xvfb | pytest | black-box UI shell | B3 |
+| `test-keyboard-shortcuts` | tests/pytest/test_keyboard_shortcuts.py | integration ui | optional | --xvfb | pytest | black-box UI shell | B3 |
 | `test-menu-declaration` | tests/test-menu-declaration | ui unit | required | - | native | in-process GTK widget | - |
-| `test-menu-flyout` | tests/test-menu-flyout | ui | optional | --xvfb | pytest | black-box UI shell | B3 |
-| `test-menu-flyout-edge` | tests/test-menu-flyout-edge | ui | optional | --xvfb | pytest | black-box UI shell | B3 |
-| `test-menu-popup` | tests/test-menu-popup | ui | optional | --xvfb | pytest | black-box UI shell | B3 |
+| `test-menu-flyout` | tests/test-menu-flyout | ui | optional | --xvfb | native | In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native. | - |
+| `test-menu-flyout-edge` | tests/test-menu-flyout-edge | ui | optional | --xvfb | native | In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native. | - |
+| `test-menu-popup` | tests/test-menu-popup | ui | optional | --xvfb | native | In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native. | - |
 | `test-opengl-quit` | plugins/Visualization/libogl_spectrum.so | integration plugins ui | optional | --xvfb --require | pytest | black-box quit contract | - |
 | `test-opengl-resize` | plugins/Visualization/libogl_spectrum.so | pixel plugins ui | optional | --require | native | byte-exact pixel | - |
 | `test-output-coherence` | tests/test-output-coherence | audio audio-full audio-output audio-standard unit | required | - | native | byte-exact audio | - |
@@ -276,8 +276,8 @@ before closing the batch.
 | `test-plugin-dialog` | tests/test-plugin-dialog | integration ui | optional | --xvfb | native | in-process GTK widget | - |
 | `test-plugin-linkage` | tests/test-plugin-linkage.sh | audio audio-fast audio-full audio-standard plugins | required | - | native | tooling contract | - |
 | `test-pluginenum` | tests/test-pluginenum | integration plugins unit | required | - | native | lifecycle/ABI internals | - |
-| `test-popup-interaction` | tests/test-popup-interaction | integration pixel ui | required | - | pytest | black-box UI shell | B3 |
-| `test-popup-position` | tests/test-popup-position | ui | optional | --xvfb | pytest | black-box UI shell | B3 |
+| `test-popup-interaction` | tests/pytest/test_popup_interaction.py | integration pixel ui | required | --xvfb | pytest | black-box UI shell | B3 |
+| `test-popup-position` | tests/test-popup-position | ui | optional | --xvfb | native | In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native. | - |
 | `test-prefplugin` | tests/test-prefplugin | ui | optional | --xvfb | pytest | black-box UI shell | B3 |
 | `test-prefplugin-buttons` | tests/test-prefplugin-buttons | ui | optional | --xvfb | pytest | black-box UI shell | B3 |
 | `test-prefplugin-poll` | tests/test-prefplugin-poll | ui | optional | --xvfb | pytest | black-box UI shell | B3 |
@@ -303,7 +303,7 @@ before closing the batch.
 | `test-runner-temp` | tests/test-runner-temp.sh | portability unit | required | - | native | tooling contract | - |
 | `test-runner-timeout` | tests/test-runner-timeout.sh | integration ui | optional | - | native | tooling contract | - |
 | `test-runner-xvfb` | tests/test-runner-xvfb.sh | integration ui | optional | - | native | tooling contract | - |
-| `test-save-dialog` | tests/test-save-dialog | integration ui | required | - | pytest | black-box UI shell | B3 |
+| `test-save-dialog` | tests/pytest/test_save_dialog.py | integration ui | required | --xvfb | pytest | black-box UI shell | B3 |
 | `test-scale-layout-restart` | 2560x1440x24 | integration ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
 | `test-scale-manual-match` | 2560x1440x24 | integration ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
 | `test-scale-seams` | 2560x1440x24 | integration pr-deferred ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
@@ -335,7 +335,7 @@ before closing the batch.
 | `test-vis-opengl` | plugins/VisClient/libopengl_spectrum_vis.so | pixel plugins ui | optional | --require | native | byte-exact pixel | - |
 | `test-vis-opengl-isolation` | sh | plugins portability | required | - | native | in-process core unit | - |
 | `test-vis-redraw` | tests/test-vis-redraw | ui unit | required | - | native | in-process GTK widget | - |
-| `test-vis-window-keep-awake` | tests/test-vis-window-keep-awake | integration ui | optional | --xvfb | pytest | black-box UI shell | B3 |
+| `test-vis-window-keep-awake` | tests/test-vis-window-keep-awake | integration ui | optional | --xvfb | native | In-process GTK window and mock portal state assertions; widget internals and GTK threading stay native. | - |
 | `test-visclient` | tests/test-visclient | integration | required | - | native | in-process core unit | - |
 | `test-vorbis-comments` | tests/test-vorbis-comments | audio audio-corrupt audio-fast audio-full audio-standard unit | optional | - | native | byte-exact audio | - |
 | `test-vorbis-fileinfo-async` | tests/test-vorbis-fileinfo-async | audio audio-full audio-standard integration ui | optional | --xvfb | pytest | black-box media/files | B4 |
