@@ -361,11 +361,11 @@ next poll. Ring insertion is skipped rather than allocated per chunk.
 Native `FMT_S16_NE` input is written directly from the interleaved decoder
 buffer into the planar slot, zeroing only any tail beyond the block length.
 Other formats use `convert_to_s16_ne()` into a planar buffer first. Selection
-uses a binary search over the timestamp-ordered ring (falling back to a scan
-only if an out-of-order timestamp makes the ring unsorted), not a full
-capacity scan per tick. Playback start, stop, seek and clear reset the ring so
-stale frames cannot be selected; title revisions stay on the frame metadata
-path.
+uses a binary search over a timestamp-sorted slot index maintained with
+binary-search insertion on every push, including out-of-order timestamps, not
+a full capacity scan per tick. Playback start, stop, seek and clear reset the
+ring so stale frames cannot be selected; title revisions stay on the frame
+metadata path.
 
 ### Data shapes
 

@@ -40,6 +40,7 @@ after run (`4.53, 2.64, 2.02` to `2.40, 2.39, 1.98` for the before run).
 
 ```sh
 # Clean before extraction, with the measurement-time sink and a base target.
+mkdir -p /tmp/opencode/base-4q1l2
 git archive 62a1901f0d63c0cc1aa11cb1b243c216ddd266c4 |
   tar -x -C /tmp/opencode/base-4q1l2
 git show 6fb275a4c6624c1639a1b88786e92c655467be95:tools/core-sink.c \
@@ -67,6 +68,7 @@ meson setup /tmp/opencode/base-4q1l2/build/debugoptimized \
 meson compile -C /tmp/opencode/base-4q1l2/build/debugoptimized
 
 # Clean after extraction at the implementation commit.
+mkdir -p /tmp/opencode/after-4q1l2
 git archive 6fb275a4c6624c1639a1b88786e92c655467be95 |
   tar -x -C /tmp/opencode/after-4q1l2
 meson setup /tmp/opencode/after-4q1l2/build/debugoptimized \
@@ -98,14 +100,17 @@ python3 tools/measure-playback.py run \
   --trace-duration 2 --trace-reps 3
 ```
 
-The before summary records revision `62a1901f` and `dirty: true`: its
-revision fields came from the base checkout where the driver ran, with the
+The committed before summary records revision `62a1901f` and `dirty: true`:
+its revision fields came from the base checkout where the driver ran, with the
 `6fb275a4` `tools/measure-playback.py` supplied there, while `--build` pointed
-at the clean base extraction. Both summaries record the same `driver_sha256`
-from `6fb275a4`. Running the before command from the after extraction records
-that extraction's revision instead of the base checkout's; the executed build
-and sink are unchanged. The after summary records `6fb275a4` with
-`dirty: false`. Each trial used the tool's private temporary home, TMPDIR, XDG
+at the clean base extraction. Both committed summaries record the same
+`driver_sha256` from `6fb275a4`; the after summary records `6fb275a4` with
+`dirty: false`. `git archive` omits `.git`, so the extracted trees contain no
+repository metadata. When the steps above run the `6fb275a4` driver from
+`/tmp/opencode/after-4q1l2`, its `revision` and `revision_subject` fields are
+therefore empty strings and `dirty` is false for both measurements. Those
+fields identify the driver checkout, not the archived tree selected by
+`--build`. Each trial used the tool's private temporary home, TMPDIR, XDG
 directories, `XMMS_USER_DIR`, control socket and Xvfb display
 (`1440x900x24`). Tracing ran in separate 2-second trials.
 
