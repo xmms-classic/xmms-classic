@@ -1,4 +1,5 @@
 #include <errno.h>
+#include <signal.h>
 #include <stddef.h>
 #include <string.h>
 #include <sys/socket.h>
@@ -389,6 +390,56 @@ static void test_extended_reply_has_no_trailing_ack(void)
 	ctrlproto_close_pair(sv);
 }
 
+static void test_write_all_reports_peer_close_quietly(void)
+{
+	unsigned char byte = 0;
+	int sv[2];
+
+	ctrlproto_open_pair(sv);
+	close(sv[1]);
+	sv[1] = -1;
+	/* A peer that closed its end is an expected disconnect: the write
+	   must fail without a fatal warning. */
+	g_assert_cmpint(xmms_ctrl_write_all(sv[0], &byte, sizeof (byte)), ==,
+			-1);
+	close(sv[0]);
+}
+
+static void test_reply_after_peer_close_fails_quietly(void)
+{
+	const unsigned char payload[] = { 0x10, 0x20, 0x30 };
+	unsigned char echoed[sizeof (payload)];
+	int sv[2];
+
+	ctrlproto_open_pair(sv);
+	/* Normal reply still delivers. */
+	g_assert_true(xmms_ctrl_send_reply(sv[0], payload, sizeof (payload)));
+	g_assert_cmpuint(read_exact(sv[1], echoed, sizeof (echoed)), ==,
+			 sizeof (echoed));
+	close(sv[1]);
+	sv[1] = -1;
+	/* Late reply after the peer closed: failure, but no warning. */
+	g_assert_false(xmms_ctrl_send_reply(sv[0], payload,
+					    sizeof (payload)));
+	close(sv[0]);
+}
+
+static void test_write_all_warns_on_real_failure(void)
+{
+	if (g_test_subprocess())
+	{
+		unsigned char byte = 0;
+
+		/* A descriptor that is not connected is a real transport
+		   failure and must stay visible. */
+		xmms_ctrl_write_all(1000, &byte, sizeof (byte));
+		return;
+	}
+	g_test_trap_subprocess(NULL, 0, 0);
+	g_test_trap_assert_failed();
+	g_test_trap_assert_stderr("*xmms_ctrl_write_all()*");
+}
+
 void register_ctrlproto_wire_tests(void);
 void register_ctrlproto_v2_tests(void);
 void register_ctrlproto_v2_stash_tests(void);
@@ -396,6 +447,7 @@ void register_ctrlproto_v2_client_tests(void);
 
 int main(int argc, char **argv)
 {
+	signal(SIGPIPE, SIG_IGN);
 	g_test_init(&argc, &argv, NULL);
 	g_test_add_func("/ctrlproto/layout-is-frozen", test_layout_is_frozen);
 	g_test_add_func("/ctrlproto/request-bytes", test_request_bytes);
@@ -426,6 +478,12 @@ int main(int argc, char **argv)
 			test_request_deadline_rejects_partial_payload);
 	g_test_add_func("/ctrlproto/append-reply-frame",
 			test_append_reply_matches_wire_frames);
+	g_test_add_func("/ctrlproto/write-all-reports-peer-close-quietly",
+			test_write_all_reports_peer_close_quietly);
+	g_test_add_func("/ctrlproto/reply-after-peer-close-fails-quietly",
+			test_reply_after_peer_close_fails_quietly);
+	g_test_add_func("/ctrlproto/write-all-warns-on-real-failure",
+			test_write_all_warns_on_real_failure);
 	register_ctrlproto_wire_tests();
 	register_ctrlproto_v2_tests();
 	register_ctrlproto_v2_client_tests();
