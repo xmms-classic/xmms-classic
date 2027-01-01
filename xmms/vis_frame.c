@@ -42,13 +42,14 @@ static guint64 serial_counter;
 static VisFrameSlot frame_ring[VIS_FRAME_RING_CAPACITY];
 static guint ring_start;
 static guint ring_count;
-static gboolean ring_sorted = TRUE;
+static gint ring_disorder;
 static gint inprocess_consumer;
 static gint stream_consumer;
 static gchar *frame_title;
 static guint16 title_revision = 1;
 static guint requested_formats;
 static gint64 requested_at;
+static gint64 (*request_clock)(void) = g_get_monotonic_time;
 
 void vis_frame_set_inprocess_consumer(gboolean active)
 {
@@ -60,10 +61,15 @@ void vis_frame_set_stream_clients(gint clients)
 	g_atomic_int_set(&stream_consumer, clients > 0 ? 1 : 0);
 }
 
+void vis_frame_set_request_clock(gint64 (*clock)(void))
+{
+	request_clock = clock ? clock : g_get_monotonic_time;
+}
+
 gboolean vis_frame_capture_active(void)
 {
 	gboolean active;
-	gint64 now = g_get_monotonic_time();
+	gint64 now = request_clock();
 
 	if (g_atomic_int_get(&inprocess_consumer) ||
 	    g_atomic_int_get(&stream_consumer))
@@ -123,23 +129,26 @@ static gint64 push_trace_begin(gint nch)
 	return g_get_monotonic_time();
 }
 
-static VisFrameSlot *next_slot_locked(gint time_ms, gint nch, gint length)
+static gboolean ring_edge_disordered(guint first, guint second)
+{
+	return frame_ring[first].time_ms > frame_ring[second].time_ms;
+}
+
+static VisFrameSlot *next_slot_locked(gint time_ms, gint nch, gint length,
+				      gint *order_event)
 {
 	VisFrameSlot *slot;
 	guint index;
+	guint next;
+	gboolean was_sorted = ring_disorder == 0;
 
-	if (ring_count)
-	{
-		guint last = (ring_start + ring_count - 1) %
-			VIS_FRAME_RING_CAPACITY;
-
-		if (time_ms < frame_ring[last].time_ms)
-			ring_sorted = FALSE;
-	}
 	if (ring_count == VIS_FRAME_RING_CAPACITY)
 	{
 		index = ring_start;
-		ring_start = (ring_start + 1) % VIS_FRAME_RING_CAPACITY;
+		next = (ring_start + 1) % VIS_FRAME_RING_CAPACITY;
+		if (ring_count > 1 && ring_edge_disordered(index, next))
+			ring_disorder--;
+		ring_start = next;
 	}
 	else
 	{
@@ -151,7 +160,25 @@ static VisFrameSlot *next_slot_locked(gint time_ms, gint nch, gint length)
 	slot->nch = nch;
 	slot->length = CLAMP(length, 0, VIS_FRAME_PCM_SAMPLES);
 	slot->serial = ++serial_counter;
+	if (ring_count > 1)
+	{
+		guint last = (ring_start + ring_count - 2) %
+			VIS_FRAME_RING_CAPACITY;
+
+		if (ring_edge_disordered(last, index))
+			ring_disorder++;
+	}
+	if (order_event)
+		*order_event = was_sorted == (ring_disorder == 0) ? 0 :
+			(ring_disorder == 0 ? 1 : -1);
 	return slot;
+}
+
+static void trace_ring_order(gint order_event)
+{
+	if (order_event)
+		xmms_trace_stage("vis.ring-order",
+				 order_event > 0 ? "sorted=1" : "sorted=0");
 }
 
 static void publish_slot_locked(const VisFrameSlot *slot)
@@ -188,15 +215,17 @@ void vis_frame_push(gint time_ms, const void *pcm_data, gint nch,
 {
 	VisFrameSlot *slot;
 	gint64 start;
+	gint order_event = 0;
 
 	if (!pcm_data || nch < 1)
 		return;
 	start = push_trace_begin(nch);
 	G_LOCK(frame_lock);
-	slot = next_slot_locked(time_ms, nch, length);
+	slot = next_slot_locked(time_ms, nch, length, &order_event);
 	memcpy(slot->pcm, pcm_data, sizeof (slot->pcm));
 	publish_slot_locked(slot);
 	G_UNLOCK(frame_lock);
+	trace_ring_order(order_event);
 	xmms_trace_stage_waited("vis.capture", start);
 }
 
@@ -207,13 +236,14 @@ void vis_frame_push_interleaved(gint time_ms, const gint16 *pcm_data,
 	gint length;
 	gint i;
 	gint64 start;
+	gint order_event = 0;
 
 	if (!pcm_data || nch < 1 || nch > 2)
 		return;
 	start = push_trace_begin(nch);
 	length = CLAMP(frames, 0, VIS_FRAME_PCM_SAMPLES);
 	G_LOCK(frame_lock);
-	slot = next_slot_locked(time_ms, nch, length);
+	slot = next_slot_locked(time_ms, nch, length, &order_event);
 	if (nch == 1)
 	{
 		memcpy(slot->pcm[0], pcm_data, length * sizeof (gint16));
@@ -242,6 +272,7 @@ void vis_frame_push_interleaved(gint time_ms, const gint16 *pcm_data,
 	}
 	publish_slot_locked(slot);
 	G_UNLOCK(frame_lock);
+	trace_ring_order(order_event);
 	xmms_trace_stage_waited("vis.capture", start);
 }
 
@@ -249,7 +280,7 @@ static gint find_due_locked(gint time_ms)
 {
 	guint lo, hi;
 
-	if (!ring_sorted)
+	if (ring_disorder)
 	{
 		gint best = -1;
 		gint best_time = 0;
@@ -372,7 +403,7 @@ void vis_frame_clear(void)
 	frame_length = 0;
 	ring_start = 0;
 	ring_count = 0;
-	ring_sorted = TRUE;
+	ring_disorder = 0;
 	G_UNLOCK(frame_lock);
 	vis_format_clear();
 }
@@ -435,7 +466,7 @@ void vis_frame_request_formats(const VisFormatRequest *request)
 		return;
 	G_LOCK(request_lock);
 	requested_formats |= mask;
-	requested_at = g_get_monotonic_time();
+	requested_at = request_clock();
 	G_UNLOCK(request_lock);
 }
 
@@ -444,7 +475,7 @@ void vis_frame_prepare_requested(void)
 	gint16 frame_copy[2][VIS_FRAME_PCM_SAMPLES];
 	gint nch = 0;
 	guint64 serial = 0;
-	gint64 now = g_get_monotonic_time();
+	gint64 now = request_clock();
 	guint mask;
 
 	G_LOCK(request_lock);
