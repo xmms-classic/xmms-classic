@@ -101,10 +101,10 @@ artifacts. Every test and build caller establishes freshness before relying on
   bounded `--no-rebuild` run.
 - `tools/preflight.sh` freshens `--suite packaging` before its packaging
   contract suite.
-- `tests/meson/run-test.sh` provisions the offline pytest environment
-  (`.venv`, via `tools/provision-pytest-env.sh --offline`) on first use, so
-  pytest-backed selections work from a fresh worktree with a warm uv cache.
-  A cold cache fails with an actionable message instead of downloading.
+- `tests/meson/run-test.sh` rejects a missing pytest environment with an
+  actionable message telling you to run `tools/provision-pytest-env.sh`; it
+  never downloads or auto-provisions. Provision once (online, or `--offline`
+  with a warm uv cache) before running pytest-backed selections.
 - Run `sh tools/ensure-test-artifacts.sh <build-dir> <name>...`,
   `--suite <suite>` or `--all` directly before a hand-invoked
   `meson test --no-rebuild` when you are not using a Just or selection
@@ -179,12 +179,10 @@ caches, and later `--offline` runs download nothing. `UV_CACHE_DIR` and
 
 To update dependencies, edit `pyproject.toml`, run `uv lock`, commit both
 files, and re-provision with `tools/provision-pytest-env.sh` (online once,
-then verify `--offline --check`). `tests/meson/run-test.sh` invokes
-`tools/provision-pytest-env.sh --offline` on first use when
-`.venv/bin/python` is missing, so `just test <pytest-name>` works from a
-fresh worktree with a warm uv cache and downloads nothing; a cold cache fails
-with the same actionable message. Subsequent warm selections run offline
-from the existing `.venv`.
+then verify `--offline --check`). `tests/meson/run-test.sh` never provisions:
+a missing `.venv/bin/python` fails with the actionable provision command, so
+provision a fresh worktree once before running pytest-backed selections. Warm
+selections run offline from the existing `.venv`.
 
 Run pytest through the TAP launcher, always with the environment interpreter
 (or through `just test <name>`, which does this for you):
@@ -245,7 +243,7 @@ teardown failures surface as `not ok` results and a non-zero exit;
    `tools/check-test-inventory.py --meson-build-dir build/<profile>` for the
    registered/executed contract.
 5. Run `just test <name>` while iterating (it freshens the on-demand native
-   artifacts and provisions the locked uv environment on first use), then run
+   artifacts; provision the locked uv environment once first), then run
    the affected selection and `sh tools/ci-steps.sh meson-test build/ci full`
    before handing off a broad change. For an offline check on a fresh
    checkout, provision once with network available, then run with the warm

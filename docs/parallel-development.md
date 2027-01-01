@@ -14,7 +14,7 @@ The implemented commands, bounds and state layout are documented in
 | When | Command | What happens |
 | --- | --- | --- |
 | Trying a change | `just run` | Bring the Meson native build up to date and launch `build/debug/xmms/xmms-classic` with this worktree's development profile. |
-| Checking a specific change | `just test <name>` | Build the affected named test's on-demand artifacts and run it in the selected profile; repeat only affected checks while iterating (under 5 seconds warm). Pytest scenarios provision the locked `.venv` on first use and run offline once warm. |
+| Checking a specific change | `just test <name>` | Build the affected named test's on-demand artifacts and run it in the selected profile; repeat only affected checks while iterating (under 5 seconds warm). Pytest scenarios require a provisioned locked `.venv` and run offline once warm. |
 | Routine local check | `just smoke` | Run the canonical 11-test smoke suite in the same environment (under 30 seconds warm). |
 | Final revision before pushing | `just preflight` | Incremental `build/preflight/` build with ffaudio enabled, static guards, lint, 64 selected PR/packaging tests (including pytest CLI cases) and offline packaging checks; requires `uv` and a provisioned `.venv` or warm uv cache, and rejects missing prerequisites, failed checks and required or unexpected skips (target under 5 minutes warm). |
 | Reproducing a CI failure | `just ci` | Run the full gate locally on demand. |

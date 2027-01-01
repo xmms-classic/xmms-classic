@@ -19,7 +19,7 @@ remain the direct interface: each profile configures `build/<profile>/` and
 | `just setup [profile]` | Configure `build/<profile>/` (`debug` default; also `release`, `debugoptimized`, `asan`, `ubsan`, `tsan`, `coverage`, `ci`). |
 | `just build [profile]` | Configure a missing profile, then build through the shared native slot, per-worktree lock, 10-minute bounds and profile logs. `XMMS_BUILD_JOBS` may lower the approved six-job cap. |
 | `just run [profile] [args...]` | Build, release the slot and lock, then launch `build/<profile>/xmms/xmms-classic` with the worktree's `XMMS_USER_DIR`/`TMPDIR` and `XMMS_SOCKET_ABSTRACT` cleared. |
-| `just test [--verbose] [test names...]` | Build the selected profile (`XMMS_PROFILE`, default `debug`) and the selected tests' non-default artifacts on demand through the scheduler, then run focused Meson tests with `--no-rebuild` under bounds. With no names it runs the 11-test canonical `smoke` suite. Pytest-backed selections provision the locked `.venv` on first use through `tests/meson/run-test.sh` and run through `tests/pytest/run-cases.sh`. Successful non-terminal runs print a compact summary; `--verbose` or `XMMS_VERBOSE=1` prints the full Meson output. |
+| `just test [--verbose] [test names...]` | Build the selected profile (`XMMS_PROFILE`, default `debug`) and the selected tests' non-default artifacts on demand through the scheduler, then run focused Meson tests with `--no-rebuild` under bounds. With no names it runs the 11-test canonical `smoke` suite. Pytest-backed selections require a provisioned locked `.venv` (run `tools/provision-pytest-env.sh` once) and run through `tests/pytest/run-cases.sh`. Successful non-terminal runs print a compact summary; `--verbose` or `XMMS_VERBOSE=1` prints the full Meson output. |
 | `just test-suite <suite>` | Run one canonical Meson suite: `unit`, `integration`, `plugins`, `audio`, `audio-stress`, `ui`, `pixel`, `smoke`, `packaging`, or `portability`, or a named audio selection or shared `pr`/`full` selection. Freshens the selected artifacts before the bounded `--no-rebuild` run. Unknown suites are rejected. |
 | `just test-audio-library PATH [args...]` | Build the selected profile, then scan an explicit local music directory read-only through the built XMMS input plugins with a discard sink. It never follows symlinks, contacts network services or writes settings/playlists/reports; counts print only aggregate outcomes and local paths stay local. |
 | `just smoke` | Run the canonical 11-test smoke suite through the Meson test runner, freshening on-demand targets first; GUI tests start their own Xvfb as needed. |
@@ -62,11 +62,12 @@ remain the direct interface: each profile configures `build/<profile>/` and
 Python scenarios use the same commands: `just test test-pytest-cli-cases`
 freshens the built player and runs the CLI cases through the locked uv
 environment. `.venv` is worktree-local and gitignored; override it with an
-absolute `XMMS_PYTEST_VENV_DIR` if needed. `tests/meson/run-test.sh` runs
-`tools/provision-pytest-env.sh` on first use, so a fresh worktree provisions
-on the first pytest-backed selection; later warm runs need no network and use
-the existing environment or warm uv cache. Provision or validate explicitly
-with `tools/provision-pytest-env.sh`, `--offline` or `--check`; update
+absolute `XMMS_PYTEST_VENV_DIR` if needed. `tests/meson/run-test.sh` rejects
+a missing `.venv` with an actionable message and never provisions or
+downloads; provision a fresh worktree once with
+`tools/provision-pytest-env.sh`, after which warm runs need no network.
+Validate with `--check` or provision offline from a warm cache with
+`--offline`; update
 `uv.lock` only with `uv lock` after editing `pyproject.toml`. Never call a
 global `pytest`. The layout, case-path mapping, fixtures and offline/CI
 provisioning are in [TESTING.md](TESTING.md#python-tests-with-uv-and-pytest);

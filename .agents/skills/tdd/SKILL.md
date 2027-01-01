@@ -36,7 +36,7 @@ then repeat. Refactoring belongs to review, not the red -> green cycle.
   just lint          # Cppcheck when C changed plus changed-code checks
   ```
   `just test` freshens on-demand artifacts before the bounded `--no-rebuild`
-  run and provisions the locked uv pytest environment on first use. Python
+  run and requires the provisioned locked uv pytest environment. Python
   scenarios run only through `tools/provision-pytest-env.sh` / `.venv` and
   `tests/pytest/run-cases.sh`; never call a global `pytest` or edit `uv.lock`
   by hand. The project is Meson-only; do not restore Autotools compatibility.

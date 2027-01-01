@@ -36,10 +36,12 @@ EOF
 - **native** — ownership and lifetime, ABI, callbacks, GTK threading,
   real-time clock and backpressure, low-level structures, byte-exact pixel or
   audio checks, sanitizer and Valgrind internals, and the build, lint, runner,
-  packaging and pytest-tooling contracts. The `test-pytest-*` registrations
-  stay classified native; the harness tests exercise the pytest runner and
-  wiring, while `test-pytest-enqueue-cases` covers the remote-enqueue
-  scenario through it.
+  packaging and pytest-tooling contracts. The four harness registrations
+  (`test-pytest-env-guard`, `test-pytest-sample-cases`,
+  `test-pytest-tap-mapping`, `test-pytest-wiring`) stay classified native;
+  they exercise the pytest runner and wiring, while
+  `test-pytest-cli-cases` and `test-pytest-enqueue-cases` are migrated
+  black-box scenarios.
 - **split** — a black-box interaction moved to pytest while byte-exact
   assertions stayed native; the current tree records both halves as separate
   tests, so no entry remains split.
@@ -73,7 +75,7 @@ To replace a native test:
    binary, plugin stage or fixture, and add the exact `required_cases` (and
    `exact_cases: true` where appropriate) to `tests/expected-inventory.json`.
 2. Run `just test <test-name>` while iterating; this freshens on-demand
-   artifacts and provisions the locked uv environment. Confirm failure
+   artifacts and requires the provisioned locked uv environment. Confirm failure
    controls on a mutated expectation before deleting the old driver.
 3. Update this document and `test-classification.json` together, remove the
    replaced native driver only after the pytest cases pass, and keep any

@@ -653,8 +653,8 @@ def test_launch(coexistence):
     for profile in LAUNCH_PROFILES:
         s.assert_socket(profile)
     if not s.mcp_enabled:
-        pytest.skip("MCP-enabled binary check skipped: build/mcp or "
-                    "gtk-mcp unavailable")
+        s.expect(s.alive("mcp") and s.alive("mcp_b"),
+                 "MCP inspection players are not alive", "mcp")
 
 
 def test_isolation(coexistence):

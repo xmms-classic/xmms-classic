@@ -36,8 +36,8 @@ if ! command -v python3 >/dev/null 2>&1; then
 	ok "an unknown test name is refused without building (skipped: python3 unavailable)"
 	ok "a missing build directory is refused with setup guidance (skipped: python3 unavailable)"
 	ok "a Python-only selection needs zero native builds (skipped: python3 unavailable)"
-	ok "run-test.sh provisions the offline pytest environment on demand (skipped: python3 unavailable)"
-	ok "run-test.sh skips provisioning when the pytest environment exists (skipped: python3 unavailable)"
+	ok "run-test.sh rejects a missing pytest environment with an actionable message (skipped: python3 unavailable)"
+	ok "run-test.sh runs pytest-backed selections when the environment exists (skipped: python3 unavailable)"
 	exit "$failures"
 fi
 
@@ -290,56 +290,42 @@ else
 	not_ok "a Python-only selection needs zero native builds (rc $rc; targets $targets)"
 fi
 
-# run-test.sh provisions the offline pytest environment when a pytest-backed
-# selection runs without one, and skips provisioning when it already exists.
+# run-test.sh rejects a missing pytest environment instead of provisioning it,
+# and runs pytest-backed selections when the environment already exists.
 pytest_root=$dir/pytest-root
 mkdir -p "$pytest_root/tools" "$pytest_root/tests/pytest" "$pytest_root/tests/meson"
 cp "$srcdir/tests/meson/run-test.sh" "$pytest_root/tests/meson/run-test.sh"
-cat > "$pytest_root/tools/provision-pytest-env.sh" <<'EOF'
-#!/bin/sh
-printf 'provisioned\n' >> "$PROVISION_LOG"
-mkdir -p "$XMMS_PYTEST_VENV_DIR/bin"
-printf '#!/bin/sh\nexec "$REAL_PYTHON" "$@"\n' > "$XMMS_PYTEST_VENV_DIR/bin/python"
-chmod +x "$XMMS_PYTEST_VENV_DIR/bin/python"
-EOF
-cat > "$pytest_root/tests/pytest/run-cases.sh" <<'EOF'
+cat > "$pytest_root/tests/pytest/run-cases.sh" <<'XEOF'
 #!/bin/sh
 printf '%s\n' "$*" >> "$PYCASE_LOG"
-EOF
-chmod +x "$pytest_root/tools/provision-pytest-env.sh" \
-	"$pytest_root/tests/pytest/run-cases.sh"
+XEOF
+chmod +x "$pytest_root/tests/pytest/run-cases.sh"
 venv=$dir/venv
-plog=$dir/provision.log
 clog=$dir/pycase.log
-REAL_PYTHON=$(command -v python3)
-export REAL_PYTHON
 rc=0
-PATH="$fakebin:$PATH" XMMS_PYTEST_VENV_DIR="$venv" PROVISION_LOG="$plog" \
-	PYCASE_LOG="$clog" \
+PATH="$fakebin:$PATH" XMMS_PYTEST_VENV_DIR="$venv" PYCASE_LOG="$clog" \
 	sh "$pytest_root/tests/meson/run-test.sh" \
 	"$pytest_root/tests/pytest/run-cases.sh" case-one \
 	> "$dir/rt1.out" 2>&1 || rc=$?
-if [ "$rc" -eq 0 ] &&
-	grep -q provisioned "$plog" &&
-	grep -q -F case-one "$clog" &&
-	[ -x "$venv/bin/python" ]; then
-	ok "run-test.sh provisions the offline pytest environment on demand"
+if [ "$rc" -ne 0 ] &&
+	grep -q 'run tools/provision-pytest-env.sh' "$dir/rt1.out" &&
+	[ ! -s "$clog" ]; then
+	ok "run-test.sh rejects a missing pytest environment with an actionable message"
 else
-	not_ok "run-test.sh provisions the offline pytest environment on demand (rc $rc)"
+	not_ok "run-test.sh rejects a missing pytest environment with an actionable message (rc $rc)"
 fi
+mkdir -p "$venv/bin"
+printf '#!/bin/sh\nexec python3 "$@"\n' > "$venv/bin/python"
+chmod +x "$venv/bin/python"
 rc=0
-: > "$plog"
-PATH="$fakebin:$PATH" XMMS_PYTEST_VENV_DIR="$venv" PROVISION_LOG="$plog" \
-	PYCASE_LOG="$clog" \
+PATH="$fakebin:$PATH" XMMS_PYTEST_VENV_DIR="$venv" PYCASE_LOG="$clog" \
 	sh "$pytest_root/tests/meson/run-test.sh" \
 	"$pytest_root/tests/pytest/run-cases.sh" case-two \
 	> "$dir/rt2.out" 2>&1 || rc=$?
-if [ "$rc" -eq 0 ] &&
-	! grep -q provisioned "$plog" &&
-	grep -q -F case-two "$clog"; then
-	ok "run-test.sh skips provisioning when the pytest environment exists"
+if [ "$rc" -eq 0 ] && grep -q -F case-two "$clog"; then
+	ok "run-test.sh runs pytest-backed selections when the environment exists"
 else
-	not_ok "run-test.sh skips provisioning when the pytest environment exists (rc $rc)"
+	not_ok "run-test.sh runs pytest-backed selections when the environment exists (rc $rc)"
 fi
 
 if test "$failures" -ne 0; then

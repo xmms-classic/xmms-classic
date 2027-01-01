@@ -287,9 +287,11 @@ cmd_enabled()
 	meson_setup_tree "$build_dir" -Dffaudio=enabled
 	meson compile -C "$build_dir" -j"$(jobs_for)"
 	rc=0
-	sh tools/ensure-test-artifacts.sh "$build_dir" --suite audio-fast || rc=$?
+	sh tools/ensure-test-artifacts.sh "$build_dir" --suite audio-fast ||
+		die "enabled FFmpeg test artifacts are not fresh"
 	sh tools/ensure-test-artifacts.sh "$build_dir" \
-		test-ffaudio-format-policy || rc=$?
+		test-ffaudio-format-policy ||
+		die "enabled FFmpeg format-policy artifacts are not fresh"
 	meson test -C "$build_dir" --no-rebuild --print-errorlogs \
 		--suite audio-fast --logbase ffmpeg-enabled || rc=$?
 	meson test -C "$build_dir" --no-rebuild --print-errorlogs \
@@ -330,7 +332,8 @@ cmd_minimal()
 	tests='test-ffmpeg-probe test-ffmpeg-decoder test-audio-fixtures test-ffaudio test-ffaudio-format-policy test-ffaudio-playlist test-ffaudio-variations test-audio-tags test-audio-artwork test-abi-compat test-plugin-linkage'
 	rc=0
 	# shellcheck disable=SC2086
-	sh tools/ensure-test-artifacts.sh "$build_dir" $tests || rc=$?
+	sh tools/ensure-test-artifacts.sh "$build_dir" $tests ||
+		die "minimal FFmpeg test artifacts are not fresh"
 	# shellcheck disable=SC2086
 	meson test -C "$build_dir" --no-rebuild --print-errorlogs \
 		--logbase ffmpeg-minimal $tests || rc=$?

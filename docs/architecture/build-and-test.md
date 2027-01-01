@@ -220,7 +220,7 @@ with `meson test` or `just test`. Suites are `unit`, `integration`, `plugins`,
 `portability`; feature dependencies such as missing OpenGL or ALSA are
 reported as documented skips. The tree registers 235 tests: 194 native and 41
 pytest scenarios, classified in [test-classification.md](../test-classification.md);
-five `test-pytest-*` harness/tooling registrations stay classified native.
+four `test-pytest-*` harness/tooling registrations stay classified native.
 
 Native tests are small C programs using GLib's `g_test_*`, plus shell contract
 checks; several compile a slice of production `.c` files directly. Pytest
@@ -290,8 +290,8 @@ tools/provision-pytest-env.sh --offline   # warm run; no network access
 tools/provision-pytest-env.sh --check     # validate without changing
 ```
 
-`just test <name>` freshens on-demand targets and provisions the environment on
-first use. `uv.lock` is committed and never modified by a test run; update it
+`just test <name>` freshens on-demand targets and requires a provisioned
+environment. `uv.lock` is committed and never modified by a test run; update it
 with `uv lock` after changing `pyproject.toml`. `XMMS_PYTEST_VENV_DIR` selects
 an absolute alternate environment directory. Fixtures and helpers in
 `tests/pytest/fixture_support.py` and `conftest.py` cover isolated HOME/profile,

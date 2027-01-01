@@ -4307,6 +4307,7 @@
       ],
       "exact_cases": true,
       "required_cases": [
+        "/profile/coexistence/launch",
         "/profile/coexistence/isolation",
         "/profile/coexistence/socket/isolation",
         "/profile/coexistence/restart",
@@ -4318,10 +4319,6 @@
         {
           "case": "/profile/coexistence/direct/vs/wrapper",
           "reason": "source is not a Git worktree"
-        },
-        {
-          "case": "/profile/coexistence/launch",
-          "reason": "MCP-enabled binary check skipped: build/mcp or gtk-mcp unavailable"
         }
       ]
     },

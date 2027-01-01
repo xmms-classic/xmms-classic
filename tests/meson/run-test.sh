@@ -91,20 +91,17 @@ if [ "$#" -eq 0 ]; then
 	exit 2
 fi
 
-# Provision the offline pytest environment on demand so pytest-backed
-# selections work from a fresh worktree without a manual setup step.
+# Reject a missing pytest environment with an actionable message instead of
+# provisioning it: warm runs must download nothing, and a missing or stale
+# environment is a visible failure.
 pytest_root=$(CDPATH='' cd -- "$(dirname "$0")/../.." && pwd -P) || pytest_root=
 pytest_venv=${XMMS_PYTEST_VENV_DIR:-$pytest_root/.venv}
 for pytest_arg in "$@"; do
 	case $pytest_arg in
 		*/pytest/run-cases.sh)
-			if [ ! -x "$pytest_venv/bin/python" ] &&
-				[ -f "$pytest_root/tools/provision-pytest-env.sh" ]; then
-				echo "run-test.sh: provisioning the offline pytest environment at $pytest_venv" >&2
-				sh "$pytest_root/tools/provision-pytest-env.sh" --offline >&2 || {
-					echo "run-test.sh: offline pytest provisioning failed; warm the uv cache once with tools/provision-pytest-env.sh (needs network) and retry" >&2
-					exit 1
-				}
+			if [ ! -x "$pytest_venv/bin/python" ]; then
+				echo "run-test.sh: no pytest environment at $pytest_venv; run tools/provision-pytest-env.sh (or --offline with a warm cache)" >&2
+				exit 1
 			fi
 			break
 			;;

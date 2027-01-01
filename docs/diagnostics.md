@@ -14,7 +14,7 @@ stops at the first failure:
 2. run `just lint` (mandatory Cppcheck plus the available changed-code
    checks);
 3. run the canonical 11-test `smoke` suite (including the pytest CLI cases;
-   the locked uv environment is provisioned on first use).
+   provision the locked uv environment once beforehand).
 
 Each step composes the existing Just recipes, so it keeps the profile,
 scheduler, per-worktree lock, bounded logs, and focused-run bounds. Step

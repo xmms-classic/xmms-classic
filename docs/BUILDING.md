@@ -74,7 +74,7 @@ and runtime plugins only; test targets are non-default and built on demand by
 `just test`, `just test-suite`, `just smoke` and the selection helpers.
 Python scenarios use the committed uv lockfile: `tools/provision-pytest-env.sh`
 creates the worktree `.venv` (or runs `--offline` once warm / `--check`), and
-`tests/meson/run-test.sh` provisions it on first use. Never call a global
+`tests/meson/run-test.sh` requires it and fails with an actionable message when missing. Never call a global
 `pytest`; update `uv.lock` only with `uv lock` after editing
 `pyproject.toml`. Direct starts of an uninstalled
 `build/<profile>/xmms/xmms-classic` or its client binaries, including IDE and

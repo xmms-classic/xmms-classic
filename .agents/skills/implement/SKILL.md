@@ -30,8 +30,8 @@ description and acceptance criteria. If the reference is ambiguous, ask.
   `tests/meson.build` (non-default targets with explicit `depends:`) and
   `tests/expected-inventory.json` (suites, policy, exact cases and skip rules),
   and keep `docs/test-classification.*` current. Run pytest scenarios through
-  the locked uv environment (`tools/provision-pytest-env.sh`; `just test`
-  provisions `.venv` on first use); never call a global `pytest` or edit
+  the locked uv environment (`tools/provision-pytest-env.sh` once; `just test`
+  requires the provisioned `.venv`); never call a global `pytest` or edit
   `uv.lock` by hand.
 - Run `just lint` when C code or release tooling changed and handle relevant
   sanitizer/audio checks from the ticket. Do not ignore reproducible failures.
