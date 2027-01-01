@@ -14,9 +14,14 @@ core owns the ring positions, prebuffer, pause and flush state machines,
 written/output accounting and the worker thread. `write_chunk(ctx, buf, len)`
 returns the bytes the device accepted; the core advances the read index and
 adds to `output_bytes`, so adapters no longer touch ring spans or counters.
-Zero or a negative return means the device took nothing: the core publishes
-failure, so a failed write stops the pipeline instead of retrying forever.
-The adapter owns the device write and any device-side lock.
+The sentinel `OUTPUT_CORE_WRITE_BUSY` means the device took nothing but
+is alive and merely full: the core leaves the bytes queued and retries
+through `wait_writable` instead of publishing anything. Zero or any other
+negative return means the device took nothing and did not report
+backpressure: the core publishes failure, so a failed write stops the
+pipeline instead of retrying forever. The busy value sits outside the
+errno domain so no error return can land on it. The adapter owns the
+device write and any device-side lock.
 
 The effect and convert stage moved producer-side behind
 `OutputCoreEffectOps`: `get_format` and `process`. The adapter implements them
@@ -91,8 +96,14 @@ device to become writable on its own: the adapter reports ready for the
 explicit dead states, and it remembers a terminal delay error (`-ENODEV`
 or `-EBADFD`) so the wait reports ready and the next failing write
 publishes the failure instead of the worker polling a Running device that
-will never drain. A successful delay measurement clears that memory, so a
-device that recovers without a reopen returns to normal polling. The same
+will never drain. The memory is advisory, not a verdict. A successful
+delay measurement clears it: a position query, the drain's start
+decision or the write path's own recheck. A write forced by a stale
+memory that meets an ordinary full buffer on a live Running device
+reports backpressure to the pump instead of failure, so a device that
+recovers without a reopen returns to normal polling and a remembered
+readiness decision cannot convert nonblocking backpressure into a
+permanent failure. The same
 last accepted position answers a query whose retries are exhausted, so a
 write blocked inside the device never spins the query. Every return path revalidates the core status: the entry check,
 the snapshot, each attempt and the exhausted-retry fallback all answer
@@ -107,10 +118,15 @@ publishes the position unclamped, but a rejected sample — a worker
 transfer that landed between the snapshot and the recheck, or an unknown
 estimate — cannot establish device emptiness, so the exhausted-retry
 fallback always holds the stored position below the written clock. Absent
-a seek, flush or failure an accepted position never decreases; the one
-exception is the fallback's own written-clock clamp, which reapplies to
-the stored position on every fallback answer, so a position accepted
-exactly at the written boundary drops by that one millisecond during an
+a seek, flush or failure an accepted position never decreases except by
+the written-clock clamp: while the ring or the device holds audio, every
+answer at or past the written time, an accepted sample as well as the
+stored fallback, is pulled back to the written time minus one, so
+adding a short tail to a coherent position can lower the reported time
+by that one millisecond. That decrease is inherent to the short-tail EOF
+invariant: a retained tail must not read as EOF. The fallback reapplies
+the clamp on every answer, so a position accepted exactly at the written
+boundary stays one millisecond below the written clock during an
 unknown-delay window until the next accepted sample restores it.
 
 Pause behavior differs by device. With hardware pause support the device
