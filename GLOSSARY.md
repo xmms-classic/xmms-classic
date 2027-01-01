@@ -39,9 +39,137 @@ stream before XMMS chooses it for playback.
 **Audio decoding**:
 The conversion of an audio track into samples the player can process.
 
+**Decoder instance**:
+One decoder working on one open source. The same input plugin can have
+separate instances for the current track and its possible successor.
+
+**Audio pipeline**:
+The path decoded frames take through processing and buffering to the
+selected output. Compatible tracks can share a continuous pipeline.
+
+**Playback capability**:
+A feature available for a particular source, processing chain and output.
+For example, a decoder may support seeking in a file but lack it on a
+live stream.
+
+**Audio frame**:
+One sample from each channel at the same instant. A stereo frame contains
+one left sample and one right sample.
+
+**Native sample rate**:
+The sample rate of the decoded track before the player resamples it.
+
+**Negotiated output format**:
+The sample representation, rate, channel layout and data arrangement
+that the player and the selected output agree to use.
+
+**Bit-perfect playback**:
+Playback that preserves the decoded PCM sample values, order, channels
+and rate through the player's output boundary. A system mixer or device
+can still change the audio downstream.
+
 **Playback**:
 The session in which XMMS opens a track, processes its audio and sends it
 to the selected output. The session includes pauses and seeks.
+
+**Playback identity**:
+What distinguishes one start of a track from every other start. A seek
+preserves it, while replaying the same playlist entry creates a new one.
+_Avoid_: playlist position, filename
+
+**Playback revision**:
+A version of the current playback that changes on seek. A position report
+from before the seek belongs to the previous revision.
+
+**Playback coordinator**:
+The part of the player core responsible for deciding how playback responds
+to user commands, decoder results and output progress.
+
+**Playback snapshot**:
+A consistent view of one playback at a particular moment, including its
+identity, revision, state and position.
+
+**Playback outcome**:
+The single reason a playback ended, such as natural completion, a user
+stop or an output failure.
+
+**Retry**:
+A listener's request to start a fresh playback of the entry that failed.
+Automatic recovery continues the existing playback.
+
+**Playlist recovery sequence**:
+The run of automatic attempts to find a playable entry after a failure.
+It ends on meaningful playback progress, natural completion, listener
+intervention or exhaustion of the eligible entries.
+
+**Seek target**:
+The position requested by a listener or control client. The player may
+still be establishing where playback can resume.
+
+**Confirmed playback position**:
+The position the player has established for the current playback
+revision. After a seek it can differ from the requested target.
+
+**Finite network media**:
+A recording served over a network with a definite end. The player may
+learn its duration or whether it supports seeking only after opening it.
+
+**Live stream**:
+An ongoing broadcast, such as an internet radio station. The station
+can change the song title many times during one playback.
+
+**Rebuffering**:
+A temporary interruption while the player gathers enough audio to
+resume after a shortage during playback.
+
+**Decoder end of stream (EOF)**:
+The point at which the decoder reaches the natural end of the current
+source. The output may still hold audio from that source.
+
+**Draining**:
+The part of playback when decoding has finished but valid audio from
+the track is still waiting for presentation. This can follow decoder
+EOF or an error near the end of a track.
+
+**Presentation position**:
+The output's best estimate of which part of the audio the listener hears.
+Audio waiting in a buffer is still ahead of this position.
+
+**Lossless pause**:
+A pause after which playback resumes at the first unplayed frame, without
+skipping or repeating audio.
+
+**Track boundary**:
+The point in continuous audio where one track ends and the next begins.
+
+**Successor**:
+The playlist entry that would play next if the current track ended
+naturally. With repeat enabled, the current entry can be its own successor.
+
+**Next-track preparation**:
+Opening a possible successor and decoding its first frames privately
+while the current track plays. The choice can still change.
+
+**Commitment point**:
+The moment when withdrawing the successor's audio would also disrupt
+the current track. The listener may still hear the current track.
+
+**Queue reservation**:
+A queued entry set aside for a committed transition. It stays in the
+queue until presentation starts unless the listener removes it first.
+
+**Track completion**:
+The natural end of one playback when the output reaches the end of that
+track's audio. The output may already hold frames from the next track.
+_Avoid_: decoder EOF, stop
+
+**Gapless playback**:
+Continuous playback of consecutive tracks with no samples added or lost
+at the transition. Silence recorded in either track is part of its audio.
+
+**Gapless trimming**:
+Removal of the leading delay and trailing padding introduced by encoding
+a track. Silence in the original recording stays intact.
 
 **Feature parity**:
 Users can still perform the same tasks with their existing media and
