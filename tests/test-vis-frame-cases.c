@@ -83,8 +83,10 @@ static void test_interleaved_push_and_tail(void)
 	g_assert_cmpint(pcm[0][1], ==, 8);
 	g_assert_cmpint(pcm[0][2], ==, 9);
 	g_assert_cmpint(pcm[0][3], ==, 0);
-	g_assert_cmpint(pcm[1][0], ==, 0);
-	g_assert_cmpint(pcm[1][VIS_FRAME_PCM_SAMPLES - 1], ==, 0);
+	for (i = 3; i < VIS_FRAME_PCM_SAMPLES; i++)
+		g_assert_cmpint(pcm[0][i], ==, 0);
+	for (i = 0; i < VIS_FRAME_PCM_SAMPLES; i++)
+		g_assert_cmpint(pcm[1][i], ==, 0);
 }
 
 static void test_ring_direct_selection_edges(void)

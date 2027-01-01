@@ -291,14 +291,14 @@ void vis_frame_push_interleaved(gint time_ms, const gint16 *pcm_data,
 			slot->pcm[0][i] = pcm_data[i * 2];
 			slot->pcm[1][i] = pcm_data[i * 2 + 1];
 		}
+		if (length < VIS_FRAME_PCM_SAMPLES)
+			memset(slot->pcm[1] + length, 0,
+			       (VIS_FRAME_PCM_SAMPLES - length) *
+			       sizeof (gint16));
 	}
 	if (length < VIS_FRAME_PCM_SAMPLES)
-	{
 		memset(slot->pcm[0] + length, 0,
 		       (VIS_FRAME_PCM_SAMPLES - length) * sizeof (gint16));
-		memset(slot->pcm[1] + length, 0,
-		       (VIS_FRAME_PCM_SAMPLES - length) * sizeof (gint16));
-	}
 	publish_slot_locked(slot);
 	G_UNLOCK(frame_lock);
 	trace_ring_order(order_event);
