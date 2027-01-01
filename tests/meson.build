@@ -735,6 +735,20 @@ test(
   timeout: test_timeout,
 )
 test(
+  'test-pytest-cli-cases',
+  test_runner,
+  args: test_timeout_long_args + [
+    tests_source_dir / 'pytest' / 'run-cases.sh',
+    '-k', 'help or version',
+    tests_source_dir / 'pytest' / 'test_cli.py',
+  ],
+  env: test_env + ['XMMS_CLASSIC_BIN=' + xmms_binary],
+  workdir: tests_build_dir,
+  suite: ['unit', 'smoke'],
+  depends: [xmms_classic],
+  timeout: test_timeout,
+)
+test(
   'test-pytest-wiring',
   test_runner,
   args: test_timeout_long_args + [
