@@ -5315,6 +5315,13 @@
         "unit"
       ],
       "policy": "required"
+    },
+    "test-build-target-audit": {
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required"
     }
   }
 }
