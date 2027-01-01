@@ -99,7 +99,10 @@ void mainwin_view_create_shaded_timer(void)
 void mainwin_view_init_shade(void)
 {
 	if (cfg.player_shaded)
+	{
+		hide_widget(mainwin_info);
 		return;
+	}
 
 	mainwin_view_apply_shade(FALSE);
 }
@@ -108,12 +111,14 @@ static void mainwin_view_set_shaded(gboolean shaded)
 {
 	if (shaded)
 	{
+		hide_widget(mainwin_info);
 		show_widget(mainwin_svis);
 		show_widget(mainwin_stime_min);
 		show_widget(mainwin_stime_sec);
 	}
 	else
 	{
+		show_widget(mainwin_info);
 		hide_widget(mainwin_svis);
 		hide_widget(mainwin_stime_min);
 		hide_widget(mainwin_stime_sec);
@@ -288,6 +293,7 @@ void mainwin_update_song_info(void)
 
 void mainwin_clear_song_info(void)
 {
+	mainwin_idle_reset_display();
 	vis_frame_set_title(NULL);
 	pthread_mutex_lock(&title_mutex);
 	g_free(mainwin_title_text);

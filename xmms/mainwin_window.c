@@ -391,6 +391,7 @@ void mainwin_quit_cb(void)
 		g_source_remove(mainwin_timeout_tag);
 		mainwin_timeout_tag = 0;
 	}
+	mainwin_idle_stop();
 	util_set_cursor(NULL);
 	shutdown_disk_started = g_get_monotonic_time();
 	xmms_trace_stage("config.disk-write.begin", NULL);

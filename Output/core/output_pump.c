@@ -102,6 +102,8 @@ static gboolean read_chunk(output_core *core, int budget)
 			break;
 	}
 
+	if (wrote)
+		output_core_notify(core);
 	return wrote;
 }
 
@@ -116,6 +118,9 @@ gboolean output_core_pump_once(output_core *core)
 	gboolean has_flush = FALSE;
 	guint64 flush_written = 0;
 
+	output_core_wake_drain(core);
+	if (!output_core_is_going(core))
+		return FALSE;
 	pthread_mutex_lock(&core->state_lock);
 	if (output_core_ring_used_locked(core) > core->prebuffer_size)
 		core->prebuffer = FALSE;
@@ -150,10 +155,13 @@ gboolean output_core_pump_once(output_core *core)
 		!core->prebuffer;
 	pthread_mutex_unlock(&core->state_lock);
 
-	if (ready && !output_core_is_paused(core) && core->ops->write_chunk)
+	if (ready && !output_core_is_paused(core) && core->ops->write_chunk &&
+	    output_core_is_going(core))
 	{
 		if (!core->ops->wait_writable ||
-		    core->ops->wait_writable(core->ctx, PUMP_WAIT_US))
+		    (output_core_is_going(core) &&
+		     core->ops->wait_writable(core->ctx,
+					      OUTPUT_CORE_WAIT_FOREVER)))
 		{
 			int budget;
 
@@ -166,6 +174,8 @@ gboolean output_core_pump_once(output_core *core)
 
 			pthread_mutex_lock(&core->state_lock);
 			ring_empty = output_core_ring_used_locked(core) == 0;
+			if (ring_empty)
+				pthread_cond_broadcast(&core->state_cond);
 			pthread_mutex_unlock(&core->state_lock);
 			if (ring_empty && core->ops->after_drain)
 				core->ops->after_drain(core->ctx);
@@ -179,10 +189,17 @@ void *output_core_loop(void *arg)
 {
 	output_core *core = arg;
 
+#ifdef __linux__
+	pthread_setname_np(pthread_self(), "output-core");
+#endif
 	while (output_core_is_going(core))
 	{
-		if (!output_core_pump_once(core))
-			g_usleep(PUMP_WAIT_US);
+		if (output_core_pump_once(core))
+			continue;
+		if (!output_core_is_going(core))
+			break;
+		output_core_wait_event(core, output_core_retry_pending(core) ?
+				       PUMP_WAIT_US : OUTPUT_CORE_WAIT_FOREVER);
 	}
 
 	return NULL;
@@ -208,6 +225,7 @@ int output_core_used(output_core *core)
 int output_core_free(output_core *core)
 {
 	int free_bytes;
+	gboolean released = FALSE;
 
 	if (core->realtime)
 		return output_core_is_paused(core) ? 0 : 1000000;
@@ -217,6 +235,7 @@ int output_core_free(output_core *core)
 	{
 		core->prebuffer = FALSE;
 		core->remove_prebuffer = FALSE;
+		released = TRUE;
 	}
 	if (core->prebuffer)
 		core->remove_prebuffer = TRUE;
@@ -229,6 +248,8 @@ int output_core_free(output_core *core)
 			      (core->wr_index - core->rd_index)) -
 			core->reserve - 1;
 	pthread_mutex_unlock(&core->state_lock);
+	if (released)
+		output_core_wake(core);
 	return free_bytes;
 }
 

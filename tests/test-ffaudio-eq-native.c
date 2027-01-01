@@ -300,6 +300,36 @@ static void test_legacy_callback_parity(void)
 	assert_ratio(pcm_rms(pre_old, 1, 200) / base, 2.0, 0.01);
 }
 
+static void test_mixed_zero_band_parity(void)
+{
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffaudio-eq-zero-bands");
+	GError *error = NULL;
+	g_autofree gchar *path = encode_tone(ctx, 0.05, "zero-bands.wav",
+					     &error);
+	static const float legacy[FFAUDIO_EQ_BANDS] = {
+		8.0f, 0.0f, 0.0f, -8.0f, 0.0f, 0.0f, 4.0f, 0.0f, 0.0f, 12.0f
+	};
+	float zeros[FFAUDIO_EQ_BANDS] = { 0 };
+	gfloat native[FFAUDIO_EQ_BANDS] = { 0 };
+
+	g_assert_no_error(error);
+	g_assert_nonnull(path);
+	for (int i = 0; i < FFAUDIO_EQ_BANDS; i++)
+		g_assert_true(eq_gain_legacy_to_db(legacy[i], &native[i]));
+	g_autoptr(GByteArray) plain = render_pcm(path, EQ_APPLY_NONE, 0, 0,
+						 zeros);
+	g_autoptr(GByteArray) old_pcm = render_pcm(path, EQ_APPLY_LEGACY,
+						   TRUE, 0.0f, legacy);
+	g_autoptr(GByteArray) new_pcm = render_pcm(path, EQ_APPLY_NATIVE,
+						   TRUE, 0.0f, native);
+
+	g_assert_cmpuint(old_pcm->len, ==, new_pcm->len);
+	g_assert_cmpmem(old_pcm->data, old_pcm->len,
+			new_pcm->data, new_pcm->len);
+	g_assert_true(memcmp(old_pcm->data, plain->data, plain->len) != 0);
+}
+
 void ffaudio_register_eq_native_tests(void)
 {
 	g_test_add_func("/ffaudio/eq/native-gains", test_native_gains);
@@ -310,4 +340,6 @@ void ffaudio_register_eq_native_tests(void)
 			test_native_channel_isolation_stream);
 	g_test_add_func("/ffaudio/eq/legacy-callback-parity",
 			test_legacy_callback_parity);
+	g_test_add_func("/ffaudio/eq/mixed-zero-band-parity",
+			test_mixed_zero_band_parity);
 }

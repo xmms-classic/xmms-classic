@@ -50,6 +50,19 @@ if xtst_for_tools.found() and cc.has_header(
 endif
 
 shared_module('vis_sink', 'vis-sink.c', dependencies: [glib_dep], install: false)
+shared_module(
+  'core_sink',
+  files('core-sink.c'),
+  include_directories: [
+    include_directories('..'),
+    include_directories('../Output/core'),
+  ],
+  dependencies: [glib_dep, threads_dep],
+  link_with: [outputcore],
+  c_args: ['-DHAVE_CONFIG_H'],
+  install: false,
+  build_by_default: false,
+)
 executable(
   'vis-observe',
   'vis-observe.c',

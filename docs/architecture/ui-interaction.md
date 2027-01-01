@@ -59,7 +59,7 @@ flowchart TB
         WIDS[Custom Widget list<br/>buttons, sliders, text, vis]
         WINS[Top-level windows<br/>main / playlist / EQ / prefs / skin]
         DOCK["dock.c — snap & move together"]
-        IDLE["idle_func ~10 ms"]
+        IDLE["idle_func 10 Hz heartbeat"]
     end
 
     subgraph Core["Core services"]
@@ -110,8 +110,8 @@ flowchart TB
 
 **Reading tip:** when you see a UI file call `playlist_play()` or
 `input_set_volume()`, you are crossing from “looks” into “behavior.” When you
-see `idle_func` call `input_get_time()` or `input_update_vis()`, the core is
-pushing state *back* into the UI.
+see `idle_func` call `input_get_time()`, or its visualizer timer call
+`input_update_vis()`, the core is pushing state *back* into the UI.
 
 ---
 
@@ -409,15 +409,50 @@ client; it only mutates selection state and config through the socket.
 ## 6. The idle loop: UI as a live dashboard
 
 Playback does not “push” GTK redraws from the decoder thread for most chrome.
-Instead, **`g_timeout_add(10, idle_func, NULL)`** runs about every 10 ms on
-the main thread and:
+Instead, a **100 ms (10 Hz) `idle_func` heartbeat** checks playback state on
+the main thread:
 
 1. If playing → `vis_playback_start()`, read `input_get_time()`
-2. On EOF (`time == -1`) → `playlist_eof_reached()` (next/repeat/stop)
+2. On EOF (`time == -1`) → pause-between-songs countdown or
+   `playlist_eof_reached()` (next/repeat/stop)
 3. On output failure (`time == -2`) → error UI + stop
-4. Otherwise update time displays, seekbar, playlist time
-5. **`input_update_vis(time)`** → drain vis queue → built-in + Vis plugins
-6. Trigger skinned redraws as needed
+4. Otherwise pass the position to `playlist_notify_playback_position()`,
+   preserving the documented 10 Hz position-notification cadence
+5. Refresh displayed time, progress, countdown and playlist time at a
+   **250 ms (4 Hz) UI rate**, formatting strings only when the displayed
+   values change
+6. Refresh the in-process visualizer timer separately at about **30 Hz
+   (33 ms)**, only while playing and an in-process consumer is visible: the
+   built-in analyzer/scope/VU in a visible or shaded window, or an enabled
+   in-process `VisPlugin`. Off, hidden and unconsumed visualizers do no update
+   work. The same heartbeat publishes the capture predicate: decoder PCM
+   enters the visualization ring only for an in-process consumer or an active
+   `CMD_VIS_FRAME` poll / `CMD_VIS_STREAM` client, so control-socket frame
+   consumers keep working with the built-in visualizer off
+7. Update volume, queued title text and forced redraws, then let skinned
+   windows paint dirty widgets through their frame clocks
+
+`input_update_vis(time)` is not called from the heartbeat itself. The
+visualizer timer is attached only while the visibility and in-process
+consumer predicate holds and is removed when the visualizer is off, hidden,
+stop is requested or no in-process consumer exists. Visualization capture and
+ring insertion are skipped independently when no built-in/plugin or
+control-frame/vis-stream consumer is active. Playback checks remain at the
+10 Hz heartbeat even when every window is hidden, so end-of-track and output
+failures stay bounded.
+
+Title scrolling (`textbox.c` and `textbox_scroll.c`) keeps its own timer
+separate from the heartbeat. The timer exists only while the title is
+scrollable, scrolling is enabled and allowed, the widget is visible and the
+owning skinned window is mapped and visible. Skinned-window map/unmap and
+widget show/hide notifications update `Widget.owner_visible` and re-evaluate
+the timer. Hidden or unmapped windows, windowshade (which hides the main
+title), fit-to-width text and disabled autoscroll remove the timer, so title
+scrolling adds no main-loop wakeups in those states. Restoring visibility
+resumes from the current offset. Smooth scrolling steps by 2 px every 60 ms and
+non-smooth scrolling by 5 px every 200 ms. Pressing the title pauses the timer
+while drag updates redraw only when the offset changes, and releasing resumes
+the configured mode. Text filtering and display truncation are unchanged.
 
 Control commands are not processed from this timer. The reader thread wakes
 the main context when ready model or UI work is queued; the owner dispatch
@@ -426,23 +461,27 @@ and painting after a measured budget.
 
 ```mermaid
 flowchart TD
-    T["GLib timeout ~10ms"] --> I[idle_func]
+    H["GLib heartbeat 100ms"] --> I[idle_func]
     I --> P{playing?}
-    P -->|no| C["light UI"]
+    P -->|no| C["volume/title/redraw"]
     P -->|yes| G[input_get_time]
     G --> Eof{time?}
-    Eof -->|EOF -1| N[playlist_eof_reached]
+    Eof -->|EOF -1| N["countdown UI / playlist_eof_reached"]
     Eof -->|error -2| X["output_failed + stop"]
-    Eof -->|ms position| U[update time widgets]
-    U --> V[input_update_vis]
-    V --> R["vis plugins + skin analyzer/scope"]
-    I --> C
-    C --> D[draw dirty widgets]
+    Eof -->|ms position| S["queue position notify 10 Hz"]
+    S --> U{"UI due 250ms?"}
+    U -->|yes| T["refresh cached time/progress/countdown"]
+    U -->|no| V
+    T --> V{"vis consumer visible?"}
+    V -->|yes| VT["30 Hz vis timer → input_update_vis"]
+    V -->|no| C
+    VT --> C
+    C --> D["draw dirty widgets on frame clock"]
 ```
 
 This is why UI code must be careful with locks: `idle_func` is the heartbeat
-that couples **playlist advancement** and **visualization** to the GTK
-thread. Its active EOF and error checks stay independent of rendering and
+that couples **playlist advancement** to the GTK thread. Its active EOF and
+error checks stay independent of UI formatting, visualization, rendering and
 control-socket dispatch.
 
 ---
@@ -528,7 +567,7 @@ flowchart TB
 | Playlist entries | `playlist.c` (locked) | Playlist window + main transport |
 | Current plugins | `*_data` structs in glue files | Prefs + play-time selection |
 | Skin | `skin.c` global | Skin browser / reload; all draws read it |
-| Vis queue | `input.c` | Written by input thread; read by `idle_func` |
+| Vis queue | `input.c` | Written by input thread; drained by the 30 Hz visualizer timer while consumed |
 
 ---
 
@@ -542,7 +581,8 @@ A simplified startup order when reading `main.c`:
 2. **`setup_ctrlsocket()`** — Unix socket + reader thread
 3. **`init_plugins()`** — load inputs/outputs/effects/vis/general modules
 4. Create skinned windows (main / playlist / equalizer) and skin dialogs
-5. **`g_timeout_add(10, idle_func, …)`** — UI heartbeat
+5. **`g_timeout_add(100, idle_func, …)`** — playback heartbeat; display and
+   visualizer refresh run on their own lower/higher cadences
 6. **`g_main_loop_run()`** — event loop
 
 ### Reading order from the UI outward
@@ -561,7 +601,7 @@ A simplified startup order when reading `main.c`:
 | Want to change… | Start in |
 | --- | --- |
 | Play/pause/stop buttons | `mainwin_controls.c` callbacks → `playlist.c` / `input.c` |
-| Title scroll / time display | `mainwin_view.c` + `textbox.c` + `idle_func` in `mainwin_idle.c` |
+| Title scroll / time display | `mainwin_view.c`, `textbox.c`, `textbox_scroll.c`, visibility notifications from `skinnedwin_paint.c` / `widget.c`; time display uses `idle_func` in `mainwin_idle.c` |
 | Playlist look & selection | `playlistwin.c`, `playlist_list.c` |
 | Playlist data structure | `playlist.c` |
 | EQ sliders | `equalizer_window.c`, `eq_slider.c` |
@@ -578,7 +618,7 @@ A simplified startup order when reading `main.c`:
 
 1. **UI is skinned chrome + callbacks**, not the media engine.  
 2. **Playlist + input glue** are the real “controller”; windows are views.  
-3. **`idle_func` is mandatory reading** — it ties time, EOF, vis, and redraws to GTK, while control work wakes the main context separately.
+3. **`idle_func` is mandatory reading** — its 10 Hz heartbeat ties playback checks and EOF to GTK, while display refresh (4 Hz), visualizer refresh (30 Hz when consumed) and control work run on separate cadences and wakes.
 4. **Remote control reuses core APIs**, so behavior stays consistent without a
    second implementation.  
 5. **Plugins extend behavior and dialogs**, but the classic three windows stay

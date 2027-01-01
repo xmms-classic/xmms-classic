@@ -7,6 +7,7 @@
 #include "xmms.h"
 #include "playlist_internal.h"
 #include "playlist_notify.h"
+#include "playback_notify.h"
 #include "playlist_transition.h"
 #include "playlist-model-test.h"
 #include "playlist-notify-test.h"
@@ -152,6 +153,7 @@ static void test_notify_position_coalesces_and_rate_limits(void)
 {
 	PosCapture capture = {0};
 	guint listener;
+	guint source_id;
 	guint64 id;
 
 	reset_state();
@@ -164,8 +166,11 @@ static void test_notify_position_coalesces_and_rate_limits(void)
 	listener = playlist_notify_add_position_listener(on_position, &capture);
 
 	playlist_notify_playback_position(100);
+	source_id = playlist_notify_position_source_id();
+	g_assert_cmpuint(source_id, !=, 0);
 	playlist_notify_playback_position(200);
 	playlist_notify_playback_position(300);
+	g_assert_cmpuint(playlist_notify_position_source_id(), ==, source_id);
 	g_assert_cmpuint(playlist_notify_position_scheduled_delay_ms(), ==, 0);
 	g_assert_cmpint(capture.count, ==, 0);
 	g_assert_true(pump_until_count(&capture.count, 1, 1500));
@@ -173,8 +178,10 @@ static void test_notify_position_coalesces_and_rate_limits(void)
 	g_assert_true(capture.events[0].on_main);
 	g_assert_cmpuint(capture.events[0].playback_id, ==, id);
 	g_assert_cmpint(capture.events[0].time_ms, ==, 300);
+	g_assert_cmpuint(playlist_notify_position_source_id(), ==, source_id);
 
 	playlist_notify_playback_position(400);
+	g_assert_cmpuint(playlist_notify_position_source_id(), ==, source_id);
 	g_assert_cmpuint(playlist_notify_position_scheduled_delay_ms(), ==,
 			 PLAYLIST_NOTIFY_POSITION_INTERVAL_MS);
 	playlist_notify_playback_position(500);
@@ -185,6 +192,7 @@ static void test_notify_position_coalesces_and_rate_limits(void)
 		PLAYLIST_NOTIFY_POSITION_INTERVAL_MS * G_TIME_SPAN_MILLISECOND;
 	g_assert_true(pump_until_count(&capture.count, 2, 1500));
 	g_assert_cmpint(capture.events[1].time_ms, ==, 500);
+	g_assert_cmpuint(playlist_notify_position_source_id(), ==, source_id);
 	g_assert_cmpuint(playlist_notify_position_scheduled_delay_ms(), ==, 0);
 
 	playlist_notify_playback_position(600);
@@ -445,6 +453,21 @@ static void test_notify_preserves_action_transitions(void)
 	meta_capture_free(&capture);
 }
 
+static void test_notify_listener_snapshot_reuse(void)
+{
+	PosCapture first = {0}, second = {0};
+	guint id = playlist_notify_add_position_listener(on_position, &first);
+	guint other = playlist_notify_add_position_listener(on_position, &second);
+	gconstpointer snap = playback_notify_position_listener_snapshot();
+	for (gint i = 0; i < 10; i++)
+		playback_notify_dispatch_position(&(PlaylistNotifyPosition){0});
+	g_assert_true(playback_notify_position_listener_snapshot() == snap);
+	playlist_notify_remove_position_listener(id);
+	playback_notify_dispatch_position(&(PlaylistNotifyPosition){0});
+	playlist_notify_remove_position_listener(other);
+	g_assert_true(first.count == 10 && second.count == 11);
+	g_assert_null(playback_notify_position_listener_snapshot());
+}
 
 void playlist_model_notify_register_tests(GThread *main_thread)
 {
@@ -463,6 +486,8 @@ void playlist_model_notify_register_tests(GThread *main_thread)
 			test_notify_position_coalesces_and_rate_limits);
 	g_test_add_func("/playlist-model/notify-listener-disconnect",
 			test_notify_listener_disconnect);
+	g_test_add_func("/playlist-model/notify-listener-snapshot-reuse",
+			test_notify_listener_snapshot_reuse);
 	g_test_add_func("/playlist-model/notify-transitions-rapid-order",
 			test_notify_transitions_preserve_rapid_order);
 	g_test_add_func("/playlist-model/notify-transition-repeated-track",

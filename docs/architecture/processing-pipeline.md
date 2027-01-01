@@ -48,7 +48,7 @@ flowchart LR
     end
 
     subgraph Vis["Visualization side-channel"]
-        VQ[time-stamped<br/>vis queue]
+        VQ[time-stamped<br/>vis frame ring]
         VS[vis_send_data]
         VP[Vis plugins]
         IV[Built-in analyzer / scope]
@@ -72,7 +72,7 @@ flowchart LR
 | Source selection | Playlist / UI | Choose filename, start/stop/seek |
 | Decode | **Input** plugin | Open file/stream, decode to interleaved PCM, drive playback loop |
 | EQ (optional) | Input plugin `get_iplugin_eq_db_v1` or legacy `set_eq` | Applied inside the decoder in native dB by FFmpeg; legacy callback receives converted units |
-| Vis tap | Core (`input_add_vis_pcm`) | Normalize PCM to `gint16[2][512]`, queue by output timestamp |
+| Vis tap | Core (`input_add_vis_pcm`) | When a consumer exists, normalize PCM to `gint16[2][512]` and push by output timestamp; native S16 writes directly |
 | Buffering | `Output/core` in the output plugin | Ring buffer, prebuffer, written/output accounting, worker thread |
 | Effects | **Effect** plugins via pseudo-plugin, run by the output adapter | Producer-side `query_format` / `mod_samples` on the decode thread |
 | Device write | **Output** adapter | Adapter-specific `write_chunk`; conversion sits in its effect stage, soft volume applies as the ring drains to the device |
@@ -112,7 +112,7 @@ sequenceDiagram
         end
     end
     PL->>IP: input_set_eq_db(on, preamp_db, bands_db)
-    Note over UI,VIS: idle_func later calls<br/>vis_playback_start + input_update_vis
+    Note over UI,VIS: heartbeat calls vis_playback_start;<br/>gated 30 Hz timer calls input_update_vis
 ```
 
 Key points from the code:
@@ -146,7 +146,7 @@ flowchart TB
         D3["add_vis_pcm(written_time, fmt, nch, len, ptr)"]
         D4{"buffer_free() >= needed?"}
         D5["write_audio(ptr, length)"]
-        D6[sleep / retry]
+        D6["wait for notification or legacy retry"]
         D1 --> D2 --> D3 --> D4
         D4 -->|yes| D5 --> D1
         D4 -->|no| D6 --> D4
@@ -179,7 +179,13 @@ flowchart TB
 Effects and conversion run **before** the ring, on the decode thread, inside
 `output_core_write()`. The worker thread applies pending pause/flush state and
 adapter soft volume, then moves ring chunks to the device, so the input never
-touches device APIs and the worker never runs plugins.
+touches device APIs and the worker never runs plugins. The worker waits for
+ring work, device readiness or an explicit core wake instead of a periodic
+timeout; stop, pause, flush, reopen, format change and failure wake it
+promptly. The ALSA adapter includes the core wake descriptor in its wait and
+reuses its poll descriptor storage without per-wait allocation. If creating
+the wake pipe fails, the core logs the failure and falls back to bounded timed
+waits; ALSA then caps its device poll so stop and reopen still complete.
 
 ### Back-pressure contract
 
@@ -196,10 +202,26 @@ The input thread must not overrun the output buffer:
 | `pause(paused)` | Pause/resume device |
 | `close_audio()` | Tear down stream |
 
-A common pattern is: **tap vis first** (using `written_time()`), then **spin
-on `buffer_free()`**, then **`write_audio`**. That keeps the visualization
-queue aligned with what the output has accepted, not with wall-clock decode
-time.
+A common pattern is: **tap vis first** (using `written_time()`), then wait
+until `buffer_free()` has space, then **`write_audio`**. That keeps the
+visualization ring aligned with what the output has accepted, not with
+wall-clock decode time.
+
+Output plugins may export the optional `get_oplugin_notify_v1` symbol declared
+with `XmmsOutputNotifyV1` in the installed `xmms/plugin.h` header. The
+descriptor carries the plugin pointer and `register_wait`/`unregister_wait`
+callbacks; the caller validates its magic, version, size and plugin pointer.
+`Output/core` invokes the registered callback outside its state and pause
+locks when ring space is released or pause, flush, format change, stop or
+failure state changes. A callback may re-register or unregister itself;
+unregistering waits for other in-flight callback invocations before returning
+so callback context stays valid. Bundled ALSA and Disk Writer export the extension and
+register the core notifier, so ffaudio waits on the callback condition plus
+transport events instead of waking every 10 ms while the ring is full. Input
+plugins look up the extension through the output plugin's module handle; a
+legacy output plugin without it keeps the timed 10 ms condition wait fallback
+and remains fully compatible. The installed `OutputPlugin` vtable layout is
+unchanged.
 
 ---
 
@@ -294,40 +316,63 @@ through `output_core_convert()` and drains before finalising the header.
 ## 5. Visualization side-channel
 
 Visualization does **not** read from the output device. The input plugin
-pushes a copy of each PCM block into a time-stamped queue; the UI idle loop
-pops blocks whose timestamp is due.
+pushes a copy of each PCM block into a fixed 2,048-slot timestamped ring
+(`vis_frame.c`); the UI idle loop and control clients select the newest frame
+timestamped at or before audible playback time.
 
 ```mermaid
 sequenceDiagram
     participant IP as Input thread
-    participant Q as vis_list queue<br/>(mutex protected)
-    participant IDLE as idle_func (UI)
+    participant GATE as capture predicate
+    participant RING as vis frame ring<br/>(frame_lock, RING_CAPACITY)
+    participant IDLE as 30 Hz vis timer (UI)
     participant CORE as vis_send_data()
     participant VP as Enabled VisPlugins
     participant BUILTIN as Built-in vis widgets
 
     IP->>IP: decode PCM block
-    IP->>Q: input_add_vis_pcm(time=written_time, fmt, nch, len, ptr)
-    Note over Q: convert_to_s16_ne<br/>store up to 512 samples/ch
+    IP->>GATE: input_add_vis_pcm(time=written_time, fmt, nch, len, ptr)
+    alt no consumer
+        GATE-->>IP: drop without copy or trace stages
+    else consumer or active frame request
+        GATE->>RING: native S16 interleaved or converted planar push
+    end
 
-    loop ~UI timer tick
+    loop ~30 Hz while built-in/plugin consumer visible
         IDLE->>IP: input_get_time()
-        IDLE->>Q: input_update_vis(time)
-        Q-->>IDLE: nearest due vis_node (or none)
+        IDLE->>RING: input_update_vis(time) selects newest due frame
+        RING-->>IDLE: frame (or none)
         IDLE->>CORE: vis_send_data(pcm, nch, length)
-        CORE->>CORE: mono/stereo PCM prep
-        CORE->>CORE: FFT → mono/stereo freq bins
+        CORE->>CORE: shared mono/stereo PCM and FFT cache per serial
         CORE->>VP: render_pcm / render_freq as requested
         CORE->>BUILTIN: analyzer bars / scope / shaded VU
     end
 ```
+
+Capture is gated on a consumer predicate covering the built-in visualizer
+type and visibility, enabled `VisPlugin`s, and active `CMD_VIS_FRAME` polling
+or `CMD_VIS_STREAM` clients. With no consumer, `input_add_vis_pcm()` returns
+before conversion, zeroing and ring insertion, and the 30 Hz in-process timer
+is detached. Control-socket frame and stream requests keep capture active
+even when the built-in visualizer type is off; a failed request registers its
+requested formats for a two-second TTL so the decoder resumes capture for the
+next poll. Ring insertion is skipped rather than allocated per chunk.
+
+Native `FMT_S16_NE` input is written directly from the interleaved decoder
+buffer into the planar slot, zeroing only any tail beyond the block length.
+Other formats use `convert_to_s16_ne()` into a planar buffer first. Selection
+uses a binary search over a timestamp-sorted slot index maintained with
+binary-search insertion on every push, including out-of-order timestamps, not
+a full capacity scan per tick. Playback start, stop, seek and clear reset the
+ring so stale frames cannot be selected; title revisions stay on the frame
+metadata path.
 
 ### Data shapes
 
 | Stage | Shape | Notes |
 | --- | --- | --- |
 | Input tap | raw `AFormat` buffer | Whatever the decoder produces |
-| Queue node | `gint16 data[2][512]` | Native-endian signed 16-bit, ≤512 samples/ch |
+| Ring slot | `gint16 pcm[2][512]` | Native-endian signed 16-bit, ≤512 samples/ch |
 | Vis PCM | `gint16[2][512]` | Mono duplicated or true stereo |
 | Vis frequency | `gint16[2][256]` | From core FFT (`xmms/fft.c`) |
 | Built-in analyzer | `gint8[75]` (or 19 bars / 2 VU) | Log-scaled bins for skin widgets |
@@ -337,10 +382,10 @@ sequenceDiagram
 - `num_pcm_chs_wanted` → `render_pcm`
 - `num_freq_chs_wanted` → `render_freq`
 
-The core computes mono/stereo variants **lazily once per tick** and reuses
-them across plugins.
+The core computes mono/stereo variants **lazily once per frame serial** and
+reuses them across plugins and control-frame requests.
 
-Seeking (`input_seek`) **flushes** the vis queue so stale blocks do not flash
+Seeking (`input_seek`) **flushes** the ring so stale blocks do not flash
 after a jump.
 
 ---
@@ -407,7 +452,7 @@ flowchart TB
     end
 
     subgraph Shared["Shared state"]
-        VQ["vis_list + vis_mutex"]
+        VQ["vis frame ring + frame_lock"]
         EL["effect enabled_list + emutex"]
         OPS[OutputPlugin / InputPlugin pointers]
         CFG2[cfg / playlist locks]
@@ -425,13 +470,13 @@ flowchart TB
 | GTK main | UI, preferences, playlist edits |
 | Control-socket reader | Accept clients, answer read-only getters and vis frames, queue model/UI work, wake the main context |
 | Playlist-persist worker | Debounce dirty playlist changes and write default playlist snapshots atomically |
-| `idle_func` | Poll `input_get_time()`, advance playlist on EOF, drain vis queue |
+| `idle_func` | 10 Hz heartbeat: poll `input_get_time()`, advance playlist on EOF, notify position; 4 Hz cached display refresh; 30 Hz vis timer while consumed |
 | Input plugin | Blocking decode, effects/convert via the output adapter, `buffer_free` wait, `write_audio` |
 | Output worker | Drain the ring buffer and write to ALSA/disk; apply pause/flush state and ALSA soft volume |
 
 Cross-thread rules of thumb from the existing code:
 
-- Vis queue access is guarded by `vis_mutex`.
+- Vis frame ring access is guarded by `frame_lock`; capture consumer state is atomic and request TTLs use `request_lock`.
 - Effect enable list access is guarded by `emutex`.
 - Playlist structure uses its own lock (`PL_LOCK` in playlist code).
 - Plugins must not do heavy UI work from audio threads; configure/about run
@@ -459,7 +504,7 @@ stateDiagram-v2
 | --- | --- |
 | Play | Resolve input, `open_audio`, start decode thread, `vis_playback_start` |
 | Pause | `InputPlugin.pause` → usually `OutputPlugin.pause` |
-| Seek | Free vis queue; input seeks; output `flush(time)` |
+| Seek | Clear vis ring; input seeks; output `flush(time)` |
 | Stop | `InputPlugin.stop` → `close_audio`; clear vis; `vis_playback_stop` |
 | EOF (`get_time() == -1`) | Playlist advances (next / repeat / stop) |
 | Output failure (`-2`) | Report the active plugin failure without changing selection; offer retry |
@@ -490,8 +535,8 @@ flowchart TB
     L --> M["ring buffer"]
     M --> N["worker: alsa_write_chunk<br/>soft vol → write"]
     N --> O["snd_pcm_writei → speakers"]
-    I --> Q["vis queue"]
-    R["idle_func"] --> Q
+    I --> Q["gated vis frame ring"]
+    R["30 Hz vis timer / frame requests"] --> Q
     Q --> S["FFT + Vis plugins + skin analyzer"]
 ```
 

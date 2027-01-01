@@ -158,6 +158,96 @@ static void test_serve_audible_serial_race(void)
 	vis_frame_clear();
 }
 
+static gint64 fake_request_now;
+
+static gint64 read_fake_request_clock(void)
+{
+	return fake_request_now;
+}
+
+static void test_legacy_poll_renews_capture_demand(void)
+{
+	XmmsCtrlVisRequest request = { XMMS_CTRL_VIS_WANT_FREQ, 1, 1, 0 };
+	XmmsCtrlVisFrame frame;
+	gint16 source[2][VIS_FRAME_PCM_SAMPLES];
+	gint64 start;
+
+	vis_frame_reset_capture_state();
+	vis_frame_clear();
+	start = 1000 * G_USEC_PER_SEC;
+	fake_request_now = start;
+	vis_frame_set_request_clock(read_fake_request_clock);
+	fill_vis_source(source);
+	vis_frame_push(100, source, 2, VIS_FRAME_PCM_SAMPLES);
+	g_assert_false(vis_frame_capture_active());
+	g_assert_true(vis_frame_serve_request(100, &request, &frame));
+	g_assert_true(vis_frame_capture_active());
+
+	fake_request_now = start + G_USEC_PER_SEC * 3 / 2;
+	g_assert_true(vis_frame_capture_active());
+	g_assert_true(vis_frame_serve_request(100, &request, &frame));
+	fake_request_now = start + G_USEC_PER_SEC * 5 / 2;
+	g_assert_true(vis_frame_capture_active());
+	fake_request_now = start + G_USEC_PER_SEC * 7 / 2;
+	g_assert_true(vis_frame_capture_active());
+	fake_request_now++;
+	g_assert_false(vis_frame_capture_active());
+	g_assert_true(vis_frame_serve_request(100, &request, &frame));
+	g_assert_true(vis_frame_capture_active());
+
+	vis_frame_set_request_clock(NULL);
+	vis_frame_reset_capture_state();
+	vis_frame_clear();
+}
+
+static void test_ring_order_restores_sorted_selection(void)
+{
+	gint16 source[2][VIS_FRAME_PCM_SAMPLES];
+	gint16 pcm[2][VIS_FRAME_PCM_SAMPLES];
+	gint nch = 0, length = 0;
+	gint next_time = 200;
+	guint unsorted_before, sorted_before;
+	gint i;
+
+	vis_frame_clear();
+	fill_vis_source(source);
+	unsorted_before = vis_trace_count(path, "\"stage\":\"vis.ring-order\",\"detail\":\"sorted=0\"");
+	sorted_before = vis_trace_count(path, "\"stage\":\"vis.ring-order\",\"detail\":\"sorted=1\"");
+	for (i = 0; i < 3; i++)
+	{
+		source[0][0] = (gint16) (10 + i * 10);
+		vis_frame_push(100 + i * 10, source, 2, 400);
+	}
+	g_assert_cmpuint(vis_trace_count(path,
+		"\"stage\":\"vis.ring-order\",\"detail\":\"sorted=0\""),
+		==, unsorted_before);
+	source[0][0] = 5;
+	vis_frame_push(90, source, 2, 400);
+	g_assert_cmpuint(vis_trace_count(path,
+		"\"stage\":\"vis.ring-order\",\"detail\":\"sorted=0\""),
+		==, unsorted_before + 1);
+	g_assert_true(vis_frame_select_copy(120, pcm, &nch, &length));
+	g_assert_cmpint(pcm[0][0], ==, 30);
+	g_assert_true(vis_frame_select_copy(90, pcm, &nch, &length));
+	g_assert_cmpint(pcm[0][0], ==, 5);
+
+	for (i = 0; i < VIS_FRAME_RING_CAPACITY; i++)
+	{
+		source[0][0] = (gint16) (i + 1);
+		vis_frame_push(next_time + i * 10, source, 2, 400);
+	}
+	g_assert_cmpuint(vis_trace_count(path,
+		"\"stage\":\"vis.ring-order\",\"detail\":\"sorted=0\""),
+		==, unsorted_before + 1);
+	g_assert_cmpuint(vis_trace_count(path,
+		"\"stage\":\"vis.ring-order\",\"detail\":\"sorted=1\""),
+		==, sorted_before + 1);
+	g_assert_true(vis_frame_select_copy(next_time +
+		(VIS_FRAME_RING_CAPACITY - 1) * 10, pcm, &nch, &length));
+	g_assert_cmpint(pcm[0][0], ==, VIS_FRAME_RING_CAPACITY);
+	vis_frame_clear();
+}
+
 static void test_vis_frame_mirrors_wants(void)
 {
 	XmmsCtrlVisRequest request = {
@@ -299,6 +389,10 @@ int main(int argc, char **argv)
 			test_vis_empty_frame_is_defined);
 	g_test_add_func("/ctrlserver/vis-prepared-cache",
 			test_prepared_legacy_frame_and_socket_progress);
+	g_test_add_func("/ctrlserver/vis-poll-renews-capture",
+			test_legacy_poll_renews_capture_demand);
+	g_test_add_func("/ctrlserver/vis-ring-order-restored",
+			test_ring_order_restores_sorted_selection);
 	g_test_add_func("/ctrlserver/vis-audible-serial-race",
 			test_serve_audible_serial_race);
 	g_test_add_func("/ctrlserver/vis-stream-wire",

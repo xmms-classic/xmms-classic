@@ -349,6 +349,18 @@ fixture_output_plugin = shared_module(
   install: false,
   build_by_default: false,
 )
+fixture_notify_output_plugin = shared_module(
+  'fixture-notify-output',
+  files('fixture-notify-output-plugin.c'),
+  include_directories: test_include_dirs + [
+    include_directories('../Output/core'),
+  ],
+  dependencies: common_deps + [threads_dep],
+  link_with: [outputcore],
+  c_args: test_common_c_args,
+  install: false,
+  build_by_default: false,
+)
 cmdline_pacing_output = shared_module(
   'fixture-pacing-output',
   files('fixture-pacing-output-plugin.c'),
@@ -620,7 +632,9 @@ test_output_core_objects = static_library(
   files(
     '../Output/core/output_core.c',
     '../Output/core/output_convert.c',
+    '../Output/core/output_pause.c',
     '../Output/core/output_pump.c',
+    '../Output/core/output_wake.c',
   ),
   include_directories: test_include_dirs + [
     include_directories('../Output/core'),
@@ -1070,6 +1084,18 @@ test(
   env: test_env,
   workdir: tests_build_dir,
   suite: audio_fast_suites + ['plugins'],
+  timeout: test_timeout,
+)
+test(
+  'test-measure-playback',
+  test_runner,
+  args: [
+    python3.full_path(),
+    tests_source_dir / 'test-measure-playback.py',
+  ],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit', 'portability'],
   timeout: test_timeout,
 )
 test(
@@ -3557,6 +3583,7 @@ exe = executable(
   'test-vis-frame',
   files(
     'test-vis-frame.c',
+    'test-vis-frame-cases.c',
     '../xmms/vis_frame.c',
     '../xmms/vis_format.c',
     '../libxmms/trace.c',
@@ -3564,7 +3591,7 @@ exe = executable(
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps + m_deps,
-  c_args: test_common_c_args + have_config,
+  c_args: test_common_c_args + have_config + ['-DXMMS_VIS_FRAME_TEST_HOOK'],
   install: false,
   build_by_default: false,
 )
@@ -5374,7 +5401,9 @@ if alsa_dep.found()
       '../Output/alsa/pcm.c',
       '../Output/core/output_core.c',
       '../Output/core/output_convert.c',
+      '../Output/core/output_pause.c',
       '../Output/core/output_pump.c',
+      '../Output/core/output_wake.c',
     ),
     include_directories: test_include_dirs + [
       include_directories('../Output/core'),
@@ -5617,6 +5646,7 @@ if have_ffaudio
     'test-ffaudio-playlist',
     files(
       'test-ffaudio-playlist.c',
+      'test-ffaudio-playlist-vis.c',
       'test-ffaudio-playlist-notify.c',
       'test-ffaudio-playlist-identity.c',
       'test-ffaudio-playlist-song-change.c',
@@ -5632,6 +5662,7 @@ if have_ffaudio
       '../xmms/vis_format.c',
       '../xmms/fft.c',
       '../xmms/mainwin_idle.c',
+      '../xmms/mainwin_refresh.c',
       '../xmms/playlist.c',
       '../xmms/playlist_persist.c',
       '../xmms/playlist_import.c',
@@ -5821,12 +5852,15 @@ endif
 if have_ffaudio
   audio_output_c_args = test_common_c_args + [
     '-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"',
+    '-DFIXTURE_NOTIFY_OUTPUT="' + fixture_notify_output_plugin.full_path() + '"',
   ]
   exe = executable(
     'test-audio-output',
-    files('test-audio-output.c', 'input-harness.c'),
-    include_directories: test_include_dirs,
-    dependencies: common_deps + dl_deps,
+    files('test-audio-output.c', 'test-ffaudio-notify.c', 'input-harness.c'),
+    include_directories: test_include_dirs + [
+      include_directories('../Output/core'),
+    ],
+    dependencies: common_deps + [gmodule_dep] + dl_deps,
     link_with: libxmms,
     export_dynamic: true,
     link_args: ['-Wl,--no-as-needed'],
@@ -5841,7 +5875,7 @@ if have_ffaudio
     env: test_env,
     workdir: tests_build_dir,
     suite: audio_fast_suites + ['audio-output', 'integration'],
-    depends: [exe, ffaudio_stage],
+    depends: [exe, ffaudio_stage, fixture_notify_output_plugin],
     timeout: test_timeout,
   )
 else
@@ -6557,6 +6591,32 @@ test(
 )
 
 exe = executable(
+  'test-title-scroll',
+  files(
+    'test-title-scroll.c',
+    '../xmms/textbox.c',
+    '../xmms/textbox_scroll.c',
+    '../xmms/widget.c',
+    '../xmms/util_text.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep, threads_dep],
+  c_args: test_common_c_args,
+  install: false,
+  build_by_default: false,
+)
+test(
+  'test-title-scroll',
+  test_runner,
+  args: [tests_build_dir / 'test-title-scroll'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['ui', 'unit'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
   'test-jtf-search',
   files(
     'test-jtf-search.c',
@@ -6660,6 +6720,30 @@ test(
   env: test_env,
   workdir: tests_build_dir,
   suite: ['unit', 'ui'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
+  'test-player-heartbeat',
+  files(
+    'test-player-heartbeat.c',
+    '../xmms/mainwin_idle.c',
+    '../xmms/mainwin_refresh.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep, threads_dep],
+  c_args: test_common_c_args,
+  install: false,
+  build_by_default: false,
+)
+test(
+  'test-player-heartbeat',
+  test_runner,
+  args: [tests_build_dir / 'test-player-heartbeat'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit'],
   depends: [exe],
   timeout: test_timeout,
 )

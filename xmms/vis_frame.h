@@ -17,8 +17,18 @@ typedef struct
 } VisFormatRequest;
 
 void vis_frame_capture(const void *pcm_data, gint nch);
+#ifdef XMMS_VIS_FRAME_TEST_HOOK
+extern guint vis_frame_select_work;
+#endif
 void vis_frame_push(gint time_ms, const void *pcm_data, gint nch,
 		    gint length);
+void vis_frame_push_interleaved(gint time_ms, const gint16 *pcm_data,
+				gint nch, gint frames);
+void vis_frame_set_inprocess_consumer(gboolean active);
+void vis_frame_set_stream_clients(gint clients);
+gboolean vis_frame_capture_active(void);
+void vis_frame_reset_capture_state(void);
+void vis_frame_set_request_clock(gint64 (*clock)(void));
 gboolean vis_frame_select(gint time_ms);
 gboolean vis_frame_selected(gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
 			    gint *nch, gint *length);

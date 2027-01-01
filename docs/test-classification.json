@@ -3,7 +3,7 @@
   "ticket": "xmms-classic-tzkp.1.2",
   "basis": "meson introspect --tests (configured build) joined with tests/expected-inventory.json by test name",
   "summary": {
-    "native": 194,
+    "native": 197,
     "pytest": 41,
     "split": 0
   },
@@ -1919,6 +1919,21 @@
       "batch": "B3"
     },
     {
+      "name": "test-measure-playback",
+      "target": "python3",
+      "kind": "python",
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Opt-in playback measurement tooling contract; tests parsing, trace counting, workload definitions and CLI wiring without starting a player; not player behavior or a timing gate.",
+      "batch": ""
+    },
+    {
       "name": "test-menu-declaration",
       "target": "build/classify/tests/test-menu-declaration",
       "kind": "binary",
@@ -2247,6 +2262,20 @@
       "classification": "pytest",
       "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; migrated to pytest.",
       "batch": "B2"
+    },
+    {
+      "name": "test-player-heartbeat",
+      "target": "build/classify/tests/test-player-heartbeat",
+      "kind": "binary",
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process playback heartbeat cadence, display caching and visualizer gating with a fake clock and stubs; main-context timing stays native.",
+      "batch": ""
     },
     {
       "name": "test-playlist-font-scale",
@@ -3024,6 +3053,21 @@
       "flags": [],
       "classification": "native",
       "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-title-scroll",
+      "target": "build/classify/tests/test-title-scroll",
+      "kind": "binary",
+      "suites": [
+        "ui",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GTK-less widget timer lifecycle, visibility gating and scroll step assertions; widget internals stay native.",
       "batch": ""
     },
     {

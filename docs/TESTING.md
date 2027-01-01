@@ -6,7 +6,7 @@ current implementation.
 
 Tests are registered in [`tests/meson.build`](../tests/meson.build) with the
 expected inventory in [`tests/expected-inventory.json`](../tests/expected-inventory.json);
-the current 235-test classification (194 native, 41 pytest scenarios) is in
+the current 238-test classification (197 native, 41 pytest scenarios) is in
 [test-classification.md](test-classification.md). Suites are `unit`,
 `integration`, `plugins`, `audio`, `audio-stress`, `ui`, `pixel`, `smoke`,
 `packaging`, and `portability`; a test can belong to several suites. Native C
@@ -57,8 +57,8 @@ unavailable.
 
 `just preflight` runs the deterministic offline final-revision check on the
 incremental `build/preflight/` profile: static guards, lint, a ffaudio-enabled
-build, the shared PR selection (36 core tests plus the 18-test `audio-fast`
-suite) and the offline packaging contract suite, for 64 selected tests and
+build, the shared PR selection (38 core tests plus the 18-test `audio-fast`
+suite) and the offline packaging contract suite, for 66 selected tests and
 their required TAP cases. It requires `uv` and a provisioned worktree `.venv`
 or warm uv cache for the pytest-backed PR cases; provision the environment
 once with `tools/provision-pytest-env.sh` before an offline run. Preflight

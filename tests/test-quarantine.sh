@@ -268,7 +268,7 @@ out=$(XMMS_QUARANTINE_NOW=2026-12-31 sh \
 	"$current/tools/meson-test-selection.sh" "$current/build" pr --list 2>&1) || rc=$?
 if [ "$rc" -eq 0 ] &&
 	printf '%s\n' "$out" | grep -q 'quarantine (2 active, 0 restored' &&
-	printf '%s\n' "$out" | grep -q 'pr core (36 tests)' &&
+	printf '%s\n' "$out" | grep -q 'pr core (38 tests)' &&
 	printf '%s\n' "$out" | grep -q 'owner=Tuomo Tuunanen; issue=xmms-classic-9fbp.9; expires=2027-01-13' &&
 	printf '%s\n' "$out" | grep -q 'protection:'; then
 	ok 'selection report prints active quarantine metadata and keeps deferred tests out of the required core'
@@ -299,7 +299,7 @@ if [ "$rc" -eq 0 ] &&
 	printf '%s\n' "$out" | grep -q 'stub failure diagnostic: test-scale-seams' &&
 	printf '%s\n' "$out" | grep -q 'test-scale-seams: FAIL' &&
 	printf '%s\n' "$out" | grep -q 'quarantine results: 2 active, 1 passed, 1 failed' &&
-	printf '%s\n' "$out" | grep -q 'PR results OK: 36 core tests' &&
+	printf '%s\n' "$out" | grep -q 'PR results OK: 38 core tests' &&
 	test -f "$active/build/meson-logs/pr-quarantine.json"; then
 	ok 'active quarantine runs separately, reports failures and does not block the required PR result'
 else
@@ -461,7 +461,7 @@ rc=0
 out=$(XMMS_QUARANTINE_NOW=2026-12-31 sh \
 	"$fixed/tools/meson-test-selection.sh" --plan 2>&1) || rc=$?
 if [ "$rc" -eq 0 ] &&
-	printf '%s\n' "$out" | grep -q 'pr core (37 tests)' &&
+	printf '%s\n' "$out" | grep -q 'pr core (39 tests)' &&
 	printf '%s\n' "$out" | grep -q 'test-scale-seams'; then
 	ok 'restored test returns to the blocking PR core list'
 else
@@ -507,7 +507,7 @@ rc=0
 out=$(XMMS_QUARANTINE_NOW=2026-12-31 sh \
 	"$fixed_ui/tools/meson-test-selection.sh" "$fixed_ui/build" pr --list 2>&1) || rc=$?
 if [ "$rc" -eq 0 ] &&
-	printf '%s\n' "$out" | grep -q 'pr core (37 tests)' &&
+	printf '%s\n' "$out" | grep -q 'pr core (39 tests)' &&
 	printf '%s\n' "$out" | grep -q 'restored to required PR: test-scale-seams' &&
 	! printf '%s\n' "$out" | grep -q 'ui full matrix source is selected for PR'; then
 	ok 'removing a full-matrix UI quarantine entry restores it without a representative conflict'

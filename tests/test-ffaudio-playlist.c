@@ -22,9 +22,15 @@ static int started;
 static int song_rate, song_freq, song_nch;
 GThread *host_thread;
 
+Vis *active_vis;
 Vis *mainwin_vis;
 SVis *mainwin_svis;
 Vis *playlistwin_vis;
+
+GList *get_vis_enabled_list(void)
+{
+	return NULL;
+}
 
 gboolean xmms_trace_enabled(void) { return FALSE; }
 void xmms_trace_stage(const gchar *stage, const gchar *detail)
@@ -480,6 +486,7 @@ int main(int argc, char **argv)
 	g_test_add_func("/ffaudio-playlist/aac-trailing", test_aac_trailing);
 	g_test_add_func("/ffaudio-playlist/vis-feed-pause-decode-ahead",
 			test_vis_feed_pause_and_decode_ahead);
+	playlist_ffaudio_vis_register_tests();
 	playlist_ffaudio_notify_register_tests();
 	playlist_ffaudio_identity_register_tests();
 	playlist_ffaudio_song_change_register_tests();

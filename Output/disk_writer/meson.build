@@ -1,7 +1,7 @@
 # Disk writer output plugin.
 disk_writer_plugin = shared_module(
   'disk_writer',
-  files('disk_writer.c', 'disk_writer_naming.c'),
+  files('disk_writer.c', 'disk_writer_naming.c', 'notify.c'),
   include_directories: include_directories('../..', '../core'),
   dependencies: [gtk_dep, threads_dep],
   link_with: outputcore,

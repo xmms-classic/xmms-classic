@@ -35,8 +35,15 @@ instead of writing mismatched samples. Tests inject a no-op effect adapter.
 `output_core_pump_once()` is the single step shared by the worker loop and
 unit tests. In order it clears prebuffer, applies a pending pause or unpause,
 applies a pending flush, and writes one chunk when the ring is ready and the
-device accepts `wait_writable`. The loop sleeps only when a step made no
-progress, so tests can drive the same code without a thread.
+device accepts `wait_writable`. The loop waits without a periodic timeout when
+a step made no progress, so tests can drive the same code without a thread.
+The core owns a non-blocking wake descriptor: producer writes that fill an
+empty ring or release prebuffer, pause and unpause, flush, format change and
+reopen, stop, drain and failure publish an explicit wake. The adapter may
+include `output_core_wake_fd()` in its readiness wait; steady-state ALSA waits
+for device readiness or that descriptor with `timeout_us < 0` rather than a
+10 ms poll timeout. Busy writes keep the existing bounded retry interval and
+500-attempt failure limit, and synchronous drain remains a bounded fallback.
 
 Ring indices, written/output counters, time offsets, prebuffer state, the
 pending flush request and the transfer-in-flight flag are protected by the
@@ -102,9 +109,11 @@ query error or negative delay leaves the queue depth unknown and preserves
 the remembered error for the next wait.
 
 The pump keeps the ring bytes queued. After 500 busy writes without
-progress it publishes failure (`-2`). At the 10 ms retry interval this
+progress it publishes failure (`-2`). At the 10 ms busy-retry interval this
 allows about five seconds of continuous false readiness. Synchronous
-drain uses the same retry interval when the pump makes no progress.
+drain uses the same retry interval when its pump makes no progress; a
+threaded drain waits on the core condition variable that is signalled when
+the ring empties, the flush completes or the core stops or fails.
 A successful write clears the count and the previous low. For each busy
 write the pump considers the ALSA write recheck first, then its own device
 query. The first usable queue depth sets the baseline. Each lower depth
@@ -223,6 +232,12 @@ completion.
 - A deferred `output_core_flush()` waits for the worker to apply it. Applying
   a flush drops the device buffer and resets the ring; it does not play the
   old audio out. Non-deferred flush applies immediately.
+- The worker waits for ring work, device readiness or an explicit core wake;
+  it has no periodic steady-state timeout. `output_core_wake_fd()` is the
+  optional readiness descriptor for adapters. ALSA reuses its poll storage
+  across waits and includes that descriptor, releasing the device mutex while
+  polled. Close and reopen wake an active poll and wait for it to finish
+  before closing the PCM, so device-delay queries never block behind a poll.
 
 ## Considered options
 
@@ -244,7 +259,10 @@ completion.
 
 - ALSA no longer has a loop, `alsa_do_write`, `output_core_ring_span`, or a
   poll-state helper. Its worker calls are serialised by one device mutex; the
-  producer-side effect stage may reopen the device under that mutex.
+  producer-side effect stage may reopen the device under that mutex. The poll
+  descriptor array and revents storage are reused across waits, and wake
+  readiness wins over device readiness so pause, flush, stop, reopen and
+  failure are processed before another device write.
 - Disk Writer uses the shared ring, worker, written/output time and conversion
   helper. It converts to the WAV target format through `output_core_convert`
   and drains before finalising the header.

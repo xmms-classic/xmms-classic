@@ -1,6 +1,6 @@
 # Test classification and native test policy
 
-Every configured test name from `tests/meson.build` (235 `test()`
+Every configured test name from `tests/meson.build` (238 `test()`
 registrations, joined with `tests/expected-inventory.json` by name) appears
 once below with its classification and a reason. Machine-readable copy:
 [test-classification.json](test-classification.json). The classification was
@@ -56,7 +56,7 @@ Native retention criteria:
 - Sanitizer and Valgrind internals.
 - Build, lint, runner and packaging tooling contracts.
 
-Summary: native 194, pytest 41, split 0, total 235.
+Summary: native 197, pytest 41, split 0, total 238.
 
 ## Replacing a native test or adding a test
 
@@ -264,6 +264,7 @@ Outcome: `tests/pytest/test_vis_launch.py` and `tests/pytest/test_playlist_wheel
 | `test-menu-declaration` | tests/test-menu-declaration | ui unit | required | - | native | in-process GTK widget | - |
 | `test-menu-flyout` | tests/test-menu-flyout | ui | optional | --xvfb | native | In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native. | - |
 | `test-menu-flyout-edge` | tests/test-menu-flyout-edge | ui | optional | --xvfb | native | In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native. | - |
+| `test-measure-playback` | python3 | portability unit | required | - | native | opt-in measurement tooling contract | - |
 | `test-menu-popup` | tests/test-menu-popup | ui | optional | --xvfb | native | In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native. | - |
 | `test-opengl-quit` | tests/pytest/test_opengl_quit.py | integration plugins ui | optional | --xvfb --require | pytest | black-box quit contract | - |
 | `test-opengl-resize` | plugins/Visualization/libogl_spectrum.so | pixel plugins ui | optional | --require | native | byte-exact pixel | - |
@@ -281,6 +282,7 @@ Outcome: `tests/pytest/test_vis_launch.py` and `tests/pytest/test_playlist_wheel
 | `test-pixel-baselines` | tests/test-pixel-baselines.sh | pixel portability | required | - | native | tooling contract | - |
 | `test-placement-cancel-e2e` | tests/pytest/test_placement_cancel_e2e.py | integration ui | optional | --xvfb --require | pytest | black-box UI shell | B2 |
 | `test-placement-cancel-e2e-representative` | tests/pytest/test_placement_cancel_e2e.py | integration ui | optional | --xvfb --require | pytest | black-box UI shell | B2 |
+| `test-player-heartbeat` | tests/test-player-heartbeat | unit | required | - | native | in-process playback heartbeat and visualizer gating | - |
 | `test-playlist-font-scale` | tests/test-playlist-font-scale | ui unit | required | - | native | in-process GTK widget | - |
 | `test-playlist-identity` | tests/test-playlist-identity | unit | required | - | native | in-process core unit | - |
 | `test-playlist-model` | tests/test-playlist-model | audio audio-fast audio-full audio-standard unit | required | - | native | byte-exact audio | - |
@@ -336,6 +338,7 @@ Outcome: `tests/pytest/test_vis_launch.py` and `tests/pytest/test_playlist_wheel
 | `test-skinnedwin-layout` | tests/test-skinnedwin-layout | integration ui | required | - | native | in-process GTK widget | - |
 | `test-source-archive` | tests/test-source-archive.sh | packaging | required | - | native | tooling contract | - |
 | `test-text-filter` | tests/test-text-filter | smoke unit | required | - | native | in-process core unit | - |
+| `test-title-scroll` | tests/test-title-scroll | ui unit | required | - | native | in-process textbox scroll timer lifecycle and visibility gating | - |
 | `test-trace` | tests/test-trace | unit | required | - | native | in-process core unit | - |
 | `test-two-core-launch` | tests/pytest/test_two_core_launch.py | integration ui | required | --xvfb | pytest | black-box launch/CLI | B1 |
 | `test-ui-schedule` | tests/test-ui-schedule.sh | portability unit | required | --timeout 290 | native | tooling contract | - |

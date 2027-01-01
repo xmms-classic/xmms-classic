@@ -1,6 +1,7 @@
 {
   global:
     get_oplugin_info;
+    get_oplugin_notify_v1;
   local:
     *;
 };

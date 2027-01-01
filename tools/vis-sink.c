@@ -9,9 +9,10 @@ static gint worst;
 
 static int sink_open(AFormat fmt, int rate, int channels)
 {
-	if ((fmt != FMT_S16_NE && fmt != FMT_S16_LE) || channels != 1)
+	if ((fmt != FMT_S16_NE && fmt != FMT_S16_LE) ||
+	    channels < 1 || channels > 2)
 		return 0;
-	bytes_per_second = rate * 2;
+	bytes_per_second = rate * channels * 2;
 	written = 0;
 	writes = underruns = overruns = worst = 0;
 	epoch = g_get_monotonic_time();

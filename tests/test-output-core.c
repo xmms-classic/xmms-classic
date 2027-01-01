@@ -1,5 +1,6 @@
 #include "output-core-fixture.h"
-
+#include "output-event-tests.h"
+#include "output-notify-tests.h"
 static void test_written_time(void)
 {
 	Fixture *f = fixture_new();
@@ -461,32 +462,28 @@ static void test_threaded_pause_transition(void)
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
+	g_test_add_func("/output-core/wait-writable-indefinite", test_wait_writable_indefinite);
+	g_test_add_func("/output-core/event-wait-controls", test_event_wait_controls);
+	g_test_add_func("/output-core/notify-producer-events", test_notify_producer_events);
+	g_test_add_func("/output-core/prebuffer-release-wakes-worker", test_prebuffer_release_wakes_worker);
+	g_test_add_func("/output-core/stopped-or-failed-core-skips-wait", test_stopped_or_failed_core_skips_wait);
+	g_test_add_func("/output-core/notify-self-unregistration", test_notify_self_unregistration);
 	g_test_add_func("/output-core/written-time", test_written_time);
 	g_test_add_func("/output-core/output-time", test_output_time);
-	g_test_add_func("/output-core/format-change-accounting",
-			test_format_change_accounting);
-	g_test_add_func("/output-core/ring-used-free-and-wrap",
-			test_ring_used_free_and_wrap);
+	g_test_add_func("/output-core/format-change-accounting", test_format_change_accounting);
+	g_test_add_func("/output-core/ring-used-free-and-wrap", test_ring_used_free_and_wrap);
 	g_test_add_func("/output-core/ring-reserve", test_ring_reserve);
 	g_test_add_func("/output-core/remove-pre-buffer", test_remove_prebuffer);
-	g_test_add_func("/output-core/prebuffer-gates-writes",
-			test_prebuffer_gates_writes);
-	g_test_add_func("/output-core/prebuffer-release-eof",
-			test_prebuffer_release_eof);
-	g_test_add_func("/output-core/prebuffer-release-transition",
-			test_prebuffer_release_transition);
+	g_test_add_func("/output-core/prebuffer-gates-writes", test_prebuffer_gates_writes);
+	g_test_add_func("/output-core/prebuffer-release-eof", test_prebuffer_release_eof);
+	g_test_add_func("/output-core/prebuffer-release-transition", test_prebuffer_release_transition);
 	g_test_add_func("/output-core/write-and-drain", test_write_and_drain);
-	g_test_add_func("/output-core/pause-and-unpause",
-			test_pause_and_unpause);
+	g_test_add_func("/output-core/pause-and-unpause", test_pause_and_unpause);
 	g_test_add_func("/output-core/flush", test_flush);
-	g_test_add_func("/output-core/reopen-before-process",
-			test_reopen_before_process);
-	g_test_add_func("/output-core/reopen-failure-stops-writing",
-			test_reopen_failure_stops_writing);
-	g_test_add_func("/output-core/start-stop-contract",
-			test_start_returns_success_and_stop_closes);
-	g_test_add_func("/output-core/threaded-pause-transition",
-			test_threaded_pause_transition);
+	g_test_add_func("/output-core/reopen-before-process", test_reopen_before_process);
+	g_test_add_func("/output-core/reopen-failure-stops-writing", test_reopen_failure_stops_writing);
+	g_test_add_func("/output-core/start-stop-contract", test_start_returns_success_and_stop_closes);
+	g_test_add_func("/output-core/threaded-pause-transition", test_threaded_pause_transition);
 	g_test_add_func("/output-core/realtime-write", test_realtime_write);
 
 	return g_test_run();

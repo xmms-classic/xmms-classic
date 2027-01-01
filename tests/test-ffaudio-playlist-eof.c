@@ -10,6 +10,7 @@
 #include "main_internal.h"
 
 GtkWidget *mainwin;
+GtkWidget *playlistwin;
 SkinnedWindow *main_sw;
 SkinnedWindow *equalizer_sw;
 gboolean mainwin_force_redraw;

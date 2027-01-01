@@ -70,6 +70,37 @@ codec availability, footprint, equalizer and legacy-plugin checks.
 legacy/ffaudio 12-bit, extensible, float, companded and malformed-header
 comparison, rollback revision, equalizer change and staged native checks.
 
+[Player playback CPU and wakeup baseline](2027-01-01-playback-baseline.md)
+records steady-state per-thread CPU, context switches and trace counts for
+short and long titles, visualizer analyzer/off and equalizer off/flat active
+using the opt-in `tools/measure-playback.py` isolated measurement tool; raw
+per-trial files stay ignored and the committed summary is
+`2027-01-01-playback-baseline.json`.
+[Player heartbeat separation](2027-01-01-playback-heartbeat.md) compares the
+same workloads after moving UI display refresh to 4 Hz with cached values and
+gating the ~30 Hz in-process visualizer timer; the committed summary is
+`2027-01-01-playback-heartbeat.json`.
+[Visualization capture gating](2027-01-02-vis-capture.md) compares the same
+workloads after gating decoder PCM capture on a consumer predicate, writing
+native S16 directly into the ring and selecting frames by binary search; its
+committed summaries are `2027-01-02-vis-capture-before.json` and
+`2027-01-02-vis-capture-after.json`.
+
+[Output worker event-driven wait](2027-01-01-output-wait.md) records the
+before/after `Output/core` worker CPU and wakeups for `xmms-classic-4q1l.2`
+using a paced `core_sink` output plugin; its committed tool summaries are
+`2027-01-01-output-wait-before.json` and `2027-01-01-output-wait-after.json`.
+[ffaudio producer notification wake](2027-01-01-producer-wake.md) records the
+before/after `ffaudio` producer CPU and wakeups for `xmms-classic-4q1l.3`
+using the optional output notification extension and the same paced sink; its
+committed tool summaries are `2027-01-01-producer-wake-before.json` and
+`2027-01-01-producer-wake-after.json`.
+[Title-scroll visibility and cadence](2027-01-02-title-scroll.md) records
+long-title main-thread CPU, context switches and `input.draw`/`input.paint`
+counts before and after gating the scroll timer and slowing smooth steps; its
+tool summaries are `2027-01-02-title-scroll-before.json` and
+`2027-01-02-title-scroll-after.json`.
+
 [Equalizer decibel migration](2026-12-29-equalizer-db.md) compares mpg123
 with and without equalization against the historical input benchmark after
 the native dB migration; its seek workload was recorded as missing coverage

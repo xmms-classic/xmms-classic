@@ -39,6 +39,7 @@ struct output_core
 	int busy_recheck;
 	pthread_mutex_t state_lock;
 	pthread_mutex_t pause_lock;
+	pthread_cond_t state_cond;
 	gboolean prebuffer;
 	gboolean paused;
 	gboolean do_pause;
@@ -56,6 +57,11 @@ struct output_core
 
 	pthread_t thread;
 	gboolean thread_started;
+
+	int wake_read;
+	int wake_write;
+	pthread_mutex_t notify_lock;
+	struct OutputCoreNotifySlot *notify;
 };
 
 static inline int output_core_ring_used_locked(output_core *core)
@@ -67,8 +73,10 @@ static inline int output_core_ring_used_locked(output_core *core)
 
 extern void (*output_core_fail_probe)(void);
 extern void (*output_core_stop_probe)(void);
+extern void (*output_core_wait_probe)(void);
 
 #define PUMP_WAIT_US 10000
+#define OUTPUT_CORE_WAIT_FOREVER (-1)
 
 gboolean output_core_pump_once(output_core *core);
 int output_core_ring_used(output_core *core);
@@ -77,5 +85,13 @@ void output_core_ring_write(output_core *core, const void *data, int len);
 gboolean output_core_pause_tick(output_core *core);
 void output_core_flush_apply(output_core *core, int time, guint64 written,
 			     gboolean reset_ring, gboolean reset_prebuffer);
+void output_core_wake_init(output_core *core);
+void output_core_wake_close(output_core *core);
+void output_core_wake(output_core *core);
+void output_core_notify(output_core *core);
+void output_core_wake_drain(output_core *core);
+gboolean output_core_wait_event(output_core *core, gint timeout_us);
+gboolean output_core_retry_pending(output_core *core);
+int output_core_wake_fd(output_core *core);
 
 #endif

@@ -127,6 +127,13 @@ EQ_CURVES = {
         "db_preamp": 0.0,
         "db_bands": [12.0, -12.0] * 5,
     },
+    "flat": {
+        "description": "Active equalizer with zero preamp and all ten bands at 0 dB",
+        "legacy_preamp": 0.0,
+        "legacy_bands": [0.0] * 10,
+        "db_preamp": 0.0,
+        "db_bands": [0.0] * 10,
+    },
 }
 
 

@@ -148,6 +148,7 @@
       "test-eq-state",
       "test-jtf-search",
       "test-text-filter",
+      "test-title-scroll",
       "test-util-header",
       "test-vis-frame",
       "test-xentry",
@@ -160,6 +161,7 @@
       "test-window-layout",
       "test-window-recovery",
       "test-pixel-baselines",
+      "test-player-heartbeat",
       "test-config-persist",
       "test-config-persist-recovery",
       "test-ctrlsocket",
@@ -616,6 +618,13 @@
       ],
       "policy": "required"
     },
+    "test-measure-playback": {
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required"
+    },
     "test-pytest-env-guard": {
       "suites": [
         "portability",
@@ -708,6 +717,9 @@
         }
       ],
       "required_cases": [
+        "/alsa-volume/busy-pause-recovery",
+        "/alsa-volume/busy-recheck-progress",
+        "/alsa-volume/control-wake-wins-over-device-readiness",
         "/alsa-volume/disconnected-final-drain-reports-failure",
         "/alsa-volume/drain-start-clears-gone-latch",
         "/alsa-volume/dropped-device-holds-position",
@@ -722,14 +734,16 @@
         "/alsa-volume/paused-tail-holds-position",
         "/alsa-volume/pending-resume-keeps-queued-audio",
         "/alsa-volume/pending-resume-snapshot-race",
+        "/alsa-volume/poll-aggregate-revents-initialized",
+        "/alsa-volume/poll-error-rechecks-write",
+        "/alsa-volume/poll-storage-reused-event-wait",
+        "/alsa-volume/poll-wakes-on-control-event",
         "/alsa-volume/recovered-device-resumes-polling",
-        "/alsa-volume/underrun-poll-error-still-recovers",
         "/alsa-volume/short-tail-holds-position",
         "/alsa-volume/soft-volume-at-device-write",
+        "/alsa-volume/spurious-poll-rechecks-write",
         "/alsa-volume/stale-fallback-holds-position",
         "/alsa-volume/stale-gone-unknown-recheck",
-        "/alsa-volume/busy-recheck-progress",
-        "/alsa-volume/busy-pause-recovery",
         "/alsa-volume/stale-gone-write-reports-busy",
         "/alsa-volume/stale-gone-write-reports-busy-ebadfd",
         "/alsa-volume/temporary-unavailable-still-freezes",
@@ -743,7 +757,9 @@
         "/alsa-volume/threshold-transfer-mid-query-time",
         "/alsa-volume/threshold-transient-delay-start",
         "/alsa-volume/threshold-transition",
-        "/alsa-volume/volume-step-underrun-recovers-without-loss"
+        "/alsa-volume/underrun-poll-error-still-recovers",
+        "/alsa-volume/volume-step-underrun-recovers-without-loss",
+        "/alsa-volume/wait-without-wake-descriptor-bounded"
       ]
     },
     "test-app-icon": {
@@ -834,6 +850,10 @@
       ],
       "required_cases": [
         "/audio-output/ffaudio/permanently-busy",
+        "/audio-output/ffaudio/notify-output-failure",
+        "/audio-output/ffaudio/notify-pause-resume-stop",
+        "/audio-output/ffaudio/notify-seek-flush",
+        "/audio-output/ffaudio/notify-waits-without-polling",
         "/audio-output/ffaudio/lagging-clock",
         "/audio-output/ffaudio/seek-during-drain",
         "/audio-output/ffaudio/short-clip",
@@ -1816,7 +1836,9 @@
       "required_cases": [
         "/ctrlserver/vis-empty-frame",
         "/ctrlserver/vis-frame",
+        "/ctrlserver/vis-poll-renews-capture",
         "/ctrlserver/vis-prepared-cache",
+        "/ctrlserver/vis-ring-order-restored",
         "/ctrlserver/vis-stream-stalled-control",
         "/ctrlserver/vis-stream-title-stale",
         "/ctrlserver/vis-stream-wire",
@@ -2290,11 +2312,13 @@
         "/ffaudio/eq-db-extension",
         "/ffaudio/mp3/eq-response",
         "/ffaudio/mp3/eq-channel-isolation",
+        "/ffaudio/mp3/eq-zero-band-skip",
         "/ffaudio/eq/native-gains",
         "/ffaudio/eq/native-clipping",
         "/ffaudio/eq/native-bounds-rates",
         "/ffaudio/eq/native-channel-isolation",
         "/ffaudio/eq/legacy-callback-parity",
+        "/ffaudio/eq/mixed-zero-band-parity",
         "/ffaudio/eq/band-output",
         "/ffaudio/vorbis/equalizer-mono-bypass",
         "/ffaudio/vorbis/variations",
@@ -2846,6 +2870,7 @@
         "/ffaudio-playlist/song-change-no-advance-end",
         "/ffaudio-playlist/eof-during-idle-flood",
         "/ffaudio-playlist/vis-feed-pause-decode-ahead",
+        "/ffaudio-playlist/vis-capture-gating-native-s16",
         "/ffaudio-playlist/active-output-controls",
         "/ffaudio-playlist/open-failure-recovery",
         "/ffaudio-playlist/import-during-playback",
@@ -3552,6 +3577,9 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/output-core/event-wait-controls",
+        "/output-core/notify-producer-events",
+        "/output-core/notify-self-unregistration",
         "/output-core/flush",
         "/output-core/format-change-accounting",
         "/output-core/output-time",
@@ -3559,6 +3587,7 @@
         "/output-core/prebuffer-gates-writes",
         "/output-core/prebuffer-release-eof",
         "/output-core/prebuffer-release-transition",
+        "/output-core/prebuffer-release-wakes-worker",
         "/output-core/realtime-write",
         "/output-core/remove-pre-buffer",
         "/output-core/reopen-before-process",
@@ -3566,7 +3595,9 @@
         "/output-core/ring-reserve",
         "/output-core/ring-used-free-and-wrap",
         "/output-core/start-stop-contract",
+        "/output-core/stopped-or-failed-core-skips-wait",
         "/output-core/threaded-pause-transition",
+        "/output-core/wait-writable-indefinite",
         "/output-core/write-and-drain",
         "/output-core/written-time"
       ]
@@ -3714,6 +3745,21 @@
       ],
       "exact_cases": true
     },
+    "test-player-heartbeat": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/heartbeat/cadence-constants",
+        "/heartbeat/pause-between-songs-countdown",
+        "/heartbeat/playback-errors-and-eof",
+        "/heartbeat/seek-and-remaining-display",
+        "/heartbeat/ui-cadence-and-cache",
+        "/heartbeat/ui-refresh-cadence",
+        "/heartbeat/vis-consumer-gating"
+      ]
+    },
     "test-playlist-font-scale": {
       "suites": [
         "ui",
@@ -3779,6 +3825,7 @@
         "/playlist-model/notify-seek-invalidates-stale",
         "/playlist-model/notify-position-rate-limited",
         "/playlist-model/notify-listener-disconnect",
+        "/playlist-model/notify-listener-snapshot-reuse",
         "/playlist-model/notify-state-coalesces",
         "/playlist-model/notify-transitions-rapid-order",
         "/playlist-model/notify-transition-repeated-track",
@@ -4583,6 +4630,21 @@
         "/text/leaves-other-text-untouched"
       ]
     },
+    "test-title-scroll": {
+      "suites": [
+        "ui",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/title-scroll/cadence-constants",
+        "/title-scroll/fit-and-visibility-gating",
+        "/title-scroll/free-stops-timer",
+        "/title-scroll/scroll-disabled-and-drag",
+        "/title-scroll/smooth-and-non-smooth-steps"
+      ],
+      "exact_cases": true
+    },
     "test-two-core-launch": {
       "suites": [
         "integration",
@@ -4739,9 +4801,13 @@
         "/vis-frame/no-frame-zero",
         "/vis-frame/prepared-legacy-fetch",
         "/vis-frame/ring-bounds-slow",
+        "/vis-frame/ring-direct-edges",
+        "/vis-frame/ring-disordered-bounded",
         "/vis-frame/ring-pause-hold",
         "/vis-frame/ring-seek-clear",
         "/vis-frame/ring-select-due",
+        "/vis-frame/capture-consumer",
+        "/vis-frame/interleaved-push",
         "/vis-frame/select-concurrent",
         "/vis-frame/select-copy",
         "/vis-frame/shared-format-cache",

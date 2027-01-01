@@ -337,6 +337,11 @@ static gint disk_free(void)
 	return output_core_free(core);
 }
 
+output_core *disk_writer_output_core(void)
+{
+	return core;
+}
+
 static gint disk_playing(void)
 {
 	if (!core)

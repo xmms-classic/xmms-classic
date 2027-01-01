@@ -247,7 +247,7 @@ flowchart TB
     end
 
     subgraph services["Core services"]
-        IDLE["idle_func<br/>10 ms timeout"]
+        IDLE["idle_func<br/>100 ms heartbeat<br/>4 Hz UI · 30 Hz vis"]
         PL["playlist model<br/>three lists · current entry"]
         PN["playlist_notify<br/>event queue"]
         IN["input glue"]
@@ -343,7 +343,7 @@ window; see [vis-client-abi.md](architecture/vis-client-abi.md).
 flowchart TB
     subgraph main["GTK main thread"]
         GTK["GTK event loop"]
-        IDLE["idle_func (~10 ms)"]
+        IDLE["idle_func (100 ms heartbeat; 4 Hz UI; 30 Hz gated vis)"]
         UIOPS["window, playlist, config operations"]
         APPLY["control owner dispatch (bounded)"]
         DRAIN["playlist_notify drain"]
@@ -369,7 +369,7 @@ flowchart TB
     UIOPS -->|"load / viewport snapshot"| PROBE
     PARSE -->|"queue + wake main context"| APPLY
     PROBE -->|"notify event"| DRAIN
-    DEC -->|"vis queue"| IDLE
+    DEC -->|"vis frame ring (gated)"| IDLE
     DEC -->|"ring buffer"| PUMP
 ```
 
@@ -379,8 +379,8 @@ flowchart TB
 | **Control socket reader** | `setup_ctrlsocket()` | Accept clients, parse frames, answer read-only getters and `CMD_VIS_FRAME`, schedule v2 `CMD_VIS_STREAM` frames, queue model/UI work and wake the main context | Socket buffers, the packet queue, vis stream slots, read-only core queries under their locks, the vis frame buffer and FFT state under their locks |
 | **Playlist get-info** | `playlist_start_get_info_thread()` | Probe missing titles and lengths | Copies filenames under `PL_LOCK`, then probes without it |
 | **Playlist persist** | `playlist_persist_start()` | Debounce dirty playlist changes and atomically write the default `xmms.m3u` snapshot | Copies entries under `PL_LOCK`, then formats and writes outside it |
-| **Input decode** | Each Input plugin's `play_file()` | Decode, tap vis, capture the frame, wait for `buffer_free()`, call `write_audio()` | The plugin's own state, the vis queue and frame buffer, the output ring, metadata callbacks |
-| **Output worker** | `output_core_start()` | Write buffered samples, advance by the bytes accepted, maintain timing | The ring and whatever device lock the adapter uses |
+| **Input decode** | Each Input plugin's `play_file()` | Decode, tap vis when a consumer exists, wait for `buffer_free()`, call `write_audio()` | The plugin's own state, the vis frame ring and capture predicate, the output ring, metadata callbacks |
+| **Output worker** | `output_core_start()` | Wait for ring work, device readiness or an explicit control wake; write buffered samples, advance by the bytes accepted, maintain timing | The ring and whatever device lock the adapter uses |
 | **Plugin-owned** | Plugins themselves | HTTP buffering, IR/joystick polling, OpenGL drawing, pulling vis frames | Their own state, the public APIs, the vis frame buffer and FFT state under their locks |
 
 ### Thread interactions over time
@@ -401,15 +401,14 @@ these events in XMMS Classic:
 | State | Guard | Rule |
 | --- | --- | --- |
 | Playlist structure | `playlist_mutex` (`PL_LOCK`, private to the model) | Never hold across file or network I/O; publish snapshots instead |
-| Vis queue | `vis_mutex` | Producer is the decode thread, consumer is `idle_func` |
-| Vis frame buffer | `frame_lock` | Producer is the decode thread; consumers are the control socket thread and in-process vis draw threads |
+| Vis frame ring | `frame_lock` | Producer is the decode thread when a capture consumer is active; consumers are the gated 30 Hz visualizer timer and the control socket thread |
 | Vis FFT state | `fft_lock` | Serializes `vis_frame_compute()` callers |
 | Enabled effect list | `emutex` | Effect enable/disable and `mod_samples`/`query_format` serialize here |
-| Window title text | `title_mutex` | Guards `mainwin_title_text`; `mainwin_set_info_text()` sets it and `idle_func` installs it on the window |
+| Window title text | `title_mutex` | Guards `mainwin_title_text`; `mainwin_set_info_text()` sets it and the 10 Hz heartbeat installs it on the window only when queued |
 | Model → view events | `playlist_notify` mutex + main-thread id | Queued events drain in a fixed order on the main thread |
 | Control packet queue | Queue mutex and condition variable | The socket thread answers getters, queues model/UI work and wakes the main context; the owner detaches bounded batches and replies outside the queue lock |
 | Default playlist saves | Persist mutex, condition variable and file lock | Dirty markers and metadata format updates schedule the background writer; snapshots copy entries under `PL_LOCK` and file I/O runs outside it |
-| Output ring | Single-producer/single-consumer indices | No ring lock; an adapter adds a device lock where the device needs one |
+| Output ring | Single-producer/single-consumer indices plus the core wake descriptor | No ring lock; an adapter adds a device lock where the device needs one and releases it while polling |
 
 Keep these rules in mind: **GTK and playlist-window drawing on the main
 thread only; audio threads never block on UI; slow I/O happens outside
@@ -424,13 +423,13 @@ flowchart LR
     PL["Playlist entry"] -->|"playlist_play"| IN["input_play<br/>first is_our_file() wins"]
     IN -->|"play_file"| DEC["Input decode thread"]
     EQ["Equalizer"] -->|"input_set_eq_db"| DEC
-    DEC -->|"add_vis_pcm<br/>written_time"| VQ["vis queue"]
+    DEC -->|"add_vis_pcm<br/>written_time (gated)"| VQ["vis frame ring"]
     DEC -->|"write_audio"| W["Output adapter<br/>alsa / disk_writer"]
     W -->|"Output/core write"| FX["Effect chain<br/>query_format · mod_samples"]
     FX --> CV["convert"]
     CV --> RING["ring buffer + prebuffer"]
     RING -->|"worker write_chunk"| SV["soft volume (ALSA)"] --> DEV["ALSA device<br/>or WAV file"]
-    VQ -->|"idle_func"| VIS["FFT · Vis plugins<br/>skin analyzer"]
+    VQ -->|"30 Hz vis timer /<br/>control frame requests"| VIS["FFT · Vis plugins<br/>skin analyzer · vis clients"]
 ```
 
 Two details matter for readers of the code:
@@ -444,7 +443,12 @@ Two details matter for readers of the code:
   `OutputCoreEffectOps.process` is called from `output_core_write()` on the
   decode thread, before samples enter the ring. The worker applies pending
   pause and flush state, ALSA software volume and moves ring chunks to the
-  device; it never runs plugins. This is the contract established by
+  device; it waits for device readiness or an explicit core wake and reuses
+  the adapter poll storage; it never runs plugins. Output plugins may expose
+  the optional `get_oplugin_notify_v1` extension so `Output/core` wakes a
+  blocked producer when ring space or control state changes; legacy plugins
+  keep the timed condition-wait fallback. This is the contract
+  established by
   [ADR-0004](adr/0004-output-core-owns-the-pipeline.md) and covered in depth in
   [processing-pipeline.md](architecture/processing-pipeline.md).
 
@@ -482,7 +486,7 @@ sequenceDiagram
         Main->>Main: start playlist persistence
         Main->>Sock: start_ctrlsocket() (release reader)
         Main->>W: show windows
-        Main->>Main: add 10 ms idle timeout
+        Main->>Main: add 100 ms playback heartbeat (4 Hz UI, 30 Hz gated vis)
         Main->>Main: start get-info thread
         Main->>Loop: run GMainLoop
     end
@@ -523,7 +527,7 @@ list from it:
 | Kind | Entry symbol | Vtable | On the PCM path? |
 | --- | --- | --- | --- |
 | Input | `get_iplugin_info` | `InputPlugin` | Yes, source |
-| Output | `get_oplugin_info` | `OutputPlugin` | Yes, sink |
+| Output | `get_oplugin_info`, optional `get_oplugin_notify_v1` | `OutputPlugin` | Yes, sink |
 | Effect | `get_eplugin_info` | `EffectPlugin` | Yes, transform |
 | Visualization | `get_vplugin_info` | `VisPlugin` | Side channel |
 | General | `get_gplugin_info` | `GeneralPlugin` | No |
