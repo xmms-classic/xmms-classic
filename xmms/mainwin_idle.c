@@ -37,7 +37,7 @@ DisplayMode;
 typedef struct
 {
 	DisplayMode mode;
-	gint64 last_ui_us;
+	gint64 next_ui_due_us;
 	gboolean ui_valid;
 	gboolean ui_due;
 	gboolean have_sample;
@@ -135,6 +135,7 @@ void mainwin_idle_reset_display(void)
 	display.have_sample = FALSE;
 	display.ui_valid = FALSE;
 	display.ui_due = TRUE;
+	display.next_ui_due_us = 0;
 	mainwin_refresh_reset();
 }
 
@@ -192,13 +193,20 @@ static void maybe_refresh_ui(gint64 now)
 {
 	if (display.mode == DISPLAY_NONE)
 		return;
-	if (!display.ui_due && display.ui_valid &&
-	    now - display.last_ui_us < UI_REFRESH_US)
+	if (!display.ui_valid || display.ui_due)
+	{
+		refresh_ui();
+		display.ui_valid = TRUE;
+		display.ui_due = FALSE;
+		display.next_ui_due_us = now + UI_REFRESH_US;
+		return;
+	}
+	if (now < display.next_ui_due_us)
 		return;
 	refresh_ui();
-	display.last_ui_us = now;
-	display.ui_valid = TRUE;
-	display.ui_due = FALSE;
+	do
+		display.next_ui_due_us += UI_REFRESH_US;
+	while (display.next_ui_due_us <= now);
 }
 
 static void update_countdown(gint64 now)

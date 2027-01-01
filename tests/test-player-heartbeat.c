@@ -2,6 +2,7 @@
 #include <string.h>
 #include "xmms.h"
 #include "main_internal.h"
+#include "mainwin_refresh.h"
 
 Config cfg;
 GtkWidget *mainwin;
@@ -404,6 +405,46 @@ static void test_vis_consumer_gating_and_tick(void)
 	g_assert_cmpint(vis_updates, ==, 0);
 }
 
+static void test_ui_refresh_cadence(void)
+{
+	static const gint expect_ticks[] = {
+		0, 300, 500, 800, 1000, 1300, 1500, 1800, 2000
+	};
+	guint next = 0;
+
+	reset_case();
+	current_time = 12345;
+	for (gint tick = 0; tick <= 2000; tick += 100)
+	{
+		gint before;
+
+		fake_now_us = (gint64) tick * G_TIME_SPAN_MILLISECOND;
+		mainwin_refresh_reset();
+		before = time_number_calls;
+		idle_func(NULL);
+		if (next < G_N_ELEMENTS(expect_ticks) &&
+		    tick == expect_ticks[next])
+		{
+			g_assert_cmpint(time_number_calls, ==, before + 1);
+			next++;
+		}
+		else
+		{
+			g_assert_cmpint(time_number_calls, ==, before);
+		}
+	}
+	g_assert_cmpuint(next, ==, G_N_ELEMENTS(expect_ticks));
+
+	mainwin_refresh_reset();
+	time_number_calls = 0;
+	progress_calls = 0;
+	current_time = 1000;
+	fake_now_us = 2100 * G_TIME_SPAN_MILLISECOND;
+	idle_func(NULL);
+	g_assert_cmpint(time_number_calls, ==, 1);
+	g_assert_cmpint(progress_calls, ==, 1);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -411,6 +452,8 @@ int main(int argc, char **argv)
 			test_cadence_constants);
 	g_test_add_func("/heartbeat/ui-cadence-and-cache",
 			test_ui_cadence_and_allocation_free_cache);
+	g_test_add_func("/heartbeat/ui-refresh-cadence",
+			test_ui_refresh_cadence);
 	g_test_add_func("/heartbeat/seek-and-remaining-display",
 			test_seek_and_remaining_display);
 	g_test_add_func("/heartbeat/playback-errors-and-eof",

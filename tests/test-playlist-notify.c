@@ -152,6 +152,7 @@ static void test_notify_position_coalesces_and_rate_limits(void)
 {
 	PosCapture capture = {0};
 	guint listener;
+	guint source_id;
 	guint64 id;
 
 	reset_state();
@@ -164,8 +165,11 @@ static void test_notify_position_coalesces_and_rate_limits(void)
 	listener = playlist_notify_add_position_listener(on_position, &capture);
 
 	playlist_notify_playback_position(100);
+	source_id = playlist_notify_position_source_id();
+	g_assert_cmpuint(source_id, !=, 0);
 	playlist_notify_playback_position(200);
 	playlist_notify_playback_position(300);
+	g_assert_cmpuint(playlist_notify_position_source_id(), ==, source_id);
 	g_assert_cmpuint(playlist_notify_position_scheduled_delay_ms(), ==, 0);
 	g_assert_cmpint(capture.count, ==, 0);
 	g_assert_true(pump_until_count(&capture.count, 1, 1500));
@@ -173,8 +177,10 @@ static void test_notify_position_coalesces_and_rate_limits(void)
 	g_assert_true(capture.events[0].on_main);
 	g_assert_cmpuint(capture.events[0].playback_id, ==, id);
 	g_assert_cmpint(capture.events[0].time_ms, ==, 300);
+	g_assert_cmpuint(playlist_notify_position_source_id(), ==, source_id);
 
 	playlist_notify_playback_position(400);
+	g_assert_cmpuint(playlist_notify_position_source_id(), ==, source_id);
 	g_assert_cmpuint(playlist_notify_position_scheduled_delay_ms(), ==,
 			 PLAYLIST_NOTIFY_POSITION_INTERVAL_MS);
 	playlist_notify_playback_position(500);
@@ -185,6 +191,7 @@ static void test_notify_position_coalesces_and_rate_limits(void)
 		PLAYLIST_NOTIFY_POSITION_INTERVAL_MS * G_TIME_SPAN_MILLISECOND;
 	g_assert_true(pump_until_count(&capture.count, 2, 1500));
 	g_assert_cmpint(capture.events[1].time_ms, ==, 500);
+	g_assert_cmpuint(playlist_notify_position_source_id(), ==, source_id);
 	g_assert_cmpuint(playlist_notify_position_scheduled_delay_ms(), ==, 0);
 
 	playlist_notify_playback_position(600);
