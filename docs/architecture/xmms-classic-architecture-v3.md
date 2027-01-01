@@ -26,7 +26,7 @@ The [plugin header](https://github.com/xmms-classic/xmms-classic/blob/main/xmms/
 
 ### Playback checks and remote commands
 
-The GTK thread scheduled `idle_func()` every 10 ms. It queried `input_get_time()`, updated the time display, handled end of track and processed deferred socket commands. Decoder threads, plus device output threads where a plugin used one, kept feeding buffered audio to the sound card while GTK was busy, but advancing to the next track still needed the GTK thread to run.
+The GTK thread originally scheduled `idle_func()` every 10 ms. It queried `input_get_time()`, updated the time display, handled end of track and processed deferred socket commands. Decoder threads, plus device output threads where a plugin used one, kept feeding buffered audio to the sound card while GTK was busy, but advancing to the next track still needed the GTK thread to run. Today the heartbeat is 10 Hz and display/visualizer work runs on separate gated cadences described below.
 
 External programs communicated over a Unix-domain socket. `wmxmms`, the Window Maker dock app, linked `libxmms` and called `xmms_remote_*()` functions that spoke this protocol. The socket reader handled one request at a time and queued commands that needed the GTK thread. Decoder title callbacks such as `playlist_set_info()` did not carry a playback identity, so a late title from an earlier play of the same file could overwrite the current title.
 
@@ -102,7 +102,7 @@ For network streams, `ffaudio` uses its own [AVIO network reader](https://github
 
 ### Playback checks and GTK scheduling today
 
-`main.c` still registers `idle_func()` on a 10 ms `g_timeout_add()` timer. It checks playback position and errors through `input_get_time()`, handles end of track, notifies position listeners and updates in-process visualizers. Skinned windows no longer repaint unconditionally on every tick: painting runs on dirty state and visible animation uses `GdkFrameClock`, while playback checks stay active when windows are hidden or minimized.
+`main.c` registers `idle_func()` on a 100 ms (10 Hz) `g_timeout_add()` heartbeat. It checks playback position and errors through `input_get_time()`, handles end of track and pause-between-songs countdowns, and notifies position listeners at the documented 10 Hz cadence, keeping those checks active when windows are hidden or minimized. Displayed time, progress and countdown refresh at 4 Hz (250 ms), and `mainwin_idle.c` caches the rendered values so unchanged displays perform no string formatting or heap allocation. A separate 33 ms (~30 Hz) timer calls `input_update_vis()` only while playing and an in-process consumer is visible or enabled; it is removed when visualization is off, hidden, stopped or unconsumed. Skinned windows no longer repaint unconditionally on every tick: painting runs on dirty state and visible animation uses `GdkFrameClock`.
 
 Control-socket commands that touch playlist or UI state are detached from the dispatch list under its mutex and executed on the bound main context without holding the queue lock. Each turn runs within an 8 ms budget (`XMMS_CTRL_DISPATCH_BUDGET_US`) and reschedules itself if more commands remain, letting input and painting run between batches.
 
@@ -158,7 +158,7 @@ XMMS Classic keeps the in-process `VisPlugin` ABI and adds the separate [vis-hos
 
 The core pushes decoded PCM into a fixed 2,048-slot timestamped ring (`vis_frame.c`) with no per-chunk heap allocation. Seek, stop and playback start clear the ring so frames from an earlier position cannot be selected. To choose a frame, the core takes playback time from `input_get_time()` and selects the newest frame timestamped at or before that audible time. Frequency transforms (fast Fourier transform, FFT) and format conversions are computed once for the selected frame and cached by frame serial, shared between in-process visualizers and socket frame requests.
 
-Delivery uses two compatibility paths. For in-process plugins, `idle_func()` passes `input_get_time()` into `input_update_vis()`, and plugins receive untimestamped PCM or frequency arrays on the 10 ms timer. For `xmms-vis`, a worker prefers the dedicated v2 `CMD_VIS_STREAM` stream: the core schedules latest-frame events from its reactor deadlines, bounded per connection, and the worker writes each frame into one pending slot. Older cores and cores without the stream capability fall back to stateless `CMD_VIS_FRAME` polling, which serves the same audible-time-selected frame from the shared cache.
+Delivery uses two compatibility paths. For in-process plugins, the gated visualizer timer passes `input_get_time()` into `input_update_vis()` at about 30 Hz while a consumer is visible, and plugins receive untimestamped PCM or frequency arrays on that timer. For `xmms-vis`, a worker prefers the dedicated v2 `CMD_VIS_STREAM` stream: the core schedules latest-frame events from its reactor deadlines, bounded per connection, and the worker writes each frame into one pending slot. Older cores and cores without the stream capability fall back to stateless `CMD_VIS_FRAME` polling, which serves the same audible-time-selected frame from the shared cache.
 
 ### When two frames arrive between redraws
 

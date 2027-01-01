@@ -56,7 +56,7 @@ Native retention criteria:
 - Sanitizer and Valgrind internals.
 - Build, lint, runner and packaging tooling contracts.
 
-Summary: native 195, pytest 41, split 0, total 236.
+Summary: native 196, pytest 41, split 0, total 237.
 
 ## Replacing a native test or adding a test
 
@@ -282,6 +282,7 @@ Outcome: `tests/pytest/test_vis_launch.py` and `tests/pytest/test_playlist_wheel
 | `test-pixel-baselines` | tests/test-pixel-baselines.sh | pixel portability | required | - | native | tooling contract | - |
 | `test-placement-cancel-e2e` | tests/pytest/test_placement_cancel_e2e.py | integration ui | optional | --xvfb --require | pytest | black-box UI shell | B2 |
 | `test-placement-cancel-e2e-representative` | tests/pytest/test_placement_cancel_e2e.py | integration ui | optional | --xvfb --require | pytest | black-box UI shell | B2 |
+| `test-player-heartbeat` | tests/test-player-heartbeat | unit | required | - | native | in-process playback heartbeat and visualizer gating | - |
 | `test-playlist-font-scale` | tests/test-playlist-font-scale | ui unit | required | - | native | in-process GTK widget | - |
 | `test-playlist-identity` | tests/test-playlist-identity | unit | required | - | native | in-process core unit | - |
 | `test-playlist-model` | tests/test-playlist-model | audio audio-fast audio-full audio-standard unit | required | - | native | byte-exact audio | - |
