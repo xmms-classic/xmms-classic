@@ -416,11 +416,12 @@ verify_archive()
 		# The environment lives outside the extracted tree so the cleanup
 		# manifest comparison stays clean, and syncs offline from the uv
 		# cache warmed by tools/ci-provision-pytest.sh.
-		if ! XMMS_PYTEST_VENV_DIR="$verify_tmp/venv" UV_NO_PROGRESS=1 \
+		XMMS_PYTEST_VENV_DIR="$verify_tmp/venv"
+		export XMMS_PYTEST_VENV_DIR
+		if ! UV_NO_PROGRESS=1 \
 			sh "$verify_src/tools/provision-pytest-env.sh" --offline; then
 			die "offline pytest provisioning failed inside the archive; warm the uv cache once with tools/ci-provision-pytest.sh (needs network) and retry; this runner never falls back to a global pytest"
 		fi
-		export XMMS_PYTEST_VENV_DIR
 		phase_done pytest-provision
 		phase_begin tests
 		(

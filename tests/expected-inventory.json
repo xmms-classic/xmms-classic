@@ -943,6 +943,28 @@
           "reason": "SKIP: Xvfb is not available",
           "missing_command": "Xvfb"
         }
+      ],
+      "allowed_case_skips": [
+        {
+          "case": "/profile/launch/direct",
+          "reason": "source is not a Git worktree"
+        },
+        {
+          "case": "/profile/launch/symlink",
+          "reason": "source is not a Git worktree"
+        },
+        {
+          "case": "/profile/launch/config/override",
+          "reason": "source is not a Git worktree"
+        },
+        {
+          "case": "/profile/launch/user/dir/override",
+          "reason": "source is not a Git worktree"
+        },
+        {
+          "case": "/profile/launch/broken/isolation",
+          "reason": "source is not a Git worktree"
+        }
       ]
     },
     "test-bitmap-font": {

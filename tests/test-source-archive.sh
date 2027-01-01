@@ -141,6 +141,10 @@ require_text tools/source-archive.sh 'meson-logs-final' \
 	'stages meson-logs before the cleanup phase deletes the build tree'
 require_text tools/source-archive.sh 'provision-pytest-env.sh' \
 	'provisions the locked pytest environment for full archive verification'
+require_text tools/source-archive.sh 'XMMS_PYTEST_VENV_DIR="$verify_tmp/venv"' \
+	'places the archive pytest environment outside the extracted source'
+require_text tools/source-archive.sh 'export XMMS_PYTEST_VENV_DIR' \
+	'exports the archive pytest environment to the extracted test selection'
 require_text .github/workflows/nightly.yml 'tools/ci-provision-pytest.sh' \
 	'provisions the locked pytest environment before the nightly test suite'
 require_text .github/workflows/nightly.yml 'uv-cache' \

@@ -82,6 +82,11 @@ def run_player(args, data_home, cache_home, home, tmp_dir, binary=None,
     )
 
 
+def require_git_worktree(source):
+    if not (Path(source) / ".git").exists():
+        pytest.skip("source is not a Git worktree")
+
+
 def worktree_profile_id(source, data_home, cache_home):
     result = subprocess.run(
         ["sh", "tools/worktree-profile.sh", "ensure"],
@@ -110,6 +115,7 @@ def version_ok(result):
 
 
 def test_direct(tmp_path, profile_world):
+    require_git_worktree(profile_world["source"])
     data = profile_world["base"] / "data"
     expected_id = worktree_profile_id(profile_world["source"], data,
                                       profile_world["cache"])
@@ -125,6 +131,7 @@ def test_direct(tmp_path, profile_world):
 
 
 def test_symlink(tmp_path, profile_world):
+    require_git_worktree(profile_world["source"])
     data = profile_world["base"] / "link-data"
     expected_id = worktree_profile_id(profile_world["source"], data,
                                       profile_world["cache"])
@@ -143,6 +150,7 @@ def test_symlink(tmp_path, profile_world):
 
 
 def test_config_override(tmp_path, profile_world):
+    require_git_worktree(profile_world["source"])
     data = profile_world["base"] / "config-data"
     sentinel_config = profile_world["base"] / "sentinel-config"
     sentinel_config.write_text("sentinel config override\n")
@@ -165,6 +173,7 @@ def test_config_override(tmp_path, profile_world):
 
 
 def test_user_dir_override(tmp_path, profile_world):
+    require_git_worktree(profile_world["source"])
     data = profile_world["base"] / "override-data"
     expected_id = worktree_profile_id(profile_world["source"], data,
                                       profile_world["cache"])
@@ -200,6 +209,7 @@ def test_installed(tmp_path, profile_world):
 
 
 def test_broken_isolation(tmp_path, profile_world):
+    require_git_worktree(profile_world["source"])
     broken_data = profile_world["base"] / "broken-data"
     broken_data.write_text("")
     user = pwd.getpwuid(os.getuid()).pw_name
