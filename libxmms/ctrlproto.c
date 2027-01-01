@@ -57,8 +57,12 @@ int xmms_ctrl_write_all(int fd, const void *buf, size_t count)
 
 		if (written < 0)
 		{
-			g_warning("xmms_ctrl_write_all(): Failed to send data: %s",
-				  strerror(errno));
+			/* A peer that closed its end is an expected
+			   disconnect, not a failure worth a warning; real
+			   transport errors stay visible. */
+			if (errno != EPIPE && errno != ECONNRESET)
+				g_warning("xmms_ctrl_write_all(): Failed to "
+					  "send data: %s", strerror(errno));
 			return -1;
 		}
 		left -= written;
