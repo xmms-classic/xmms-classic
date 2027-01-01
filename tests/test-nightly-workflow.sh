@@ -80,6 +80,54 @@ require_text .github/workflows/nightly.yml 'sh tools/source-archive.sh dist' \
 require_text .github/workflows/nightly.yml 'tools/meson-test-selection.sh build/ci pr --list' \
 	'keeps selected versus deferred selection reporting'
 
+# Pytest case accountability policy (xmms-classic-tzkp.3.2): the PR gate
+# requires the pytest CLI cases, the nightly full run covers the same
+# registration and a provisioning failure cannot pass or skip.
+require_text tests/pytest/run-cases.sh 'run tools/provision-pytest-env.sh first' \
+	'makes a missing pytest environment fail the registered test'
+require_absent_text tests/pytest/run-cases.sh 'command -v pytest' \
+	'keeps run-cases.sh free of a global pytest fallback'
+require_text tools/preflight.sh 'meson-test-selection.sh' \
+	'keeps preflight on the shared PR selection gate'
+require_text tools/preflight.sh '"$build_dir" pr --no-rebuild' \
+	'runs the PR selection with its pytest cases in preflight'
+if command -v python3 >/dev/null 2>&1; then
+	if python3 - "$inventory" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+inventory = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+entry = inventory["tests"]["test-pytest-cli-cases"]
+ok = (
+    "test-pytest-cli-cases" in inventory["pr"]["core"]
+    and entry.get("policy") == "required"
+    and entry.get("exact_cases") is True
+    and entry.get("required_cases") == [
+        "/cli/help/long",
+        "/cli/help/short",
+        "/cli/version/long",
+        "/cli/version/short",
+    ]
+    and "pr-deferred" not in entry.get("suites", [])
+)
+if ok:
+    print("ok - requires the pytest CLI cases in the PR core selection "
+          "with exact case accountability")
+    raise SystemExit(0)
+print("not ok - requires the pytest CLI cases in the PR core selection "
+      "with exact case accountability")
+raise SystemExit(1)
+PY
+	then
+		:
+	else
+		failures=$((failures + 1))
+	fi
+else
+	ok "requires the pytest CLI cases in the PR core selection (skipped: python3 not available)"
+fi
+
 # New nightly matrices, dependency, stress and report coverage.
 require_text .github/workflows/nightly.yml 'sh tools/ci-steps.sh meson-test build/ci-clang full' \
 	'runs the full selection with Clang nightly'

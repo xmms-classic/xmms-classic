@@ -866,6 +866,62 @@ def entry(name, drop_case=False, skip=False, extra_case=False):
 quarantine_tests = sorted(
     item["test"] for item in inventory.get("quarantine", {}).get("entries", [])
 )
+
+# Pytest case accountability modes (xmms-classic-tzkp.3.2): every malformed,
+# skipped, failed, duplicated or missing pytest-shaped result must fail the
+# strict PR result check through the real consumer.
+pytest_cases = [
+    "ok 1 /cli/help/long",
+    "ok 2 /cli/help/short",
+    "ok 3 /cli/version/long",
+    "ok 4 /cli/version/short",
+]
+
+def pytest_entry(mode):
+    if mode == "pytest-skip-required":
+        lines = [
+            line + " # SKIP audio hardware busy"
+            if line.endswith(" /cli/help/long") else line
+            for line in pytest_cases
+        ]
+        return {"name": "test-pytest-cli-cases", "result": "OK",
+                "stdout": "\n".join(lines) + "\n", "stderr": ""}
+    if mode == "pytest-duplicate":
+        dup = pytest_cases[0]
+        lines = [dup, dup] + pytest_cases[1:]
+        return {"name": "test-pytest-cli-cases", "result": "OK",
+                "stdout": "\n".join(lines) + "\n", "stderr": ""}
+    if mode == "pytest-failed-case":
+        lines = [
+            line.replace("ok ", "not ok ", 1)
+            if line.endswith(" /cli/help/short") else line
+            for line in pytest_cases
+        ]
+        return {"name": "test-pytest-cli-cases", "result": "OK",
+                "stdout": "\n".join(lines) + "\n", "stderr": ""}
+    if mode == "pytest-provision":
+        return {"name": "test-pytest-cli-cases", "result": "FAIL",
+                "stdout": "",
+                "stderr": "run-cases.sh: no pytest environment at "
+                          "/home/xmms/.venv; run tools/"
+                          "provision-pytest-env.sh first\n"}
+    if mode == "pytest-timeout":
+        return {"name": "test-pytest-cli-cases", "result": "TIMEOUT",
+                "stdout": pytest_cases[0] + "\n",
+                "stderr": "test timed out\n"}
+    if mode == "pytest-interrupted":
+        return {"name": "test-pytest-cli-cases", "result": "INTERRUPT",
+                "stdout": "", "stderr": "interrupted by the runner\n"}
+    if mode == "pytest-empty":
+        return {"name": "test-pytest-cli-cases", "result": "OK",
+                "stdout": "", "stderr": ""}
+    if mode == "pytest-collection-error":
+        return {"name": "test-pytest-cli-cases", "result": "FAIL",
+                "stdout": "",
+                "stderr": "ERROR tests/pytest/test_cli.py: collection "
+                          "failed: ImportError while importing conftest\n"}
+    return None
+
 for filename, names in (
     ("pr-core.json", core),
     ("pr-audio-fast.json", suite_tests),
@@ -873,6 +929,14 @@ for filename, names in (
 ):
     with (logs / filename).open("w", encoding="utf-8") as stream:
         for index, name in enumerate(names):
+            if mode.startswith("pytest-") and \
+                    name == "test-pytest-cli-cases":
+                if mode == "pytest-missing-result":
+                    continue
+                special = pytest_entry(mode)
+                if special is not None:
+                    stream.write(json.dumps(special) + "\n")
+                    continue
             drop = mode == "missing-case" and filename == "pr-core.json" and index == 0
             skip = mode == "skip" and filename == "pr-core.json" and index == 0
             extra = mode == "extra-case" and filename == "pr-audio-fast.json" and name == "test-ffaudio"
@@ -918,6 +982,53 @@ PY
 		not_ok "strict PR result check rejects an extra unlisted exact case (rc $rc)"
 		printf '%s\n' "$out" >&2
 	fi
+
+	pytest_reject()
+	{
+		mode=$1
+		needle=$2
+		description=$3
+		build=$dir/selection-$mode
+		write_pr_logs "$build" "$mode"
+		rc=0
+		out=$(PATH="$realbin" sh "$tools/meson-test-selection.sh" \
+			"$build" pr --check-results 2>&1) || rc=$?
+		if [ "$rc" -ne 0 ] &&
+			printf '%s\n' "$out" | grep -qF -- "$needle"; then
+			ok "$description"
+		else
+			not_ok "$description (rc $rc)"
+			printf '%s\n' "$out" >&2
+		fi
+	}
+
+	pytest_reject pytest-skip-required \
+		'unexpected skipped TAP case /cli/help/long' \
+		'strict PR result check rejects a skipped required pytest case'
+	pytest_reject pytest-duplicate \
+		'duplicate TAP case /cli/help/long' \
+		'strict PR result check rejects a duplicate pytest case'
+	pytest_reject pytest-failed-case \
+		'failed TAP case /cli/help/short' \
+		'strict PR result check rejects a failed pytest case'
+	pytest_reject pytest-provision \
+		"required PR test test-pytest-cli-cases result is 'FAIL'" \
+		'strict PR result check rejects a pytest provisioning failure'
+	pytest_reject pytest-timeout \
+		"result is 'TIMEOUT'" \
+		'strict PR result check rejects a timed out pytest test'
+	pytest_reject pytest-interrupted \
+		"result is 'INTERRUPT'" \
+		'strict PR result check rejects an interrupted pytest test'
+	pytest_reject pytest-empty \
+		'omitted required TAP case /cli/help/long' \
+		'strict PR result check rejects an empty pytest log'
+	pytest_reject pytest-collection-error \
+		"result is 'FAIL'" \
+		'strict PR result check rejects a pytest collection error'
+	pytest_reject pytest-missing-result \
+		'omitted required PR core test result: test-pytest-cli-cases' \
+		'strict PR result check rejects a missing pytest result'
 
 	extra_test_build=$dir/selection-extra-test
 	write_pr_logs "$extra_test_build"
@@ -1119,6 +1230,15 @@ else
 	ok 'strict PR result check accepts complete required results (skipped: selection tools not available)'
 	ok 'strict PR result check rejects an omitted required case (skipped: selection tools not available)'
 	ok 'strict PR result check rejects an unexpected skip (skipped: selection tools not available)'
+	ok 'strict PR result check rejects a skipped required pytest case (skipped: selection tools not available)'
+	ok 'strict PR result check rejects a duplicate pytest case (skipped: selection tools not available)'
+	ok 'strict PR result check rejects a failed pytest case (skipped: selection tools not available)'
+	ok 'strict PR result check rejects a pytest provisioning failure (skipped: selection tools not available)'
+	ok 'strict PR result check rejects a timed out pytest test (skipped: selection tools not available)'
+	ok 'strict PR result check rejects an interrupted pytest test (skipped: selection tools not available)'
+	ok 'strict PR result check rejects an empty pytest log (skipped: selection tools not available)'
+	ok 'strict PR result check rejects a pytest collection error (skipped: selection tools not available)'
+	ok 'strict PR result check rejects a missing pytest result (skipped: selection tools not available)'
 	ok 'deferred coverage check proves the PR-deferred scenarios execute in full (skipped: selection tools not available)'
 	ok 'deferred coverage check rejects a deferred scenario that did not run (skipped: selection tools not available)'
 	ok 'deferred coverage check rejects a skipped PR-deferred scenario (skipped: selection tools not available)'

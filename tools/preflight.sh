@@ -281,7 +281,7 @@ run_step "incremental feature-enabled build (build/$profile)" slot \
 	"$build_dir" "$root" "$jobs" || exit $?
 run_step 'PR test selection (core and audio-fast)' noslot \
 	env -u XMMS_PR_REQUIRE_RESULTS -u XMMS_TEST_SELECTION -u XMMS_CHANGE_AREAS \
-	sh "$here/meson-test-selection.sh" "$build_dir" pr --no-rebuild ||
+	sh "$here/meson-test-selection.sh" "$build_dir" pr ||
 	exit $?
 run_step 'offline packaging contract suite' noslot \
 	meson test -C "$build_dir" --no-rebuild --suite packaging \

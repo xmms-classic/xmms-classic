@@ -459,7 +459,7 @@ if [ "$rc" -eq 0 ] &&
 	printf '%s\n' "$out" | grep -q 'preflight: prerequisites OK' &&
 	printf '%s\n' "$out" | grep -q 'preflight: step 1/10 passed: encoding guard' &&
 	printf '%s\n' "$out" | grep -q 'preflight: step 5/10 passed: Cppcheck baseline' &&
-	printf '%s\n' "$out" | grep -q 'preflight: selected pr core (34 tests):' &&
+	printf '%s\n' "$out" | grep -q 'preflight: selected pr core (35 tests):' &&
 	printf '%s\n' "$out" | grep -q 'preflight: selected packaging (10 tests):' &&
 	printf '%s\n' "$out" | grep -q 'preflight: slowest tests: test-golden-parity 12.34s' &&
 	printf '%s\n' "$out" | grep -q 'preflight: PASSED (profile: preflight, elapsed ' &&
@@ -468,7 +468,7 @@ if [ "$rc" -eq 0 ] &&
 	grep -q '^ci-steps encoding-guard' "$STUB_LOG" &&
 	grep -q '^ci-steps lint' "$STUB_LOG" &&
 	grep -q '^run-quality lint' "$STUB_LOG" &&
-	grep -q '^meson-test-selection .*build/preflight pr --no-rebuild' "$STUB_LOG" &&
+	grep -q '^meson-test-selection .*build/preflight pr$' "$STUB_LOG" &&
 	grep -q '^meson test -C .*build/preflight --no-rebuild --suite packaging' "$STUB_LOG"; then
 	ok "preflight runs static guards, lint, incremental build, PR and packaging selections"
 else
