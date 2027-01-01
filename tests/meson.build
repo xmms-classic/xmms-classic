@@ -652,6 +652,30 @@ test(
   timeout: test_timeout,
 )
 test(
+  'test-pytest-env-guard',
+  test_runner,
+  args: [
+    python3.full_path(),
+    tests_source_dir / 'test-pytest-env-guard.py',
+  ],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit', 'portability'],
+  timeout: test_timeout,
+)
+test(
+  'test-pytest-tap-mapping',
+  test_runner,
+  args: test_timeout_long_args + [
+    python3.full_path(),
+    tests_source_dir / 'test-pytest-tap-mapping.py',
+  ],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit', 'portability'],
+  timeout: test_timeout_long,
+)
+test(
   'test-plugin-config-writer-guard',
   test_runner,
   args: [

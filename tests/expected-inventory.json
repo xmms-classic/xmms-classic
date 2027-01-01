@@ -611,6 +611,20 @@
       ],
       "policy": "required"
     },
+    "test-pytest-env-guard": {
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required"
+    },
+    "test-pytest-tap-mapping": {
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required"
+    },
     "test-alsa-mixer-probe": {
       "suites": [
         "audio",
