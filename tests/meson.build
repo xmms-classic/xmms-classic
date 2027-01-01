@@ -853,6 +853,30 @@ test(
   timeout: test_timeout_long,
 )
 test(
+  'test-fresh-callers',
+  test_runner,
+  args: test_timeout_long_args + [
+    tests_source_dir / 'test-fresh-callers.sh',
+    source_root,
+  ],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['integration'],
+  timeout: test_timeout_long,
+)
+test(
+  'test-fresh-artifacts',
+  test_runner,
+  args: test_timeout_long_args + [
+    tests_source_dir / 'test-fresh-artifacts.sh',
+    source_root,
+  ],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit', 'portability'],
+  timeout: test_timeout_long,
+)
+test(
   'test-diagnostics',
   test_runner,
   args: test_timeout_long_args + [
