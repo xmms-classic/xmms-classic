@@ -189,7 +189,7 @@ before closing the batch.
 | `test-diagnostics` | tests/test-diagnostics.sh | portability unit | required | --timeout 290 | native | tooling contract | - |
 | `test-disk-writer-naming` | tests/test-disk-writer-naming | audio audio-full audio-standard unit | required | - | native | byte-exact audio | - |
 | `test-dock-move` | tests/test-dock-move | ui unit | required | --xvfb | native | in-process GTK widget | - |
-| `test-dock-resnap` | tests/test-dock-resnap | integration ui | required | - | pytest | black-box UI shell | B2 |
+| `test-dock-resnap` | tests/pytest/test_dock_resnap.py | integration ui | required | - | pytest | black-box UI shell | B2 |
 | `test-dual-ci` | tests/test-dual-ci.sh | integration portability | required | --timeout 290 | native | tooling contract | - |
 | `test-enlarge-wm-layout` | 6144x3456x24 | integration ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
 | `test-eq-display` | tests/test-eq-display | unit | required | - | native | in-process core unit | - |
@@ -220,8 +220,8 @@ before closing the batch.
 | `test-file-info-async` | tests/test-file-info-async | integration ui | optional | --xvfb | pytest | black-box media/files | B4 |
 | `test-file-length-guard` | tests/test-file-length-guard.sh | portability unit | required | - | native | tooling contract | - |
 | `test-filebrowser` | tests/test-filebrowser | ui | optional | --xvfb | pytest | black-box UI shell | B3 |
-| `test-first-drag-e2e` | 2560x1440x24 | integration pr-deferred ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
-| `test-first-drag-e2e-representative` | 2560x1440x24 | integration ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
+| `test-first-drag-e2e` | tests/pytest/test_first_drag_e2e.py | integration pr-deferred ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
+| `test-first-drag-e2e-representative` | tests/pytest/test_first_drag_e2e.py | integration ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
 | `test-font-load` | tests/test-font-load | unit | required | - | native | in-process core unit | - |
 | `test-general-config` | tests/test-general-config | unit | required | - | native | in-process core unit | - |
 | `test-golden-parity` | tests/test-golden-parity | integration pixel ui | required | --timeout 290 | native | byte-exact pixel | - |
@@ -256,12 +256,12 @@ before closing the batch.
 | `test-package-prereqs` | tests/test-package-prereqs.sh | packaging | required | - | native | tooling contract | - |
 | `test-package-recipes` | tests/test-package-recipes.sh | packaging | required | - | native | tooling contract | - |
 | `test-pixel-baselines` | tests/test-pixel-baselines.sh | pixel portability | required | - | native | tooling contract | - |
-| `test-placement-cancel-e2e` | plugins/General/libcoverviewerxp.so | integration ui | optional | --xvfb --require | pytest | black-box UI shell | B2 |
-| `test-placement-cancel-e2e-representative` | plugins/General/libcoverviewerxp.so | integration ui | optional | --xvfb --require | pytest | black-box UI shell | B2 |
+| `test-placement-cancel-e2e` | tests/pytest/test_placement_cancel_e2e.py | integration ui | optional | --xvfb --require | pytest | black-box UI shell | B2 |
+| `test-placement-cancel-e2e-representative` | tests/pytest/test_placement_cancel_e2e.py | integration ui | optional | --xvfb --require | pytest | black-box UI shell | B2 |
 | `test-playlist-font-scale` | tests/test-playlist-font-scale | ui unit | required | - | native | in-process GTK widget | - |
 | `test-playlist-identity` | tests/test-playlist-identity | unit | required | - | native | in-process core unit | - |
 | `test-playlist-model` | tests/test-playlist-model | audio audio-fast audio-full audio-standard unit | required | - | native | byte-exact audio | - |
-| `test-playlist-snap` | 1920x1600x24 | integration ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
+| `test-playlist-snap` | tests/pytest/test_playlist_snap.py | integration ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
 | `test-playlist-wheel` | tests/test-playlist-wheel | integration pixel ui | required | - | split | split: pixel stays native | B5 |
 | `test-plugin-config-saves` | tests/test-plugin-config-saves | plugins ui | optional | --xvfb | pytest | black-box UI shell | B3 |
 | `test-plugin-config-saves-alsa` | plugins/Output/libALSA.so | plugins ui | optional | --xvfb --require | pytest | black-box UI shell | B3 |
@@ -339,18 +339,18 @@ before closing the batch.
 | `test-visclient` | tests/test-visclient | integration | required | - | native | in-process core unit | - |
 | `test-vorbis-comments` | tests/test-vorbis-comments | audio audio-corrupt audio-fast audio-full audio-standard unit | optional | - | native | byte-exact audio | - |
 | `test-vorbis-fileinfo-async` | tests/test-vorbis-fileinfo-async | audio audio-full audio-standard integration ui | optional | --xvfb | pytest | black-box media/files | B4 |
-| `test-window-cover-drag` | plugins/General/libcoverviewerxp.so | integration ui | optional | --require | pytest | black-box UI shell | B2 |
-| `test-window-drag` | tests/test-window-drag | integration ui | optional | - | pytest | black-box UI shell | B2 |
+| `test-window-cover-drag` | tests/pytest/test_window_cover_drag.py | integration ui | optional | --require | pytest | black-box UI shell | B2 |
+| `test-window-drag` | tests/pytest/test_window_drag.py | integration ui | optional | - | pytest | black-box UI shell | B2 |
 | `test-window-geometry` | tests/test-window-geometry | unit | required | - | native | in-process core unit | - |
 | `test-window-layout` | tests/test-window-layout | unit | required | - | native | in-process core unit | - |
-| `test-window-monitor-recovery-e2e` | 1280x1024x24 | integration ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
-| `test-window-positions` | 2560x1440x24 | integration ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
+| `test-window-monitor-recovery-e2e` | tests/pytest/test_window_monitor_recovery_e2e.py | integration ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
+| `test-window-positions` | tests/pytest/test_window_positions.py | integration ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
 | `test-window-recovery` | tests/test-window-recovery | unit | required | - | native | in-process core unit | - |
-| `test-window-recovery-behavior-e2e` | plugins/General/libcoverviewerxp.so | integration ui | optional | --xvfb --require | pytest | black-box UI shell | B2 |
-| `test-window-recovery-e2e` | plugins/General/libcoverviewerxp.so | integration ui | optional | --xvfb --require | pytest | black-box UI shell | B2 |
-| `test-window-startup-e2e` | 2560x1440x24 | integration ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
-| `test-window-startup-e2e-representative` | 2560x1440x24 | integration ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
-| `test-window-startup-scale-e2e` | 1280x1024x24 | integration ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
+| `test-window-recovery-behavior-e2e` | tests/pytest/test_window_recovery_behavior_e2e.py | integration ui | optional | --xvfb --require | pytest | black-box UI shell | B2 |
+| `test-window-recovery-e2e` | tests/pytest/test_window_recovery_e2e.py | integration ui | optional | --xvfb --require | pytest | black-box UI shell | B2 |
+| `test-window-startup-e2e` | tests/pytest/test_window_startup_e2e.py | integration ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
+| `test-window-startup-e2e-representative` | tests/pytest/test_window_startup_e2e.py | integration ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
+| `test-window-startup-scale-e2e` | tests/pytest/test_window_startup_scale.py | integration ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
 | `test-wmxmms-async` | tests/test-wmxmms-async | integration unit | required | - | native | in-process core unit | - |
 | `test-wmxmms-dock` | tests/test-wmxmms-dock | integration ui | required | - | pytest | black-box launch/CLI | B1 |
 | `test-wmxmms-playback` | tests/test-wmxmms-playback | integration unit | required | - | pytest | black-box remote socket | B1 |

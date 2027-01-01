@@ -619,18 +619,6 @@ test_output_core_objects = static_library(
   build_by_default: false,
 )
 
-window_recovery_e2e_support = static_library(
-  'test-window-recovery-e2e-support',
-  files('window-recovery-e2e-support.c'),
-  include_directories: test_include_dirs,
-  dependencies: common_deps + [x11_dep] + xtst_deps + m_deps,
-  c_args: test_common_c_args + have_config + [
-    '-DXMMS_BINARY="' + xmms_binary + '"',
-  ],
-  install: false,
-  build_by_default: false,
-)
-
 cmdline_deny_socket = shared_library(
   'cmdline-deny-self-socket',
   files('cmdline-deny-self-socket.c'),
@@ -2541,6 +2529,17 @@ test(
   timeout: test_timeout,
 )
 
+profile_client = executable(
+  'test-profile-client',
+  files('test-profile-client.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [m_deps],
+  link_with: [libxmms],
+  c_args: test_common_c_args,
+  install: false,
+  build_by_default: false,
+)
+
 if not get_option('coverviewerxp').disabled()
   cvr_plugin_path = dev_plugin_dirs['General'] / 'libcoverviewerxp.so'
   exe = executable(
@@ -2708,26 +2707,6 @@ if not get_option('coverviewerxp').disabled()
     timeout: test_timeout,
     is_parallel: false,
   )
-
-  exe = executable(
-    'test-placement-cancel-e2e',
-    files(
-      'test-placement-cancel-e2e.c',
-    ),
-    include_directories: test_include_dirs,
-    dependencies: common_deps + [x11_dep] + xtst_deps + m_deps,
-    link_with: [
-      test_spawn_objects,
-      test_ctrlproto_objects,
-      test_ctrlclient_objects,
-      test_config_objects,
-    ],
-    c_args: test_common_c_args + have_config + [
-      '-DXMMS_BINARY="' + xmms_binary + '"',
-    ],
-    install: false,
-    build_by_default: false,
-  )
   test(
     'test-placement-cancel-e2e',
     test_runner,
@@ -2737,22 +2716,20 @@ if not get_option('coverviewerxp').disabled()
       cvr_plugin_path,
       '--skip-message',
       'test-placement-cancel-e2e: SKIP (coverviewerxp plugin not built)',
-      tests_build_dir / 'test-placement-cancel-e2e',
+      tests_source_dir / 'pytest' / 'run-cases.sh',
+      tests_source_dir / 'pytest' / 'test_placement_cancel_e2e.py',
     ],
-    env: test_env,
+    env: test_env + [
+      'XMMS_CLASSIC_BIN=' + xmms_binary,
+      'XMMS_PROFILE_CLIENT=' + (tests_build_dir / 'test-profile-client'),
+    ],
     workdir: tests_build_dir,
-    suite: [
-      'ui',
-      'integration',
-    ],
-    depends: [
-      exe,
-      xmms_classic,
-      coverviewerxp_stage,
-    ],
+    suite: ['ui', 'integration'],
+    depends: [profile_client, xmms_classic, coverviewerxp_stage],
     timeout: test_timeout,
     is_parallel: false,
   )
+
   test(
     'test-placement-cancel-e2e-representative',
     test_runner,
@@ -2762,38 +2739,20 @@ if not get_option('coverviewerxp').disabled()
       cvr_plugin_path,
       '--skip-message',
       'test-placement-cancel-e2e-representative: SKIP (coverviewerxp plugin not built)',
-      tests_build_dir / 'test-placement-cancel-e2e',
+      tests_source_dir / 'pytest' / 'run-cases.sh',
+      tests_source_dir / 'pytest' / 'test_placement_cancel_e2e.py',
     ],
-    env: test_ui_representative_env,
+    env: test_ui_representative_env + [
+      'XMMS_CLASSIC_BIN=' + xmms_binary,
+      'XMMS_PROFILE_CLIENT=' + (tests_build_dir / 'test-profile-client'),
+    ],
     workdir: tests_build_dir,
-    suite: [
-      'ui',
-      'integration',
-    ],
-    depends: [
-      exe,
-      xmms_classic,
-      coverviewerxp_stage,
-    ],
+    suite: ['ui', 'integration'],
+    depends: [profile_client, xmms_classic, coverviewerxp_stage],
     timeout: test_timeout,
     is_parallel: false,
   )
 
-  exe = executable(
-    'test-first-drag-e2e',
-    files(
-      'test-first-drag-e2e.c',
-      '../libxmms/configfile.c',
-    ),
-    include_directories: test_include_dirs,
-    dependencies: common_deps + [x11_dep] + xtst_deps + m_deps,
-    link_with: [test_spawn_objects, test_ctrlproto_objects, test_ctrlclient_objects],
-    c_args: test_common_c_args + have_config + [
-      '-DXMMS_BINARY="' + xmms_binary + '"',
-    ],
-    install: false,
-    build_by_default: false,
-  )
   test(
     'test-first-drag-e2e',
     test_runner,
@@ -2805,23 +2764,20 @@ if not get_option('coverviewerxp').disabled()
       cvr_plugin_path,
       '--skip-message',
       'test-first-drag-e2e: SKIP (coverviewerxp plugin not built)',
-      tests_build_dir / 'test-first-drag-e2e',
+      tests_source_dir / 'pytest' / 'run-cases.sh',
+      tests_source_dir / 'pytest' / 'test_first_drag_e2e.py',
     ],
-    env: test_env,
+    env: test_env + [
+      'XMMS_CLASSIC_BIN=' + xmms_binary,
+      'XMMS_PROFILE_CLIENT=' + (tests_build_dir / 'test-profile-client'),
+    ],
     workdir: tests_build_dir,
-    suite: [
-      'ui',
-      'integration',
-      'pr-deferred',
-    ],
-    depends: [
-      exe,
-      xmms_classic,
-      coverviewerxp_stage,
-    ],
+    suite: ['ui', 'integration', 'pr-deferred'],
+    depends: [profile_client, xmms_classic, coverviewerxp_stage],
     timeout: test_timeout,
     is_parallel: false,
   )
+
   test(
     'test-first-drag-e2e-representative',
     test_runner,
@@ -2833,44 +2789,20 @@ if not get_option('coverviewerxp').disabled()
       cvr_plugin_path,
       '--skip-message',
       'test-first-drag-e2e-representative: SKIP (coverviewerxp plugin not built)',
-      tests_build_dir / 'test-first-drag-e2e',
+      tests_source_dir / 'pytest' / 'run-cases.sh',
+      tests_source_dir / 'pytest' / 'test_first_drag_e2e.py',
     ],
-    env: test_ui_representative_env,
+    env: test_ui_representative_env + [
+      'XMMS_CLASSIC_BIN=' + xmms_binary,
+      'XMMS_PROFILE_CLIENT=' + (tests_build_dir / 'test-profile-client'),
+    ],
     workdir: tests_build_dir,
-    suite: [
-      'ui',
-      'integration',
-    ],
-    depends: [
-      exe,
-      xmms_classic,
-      coverviewerxp_stage,
-    ],
+    suite: ['ui', 'integration'],
+    depends: [profile_client, xmms_classic, coverviewerxp_stage],
     timeout: test_timeout,
     is_parallel: false,
   )
 
-  exe = executable(
-    'test-window-recovery-e2e',
-    files(
-      'test-window-recovery-e2e.c',
-    ),
-    include_directories: test_include_dirs,
-    dependencies: common_deps + [x11_dep] + xtst_deps + m_deps,
-    link_with: [
-      test_spawn_objects,
-      test_ctrlproto_objects,
-      test_ctrlclient_objects,
-      test_config_objects,
-      test_cvr_default_objects,
-      window_recovery_e2e_support,
-    ],
-    c_args: test_common_c_args + have_config + [
-      '-DXMMS_BINARY="' + xmms_binary + '"',
-    ],
-    install: false,
-    build_by_default: false,
-  )
   test(
     'test-window-recovery-e2e',
     test_runner,
@@ -2880,43 +2812,20 @@ if not get_option('coverviewerxp').disabled()
       cvr_plugin_path,
       '--skip-message',
       'test-window-recovery-e2e: SKIP (coverviewerxp plugin not built)',
-      tests_build_dir / 'test-window-recovery-e2e',
+      tests_source_dir / 'pytest' / 'run-cases.sh',
+      tests_source_dir / 'pytest' / 'test_window_recovery_e2e.py',
     ],
-    env: test_env,
+    env: test_env + [
+      'XMMS_CLASSIC_BIN=' + xmms_binary,
+      'XMMS_PROFILE_CLIENT=' + (tests_build_dir / 'test-profile-client'),
+    ],
     workdir: tests_build_dir,
-    suite: [
-      'ui',
-      'integration',
-    ],
-    depends: [
-      exe,
-      xmms_classic,
-      coverviewerxp_stage,
-    ],
+    suite: ['ui', 'integration'],
+    depends: [profile_client, xmms_classic, coverviewerxp_stage],
     timeout: test_timeout,
     is_parallel: false,
   )
-  exe = executable(
-    'test-window-recovery-behavior-e2e',
-    files(
-      'test-window-recovery-behavior-e2e.c',
-    ),
-    include_directories: test_include_dirs,
-    dependencies: common_deps + [x11_dep] + xtst_deps + m_deps,
-    link_with: [
-      test_spawn_objects,
-      test_ctrlproto_objects,
-      test_ctrlclient_objects,
-      test_config_objects,
-      test_cvr_default_objects,
-      window_recovery_e2e_support,
-    ],
-    c_args: test_common_c_args + have_config + [
-      '-DXMMS_BINARY="' + xmms_binary + '"',
-    ],
-    install: false,
-    build_by_default: false,
-  )
+
   test(
     'test-window-recovery-behavior-e2e',
     test_runner,
@@ -2926,22 +2835,20 @@ if not get_option('coverviewerxp').disabled()
       cvr_plugin_path,
       '--skip-message',
       'test-window-recovery-behavior-e2e: SKIP (coverviewerxp plugin not built)',
-      tests_build_dir / 'test-window-recovery-behavior-e2e',
+      tests_source_dir / 'pytest' / 'run-cases.sh',
+      tests_source_dir / 'pytest' / 'test_window_recovery_behavior_e2e.py',
     ],
-    env: test_env,
+    env: test_env + [
+      'XMMS_CLASSIC_BIN=' + xmms_binary,
+      'XMMS_PROFILE_CLIENT=' + (tests_build_dir / 'test-profile-client'),
+    ],
     workdir: tests_build_dir,
-    suite: [
-      'ui',
-      'integration',
-    ],
-    depends: [
-      exe,
-      xmms_classic,
-      coverviewerxp_stage,
-    ],
+    suite: ['ui', 'integration'],
+    depends: [profile_client, xmms_classic, coverviewerxp_stage],
     timeout: test_timeout,
     is_parallel: false,
   )
+
 
   exe = executable(
     'test-scale-seams',
@@ -3076,27 +2983,6 @@ if not get_option('coverviewerxp').disabled()
     timeout: test_timeout,
     is_parallel: false,
   )
-
-  exe = executable(
-    'test-window-positions',
-    files(
-      'test-window-positions.c',
-    ),
-    include_directories: test_include_dirs,
-    dependencies: common_deps + [x11_dep] + xtst_deps + m_deps,
-    link_with: [
-      test_spawn_objects,
-      test_ctrlproto_objects,
-      test_ctrlclient_objects,
-      test_config_objects,
-      test_cvr_default_objects,
-    ],
-    c_args: test_common_c_args + have_config + [
-      '-DXMMS_BINARY="' + xmms_binary + '"',
-    ],
-    install: false,
-    build_by_default: false,
-  )
   test(
     'test-window-positions',
     test_runner,
@@ -3108,42 +2994,20 @@ if not get_option('coverviewerxp').disabled()
       cvr_plugin_path,
       '--skip-message',
       'test-window-positions: SKIP (coverviewerxp plugin not built)',
-      tests_build_dir / 'test-window-positions',
+      tests_source_dir / 'pytest' / 'run-cases.sh',
+      tests_source_dir / 'pytest' / 'test_window_positions.py',
     ],
-    env: test_env,
+    env: test_env + [
+      'XMMS_CLASSIC_BIN=' + xmms_binary,
+      'XMMS_PROFILE_CLIENT=' + (tests_build_dir / 'test-profile-client'),
+    ],
     workdir: tests_build_dir,
-    suite: [
-      'ui',
-      'integration',
-    ],
-    depends: [
-      exe,
-      xmms_classic,
-      coverviewerxp_stage,
-    ],
+    suite: ['ui', 'integration'],
+    depends: [profile_client, xmms_classic, coverviewerxp_stage],
     timeout: test_timeout,
     is_parallel: false,
   )
 
-  exe = executable(
-    'test-window-startup-e2e',
-    files(
-      'test-window-startup-e2e.c',
-    ),
-    include_directories: test_include_dirs,
-    dependencies: common_deps + [x11_dep] + xtst_deps + m_deps,
-    link_with: [
-      test_spawn_objects,
-      test_ctrlproto_objects,
-      test_ctrlclient_objects,
-      test_config_objects,
-    ],
-    c_args: test_common_c_args + have_config + [
-      '-DXMMS_BINARY="' + xmms_binary + '"',
-    ],
-    install: false,
-    build_by_default: false,
-  )
   test(
     'test-window-startup-e2e',
     test_runner,
@@ -3155,22 +3019,20 @@ if not get_option('coverviewerxp').disabled()
       cvr_plugin_path,
       '--skip-message',
       'test-window-startup-e2e: SKIP (coverviewerxp plugin not built)',
-      tests_build_dir / 'test-window-startup-e2e',
+      tests_source_dir / 'pytest' / 'run-cases.sh',
+      tests_source_dir / 'pytest' / 'test_window_startup_e2e.py',
     ],
-    env: test_env,
+    env: test_env + [
+      'XMMS_CLASSIC_BIN=' + xmms_binary,
+      'XMMS_PROFILE_CLIENT=' + (tests_build_dir / 'test-profile-client'),
+    ],
     workdir: tests_build_dir,
-    suite: [
-      'ui',
-      'integration',
-    ],
-    depends: [
-      exe,
-      xmms_classic,
-      coverviewerxp_stage,
-    ],
+    suite: ['ui', 'integration'],
+    depends: [profile_client, xmms_classic, coverviewerxp_stage],
     timeout: test_timeout,
     is_parallel: false,
   )
+
   test(
     'test-window-startup-e2e-representative',
     test_runner,
@@ -3182,42 +3044,20 @@ if not get_option('coverviewerxp').disabled()
       cvr_plugin_path,
       '--skip-message',
       'test-window-startup-e2e-representative: SKIP (coverviewerxp plugin not built)',
-      tests_build_dir / 'test-window-startup-e2e',
+      tests_source_dir / 'pytest' / 'run-cases.sh',
+      tests_source_dir / 'pytest' / 'test_window_startup_e2e.py',
     ],
-    env: test_ui_representative_env,
+    env: test_ui_representative_env + [
+      'XMMS_CLASSIC_BIN=' + xmms_binary,
+      'XMMS_PROFILE_CLIENT=' + (tests_build_dir / 'test-profile-client'),
+    ],
     workdir: tests_build_dir,
-    suite: [
-      'ui',
-      'integration',
-    ],
-    depends: [
-      exe,
-      xmms_classic,
-      coverviewerxp_stage,
-    ],
+    suite: ['ui', 'integration'],
+    depends: [profile_client, xmms_classic, coverviewerxp_stage],
     timeout: test_timeout,
     is_parallel: false,
   )
 
-  exe = executable(
-    'test-window-monitor-recovery-e2e',
-    files(
-      'test-window-monitor-recovery-e2e.c',
-    ),
-    include_directories: test_include_dirs,
-    dependencies: common_deps + [x11_dep] + xtst_deps + m_deps,
-    link_with: [
-      test_spawn_objects,
-      test_ctrlproto_objects,
-      test_ctrlclient_objects,
-      test_config_objects,
-    ],
-    c_args: test_common_c_args + have_config + [
-      '-DXMMS_BINARY="' + xmms_binary + '"',
-    ],
-    install: false,
-    build_by_default: false,
-  )
   test(
     'test-window-monitor-recovery-e2e',
     test_runner,
@@ -3229,42 +3069,20 @@ if not get_option('coverviewerxp').disabled()
       cvr_plugin_path,
       '--skip-message',
       'test-window-monitor-recovery-e2e: SKIP (coverviewerxp plugin not built)',
-      tests_build_dir / 'test-window-monitor-recovery-e2e',
+      tests_source_dir / 'pytest' / 'run-cases.sh',
+      tests_source_dir / 'pytest' / 'test_window_monitor_recovery_e2e.py',
     ],
-    env: test_env,
+    env: test_env + [
+      'XMMS_CLASSIC_BIN=' + xmms_binary,
+      'XMMS_PROFILE_CLIENT=' + (tests_build_dir / 'test-profile-client'),
+    ],
     workdir: tests_build_dir,
-    suite: [
-      'ui',
-      'integration',
-    ],
-    depends: [
-      exe,
-      xmms_classic,
-      coverviewerxp_stage,
-    ],
+    suite: ['ui', 'integration'],
+    depends: [profile_client, xmms_classic, coverviewerxp_stage],
     timeout: test_timeout,
     is_parallel: false,
   )
 
-  exe = executable(
-    'test-window-startup-scale-e2e',
-    files(
-      'test-window-startup-scale-e2e.c',
-    ),
-    include_directories: test_include_dirs,
-    dependencies: common_deps + [x11_dep] + xtst_deps + m_deps,
-    link_with: [
-      test_spawn_objects,
-      test_ctrlproto_objects,
-      test_ctrlclient_objects,
-      test_config_objects,
-    ],
-    c_args: test_common_c_args + have_config + [
-      '-DXMMS_BINARY="' + xmms_binary + '"',
-    ],
-    install: false,
-    build_by_default: false,
-  )
   test(
     'test-window-startup-scale-e2e',
     test_runner,
@@ -3276,36 +3094,20 @@ if not get_option('coverviewerxp').disabled()
       cvr_plugin_path,
       '--skip-message',
       'test-window-startup-scale-e2e: SKIP (coverviewerxp plugin not built)',
-      tests_build_dir / 'test-window-startup-scale-e2e',
+      tests_source_dir / 'pytest' / 'run-cases.sh',
+      tests_source_dir / 'pytest' / 'test_window_startup_scale.py',
     ],
-    env: test_env,
+    env: test_env + [
+      'XMMS_CLASSIC_BIN=' + xmms_binary,
+      'XMMS_PROFILE_CLIENT=' + (tests_build_dir / 'test-profile-client'),
+    ],
     workdir: tests_build_dir,
-    suite: [
-      'ui',
-      'integration',
-    ],
-    depends: [
-      exe,
-      xmms_classic,
-      coverviewerxp_stage,
-    ],
+    suite: ['ui', 'integration'],
+    depends: [profile_client, xmms_classic, coverviewerxp_stage],
     timeout: test_timeout,
     is_parallel: false,
   )
 
-  exe = executable(
-    'test-window-cover-drag',
-    files('test-window-drag.c', 'test-x11-capture.c'),
-    include_directories: test_include_dirs,
-    dependencies: common_deps + [x11_dep] + xtst_deps,
-    link_with: [test_spawn_objects],
-    c_args: test_common_c_args + [
-      '-DXMMS_BINARY="' + xmms_binary + '"',
-      '-DTEST_COVER_ONLY=1',
-    ],
-    install: false,
-    build_by_default: false,
-  )
   test(
     'test-window-cover-drag',
     test_runner,
@@ -3314,15 +3116,20 @@ if not get_option('coverviewerxp').disabled()
       cvr_plugin_path,
       '--skip-message',
       'test-window-cover-drag: SKIP (coverviewerxp plugin not built)',
-      tests_build_dir / 'test-window-cover-drag',
+      tests_source_dir / 'pytest' / 'run-cases.sh',
+      tests_source_dir / 'pytest' / 'test_window_cover_drag.py',
     ],
-    env: test_env,
+    env: test_env + [
+      'XMMS_CLASSIC_BIN=' + xmms_binary,
+      'XMMS_PROFILE_CLIENT=' + (tests_build_dir / 'test-profile-client'),
+    ],
     workdir: tests_build_dir,
     suite: ['ui', 'integration'],
-    depends: [exe, xmms_classic, coverviewerxp_stage],
+    depends: [profile_client, xmms_classic, coverviewerxp_stage],
     timeout: test_timeout,
     is_parallel: false,
   )
+
 
   exe = executable(
     'test-scale-manual-match',
@@ -3546,16 +3353,6 @@ test(
   depends: [exe, xmms_classic],
   timeout: test_timeout,
   is_parallel: false,
-)
-profile_client = executable(
-  'test-profile-client',
-  files('test-profile-client.c'),
-  include_directories: test_include_dirs,
-  dependencies: common_deps + [m_deps],
-  link_with: [libxmms],
-  c_args: test_common_c_args,
-  install: false,
-  build_by_default: false,
 )
 test(
   'test-profile-coexistence',
@@ -4662,64 +4459,42 @@ test(
   depends: [exe],
   timeout: test_timeout,
 )
-
-exe = executable(
+test(
   'test-dock-resnap',
-  files(
-    'test-dock-resnap.c',
-    'test-x11-capture.c',
-  ),
-  include_directories: test_include_dirs,
-  dependencies: common_deps + [x11_dep] + xtst_deps,
-  link_with: [test_spawn_objects],
-  c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
-  install: false,
-  build_by_default: false,
-)
-test(
-  'test-dock-resnap', test_runner,
-  args: [tests_build_dir / 'test-dock-resnap'],
-  env: test_env, workdir: tests_build_dir, suite: ['ui', 'integration'],
-  depends: [exe, xmms_classic], timeout: test_timeout,
-  is_parallel: false,
-)
-
-exe = executable(
-  'test-window-drag',
-  files('test-window-drag.c', 'test-x11-capture.c'),
-  include_directories: test_include_dirs,
-  dependencies: common_deps + [x11_dep] + xtst_deps,
-  link_with: [test_spawn_objects],
-  c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
-  install: false,
-  build_by_default: false,
-)
-test(
-  'test-window-drag',
   test_runner,
-  args: [tests_build_dir / 'test-window-drag'],
-  env: test_env,
+  args: [
+    tests_source_dir / 'pytest' / 'run-cases.sh',
+    tests_source_dir / 'pytest' / 'test_dock_resnap.py',
+  ],
+  env: test_env + [
+    'XMMS_CLASSIC_BIN=' + xmms_binary,
+    'XMMS_PROFILE_CLIENT=' + (tests_build_dir / 'test-profile-client'),
+  ],
   workdir: tests_build_dir,
   suite: ['ui', 'integration'],
-  depends: [exe, xmms_classic],
+  depends: [profile_client, xmms_classic],
   timeout: test_timeout,
   is_parallel: false,
 )
 
-exe = executable(
-  'test-playlist-snap',
-  files(
-    'test-playlist-snap.c',
-    'resize-snap-fixture.c',
-    'test-x11-capture.c',
-  ),
-  include_directories: test_include_dirs,
-  dependencies: common_deps + [x11_dep] + xtst_deps,
-  link_with: [test_spawn_objects],
-  c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
-  install: false,
-  build_by_default: false,
+test(
+  'test-window-drag',
+  test_runner,
+  args: [
+    tests_source_dir / 'pytest' / 'run-cases.sh',
+    tests_source_dir / 'pytest' / 'test_window_drag.py',
+  ],
+  env: test_env + [
+    'XMMS_CLASSIC_BIN=' + xmms_binary,
+    'XMMS_PROFILE_CLIENT=' + (tests_build_dir / 'test-profile-client'),
+  ],
+  workdir: tests_build_dir,
+  suite: ['ui', 'integration'],
+  depends: [profile_client, xmms_classic],
+  timeout: test_timeout,
+  is_parallel: false,
 )
+
 test(
   'test-playlist-snap',
   test_runner,
@@ -4727,15 +4502,20 @@ test(
     '--xvfb',
     '--geometry',
     '1920x1600x24',
-    tests_build_dir / 'test-playlist-snap',
+    tests_source_dir / 'pytest' / 'run-cases.sh',
+    tests_source_dir / 'pytest' / 'test_playlist_snap.py',
   ],
-  env: test_env,
+  env: test_env + [
+    'XMMS_CLASSIC_BIN=' + xmms_binary,
+    'XMMS_PROFILE_CLIENT=' + (tests_build_dir / 'test-profile-client'),
+  ],
   workdir: tests_build_dir,
   suite: ['ui', 'integration'],
-  depends: [exe, xmms_classic],
+  depends: [profile_client, xmms_classic],
   timeout: test_timeout,
   is_parallel: false,
 )
+
 
 if not get_option('coverviewerxp').disabled()
   cvr_snap_e2e_exe = executable(

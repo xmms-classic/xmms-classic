@@ -41,18 +41,21 @@ require_text tests/expected-inventory.json '"test-ui-schedule"' \
 require_text tests/ui-case-set.h 'ui_case_set_representative' \
 	'provides a shared representative case-set helper'
 for file in \
-	tests/test-window-startup-e2e.c \
-	tests/test-first-drag-e2e.c \
 	tests/test-coverviewerxp-snap.c \
 	tests/test-coverviewerxp-resize.c \
 	tests/test-jtf-search-ui.c \
-	tests/test-placement-cancel-e2e.c \
 	tests/test-cvr-default-layout-e2e.c \
 	tests/test-scale-layout-restart.c \
 	tests/test-scale-layout-restart-fresh.c; do
 	require_text "$file" 'ui-case-set.h' \
 		"$file honors the UI case-set selector"
 done
+require_text tests/pytest/test_window_startup_e2e.py 'ui_case_set_representative' \
+	'tests/pytest/test_window_startup_e2e.py honors the UI case-set selector'
+require_text tests/pytest/test_first_drag_e2e.py 'ui_case_scale_limit' \
+	'tests/pytest/test_first_drag_e2e.py honors the UI case-set selector'
+require_text tests/pytest/test_placement_cancel_e2e.py 'ui_case_set_representative' \
+	'tests/pytest/test_placement_cancel_e2e.py honors the UI case-set selector'
 
 if [ ! -f "$tools/meson-test-selection.sh" ] ||
 	[ ! -f "$srcdir/tests/expected-inventory.json" ]; then
@@ -238,8 +241,8 @@ out=$(PATH="$PATH" sh "$tools/meson-test-selection.sh" \
 if [ "$rc" -eq 0 ] &&
 	printf '%s\n' "$out" | grep -q 'ui representative case mapping' &&
 	printf '%s\n' "$out" | grep -q 'test-window-startup-e2e-representative -> test-window-startup-e2e' &&
-	printf '%s\n' "$out" | grep -q 'representative: /window-startup/existing-session-preserves-coordinates' &&
-	printf '%s\n' "$out" | grep -q 'full: /window-startup/existing-session-preserves-coordinates' &&
+	printf '%s\n' "$out" | grep -q 'representative: /window/startup/e2e/existing/session/preserves/coordinates' &&
+	printf '%s\n' "$out" | grep -q 'full: /window/startup/e2e/existing/session/preserves/coordinates' &&
 	printf '%s\n' "$out" | grep -q 'ui case sets'; then
 	ok 'selection report prints UI representative and full case mapping'
 else
@@ -286,12 +289,12 @@ else
 fi
 
 write_logs "$sel_build" full '' \
-	'/window-startup/malformed-dimensions-recover-safely'
+	'/window/startup/e2e/malformed/dimensions/recover/safely'
 rc=0
 out=$(PATH="$PATH" sh "$tools/meson-test-selection.sh" \
 	"$sel_build" full --check-deferred 2>&1) || rc=$?
 if [ "$rc" -ne 0 ] &&
-	printf '%s\n' "$out" | grep -q 'omitted required TAP case /window-startup/malformed-dimensions-recover-safely'; then
+	printf '%s\n' "$out" | grep -q 'omitted required TAP case /window/startup/e2e/malformed/dimensions/recover/safely'; then
 	ok 'deferred coverage check requires full UI matrix cases'
 else
 	not_ok 'deferred coverage check requires full UI matrix cases'

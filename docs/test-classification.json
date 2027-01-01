@@ -1123,8 +1123,8 @@
     },
     {
       "name": "test-dock-resnap",
-      "target": "build/classify/tests/test-dock-resnap",
-      "kind": "binary",
+      "target": "tests/pytest/test_dock_resnap.py",
+      "kind": "pytest",
       "suites": [
         "integration",
         "ui"
@@ -1634,8 +1634,8 @@
     },
     {
       "name": "test-first-drag-e2e",
-      "target": "2560x1440x24",
-      "kind": "binary",
+      "target": "tests/pytest/test_first_drag_e2e.py",
+      "kind": "pytest",
       "suites": [
         "integration",
         "pr-deferred",
@@ -1653,8 +1653,8 @@
     },
     {
       "name": "test-first-drag-e2e-representative",
-      "target": "2560x1440x24",
-      "kind": "binary",
+      "target": "tests/pytest/test_first_drag_e2e.py",
+      "kind": "pytest",
       "suites": [
         "integration",
         "ui"
@@ -2214,8 +2214,8 @@
     },
     {
       "name": "test-placement-cancel-e2e",
-      "target": "build/classify/plugins/General/libcoverviewerxp.so",
-      "kind": "binary",
+      "target": "tests/pytest/test_placement_cancel_e2e.py",
+      "kind": "pytest",
       "suites": [
         "integration",
         "ui"
@@ -2232,8 +2232,8 @@
     },
     {
       "name": "test-placement-cancel-e2e-representative",
-      "target": "build/classify/plugins/General/libcoverviewerxp.so",
-      "kind": "binary",
+      "target": "tests/pytest/test_placement_cancel_e2e.py",
+      "kind": "pytest",
       "suites": [
         "integration",
         "ui"
@@ -2297,8 +2297,8 @@
     },
     {
       "name": "test-playlist-snap",
-      "target": "1920x1600x24",
-      "kind": "binary",
+      "target": "tests/pytest/test_playlist_snap.py",
+      "kind": "pytest",
       "suites": [
         "integration",
         "ui"
@@ -3461,8 +3461,8 @@
     },
     {
       "name": "test-window-cover-drag",
-      "target": "build/classify/plugins/General/libcoverviewerxp.so",
-      "kind": "binary",
+      "target": "tests/pytest/test_window_cover_drag.py",
+      "kind": "pytest",
       "suites": [
         "integration",
         "ui"
@@ -3478,8 +3478,8 @@
     },
     {
       "name": "test-window-drag",
-      "target": "build/classify/tests/test-window-drag",
-      "kind": "binary",
+      "target": "tests/pytest/test_window_drag.py",
+      "kind": "pytest",
       "suites": [
         "integration",
         "ui"
@@ -3521,8 +3521,8 @@
     },
     {
       "name": "test-window-monitor-recovery-e2e",
-      "target": "1280x1024x24",
-      "kind": "binary",
+      "target": "tests/pytest/test_window_monitor_recovery_e2e.py",
+      "kind": "pytest",
       "suites": [
         "integration",
         "ui"
@@ -3539,8 +3539,8 @@
     },
     {
       "name": "test-window-positions",
-      "target": "2560x1440x24",
-      "kind": "binary",
+      "target": "tests/pytest/test_window_positions.py",
+      "kind": "pytest",
       "suites": [
         "integration",
         "ui"
@@ -3571,8 +3571,8 @@
     },
     {
       "name": "test-window-recovery-behavior-e2e",
-      "target": "build/classify/plugins/General/libcoverviewerxp.so",
-      "kind": "binary",
+      "target": "tests/pytest/test_window_recovery_behavior_e2e.py",
+      "kind": "pytest",
       "suites": [
         "integration",
         "ui"
@@ -3589,8 +3589,8 @@
     },
     {
       "name": "test-window-recovery-e2e",
-      "target": "build/classify/plugins/General/libcoverviewerxp.so",
-      "kind": "binary",
+      "target": "tests/pytest/test_window_recovery_e2e.py",
+      "kind": "pytest",
       "suites": [
         "integration",
         "ui"
@@ -3607,8 +3607,8 @@
     },
     {
       "name": "test-window-startup-e2e",
-      "target": "2560x1440x24",
-      "kind": "binary",
+      "target": "tests/pytest/test_window_startup_e2e.py",
+      "kind": "pytest",
       "suites": [
         "integration",
         "ui"
@@ -3625,8 +3625,8 @@
     },
     {
       "name": "test-window-startup-e2e-representative",
-      "target": "2560x1440x24",
-      "kind": "binary",
+      "target": "tests/pytest/test_window_startup_e2e.py",
+      "kind": "pytest",
       "suites": [
         "integration",
         "ui"
@@ -3643,8 +3643,8 @@
     },
     {
       "name": "test-window-startup-scale-e2e",
-      "target": "1280x1024x24",
-      "kind": "binary",
+      "target": "tests/pytest/test_window_startup_scale.py",
+      "kind": "pytest",
       "suites": [
         "integration",
         "ui"

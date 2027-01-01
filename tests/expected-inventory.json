@@ -457,16 +457,16 @@
           "restart"
         ],
         "representative_cases": [
-          "/window-startup/existing-session-preserves-coordinates",
-          "/window-startup/malformed-coordinates-recover-safely",
-          "/window-startup/legacy-unset-migrates-cleanly"
+          "/window/startup/e2e/existing/session/preserves/coordinates",
+          "/window/startup/e2e/malformed/coordinates/recover/safely",
+          "/window/startup/e2e/legacy/unset/migrates/cleanly"
         ],
         "full_cases": [
-          "/window-startup/existing-session-preserves-coordinates",
-          "/window-startup/legacy-unset-migrates-cleanly",
-          "/window-startup/malformed-coordinates-recover-safely",
-          "/window-startup/malformed-dimensions-recover-safely",
-          "/window-startup/negative-coordinates-preserved"
+          "/window/startup/e2e/existing/session/preserves/coordinates",
+          "/window/startup/e2e/legacy/unset/migrates/cleanly",
+          "/window/startup/e2e/malformed/coordinates/recover/safely",
+          "/window/startup/e2e/malformed/dimensions/recover/safely",
+          "/window/startup/e2e/negative/coordinates/preserved"
         ],
         "representative_matrix": "3 cases at scale 1, 6 player launches",
         "full_matrix": "5 cases at scales 1-3, 30 player launches"
@@ -477,12 +477,12 @@
           "first-drag"
         ],
         "representative_cases": [
-          "/first-drag/after-startup-scales",
-          "/first-drag/stationary-press-scales"
+          "/first/drag/e2e/after/startup/scales",
+          "/first/drag/e2e/stationary/press/scales"
         ],
         "full_cases": [
-          "/first-drag/after-startup-scales",
-          "/first-drag/stationary-press-scales"
+          "/first/drag/e2e/after/startup/scales",
+          "/first/drag/e2e/stationary/press/scales"
         ],
         "representative_matrix": "2 cases at scale 1, 6 player launches",
         "full_matrix": "2 cases at scales 1-3, 18 player launches"
@@ -558,18 +558,18 @@
           "first-run"
         ],
         "representative_cases": [
-          "/placement-cancel/first-run-drag",
-          "/placement-cancel/upgrade-drag"
+          "/placement/cancel/e2e/first/run/drag/cancels/pending/layout",
+          "/placement/cancel/e2e/upgrade/drag/cancels/placement"
         ],
         "full_cases": [
-          "/placement-cancel/first-run-drag",
-          "/placement-cancel/upgrade-drag",
-          "/placement-cancel/upgrade-fullscreen",
-          "/placement-cancel/upgrade-maximize",
-          "/placement-cancel/upgrade-playback",
-          "/placement-cancel/upgrade-resize",
-          "/placement-cancel/upgrade-scale",
-          "/placement-cancel/upgrade-shade"
+          "/placement/cancel/e2e/first/run/drag/cancels/pending/layout",
+          "/placement/cancel/e2e/upgrade/drag/cancels/placement",
+          "/placement/cancel/e2e/upgrade/fullscreen/cancels/placement",
+          "/placement/cancel/e2e/upgrade/maximize/cancels/placement",
+          "/placement/cancel/e2e/upgrade/playback/does/not/cancel",
+          "/placement/cancel/e2e/upgrade/resize/cancels/placement",
+          "/placement/cancel/e2e/upgrade/scale/cancels/placement",
+          "/placement/cancel/e2e/upgrade/shade/cancels/placement"
         ],
         "representative_matrix": "2 cases, 2 player launches",
         "full_matrix": "8 cases, 8 player launches"
@@ -1920,11 +1920,12 @@
       ],
       "policy": "required",
       "required_cases": [
-        "/dock-resnap/enlarge-toggle-from-double-baseline",
-        "/dock-resnap/enlarge-toggle-from-single-baseline",
-        "/dock-resnap/playlist-drag-resize-at-triple-scale",
-        "/dock-resnap/triple-start-and-toggle-stay-flush"
-      ]
+        "/dock/resnap/enlarge/toggle/from/double/baseline",
+        "/dock/resnap/enlarge/toggle/from/single/baseline",
+        "/dock/resnap/playlist/drag/resize/at/triple/scale",
+        "/dock/resnap/triple/start/and/toggle/stay/flush"
+      ],
+      "exact_cases": true
     },
     "test-dual-ci": {
       "suites": [
@@ -3070,9 +3071,10 @@
         }
       ],
       "required_cases": [
-        "/first-drag/after-startup-scales",
-        "/first-drag/stationary-press-scales"
-      ]
+        "/first/drag/e2e/after/startup/scales",
+        "/first/drag/e2e/stationary/press/scales"
+      ],
+      "exact_cases": true
     },
     "test-first-drag-e2e-representative": {
       "suites": [
@@ -3081,8 +3083,8 @@
       ],
       "policy": "optional",
       "required_cases": [
-        "/first-drag/after-startup-scales",
-        "/first-drag/stationary-press-scales"
+        "/first/drag/e2e/after/startup/scales",
+        "/first/drag/e2e/stationary/press/scales"
       ],
       "skip_policies": [
         {
@@ -3096,7 +3098,8 @@
             "General/libcoverviewerxp.so"
           ]
         }
-      ]
+      ],
+      "exact_cases": true
     },
     "test-font-load": {
       "suites": [
@@ -3642,15 +3645,16 @@
         }
       ],
       "required_cases": [
-        "/placement-cancel/first-run-drag",
-        "/placement-cancel/upgrade-drag",
-        "/placement-cancel/upgrade-fullscreen",
-        "/placement-cancel/upgrade-maximize",
-        "/placement-cancel/upgrade-playback",
-        "/placement-cancel/upgrade-resize",
-        "/placement-cancel/upgrade-scale",
-        "/placement-cancel/upgrade-shade"
-      ]
+        "/placement/cancel/e2e/first/run/drag/cancels/pending/layout",
+        "/placement/cancel/e2e/upgrade/drag/cancels/placement",
+        "/placement/cancel/e2e/upgrade/fullscreen/cancels/placement",
+        "/placement/cancel/e2e/upgrade/maximize/cancels/placement",
+        "/placement/cancel/e2e/upgrade/playback/does/not/cancel",
+        "/placement/cancel/e2e/upgrade/resize/cancels/placement",
+        "/placement/cancel/e2e/upgrade/scale/cancels/placement",
+        "/placement/cancel/e2e/upgrade/shade/cancels/placement"
+      ],
+      "exact_cases": true
     },
     "test-placement-cancel-e2e-representative": {
       "suites": [
@@ -3659,8 +3663,8 @@
       ],
       "policy": "optional",
       "required_cases": [
-        "/placement-cancel/first-run-drag",
-        "/placement-cancel/upgrade-drag"
+        "/placement/cancel/e2e/first/run/drag/cancels/pending/layout",
+        "/placement/cancel/e2e/upgrade/drag/cancels/placement"
       ],
       "skip_policies": [
         {
@@ -3674,7 +3678,8 @@
             "General/libcoverviewerxp.so"
           ]
         }
-      ]
+      ],
+      "exact_cases": true
     },
     "test-playlist-font-scale": {
       "suites": [
@@ -3779,12 +3784,13 @@
         }
       ],
       "required_cases": [
-        "/playlist-snap/beyond-distance-and-min",
-        "/playlist-snap/disabled",
-        "/playlist-snap/move-preserves-size",
-        "/playlist-snap/width-moves-right-neighbor",
-        "/playlist-snap/workarea-axes-independent"
-      ]
+        "/playlist/snap/beyond/distance/and/min",
+        "/playlist/snap/disabled",
+        "/playlist/snap/move/preserves/size",
+        "/playlist/snap/width/moves/right/neighbor",
+        "/playlist/snap/workarea/axes/independent"
+      ],
+      "exact_cases": true
     },
     "test-playlist-wheel": {
       "suites": [
@@ -4921,8 +4927,10 @@
         }
       ],
       "required_cases": [
-        "/cover-drag/detached-cover-scales"
-      ]
+        "/window/cover/drag/detached/cover/scales",
+        "/window/cover/drag/group/at/top/bar"
+      ],
+      "exact_cases": true
     },
     "test-window-drag": {
       "suites": [
@@ -4937,8 +4945,9 @@
         }
       ],
       "required_cases": [
-        "/window-drag/detached-playlist-scales"
-      ]
+        "/window/drag/detached/playlist/scales"
+      ],
+      "exact_cases": true
     },
     "test-xentry": {
       "suites": [
@@ -5144,10 +5153,11 @@
         }
       ],
       "required_cases": [
-        "/window-recovery-behavior/move-records-intended",
-        "/window-recovery-behavior/offscreen-drag-command-restart",
-        "/window-recovery-behavior/resize-preserves-intended"
-      ]
+        "/window/recovery/behavior/e2e/move/records/intended",
+        "/window/recovery/behavior/e2e/offscreen/drag/command/restart",
+        "/window/recovery/behavior/e2e/resize/preserves/intended"
+      ],
+      "exact_cases": true
     },
     "test-window-recovery-e2e": {
       "suites": [
@@ -5169,10 +5179,11 @@
         }
       ],
       "required_cases": [
-        "/window-recovery-e2e/moves-docked-group",
-        "/window-recovery-e2e/recovers-inaccessible",
-        "/window-recovery-e2e/startup-restores-intended"
-      ]
+        "/window/recovery/e2e/moves/docked/group",
+        "/window/recovery/e2e/recovers/inaccessible",
+        "/window/recovery/e2e/startup/restores/intended"
+      ],
+      "exact_cases": true
     },
     "test-window-recovery": {
       "suites": [
@@ -5213,12 +5224,13 @@
         }
       ],
       "required_cases": [
-        "/window-monitor-recovery/disconnect-reconnect-restores",
-        "/window-monitor-recovery/metadata-relative-absolute",
-        "/window-monitor-recovery/new-placement-supersedes",
-        "/window-monitor-recovery/preserves-intended-all-scales",
-        "/window-monitor-recovery/scale-toggle-recovery"
-      ]
+        "/window/monitor/recovery/e2e/disconnect/reconnect/restores",
+        "/window/monitor/recovery/e2e/metadata/relative/absolute",
+        "/window/monitor/recovery/e2e/new/placement/supersedes",
+        "/window/monitor/recovery/e2e/preserves/intended/all/scales",
+        "/window/monitor/recovery/e2e/scale/toggle/recovery"
+      ],
+      "exact_cases": true
     },
     "test-wmxmms-playback": {
       "suites": [
@@ -5278,8 +5290,9 @@
         }
       ],
       "required_cases": [
-        "/window-positions/disabled-save-default-layout"
-      ]
+        "/window/positions/disabled/save/default/layout"
+      ],
+      "exact_cases": true
     },
     "test-window-startup-scale-e2e": {
       "suites": [
@@ -5301,11 +5314,12 @@
         }
       ],
       "required_cases": [
-        "/window-startup-scale/known-scale-resnaps-cover",
-        "/window-startup-scale/reconnect-all-scales",
-        "/window-startup-scale/resnap-unlinked-eq-shade",
-        "/window-startup-scale/without-scale-history"
-      ]
+        "/window/startup/scale/known/scale/resnaps/cover",
+        "/window/startup/scale/reconnect/all/scales",
+        "/window/startup/scale/resnap/unlinked/eq/shade",
+        "/window/startup/scale/without/scale/history"
+      ],
+      "exact_cases": true
     },
     "test-window-startup-e2e": {
       "suites": [
@@ -5327,12 +5341,13 @@
         }
       ],
       "required_cases": [
-        "/window-startup/existing-session-preserves-coordinates",
-        "/window-startup/legacy-unset-migrates-cleanly",
-        "/window-startup/malformed-coordinates-recover-safely",
-        "/window-startup/malformed-dimensions-recover-safely",
-        "/window-startup/negative-coordinates-preserved"
-      ]
+        "/window/startup/e2e/existing/session/preserves/coordinates",
+        "/window/startup/e2e/legacy/unset/migrates/cleanly",
+        "/window/startup/e2e/malformed/coordinates/recover/safely",
+        "/window/startup/e2e/malformed/dimensions/recover/safely",
+        "/window/startup/e2e/negative/coordinates/preserved"
+      ],
+      "exact_cases": true
     },
     "test-window-startup-e2e-representative": {
       "suites": [
@@ -5341,9 +5356,9 @@
       ],
       "policy": "optional",
       "required_cases": [
-        "/window-startup/existing-session-preserves-coordinates",
-        "/window-startup/malformed-coordinates-recover-safely",
-        "/window-startup/legacy-unset-migrates-cleanly"
+        "/window/startup/e2e/existing/session/preserves/coordinates",
+        "/window/startup/e2e/malformed/coordinates/recover/safely",
+        "/window/startup/e2e/legacy/unset/migrates/cleanly"
       ],
       "skip_policies": [
         {
@@ -5357,7 +5372,8 @@
             "General/libcoverviewerxp.so"
           ]
         }
-      ]
+      ],
+      "exact_cases": true
     },
     "test-enlarge-wm-layout": {
       "suites": [
