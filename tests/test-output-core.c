@@ -1,4 +1,5 @@
 #include "output-core-fixture.h"
+#include "output-event-tests.h"
 
 static void test_written_time(void)
 {
@@ -461,6 +462,10 @@ static void test_threaded_pause_transition(void)
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
+	g_test_add_func("/output-core/wait-writable-indefinite",
+			test_wait_writable_indefinite);
+	g_test_add_func("/output-core/event-wait-controls",
+			test_event_wait_controls);
 	g_test_add_func("/output-core/written-time", test_written_time);
 	g_test_add_func("/output-core/output-time", test_output_time);
 	g_test_add_func("/output-core/format-change-accounting",

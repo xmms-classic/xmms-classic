@@ -1,4 +1,6 @@
 #include <glib.h>
+#include <sys/syscall.h>
+#include <unistd.h>
 
 #include "test-alsa-fixture.h"
 #include "alsa-threshold-fixture.h"
@@ -202,14 +204,37 @@ int snd_pcm_poll_descriptors_revents(snd_pcm_t *pcm, struct pollfd *pfds,
 
 /* A blocking device reports POLLOUT only while it has queue room; a
  * hardware device signals an underrun with POLLERR instead. */
+static int poll_calls;
+static int poll_last_timeout;
+static nfds_t poll_last_nfds;
+
 int poll(struct pollfd *fds, nfds_t nfds, int timeout)
 {
 	unsigned short revents = 0;
+	nfds_t i;
 
-	(void) timeout;
-	if (nfds > 0 && threshold_poll_events(&revents)) {
+	poll_calls++;
+	poll_last_timeout = timeout;
+	poll_last_nfds = nfds;
+	if (nfds == 0 || fds[0].fd != 1)
+		return (int) syscall(SYS_poll, fds, nfds, timeout);
+	for (i = 0; i < nfds; i++)
+		fds[i].revents = 0;
+	if (threshold_poll_events(&revents)) {
 		fds[0].revents = (short)revents;
 		return 1;
+	}
+	for (i = 1; i < nfds; i++)
+	{
+		struct pollfd wake = {
+			.fd = fds[i].fd,
+			.events = fds[i].events,
+		};
+		if (syscall(SYS_poll, &wake, 1, 0) > 0)
+		{
+			fds[i].revents = wake.revents;
+			return 1;
+		}
 	}
 	return 0;
 }
@@ -384,9 +409,15 @@ static void test_dropped_device_holds_position(void)
 	threshold_core_stop(&device);
 }
 
+#include "alsa-wait-tests.h"
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
+	g_test_add_func("/alsa-volume/poll-storage-reused-event-wait",
+			test_poll_storage_reused_and_event_wait);
+	g_test_add_func("/alsa-volume/poll-wakes-on-control-event",
+			test_poll_wakes_on_control_event);
 	g_test_add_func("/alsa-volume/falls-back-without-mixer",
 			test_falls_back_to_software_volume_without_a_mixer);
 	g_test_add_func("/alsa-volume/soft-volume-at-device-write",

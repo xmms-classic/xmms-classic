@@ -184,7 +184,8 @@ def summarize_samples(values):
     }
 
 
-def render_player_config(build, workload, output_plugin=None):
+def render_player_config(build, workload, output_plugin=None,
+                         alsa_device=None):
     vis_type = 0 if workload["visualizer"] == "analyzer" else 2
     eq_active = "TRUE" if workload["equalizer"] == "flat" else "FALSE"
     if output_plugin is None:
@@ -224,6 +225,20 @@ def render_player_config(build, workload, output_plugin=None):
     ]
     for band in range(10):
         lines.append("equalizer_band%d=0.0" % band)
+    if alsa_device:
+        lines += [
+            "[ALSA]",
+            "pcm_device=%s" % alsa_device,
+            "mixer_device=PCM",
+            "mixer_card=0",
+            "buffer_time=500",
+            "period_time=50",
+            "thread_buffer_time=3000",
+            "soft_volume=TRUE",
+            "volume_left=100",
+            "volume_right=100",
+            "debug=FALSE",
+        ]
     lines += [
         "[coverviewerxp]", "coverviewerxp_default_applied=TRUE", "",
     ]
@@ -447,6 +462,17 @@ def process_rss_kib(pid, proc_root=Path("/proc")):
 
 
 def build_environment(build, args, prefixes):
+    output_plugin = getattr(args, "output_plugin", None)
+    plugin_name = Path(output_plugin).name if output_plugin else \
+        "libvis_sink.so"
+    alsa_device = getattr(args, "alsa_device", None)
+    output_desc = "output plugin %s copied to the private profile" % (
+        plugin_name)
+    if alsa_device:
+        output_desc += " using ALSA device %s; no physical audio device" % (
+            alsa_device)
+    else:
+        output_desc += " real-time discard sink; no physical audio device"
     sample_file = None
     sample_command = None
     compile_commands = Path(build) / "compile_commands.json"
@@ -500,8 +526,7 @@ def build_environment(build, args, prefixes):
             "private_xdg_dirs": True,
             "private_control_socket": "$TMPDIR/xmms_<user>.0",
             "private_xvfb_display": True,
-            "output": "tools/libvis_sink.so real-time discard sink copied "
-                      "to the private profile; no physical audio device",
+            "output": output_desc,
             "cpu_trials_trace_enabled": False,
             "trace_trials_trace_enabled": True,
             "cpu_pinning": "none",
@@ -578,7 +603,8 @@ def wait_for_socket(tmp, proc, timeout):
 
 def run_trial(build, fixtures, workload_name, definition, fixture,
               duration, geometry, timeout, trial_id, kind, rep, keep_temp,
-              base_prefixes, trace_enabled):
+              base_prefixes, trace_enabled, output_plugin, plugin_name,
+              alsa_device):
     root = Path(tempfile.mkdtemp(prefix="xmms-playback-", dir="/tmp"))
     os.chmod(root, 0o700)
     home = root / "home"
@@ -589,9 +615,10 @@ def run_trial(build, fixtures, workload_name, definition, fixture,
         directory.mkdir(parents=True, exist_ok=True)
         os.chmod(directory, 0o700)
     (user / "Plugins").mkdir(mode=0o700)
-    sink = user / "Plugins/libvis_sink.so"
-    shutil.copy2(Path(build) / "tools/libvis_sink.so", sink)
-    config_text = render_player_config(build, definition, str(sink))
+    sink = user / "Plugins" / plugin_name
+    shutil.copy2(output_plugin, sink)
+    config_text = render_player_config(build, definition, str(sink),
+                                       alsa_device)
     (user / "config").write_text(config_text)
     trace = root / "trace.jsonl"
     trace.touch(mode=0o600)
@@ -856,6 +883,12 @@ def write_json(path, value):
 
 def cmd_run(args):
     build = resolve_build(args)
+    output_plugin = (Path(args.output_plugin).resolve()
+                     if args.output_plugin else
+                     build / "tools/libvis_sink.so")
+    if not output_plugin.exists():
+        raise RuntimeError("output plugin is missing: %s" % output_plugin)
+    plugin_name = output_plugin.name
     fixtures_dir = Path(args.fixtures) if args.fixtures else (
         ROOT / "build/playback-measure/fixtures")
     fixtures_dir = fixtures_dir.resolve()
@@ -895,7 +928,8 @@ def cmd_run(args):
             trial = run_trial(
                 build, fixtures, workload_name, definition, fixture,
                 args.duration, args.geometry, args.timeout, trial_id,
-                "warmup", warm + 1, args.keep_temp, prefixes, False)
+                "warmup", warm + 1, args.keep_temp, prefixes, False,
+                output_plugin, plugin_name, args.alsa_device)
             write_json(out_dir / "raw" / (trial_id + ".json"), trial)
         for rep in range(args.reps):
             trial_id = "%04d-%s-rep-%d" % (
@@ -904,7 +938,8 @@ def cmd_run(args):
             trial = run_trial(
                 build, fixtures, workload_name, definition, fixture,
                 args.duration, args.geometry, args.timeout, trial_id,
-                "measured", rep + 1, args.keep_temp, prefixes, False)
+                "measured", rep + 1, args.keep_temp, prefixes, False,
+                output_plugin, plugin_name, args.alsa_device)
             write_json(out_dir / "raw" / (trial_id + ".json"), trial)
             trials_by_workload[workload_name].append(trial)
         for rep in range(args.trace_reps):
@@ -914,7 +949,8 @@ def cmd_run(args):
             trial = run_trial(
                 build, fixtures, workload_name, definition, fixture,
                 args.trace_duration, args.geometry, args.timeout, trial_id,
-                "trace", rep + 1, args.keep_temp, prefixes, True)
+                "trace", rep + 1, args.keep_temp, prefixes, True,
+                output_plugin, plugin_name, args.alsa_device)
             write_json(out_dir / "raw" / (trial_id + ".json"), trial)
             trace_by_workload[workload_name].append(trial)
         print("measure-playback: %s complete (%d measured, %d trace runs)" % (
@@ -930,7 +966,7 @@ def cmd_run(args):
         summary["fixture"] = WORKLOADS[workload_name]["fixture"]
         summary["config"] = render_player_config(
             build, WORKLOADS[workload_name],
-            "<private>/Plugins/libvis_sink.so")
+            "<private>/Plugins/%s" % plugin_name, args.alsa_device)
         workload_results.append(summary)
     environment["load_average_end"] = [round(v, 2) for v in os.getloadavg()]
     combined = {
@@ -950,6 +986,8 @@ def cmd_run(args):
             "fixture_duration_seconds": args.fixture_duration,
             "build": str(build),
             "sample_interval_seconds": 0.2,
+            "output_plugin": plugin_name,
+            "alsa_device": args.alsa_device,
         },
         "fixtures": fixtures,
         "workloads": workload_results,
@@ -982,6 +1020,10 @@ def build_parser():
     run.add_argument("--profile", default="debugoptimized",
                      help="build/<profile> to measure (default debugoptimized)")
     run.add_argument("--build", help="explicit build directory path")
+    run.add_argument("--output-plugin",
+                     help="output plugin file to copy into the private profile")
+    run.add_argument("--alsa-device",
+                     help="configure the ALSA plugin with this pcm_device")
     run.add_argument("--fixtures", help="fixture directory")
     run.add_argument("--out", default="build/playback-measure/current",
                      help="output directory for raw trials and summary.json")

@@ -97,6 +97,8 @@ void output_core_note_format_change(output_core *core);
 void output_core_set_prebuffer(output_core *core, gboolean prebuffer);
 gboolean output_core_is_prebuffering(output_core *core);
 gboolean output_core_is_paused(output_core *core);
+void output_core_wake(output_core *core);
+int output_core_wake_fd(output_core *core);
 
 void output_core_bswap16(void *data, int len);
 void output_core_swap_sign(void *data, int len, int bits);

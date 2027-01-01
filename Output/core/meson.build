@@ -5,7 +5,9 @@ outputcore = static_library(
   files(
     'output_core.c',
     'output_convert.c',
+    'output_pause.c',
     'output_pump.c',
+    'output_wake.c',
   ),
   include_directories: include_directories('.'),
   dependencies: [glib_dep, threads_dep],

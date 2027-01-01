@@ -77,6 +77,11 @@ using the opt-in `tools/measure-playback.py` isolated measurement tool; raw
 per-trial files stay ignored and the committed summary is
 `2027-01-01-playback-baseline.json`.
 
+[Output worker event-driven wait](2027-01-01-output-wait.md) records the
+before/after `Output/core` worker CPU and wakeups for `xmms-classic-4q1l.2`
+using a paced `core_sink` output plugin; its committed tool summaries are
+`2027-01-01-output-wait-before.json` and `2027-01-01-output-wait-after.json`.
+
 [Equalizer decibel migration](2026-12-29-equalizer-db.md) compares mpg123
 with and without equalization against the historical input benchmark after
 the native dB migration; its seek workload was recorded as missing coverage
