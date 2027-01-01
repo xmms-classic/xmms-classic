@@ -179,7 +179,7 @@ static gboolean threshold_poll_events(unsigned short *revents)
 }
 
 static int poll_fd_count = 1, poll_error_once;
-static gboolean poll_spurious;
+static gboolean poll_spurious, poll_revents_error_once;
 
 int snd_pcm_poll_descriptors(snd_pcm_t *pcm, struct pollfd *pfds,
 			     unsigned int nfds)
@@ -199,6 +199,7 @@ int snd_pcm_poll_descriptors_revents(snd_pcm_t *pcm, struct pollfd *pfds,
 	(void) pcm;
 	(void) pfds;
 	(void) nfds;
+	if (poll_revents_error_once) { poll_revents_error_once = FALSE; return -1; }
 	threshold_poll_events(revents);
 	return 0;
 }
@@ -223,9 +224,10 @@ int poll(struct pollfd *fds, nfds_t nfds, int timeout)
 	for (i = 0; i < nfds; i++)
 		fds[i].revents = 0;
 	if (poll_spurious) { poll_spurious = FALSE; return 1; }
+	int ready = 0;
 	if (threshold_poll_events(&revents)) {
 		fds[0].revents = (short)revents;
-		return 1;
+		ready++;
 	}
 	for (i = 1; i < nfds; i++)
 	{
@@ -236,10 +238,10 @@ int poll(struct pollfd *fds, nfds_t nfds, int timeout)
 		if (syscall(SYS_poll, &wake, 1, 0) > 0)
 		{
 			fds[i].revents = wake.revents;
-			return 1;
+			ready++;
 		}
 	}
-	return 0;
+	return ready;
 }
 
 int snd_pcm_poll_descriptors_count(snd_pcm_t *pcm)
@@ -419,6 +421,7 @@ int main(int argc, char **argv)
 	g_test_init(&argc, &argv, NULL);
 	g_test_add_func("/alsa-volume/poll-storage-reused-event-wait", test_poll_storage_reused_and_event_wait);
 	g_test_add_func("/alsa-volume/poll-wakes-on-control-event", test_poll_wakes_on_control_event);
+	g_test_add_func("/alsa-volume/control-wake-wins-over-device-readiness", test_control_wake_wins_over_device_readiness);
 	g_test_add_func("/alsa-volume/poll-aggregate-revents-initialized", test_poll_aggregate_revents_initialized);
 	g_test_add_func("/alsa-volume/poll-error-rechecks-write", test_poll_error_rechecks_write);
 	g_test_add_func("/alsa-volume/spurious-poll-rechecks-write", test_spurious_poll_rechecks_write);

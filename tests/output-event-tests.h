@@ -265,8 +265,8 @@ static void test_prebuffer_release_wakes_worker_body(void)
 	output_core_free(core);
 	output_core_free(core);
 	g_assert_true(event_wait_for(&sink.written, (gint) sizeof data));
-	output_core_wait_probe = NULL;
 	output_core_stop(core);
+	output_core_wait_probe = NULL;
 	output_core_destroy(core);
 }
 

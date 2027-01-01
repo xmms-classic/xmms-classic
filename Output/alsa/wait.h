@@ -94,16 +94,22 @@ static gboolean alsa_wait_writable(void *ctx, int timeout_us)
 	pthread_cond_broadcast(&alsa_wait_cond);
 	if (rc > 0)
 	{
-		if (alsa_pcm != pcm)
+		short wake_revents = wake_fd >= 0 ?
+			alsa_poll_fds[npfds].revents : 0;
+		int revents_rc;
+
+		/* A control wake outranks device readiness and errors so
+		   pending pause, flush, stop or reopen run before a write. */
+		if (wake_revents != 0)
+		{
+			ready = FALSE;
+		}
+		else if (alsa_pcm != pcm)
 		{
 			ready = TRUE;
 		}
 		else
 		{
-			short wake_revents = wake_fd >= 0 ?
-				alsa_poll_fds[npfds].revents : 0;
-			int revents_rc;
-
 			/* ALSA may fill one aggregate mask only. */
 			memset(alsa_poll_revents, 0,
 			       (gsize) npfds * sizeof *alsa_poll_revents);
@@ -124,7 +130,7 @@ static gboolean alsa_wait_writable(void *ctx, int timeout_us)
 					}
 			}
 			/* Spurious wake: recheck via write, not core-only wait. */
-			if (!ready && wake_revents == 0)
+			if (!ready)
 				ready = TRUE;
 		}
 	}
