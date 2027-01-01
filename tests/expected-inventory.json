@@ -160,6 +160,7 @@
       "test-window-layout",
       "test-window-recovery",
       "test-pixel-baselines",
+      "test-player-heartbeat",
       "test-config-persist",
       "test-config-persist-recovery",
       "test-ctrlsocket",
@@ -3729,6 +3730,20 @@
         }
       ],
       "exact_cases": true
+    },
+    "test-player-heartbeat": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/heartbeat/cadence-constants",
+        "/heartbeat/pause-between-songs-countdown",
+        "/heartbeat/playback-errors-and-eof",
+        "/heartbeat/seek-and-remaining-display",
+        "/heartbeat/ui-cadence-and-cache",
+        "/heartbeat/vis-consumer-gating"
+      ]
     },
     "test-playlist-font-scale": {
       "suites": [

@@ -5660,6 +5660,7 @@ if have_ffaudio
       '../xmms/vis_format.c',
       '../xmms/fft.c',
       '../xmms/mainwin_idle.c',
+      '../xmms/mainwin_refresh.c',
       '../xmms/playlist.c',
       '../xmms/playlist_persist.c',
       '../xmms/playlist_import.c',
@@ -6693,6 +6694,30 @@ test(
   env: test_env,
   workdir: tests_build_dir,
   suite: ['unit', 'ui'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
+  'test-player-heartbeat',
+  files(
+    'test-player-heartbeat.c',
+    '../xmms/mainwin_idle.c',
+    '../xmms/mainwin_refresh.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep, threads_dep],
+  c_args: test_common_c_args,
+  install: false,
+  build_by_default: false,
+)
+test(
+  'test-player-heartbeat',
+  test_runner,
+  args: [tests_build_dir / 'test-player-heartbeat'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit'],
   depends: [exe],
   timeout: test_timeout,
 )

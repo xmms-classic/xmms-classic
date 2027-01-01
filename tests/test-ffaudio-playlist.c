@@ -22,9 +22,15 @@ static int started;
 static int song_rate, song_freq, song_nch;
 GThread *host_thread;
 
+Vis *active_vis;
 Vis *mainwin_vis;
 SVis *mainwin_svis;
 Vis *playlistwin_vis;
+
+GList *get_vis_enabled_list(void)
+{
+	return NULL;
+}
 
 gboolean xmms_trace_enabled(void) { return FALSE; }
 void xmms_trace_stage(const gchar *stage, const gchar *detail)

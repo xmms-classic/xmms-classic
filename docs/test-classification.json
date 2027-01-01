@@ -3,7 +3,7 @@
   "ticket": "xmms-classic-tzkp.1.2",
   "basis": "meson introspect --tests (configured build) joined with tests/expected-inventory.json by test name",
   "summary": {
-    "native": 195,
+    "native": 196,
     "pytest": 41,
     "split": 0
   },
@@ -2262,6 +2262,20 @@
       "classification": "pytest",
       "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; migrated to pytest.",
       "batch": "B2"
+    },
+    {
+      "name": "test-player-heartbeat",
+      "target": "build/classify/tests/test-player-heartbeat",
+      "kind": "binary",
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process playback heartbeat cadence, display caching and visualizer gating with a fake clock and stubs; main-context timing stays native.",
+      "batch": ""
     },
     {
       "name": "test-playlist-font-scale",
