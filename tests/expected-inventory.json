@@ -3199,25 +3199,26 @@
       ],
       "policy": "required",
       "required_cases": [
-        "/hidpi-startup/autoscale-clears-persisted-doublesize",
-        "/hidpi-startup/dpi-192-starts-doublesize",
-        "/hidpi-startup/dpi-96-matches-scale-rule",
-        "/hidpi-startup/dpi-unset-matches-scale-rule",
-        "/hidpi-startup/first-run-starts-double-size",
-        "/hidpi-startup/gdk-scale-click-reaches-skin-widgets",
-        "/hidpi-startup/gdk-scale-keeps-device-size",
-        "/hidpi-startup/legacy-opt-out-doublesize-is-baseline",
-        "/hidpi-startup/opt-out-starts-single-size",
-        "/hidpi-startup/resolution-4k-starts-doublesize",
-        "/hidpi-startup/resolution-8k-starts-triple-size",
-        "/hidpi-startup/resolution-qhd-starts-single-size",
-        "/hidpi-startup/skin-enlarge-adds-one-step",
-        "/hidpi-startup/skin-enlarge-caps-at-triple-size",
-        "/hidpi-startup/skin-scale-override-forces-doublesize",
-        "/hidpi-startup/skin-scale-override-pins-single-size",
-        "/hidpi-startup/skin-scale-override-triple-size",
-        "/hidpi-startup/skin-scale-override-wins-over-persisted-doublesize"
-      ]
+        "/hidpi/startup/dpi/192/starts/doublesize",
+        "/hidpi/startup/dpi/96/matches/scale/rule",
+        "/hidpi/startup/dpi/unset/matches/scale/rule",
+        "/hidpi/startup/autoscale/opt/out/starts/single/size",
+        "/hidpi/startup/skin/scale/override/pins/single/size",
+        "/hidpi/startup/skin/scale/override/forces/doublesize",
+        "/hidpi/startup/skin/scale/override/triple/size",
+        "/hidpi/startup/resolution/4k/starts/doublesize",
+        "/hidpi/startup/resolution/qhd/starts/single/size",
+        "/hidpi/startup/resolution/8k/starts/triple/size",
+        "/hidpi/startup/skin/scale/override/wins/over/persisted/doublesize",
+        "/hidpi/startup/autoscale/clears/persisted/doublesize",
+        "/hidpi/startup/legacy/opt/out/doublesize/is/baseline",
+        "/hidpi/startup/skin/enlarge/adds/one/step",
+        "/hidpi/startup/skin/enlarge/caps/at/triple/size",
+        "/hidpi/startup/first/run/starts/double/size",
+        "/hidpi/startup/gdk/scale/keeps/documented/device/size",
+        "/hidpi/startup/gdk/scale/click/reaches/skin/widgets"
+      ],
+      "exact_cases": true
     },
     "test-hook-no-build": {
       "suites": [
@@ -3797,18 +3798,18 @@
     "test-playlist-wheel": {
       "suites": [
         "integration",
-        "pixel",
         "ui"
       ],
       "policy": "required",
       "required_cases": [
-        "/playlist-wheel/explicit-font-survives-runtime-scale",
-        "/playlist-wheel/honours-explicit-font-scale",
-        "/playlist-wheel/saved-default-font-stays-auto",
-        "/playlist-wheel/scrolls-list-and-restores",
-        "/playlist-wheel/text-follows-runtime-scale",
-        "/playlist-wheel/text-follows-skin-scale"
-      ]
+        "/playlist/wheel/scrolls/list/and/restores",
+        "/playlist/wheel/text/follows/skin/scale",
+        "/playlist/wheel/honours/explicit/font/scale",
+        "/playlist/wheel/text/follows/runtime/scale",
+        "/playlist/wheel/saved/default/font/stays/auto",
+        "/playlist/wheel/explicit/font/survives/runtime/scale"
+      ],
+      "exact_cases": true
     },
     "test-file-info-async": {
       "suites": [
@@ -4094,18 +4095,19 @@
       ],
       "policy": "required",
       "required_cases": [
-        "/prefslaunch/batched-legacy-fallback",
-        "/prefslaunch/batched-load",
-        "/prefslaunch/batched-startup-failure",
-        "/prefslaunch/failed-save-recovery",
-        "/prefslaunch/interrupted-apply-reconcile",
-        "/prefslaunch/legacy-show-all",
-        "/prefslaunch/lifecycle",
-        "/prefslaunch/present-pages-single-spawn",
-        "/prefslaunch/shutdown-clean-restart",
-        "/prefslaunch/shutdown-failed-save-report",
-        "/prefslaunch/slow-peer"
-      ]
+        "/prefs/launch/lifecycle",
+        "/prefs/launch/slow/peer",
+        "/prefs/launch/batched/load",
+        "/prefs/launch/batched/legacy/fallback",
+        "/prefs/launch/batched/startup/failure",
+        "/prefs/launch/interrupted/apply/reconcile",
+        "/prefs/launch/conflict/merge/quiet",
+        "/prefs/launch/present/pages/single/spawn",
+        "/prefs/launch/legacy/show/all",
+        "/prefs/launch/shutdown/clean/restart",
+        "/prefs/launch/shutdown/failed/save/report"
+      ],
+      "exact_cases": true
     },
     "test-prefs-plugin-watch": {
       "suites": [
@@ -4557,14 +4559,15 @@
       ],
       "policy": "required",
       "required_cases": [
-        "/two-core-launch/enlarge-shared-edits",
-        "/two-core-launch/first-run-eq-migration",
-        "/two-core-launch/ordered-shared-edits",
-        "/two-core-launch/prefs-apply-reconcile",
-        "/two-core-launch/save-restart-both-orders",
-        "/two-core-launch/separate-window-placement",
-        "/two-core-launch/shared-settings-sync"
-      ]
+        "/two/core/launch/save/restart/both/orders",
+        "/two/core/launch/separate/window/placement",
+        "/two/core/launch/shared/settings/sync/and/collision",
+        "/two/core/launch/first/run/eq/migration",
+        "/two/core/launch/ordered/shared/edits",
+        "/two/core/launch/prefs/apply/reconcile",
+        "/two/core/launch/enlarge/shared/edits"
+      ],
+      "exact_cases": true
     },
     "test-trace": {
       "suites": [
@@ -4831,14 +4834,14 @@
     "test-vis-launch": {
       "suites": [
         "integration",
-        "pixel",
         "plugins",
         "ui"
       ],
       "policy": "required",
       "required_cases": [
-        "/vislaunch/lifecycle"
-      ]
+        "/vis/launch/lifecycle"
+      ],
+      "exact_cases": true
     },
     "test-vis-opengl": {
       "suites": [
@@ -5267,9 +5270,10 @@
       ],
       "policy": "required",
       "required_cases": [
-        "/wmxmms-dock/legacy-fallback",
-        "/wmxmms-dock/slow-subscribed"
-      ]
+        "/wmxmms/dock/slow/subscribed",
+        "/wmxmms/dock/legacy/fallback"
+      ],
+      "exact_cases": true
     },
     "test-window-positions": {
       "suites": [
@@ -5438,6 +5442,36 @@
         "unit"
       ],
       "policy": "required"
+    },
+    "test-vis-launch-parity": {
+      "suites": [
+        "integration",
+        "pixel",
+        "plugins",
+        "ui"
+      ],
+      "policy": "required",
+      "exact_cases": true,
+      "required_cases": [
+        "/vislaunch/frame-colour-parity"
+      ]
+    },
+    "test-playlist-wheel-parity": {
+      "suites": [
+        "integration",
+        "pixel",
+        "ui"
+      ],
+      "policy": "required",
+      "exact_cases": true,
+      "required_cases": [
+        "/playlist-wheel/explicit-font-survives-runtime-scale",
+        "/playlist-wheel/honours-explicit-font-scale",
+        "/playlist-wheel/saved-default-font-stays-auto",
+        "/playlist-wheel/scrolls-list-and-restores",
+        "/playlist-wheel/text-follows-runtime-scale",
+        "/playlist-wheel/text-follows-skin-scale"
+      ]
     }
   }
 }
