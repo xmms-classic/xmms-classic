@@ -3,8 +3,8 @@
   "ticket": "xmms-classic-tzkp.1.2",
   "basis": "meson introspect --tests (configured build) joined with tests/expected-inventory.json by test name",
   "summary": {
-    "native": 191,
-    "pytest": 44,
+    "native": 195,
+    "pytest": 40,
     "split": 0
   },
   "native_retention": [
@@ -693,7 +693,7 @@
     },
     {
       "name": "test-coverviewerxp-resize",
-      "target": "1920x1200x24",
+      "target": "tests/pytest/test_coverviewerxp_resize.py",
       "kind": "binary",
       "suites": [
         "integration",
@@ -706,12 +706,12 @@
         "--geometry"
       ],
       "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; moves to pytest.",
       "batch": "B2"
     },
     {
       "name": "test-coverviewerxp-resize-representative",
-      "target": "1920x1200x24",
+      "target": "tests/pytest/test_coverviewerxp_resize_representative.py",
       "kind": "binary",
       "suites": [
         "integration",
@@ -724,12 +724,12 @@
         "--geometry"
       ],
       "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; moves to pytest.",
       "batch": "B2"
     },
     {
       "name": "test-coverviewerxp-snap",
-      "target": "1920x1600x24",
+      "target": "tests/pytest/test_coverviewerxp_snap.py",
       "kind": "binary",
       "suites": [
         "integration",
@@ -742,12 +742,12 @@
         "--geometry"
       ],
       "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; moves to pytest.",
       "batch": "B2"
     },
     {
       "name": "test-coverviewerxp-snap-representative",
-      "target": "1920x1600x24",
+      "target": "tests/pytest/test_coverviewerxp_snap_representative.py",
       "kind": "binary",
       "suites": [
         "integration",
@@ -760,7 +760,7 @@
         "--geometry"
       ],
       "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; moves to pytest.",
       "batch": "B2"
     },
     {
@@ -893,9 +893,9 @@
         "--xvfb",
         "--require"
       ],
-      "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
-      "batch": "B2"
+      "classification": "native",
+      "reason": "Reads and writes player configuration through internal libxmms xmms_cfg_* APIs and links cvr_default, ctrlproto and config objects; native.",
+      "batch": ""
     },
     {
       "name": "test-cvr-default-layout",
@@ -925,9 +925,9 @@
         "--xvfb",
         "--require"
       ],
-      "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
-      "batch": "B2"
+      "classification": "native",
+      "reason": "Asserts configuration and plugin state through internal libxmms xmms_cfg_* and cvr_default APIs; native.",
+      "batch": ""
     },
     {
       "name": "test-cvr-default-layout-e2e-representative",
@@ -943,9 +943,9 @@
         "--xvfb",
         "--require"
       ],
-      "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
-      "batch": "B2"
+      "classification": "native",
+      "reason": "Asserts configuration and plugin state through internal libxmms xmms_cfg_* and cvr_default APIs; native.",
+      "batch": ""
     },
     {
       "name": "test-cvr-manager",
@@ -1023,9 +1023,9 @@
         "--xvfb",
         "--require"
       ],
-      "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
-      "batch": "B2"
+      "classification": "native",
+      "reason": "Uses internal ctrlproto, xmmsctrl_internal, xmms_cfg_* and cvr_default C APIs to seed and inspect state; native.",
+      "batch": ""
     },
     {
       "name": "test-dev-just",
@@ -1148,7 +1148,7 @@
     },
     {
       "name": "test-enlarge-wm-layout",
-      "target": "6144x3456x24",
+      "target": "tests/pytest/test_enlarge_wm_layout.py",
       "kind": "binary",
       "suites": [
         "integration",
@@ -1161,7 +1161,7 @@
         "--geometry"
       ],
       "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; moves to pytest.",
       "batch": "B2"
     },
     {
@@ -2898,7 +2898,7 @@
     },
     {
       "name": "test-scale-layout-restart",
-      "target": "2560x1440x24",
+      "target": "tests/pytest/test_scale_layout_restart.py",
       "kind": "binary",
       "suites": [
         "integration",
@@ -2911,12 +2911,12 @@
         "--geometry"
       ],
       "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; moves to pytest.",
       "batch": "B2"
     },
     {
       "name": "test-scale-manual-match",
-      "target": "2560x1440x24",
+      "target": "tests/pytest/test_scale_manual_match.py",
       "kind": "binary",
       "suites": [
         "integration",
@@ -2929,12 +2929,12 @@
         "--geometry"
       ],
       "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; moves to pytest.",
       "batch": "B2"
     },
     {
       "name": "test-scale-seams",
-      "target": "2560x1440x24",
+      "target": "tests/pytest/test_scale_seams.py",
       "kind": "binary",
       "suites": [
         "integration",
@@ -2948,7 +2948,7 @@
         "--geometry"
       ],
       "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; moves to pytest.",
       "batch": "B2"
     },
     {

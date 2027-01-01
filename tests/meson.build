@@ -2943,22 +2943,6 @@ if not get_option('coverviewerxp').disabled()
     is_parallel: false,
   )
 
-  exe = executable(
-    'test-scale-seams',
-    files(
-      'test-scale-seams.c',
-      'test-scale-seams-support.c',
-      'test-sync-gate-support.c',
-    ),
-    include_directories: test_include_dirs,
-    dependencies: common_deps + [x11_dep] + xtst_deps,
-    link_with: [test_spawn_objects],
-    c_args: test_common_c_args + [
-      '-DXMMS_BINARY="' + xmms_binary + '"',
-    ],
-    install: false,
-    build_by_default: false,
-  )
   test(
     'test-scale-seams',
     test_runner,
@@ -2970,9 +2954,12 @@ if not get_option('coverviewerxp').disabled()
       cvr_plugin_path,
       '--skip-message',
       'test-scale-seams: SKIP (coverviewerxp plugin not built)',
-      tests_build_dir / 'test-scale-seams',
+      tests_source_dir / 'pytest' / 'run-cases.sh',
+      tests_source_dir / 'pytest' / 'test_scale_seams.py',
     ],
-    env: test_env,
+    env: test_env + [
+      'XMMS_CLASSIC_BIN=' + xmms_binary,
+    ],
     workdir: tests_build_dir,
     suite: [
       'ui',
@@ -2980,7 +2967,6 @@ if not get_option('coverviewerxp').disabled()
       'pr-deferred',
     ],
     depends: [
-      exe,
       xmms_classic,
       coverviewerxp_stage,
     ],
@@ -2988,24 +2974,6 @@ if not get_option('coverviewerxp').disabled()
     is_parallel: false,
   )
 
-  exe = executable(
-    'test-scale-layout-restart',
-    files(
-      'test-scale-layout-restart.c',
-      'test-scale-layout-restart-fresh.c',
-      'test-scale-layout-policy.c',
-      'test-scale-seams-support.c',
-      'test-sync-gate-support.c',
-    ),
-    include_directories: test_include_dirs,
-    dependencies: common_deps + [x11_dep] + xtst_deps,
-    link_with: [test_spawn_objects],
-    c_args: test_common_c_args + [
-      '-DXMMS_BINARY="' + xmms_binary + '"',
-    ],
-    install: false,
-    build_by_default: false,
-  )
   test(
     'test-scale-layout-restart',
     test_runner,
@@ -3017,16 +2985,18 @@ if not get_option('coverviewerxp').disabled()
       cvr_plugin_path,
       '--skip-message',
       'test-scale-layout-restart: SKIP (coverviewerxp plugin not built)',
-      tests_build_dir / 'test-scale-layout-restart',
+      tests_source_dir / 'pytest' / 'run-cases.sh',
+      tests_source_dir / 'pytest' / 'test_scale_layout_restart.py',
     ],
-    env: test_env,
+    env: test_env + [
+      'XMMS_CLASSIC_BIN=' + xmms_binary,
+    ],
     workdir: tests_build_dir,
     suite: [
       'ui',
       'integration',
     ],
     depends: [
-      exe,
       xmms_classic,
       coverviewerxp_stage,
     ],
@@ -3034,20 +3004,6 @@ if not get_option('coverviewerxp').disabled()
     is_parallel: false,
   )
 
-  exe = executable(
-    'test-enlarge-wm-layout',
-    files(
-      'test-enlarge-wm-layout.c',
-    ),
-    include_directories: test_include_dirs,
-    dependencies: common_deps + [x11_dep] + xtst_deps,
-    link_with: [test_spawn_objects],
-    c_args: test_common_c_args + [
-      '-DXMMS_BINARY="' + xmms_binary + '"',
-    ],
-    install: false,
-    build_by_default: false,
-  )
   test(
     'test-enlarge-wm-layout',
     test_runner,
@@ -3059,16 +3015,19 @@ if not get_option('coverviewerxp').disabled()
       cvr_plugin_path,
       '--skip-message',
       'test-enlarge-wm-layout: SKIP (coverviewerxp plugin not built)',
-      tests_build_dir / 'test-enlarge-wm-layout',
+      tests_source_dir / 'pytest' / 'run-cases.sh',
+      tests_source_dir / 'pytest' / 'test_enlarge_wm_layout.py',
     ],
-    env: test_env,
+    env: test_env + [
+      'XMMS_CLASSIC_BIN=' + xmms_binary,
+      'XMMS_MINI_WM=' + (tests_build_dir / 'mini-wm'),
+    ],
     workdir: tests_build_dir,
     suite: [
       'ui',
       'integration',
     ],
     depends: [
-      exe,
       mini_wm,
       xmms_classic,
       coverviewerxp_stage,
@@ -3324,21 +3283,6 @@ if not get_option('coverviewerxp').disabled()
     is_parallel: false,
   )
 
-  exe = executable(
-    'test-scale-manual-match',
-    files(
-      'test-scale-manual-match.c',
-      'test-scale-seams-support.c',
-    ),
-    include_directories: test_include_dirs,
-    dependencies: common_deps + [x11_dep] + xtst_deps,
-    link_with: [test_spawn_objects],
-    c_args: test_common_c_args + [
-      '-DXMMS_BINARY="' + xmms_binary + '"',
-    ],
-    install: false,
-    build_by_default: false,
-  )
   test(
     'test-scale-manual-match',
     test_runner,
@@ -3350,16 +3294,18 @@ if not get_option('coverviewerxp').disabled()
       cvr_plugin_path,
       '--skip-message',
       'test-scale-manual-match: SKIP (coverviewerxp plugin not built)',
-      tests_build_dir / 'test-scale-manual-match',
+      tests_source_dir / 'pytest' / 'run-cases.sh',
+      tests_source_dir / 'pytest' / 'test_scale_manual_match.py',
     ],
-    env: test_env,
+    env: test_env + [
+      'XMMS_CLASSIC_BIN=' + xmms_binary,
+    ],
     workdir: tests_build_dir,
     suite: [
       'ui',
       'integration',
     ],
     depends: [
-      exe,
       xmms_classic,
       coverviewerxp_stage,
     ],
@@ -4703,20 +4649,6 @@ test(
 )
 
 if not get_option('coverviewerxp').disabled()
-  cvr_snap_e2e_exe = executable(
-    'test-coverviewerxp-snap',
-    files(
-      'test-coverviewerxp-snap.c',
-      'resize-snap-fixture.c',
-      'test-x11-capture.c',
-    ),
-    include_directories: test_include_dirs,
-    dependencies: common_deps + [x11_dep] + xtst_deps,
-    link_with: [test_spawn_objects],
-    c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
-    install: false,
-    build_by_default: false,
-  )
   cvr_snap_plugin_path = dev_plugin_dirs['General'] / 'libcoverviewerxp.so'
   test(
     'test-coverviewerxp-snap',
@@ -4729,12 +4661,13 @@ if not get_option('coverviewerxp').disabled()
       cvr_snap_plugin_path,
       '--skip-message',
       'test-coverviewerxp-snap: SKIP (coverviewerxp plugin not built)',
-      tests_build_dir / 'test-coverviewerxp-snap',
+      tests_source_dir / 'pytest' / 'run-cases.sh',
+      tests_source_dir / 'pytest' / 'test_coverviewerxp_snap.py',
     ],
-    env: test_env,
+    env: test_env + ['XMMS_CLASSIC_BIN=' + xmms_binary],
     workdir: tests_build_dir,
     suite: ['ui', 'integration'],
-    depends: [cvr_snap_e2e_exe, xmms_classic, coverviewerxp_stage],
+    depends: [xmms_classic, coverviewerxp_stage],
     timeout: test_timeout,
     is_parallel: false,
   )
@@ -4749,12 +4682,13 @@ if not get_option('coverviewerxp').disabled()
       cvr_snap_plugin_path,
       '--skip-message',
       'test-coverviewerxp-snap-representative: SKIP (coverviewerxp plugin not built)',
-      tests_build_dir / 'test-coverviewerxp-snap',
+      tests_source_dir / 'pytest' / 'run-cases.sh',
+      tests_source_dir / 'pytest' / 'test_coverviewerxp_snap_representative.py',
     ],
-    env: test_ui_representative_env,
+    env: test_ui_representative_env + ['XMMS_CLASSIC_BIN=' + xmms_binary],
     workdir: tests_build_dir,
     suite: ['ui', 'integration'],
-    depends: [cvr_snap_e2e_exe, xmms_classic, coverviewerxp_stage],
+    depends: [xmms_classic, coverviewerxp_stage],
     timeout: test_timeout,
     is_parallel: false,
   )
@@ -4905,18 +4839,6 @@ test(
 )
 
 if not get_option('coverviewerxp').disabled()
-  cvr_resize_e2e_exe = executable(
-    'test-coverviewerxp-resize',
-    files(
-      'test-coverviewerxp-resize.c',
-    ),
-    include_directories: test_include_dirs,
-    dependencies: common_deps + [x11_dep] + xtst_deps,
-    c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
-    link_with: [libxmms, test_spawn_objects],
-    install: false,
-    build_by_default: false,
-  )
   cvr_resize_plugin_path = dev_plugin_dirs['General'] / 'libcoverviewerxp.so'
   test(
     'test-coverviewerxp-resize',
@@ -4929,12 +4851,13 @@ if not get_option('coverviewerxp').disabled()
       cvr_resize_plugin_path,
       '--skip-message',
       'test-coverviewerxp-resize: SKIP (coverviewerxp plugin not built)',
-      tests_build_dir / 'test-coverviewerxp-resize',
+      tests_source_dir / 'pytest' / 'run-cases.sh',
+      tests_source_dir / 'pytest' / 'test_coverviewerxp_resize.py',
     ],
-    env: test_env,
+    env: test_env + ['XMMS_CLASSIC_BIN=' + xmms_binary],
     workdir: tests_build_dir,
     suite: ['ui', 'integration'],
-    depends: [cvr_resize_e2e_exe, xmms_classic, coverviewerxp_stage],
+    depends: [xmms_classic, coverviewerxp_stage],
     timeout: test_timeout,
     is_parallel: false,
   )
@@ -4949,12 +4872,13 @@ if not get_option('coverviewerxp').disabled()
       cvr_resize_plugin_path,
       '--skip-message',
       'test-coverviewerxp-resize-representative: SKIP (coverviewerxp plugin not built)',
-      tests_build_dir / 'test-coverviewerxp-resize',
+      tests_source_dir / 'pytest' / 'run-cases.sh',
+      tests_source_dir / 'pytest' / 'test_coverviewerxp_resize_representative.py',
     ],
-    env: test_ui_representative_env,
+    env: test_ui_representative_env + ['XMMS_CLASSIC_BIN=' + xmms_binary],
     workdir: tests_build_dir,
     suite: ['ui', 'integration'],
-    depends: [cvr_resize_e2e_exe, xmms_classic, coverviewerxp_stage],
+    depends: [xmms_classic, coverviewerxp_stage],
     timeout: test_timeout,
     is_parallel: false,
   )

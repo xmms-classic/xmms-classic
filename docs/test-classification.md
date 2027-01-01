@@ -49,7 +49,7 @@ Native retention criteria:
 - Sanitizer and Valgrind internals.
 - Build, lint, runner and packaging tooling contracts.
 
-Summary: native 191, pytest 44, split 0, total 235.
+Summary: native 195, pytest 40, split 0, total 235.
 
 ## Known verification gaps
 
@@ -163,10 +163,10 @@ before closing the batch.
 | `test-config-sync` | tests/test-config-sync | unit | required | - | native | in-process core unit | - |
 | `test-controlsocket-eq` | tests/test-controlsocket-eq | integration | required | - | native | in-process protocol dispatch | - |
 | `test-coverviewerxp` | tests/test-coverviewerxp | unit | required | - | native | in-process core unit | - |
-| `test-coverviewerxp-resize` | 1920x1200x24 | integration ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
-| `test-coverviewerxp-resize-representative` | 1920x1200x24 | integration ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
-| `test-coverviewerxp-snap` | 1920x1600x24 | integration ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
-| `test-coverviewerxp-snap-representative` | 1920x1600x24 | integration ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
+| `test-coverviewerxp-resize` | tests/pytest/test_coverviewerxp_resize.py | integration ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
+| `test-coverviewerxp-resize-representative` | tests/pytest/test_coverviewerxp_resize_representative.py | integration ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
+| `test-coverviewerxp-snap` | tests/pytest/test_coverviewerxp_snap.py | integration ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
+| `test-coverviewerxp-snap-representative` | tests/pytest/test_coverviewerxp_snap_representative.py | integration ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
 | `test-ctrlproto` | tests/test-ctrlproto | smoke unit | required | - | native | in-process protocol dispatch | - |
 | `test-ctrlserver` | tests/test-ctrlserver | integration | required | - | native | in-process protocol dispatch | - |
 | `test-ctrlserver-registry` | tests/test-ctrlserver-registry | integration | required | - | native | in-process protocol dispatch | - |
@@ -175,15 +175,15 @@ before closing the batch.
 | `test-ctrlsocket-address` | tests/test-ctrlsocket-address | integration smoke | required | - | native | in-process protocol dispatch | - |
 | `test-cvr-close-lifecycle` | tests/test-cvr-close-lifecycle | unit | required | --xvfb | native | in-process GTK widget | - |
 | `test-cvr-default` | tests/test-cvr-default | unit | required | - | native | in-process core unit | - |
-| `test-cvr-default-e2e` | plugins/General/libcoverviewerxp.so | integration ui | optional | --xvfb --require | pytest | black-box UI shell | B2 |
+| `test-cvr-default-e2e` | plugins/General/libcoverviewerxp.so | integration ui | optional | --xvfb --require | native | Reads and writes player configuration through internal libxmms xmms_cfg_* APIs and links cvr_default, ctrlproto and config objects; native. | - |
 | `test-cvr-default-layout` | tests/test-cvr-default-layout | unit | required | - | native | in-process core unit | - |
-| `test-cvr-default-layout-e2e` | plugins/General/libcoverviewerxp.so | integration ui | optional | --xvfb --require | pytest | black-box UI shell | B2 |
-| `test-cvr-default-layout-e2e-representative` | plugins/General/libcoverviewerxp.so | integration ui | optional | --xvfb --require | pytest | black-box UI shell | B2 |
+| `test-cvr-default-layout-e2e` | plugins/General/libcoverviewerxp.so | integration ui | optional | --xvfb --require | native | Asserts configuration and plugin state through internal libxmms xmms_cfg_* and cvr_default APIs; native. | - |
+| `test-cvr-default-layout-e2e-representative` | plugins/General/libcoverviewerxp.so | integration ui | optional | --xvfb --require | native | Asserts configuration and plugin state through internal libxmms xmms_cfg_* and cvr_default APIs; native. | - |
 | `test-cvr-manager` | tests/test-cvr-manager | unit | optional | --xvfb | native | in-process GTK widget | - |
 | `test-cvr-menu-popover` | tests/test-cvr-menu-popover | unit | required | --xvfb | native | in-process GTK widget | - |
 | `test-cvr-settings-dialog` | tests/test-cvr-settings-dialog | unit | required | --xvfb | native | in-process GTK widget | - |
 | `test-cvr-upgrade` | tests/test-cvr-upgrade | unit | required | - | native | in-process core unit | - |
-| `test-cvr-upgrade-e2e` | plugins/General/libcoverviewerxp.so | integration ui | optional | --xvfb --require | pytest | black-box UI shell | B2 |
+| `test-cvr-upgrade-e2e` | plugins/General/libcoverviewerxp.so | integration ui | optional | --xvfb --require | native | Uses internal ctrlproto, xmmsctrl_internal, xmms_cfg_* and cvr_default C APIs to seed and inspect state; native. | - |
 | `test-dev-just` | tests/test-dev-just.sh | integration | required | --timeout 290 | native | tooling contract | - |
 | `test-dev-scheduler` | tests/test-dev-scheduler.sh | integration | required | --timeout 290 | native | tooling contract | - |
 | `test-diagnostics` | tests/test-diagnostics.sh | portability unit | required | --timeout 290 | native | tooling contract | - |
@@ -191,7 +191,7 @@ before closing the batch.
 | `test-dock-move` | tests/test-dock-move | ui unit | required | --xvfb | native | in-process GTK widget | - |
 | `test-dock-resnap` | tests/test-dock-resnap | integration ui | required | - | pytest | black-box UI shell | B2 |
 | `test-dual-ci` | tests/test-dual-ci.sh | integration portability | required | --timeout 290 | native | tooling contract | - |
-| `test-enlarge-wm-layout` | 6144x3456x24 | integration ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
+| `test-enlarge-wm-layout` | tests/pytest/test_enlarge_wm_layout.py | integration ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
 | `test-eq-display` | tests/test-eq-display | unit | required | - | native | in-process core unit | - |
 | `test-eq-preset-export` | tests/test-eq-preset-export | unit | required | - | native | in-process core unit | - |
 | `test-eq-preset-groups` | tests/test-eq-preset-groups | unit | required | - | native | in-process core unit | - |
@@ -307,9 +307,9 @@ before closing the batch.
 | `test-runner-timeout` | tests/test-runner-timeout.sh | integration ui | optional | - | native | tooling contract | - |
 | `test-runner-xvfb` | tests/test-runner-xvfb.sh | integration ui | optional | - | native | tooling contract | - |
 | `test-save-dialog` | tests/pytest/test_save_dialog.py | integration ui | required | --xvfb | pytest | black-box UI shell | B3 |
-| `test-scale-layout-restart` | 2560x1440x24 | integration ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
-| `test-scale-manual-match` | 2560x1440x24 | integration ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
-| `test-scale-seams` | 2560x1440x24 | integration pr-deferred ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
+| `test-scale-layout-restart` | tests/pytest/test_scale_layout_restart.py | integration ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
+| `test-scale-manual-match` | tests/pytest/test_scale_manual_match.py | integration ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
+| `test-scale-seams` | tests/pytest/test_scale_seams.py | integration pr-deferred ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
 | `test-skin-paint` | tests/test-skin-paint | integration pixel ui | optional | - | native | byte-exact pixel | - |
 | `test-skinnedwin-chrome` | tests/test-skinnedwin-chrome | ui unit | required | - | native | in-process GTK widget | - |
 | `test-skinnedwin-layout` | tests/test-skinnedwin-layout | integration ui | required | - | native | in-process GTK widget | - |

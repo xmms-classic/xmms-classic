@@ -43,17 +43,17 @@ require_text tests/ui-case-set.h 'ui_case_set_representative' \
 for file in \
 	tests/test-window-startup-e2e.c \
 	tests/test-first-drag-e2e.c \
-	tests/test-coverviewerxp-snap.c \
-	tests/test-coverviewerxp-resize.c \
 	tests/test-placement-cancel-e2e.c \
-	tests/test-cvr-default-layout-e2e.c \
-	tests/test-scale-layout-restart.c \
-	tests/test-scale-layout-restart-fresh.c; do
+	tests/test-cvr-default-layout-e2e.c; do
 	require_text "$file" 'ui-case-set.h' \
 		"$file honors the UI case-set selector"
 done
 require_text tests/pytest/test_jtf_search_ui_representative.py 'JTF_REPRESENTATIVE_ENTRIES' \
 	'tests/pytest/test_jtf_search_ui_representative.py honors the UI case-set selector'
+require_text tests/pytest/test_coverviewerxp_snap_representative.py 'LIMIT = 1' \
+	'tests/pytest/test_coverviewerxp_snap_representative.py honors the UI case-set selector'
+require_text tests/pytest/test_coverviewerxp_resize_representative.py 'resize.run_live_stepped(tmp_path, True)' \
+	'tests/pytest/test_coverviewerxp_resize_representative.py honors the UI case-set selector'
 
 if [ ! -f "$tools/meson-test-selection.sh" ] ||
 	[ ! -f "$srcdir/tests/expected-inventory.json" ]; then
