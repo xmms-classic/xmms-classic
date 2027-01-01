@@ -341,7 +341,7 @@ request. [CONTRIBUTING.md](CONTRIBUTING.md) covers the remaining conventions.
 
 ## Related projects
 
-Five independent projects cover the same ground with different goals. None
+Six independent projects cover the same ground with different goals. None
 is affiliated with this repository.
 
 - [XMMS Resuscitated](https://gitlab.com/cschalle/xmms-resuscitated) rebuilds
@@ -354,6 +354,9 @@ is affiliated with this repository.
   player for Linux with classic `.wsz` skins.
 - [Ferramp](https://github.com/404-persona/ferramp) is a Rust Winamp 2
   recreation for Linux, Windows and macOS with classic skins and plug-ins.
+- [Winamp for Mac](https://github.com/peiris/winamp) is a Swift and AppKit
+  Winamp player for macOS with classic skins, visualizations and internet
+  radio.
 
 ## Lineage and credits
 
