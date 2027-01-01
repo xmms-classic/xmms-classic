@@ -1,4 +1,5 @@
 #include <errno.h>
+#include <signal.h>
 #include <stddef.h>
 #include <string.h>
 #include <sys/socket.h>
@@ -389,6 +390,7 @@ static void test_extended_reply_has_no_trailing_ack(void)
 	ctrlproto_close_pair(sv);
 }
 
+void register_ctrlproto_peer_close_tests(void);
 void register_ctrlproto_wire_tests(void);
 void register_ctrlproto_v2_tests(void);
 void register_ctrlproto_v2_stash_tests(void);
@@ -396,6 +398,7 @@ void register_ctrlproto_v2_client_tests(void);
 
 int main(int argc, char **argv)
 {
+	signal(SIGPIPE, SIG_IGN);
 	g_test_init(&argc, &argv, NULL);
 	g_test_add_func("/ctrlproto/layout-is-frozen", test_layout_is_frozen);
 	g_test_add_func("/ctrlproto/request-bytes", test_request_bytes);
@@ -426,6 +429,7 @@ int main(int argc, char **argv)
 			test_request_deadline_rejects_partial_payload);
 	g_test_add_func("/ctrlproto/append-reply-frame",
 			test_append_reply_matches_wire_frames);
+	register_ctrlproto_peer_close_tests();
 	register_ctrlproto_wire_tests();
 	register_ctrlproto_v2_tests();
 	register_ctrlproto_v2_client_tests();

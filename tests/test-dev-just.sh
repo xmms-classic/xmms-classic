@@ -572,8 +572,10 @@ case ${1:-} in
 		if [ -n "${REAL_PYTHON:-}" ] && [ -f tests/expected-inventory.json ]; then
 			"$REAL_PYTHON" -c 'import json,sys; from pathlib import Path; inv=json.loads(Path(sys.argv[1]).read_text()); Path(sys.argv[2]).write_text(json.dumps([{"name":n,"suite":["xmms-classic:"+s for s in e["suites"]]} for n,e in inv["tests"].items()]))' tests/expected-inventory.json "$bdir/meson-info/intro-tests.json"
 		else
-			printf '[]\n' > "$bdir/meson-info/intro-tests.json"
+			printf '[{"name": "test-xentry", "suite": ["xmms-classic:packaging"], "depends": []}]\n' \
+				> "$bdir/meson-info/intro-tests.json"
 		fi
+		printf '[]\n' > "$bdir/meson-info/intro-targets.json"
 		if [ "$mcp" -eq 1 ]; then
 			printf '#define HAVE_GTK_MCP 1\n' > "$bdir/config.h"
 		else
@@ -1362,7 +1364,7 @@ EOF
 			test-suite "$selection" 2>&1) || rc=$?
 		selected=0
 		if [ "$selection" = pr ]; then
-			grep -Eq -- '^meson test -C .*build/debug --no-rebuild test-charset-repair test-ctrlproto .* --print-errorlogs --logbase pr-core$' "$STUB_LOG" &&
+			grep -Eq -- '^meson test -C .*build/debug --no-rebuild test-charset-repair test-pytest-cli-cases test-pytest-enqueue-cases test-ctrlproto .* --print-errorlogs --logbase pr-core$' "$STUB_LOG" &&
 				grep -q -- '^meson test -C .*build/debug --no-rebuild --suite audio-fast --print-errorlogs --logbase pr-audio-fast$' "$STUB_LOG" || selected=$?
 		else
 			grep -q -- '^meson test -C .*build/debug --no-rebuild --print-errorlogs$' "$STUB_LOG" &&
@@ -1479,7 +1481,7 @@ EOF
 
 	rc_shell=0
 	out_shell=$(run_just_in "$repo_t" "$fakebin" "$data_t" "$cache_t" \
-		"$sched_t" debug-test test-bare-launch 2>&1) || rc_shell=$?
+		"$sched_t" debug-test test-source-archive 2>&1) || rc_shell=$?
 	if [ "$rc_shell" -ne 0 ] &&
 		printf '%s\n' "$out_shell" | grep -q 'shell-backed' &&
 		! printf '%s\n' "$out_shell" | grep -q '^debugger='; then

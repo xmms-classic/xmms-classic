@@ -33,7 +33,10 @@ C, GTK4, GLib2, Meson, Ninja, GitHub Actions.
 Load only the relevant doc on demand. Skip it if `graft` answered the question.
 Quick start: `README.md`. Under `docs/`:
 
-- Build, install, archives: `BUILDING.md`. Tests, skips, isolation: `TESTING.md`.
+- Build, install, archives: `BUILDING.md`. Tests, skips, isolation, pytest
+  layout and on-demand targets: `TESTING.md`. Native versus pytest policy and
+  current classification: `test-classification.md`. Build/test baselines:
+  `build-baseline.md`.
 - Packages and staged smoke tests: `PACKAGING.md`. Publishing: `releases.md`.
 - Code style: `STANDARDS.md`. Modules and processes: `ARCHITECTURE.md`.
 - Meson migration and rollback: `BUILD-MIGRATION.md`, `adr/0011-meson-and-ninja.md`.
@@ -47,6 +50,18 @@ multiple sources apply. See `docs/RESEARCH.md`.
 - `just setup [profile]` configures `build/<profile>/`. Use the shared scheduler
   via `just build` and `just run`. Hooks in `.beads/hooks` never rebuild.
   Plugin build failures: `just doctor`. All recipes: `just --list`.
+- Default builds produce the player and runtime artifacts only; test-only
+  targets are non-default and have explicit `depends:`. `just test`, `just smoke`
+  and `just test-suite` build selected tests on demand before running. Declare
+  every built executable, plugin stage or fixture in `depends:` and keep new
+  test-only targets `build_by_default: false`.
+- Python scenarios are pytest cases under `tests/pytest/` run through the
+  locked uv environment (`pyproject.toml`, `uv.lock`). `tools/provision-pytest-env.sh`
+  creates the worktree `.venv` (or `--offline`/`--check`); `just test` requires
+  the provisioned environment. Never call global `pytest` or edit `uv.lock` by hand; update
+  the lock with `uv lock`. Layout, case paths, CI/nightly provisioning and
+  fixtures: `docs/TESTING.md`. Native versus pytest retention and how to replace
+  a native test: `docs/test-classification.md`.
 - Live GTK4 inspection, testing or debugging: use the `gtk-mcp` skill.
   Run `just setup-mcp` then `just run-mcp` in the isolated MCP profile.
   Close that player before `just reset-mcp`; the development profile stays.
@@ -65,12 +80,18 @@ multiple sources apply. See `docs/RESEARCH.md`.
 2. While iterating, run focused `just test <name>` (under 5 seconds warm) or
    routine `just smoke` (under 30 seconds warm); repeat only affected checks.
    Run `just checks-for-diff` before pushing and see `docs/dev-profiles.md`.
+   Test changes: register in `tests/meson.build` and `tests/expected-inventory.json`
+   (suites, policy, exact cases and skip rules), keep `test-classification.*`
+   current, and run the affected native and pytest tests. Keep required tests
+   and required cases non-skipping; only documented optional `missing_command`
+   or `absent_artifacts` skips are allowed.
    - Player: before pushing the final revision, run `just preflight` after your
      last code change. It runs static guards, lint, an incremental build with
-     ffaudio enabled, the shared PR selection and offline packaging
-     checks, rejecting missing prerequisites, failed checks and required or
-     unexpected skips. Add `just pinned lint` before pushing C changes because
-     host Cppcheck can differ from the pinned 2.13.0 gate.
+     ffaudio enabled, the shared PR selection (including the pytest CLI cases;
+     requires `uv` and a provisioned `.venv` or warm uv cache) and offline
+     packaging checks, rejecting missing prerequisites, failed checks and
+     required or unexpected skips. Add `just pinned lint` before pushing C
+     changes because host Cppcheck can differ from the pinned 2.13.0 gate.
    - Docs: proofread and run `sh tools/ci-steps.sh encoding-guard`.
    - Agent tooling: run its standalone tests only.
 3. Use Conventional Commits. Rebase onto the latest integration branch or

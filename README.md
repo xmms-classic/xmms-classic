@@ -89,7 +89,8 @@ dependency is missing unless it was explicitly requested:
 At run time the player needs an X11 display, which on Wayland means XWayland.
 Zipped skins need `unzip` (bundled by the snap and AppImage), tar skins need
 `tar`, and the default bitmap fonts come from the `xfonts-base` package on
-Debian-based systems.
+Debian-based systems. Running the Python scenario tests also needs `uv`; uv
+and pytest are test-only tools and are not build or runtime dependencies.
 
 On Debian, Ubuntu and Linux Mint this installs all of it:
 
@@ -257,23 +258,35 @@ The manual describes what each plugin does.
 
 ```sh
 just test test-xentry                   # focused affected test while iterating
-just smoke                              # routine canonical smoke suite
+just test test-pytest-cli-cases         # focused pytest scenario
+just smoke                              # routine canonical 11-test smoke suite
 just preflight                          # deterministic offline final-revision preflight
 meson test -C build/debug               # full suite (GUI tests start Xvfb)
 just lint                               # Cppcheck when C changed and optional checks
 ```
 
-`just preflight` builds `build/preflight/` incrementally with ffaudio enabled,
-runs the static guards, lint, the shared PR selection and the offline
-packaging contract suite, and verifies selected results and enabled features
-instead of accepting silent optional skips. It needs the documented tools and
-never installs anything. Repeat only affected checks while iterating, then run
-preflight once after the final code change; it leaves user profiles untouched.
+`just test` and `just test-suite` build selected test targets on demand before
+the bounded `--no-rebuild` run; `just build` and `just run` stay
+player-and-runtime-only. Python scenarios use the committed uv lockfile:
+`tools/provision-pytest-env.sh` creates the worktree `.venv` (use `--offline`
+once warm or `--check` to validate), and `tests/meson/run-test.sh` requires
+it and fails with an actionable message when missing. Never call a global
+`pytest`. `just preflight` builds
+`build/preflight/` incrementally with ffaudio enabled, runs the static guards,
+lint, the shared PR selection (36 core plus 18 fast-audio tests, including the
+pytest CLI cases), and the 10-test offline packaging contract suite, and
+verifies selected results and enabled features instead of accepting silent
+optional skips. It needs the documented tools, including `uv` and a
+provisioned `.venv` or warm uv cache, and never installs anything. Repeat only
+affected checks while iterating, then run preflight once after the final code
+change; it leaves user profiles untouched.
 
-[docs/TESTING.md](docs/TESTING.md) documents the suites, inventory checks,
-and skip policy. Most tests are small GLib test programs built from a few
-source files. The end-to-end tests start the real binary on a private Xvfb
-display, and
+[docs/TESTING.md](docs/TESTING.md) documents the suites, pytest layout, case
+paths, on-demand targets, inventory checks and skip policy;
+[docs/test-classification.md](docs/test-classification.md) records which 235
+tests are native and which 39 are pytest scenarios. Most native tests are small
+GLib test programs built from a few source files; the end-to-end scenarios
+start the real binary on a private Xvfb display (native or pytest) and
 `tests/test-golden-parity` compares the player, playlist and equalizer windows
 at 1x, 2x and 3x, shaded and unshaded, against the PNGs in `tests/baselines/`.
 Vis host plugin tests run with `XMMS_DATA_DIR` unset and read checked-out
@@ -299,6 +312,7 @@ Visualization/   visualization plugins
 vis/             vis client host and vis host plugins (vis/plugins/<name>)
 wmxmms/          the Window Maker dock app
 tests/           the regression suite run by just test / meson test
+tests/pytest/    Python scenario tests using the locked uv environment
 packaging/       Debian packaging and the desktop entry
 tools/           deb build, release, website and lint helpers
 docs/            user manual, architecture notes, release process
@@ -333,11 +347,15 @@ Report bugs, request features, and vulnerabilities in the
 is public; [SECURITY.md](SECURITY.md) lists what a vulnerability report should
 contain.
 
-Before you open a pull request, run `just build` and `just test` (or
-`meson compile -C build/debug && meson test -C build/debug`). User-visible
-changes belong under `Unreleased` in [CHANGELOG.md](CHANGELOG.md), and a
-change to the UI or to audio playback needs a manual test described in the
-request. [CONTRIBUTING.md](CONTRIBUTING.md) covers the remaining conventions.
+Before you open a pull request, run focused affected checks with
+`just test <name>` (or `just smoke`) while iterating and `just preflight` on the
+final revision; Python scenarios run through the locked uv environment
+(`tools/provision-pytest-env.sh`, never a global pytest). Direct Meson
+equivalents are `meson compile -C build/debug` and
+`meson test -C build/debug --print-errorlogs`. User-visible changes belong
+under `Unreleased` in [CHANGELOG.md](CHANGELOG.md), and a change to the UI or
+to audio playback needs a manual test described in the request.
+[CONTRIBUTING.md](CONTRIBUTING.md) covers the remaining conventions.
 
 ## Related projects
 

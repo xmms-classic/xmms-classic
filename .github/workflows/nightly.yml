@@ -53,6 +53,9 @@ jobs:
     timeout-minutes: 60
     env:
       LC_ALL: C.UTF-8
+      # Shared uv cache inside the workspace; the cache action below keeps
+      # warm runs offline and the archive job reuses the same path.
+      UV_CACHE_DIR: ${{ github.workspace }}/.uv-cache
     steps:
       - name: Check out the tree to build
         # actions/checkout v7.0.1
@@ -121,6 +124,24 @@ jobs:
             xfonts-base \
             xvfb \
             zlib1g-dev
+
+      - name: Restore uv cache
+        # actions/cache v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: .uv-cache
+          key: ${{ runner.os }}-uv-cache-${{ hashFiles('uv.lock') }}-v1
+          restore-keys: ${{ runner.os }}-uv-cache-
+
+      - name: Provision the locked pytest environment
+        timeout-minutes: 10
+        run: |
+          set -eu
+          # Provisions uv if the image lacks it and proves the warm cache
+          # re-provisions offline, so the full suite below cannot skip the
+          # pytest registrations as 77 and archive verification can
+          # provision inside the extracted tree without network access.
+          sh tools/ci-provision-pytest.sh
 
       - name: Offline setup (separate build tree)
         timeout-minutes: 5
@@ -210,10 +231,28 @@ jobs:
     timeout-minutes: 45
     env:
       XMMS_ARCHIVE_LOG_DIR: ${{ github.workspace }}/archive-verification-logs
+      UV_CACHE_DIR: ${{ github.workspace }}/.uv-cache
     steps:
       - name: Check out the tree to verify
         # actions/checkout v7.0.1
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Restore uv cache
+        # actions/cache v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: .uv-cache
+          key: ${{ runner.os }}-uv-cache-${{ hashFiles('uv.lock') }}-v1
+          restore-keys: ${{ runner.os }}-uv-cache-
+
+      - name: Provision the locked pytest environment
+        timeout-minutes: 10
+        run: |
+          set -eu
+          # Warms the uv cache so the offline archive verification can
+          # provision the extracted tree's locked pytest environment with
+          # the network already gone.
+          sh tools/ci-provision-pytest.sh
 
       - name: Install archive build dependencies
         timeout-minutes: 15

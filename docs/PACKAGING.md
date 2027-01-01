@@ -6,7 +6,9 @@ commands, tool checks, artifact layout, and staged-package smoke checks. The
 Debian, AppImage, and Snap recipes all build from the Meson source tree and are
 wired into the shared Just commands. Build prerequisites and options are in
 [BUILDING.md](BUILDING.md), tests in [TESTING.md](TESTING.md), and the release
-and publishing process in [releases.md](releases.md).
+and publishing process in [releases.md](releases.md). Installed packages carry
+no `uv`, `pytest`, worktree environment or test fixtures; those are test-only
+tools, not runtime dependencies.
 
 ## Commands
 
@@ -39,7 +41,10 @@ library paths apply. The package links the distribution FFmpeg shared libraries 
 the player and CoverViewerXP still do not link FFmpeg directly. Debian builds
 declare and check `glib-networking` so the full `dh_auto_test` run has the GIO
 TLS backend required by the loopback HTTPS tests instead of failing with
-`GDummyTlsBackend`. The package build keeps the Debian multiarch library paths
+`GDummyTlsBackend`. `dh_auto_test` runs `meson test -C build`; when checks are
+enabled (without `DEB_BUILD_OPTIONS=nocheck`), the full suite includes the
+pytest scenarios and needs `uv` with a provisioned or warm environment, as in
+[TESTING.md](TESTING.md#python-tests-with-uv-and-pytest). The package build keeps the Debian multiarch library paths
 (`/usr/lib/x86_64-linux-gnu` on amd64), runs `lintian`, and checks the package
 payload with `dpkg-deb -c`. It
 installs both packages into an isolated `dpkg` root, runs

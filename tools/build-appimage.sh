@@ -139,11 +139,26 @@ copy_package_copyright()
 	if ! command -v dpkg-query >/dev/null 2>&1; then
 		return 0
 	fi
+	case $_src in
+	/lib/*) _src=/usr$_src ;;
+	esac
 	_package=$(dpkg-query -S "$_src" 2>/dev/null | sed -n '1s/: .*//p')
 	_package=${_package%%:*}
 	if [ -n "$_package" ] && [ -f "/usr/share/doc/$_package/copyright" ]; then
 		install -D -m 644 "/usr/share/doc/$_package/copyright" \
 			"$appdir/usr/share/doc/$_package/copyright"
+	fi
+	[ -n "$_package" ] || return 0
+	_source=$(dpkg-query -W -f='${source:Package}' "$_package" 2>/dev/null || :)
+	if [ -n "$_source" ] && [ "$_source" != "$_package" ] &&
+		[ ! -f "/usr/share/doc/$_source/copyright" ]; then
+		for _candidate in "$_source-base" "$_source"; do
+			if [ -f "/usr/share/doc/$_candidate/copyright" ]; then
+				install -D -m 644 "/usr/share/doc/$_candidate/copyright" \
+					"$appdir/usr/share/doc/$_source/copyright"
+				break
+			fi
+		done
 	fi
 }
 

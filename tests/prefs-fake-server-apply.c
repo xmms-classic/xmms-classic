@@ -167,7 +167,7 @@ gboolean prefs_fake_server_handle_apply(PrefsFakeServer *fake, gint fd,
 		memset(&hdr, 0, sizeof (hdr));
 		hdr.version = XMMS_PROTOCOL_VERSION;
 		hdr.data_length = payload->len;
-		xmms_ctrl_write_all(fd, &hdr, sizeof (hdr));
+		xmms_ctrl_write_all_tolerate_peer_close(fd, &hdr, sizeof (hdr));
 	}
 	else
 		xmms_ctrl_send_reply(fd, payload->data, payload->len);

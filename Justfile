@@ -2,7 +2,7 @@
 # Run `just` or `just --list` to list commands.
 
 set shell := ["sh", "-eu", "-c"]
-set positional-arguments
+set positional-arguments := true
 
 # List available commands.
 default:
@@ -32,11 +32,11 @@ clean profile="debug":
 distclean:
     @sh tools/dev-just.sh distclean
 
-# Run focused Meson tests (XMMS_PROFILE, default debug); no names run smoke.
+# Run focused Meson tests (XMMS_PROFILE, default debug); builds on-demand artifacts and requires the uv pytest env; no names run smoke.
 test *tests:
     @sh tools/dev-just.sh test "$@"
 
-# Run a canonical suite, named audio selection, or shared pr/full selection.
+# Run a canonical suite, named audio selection, or shared pr/full selection; freshens on-demand artifacts first.
 test-suite suite *args:
     @sh tools/dev-just.sh test-suite "$@"
 
@@ -44,7 +44,7 @@ test-suite suite *args:
 test-audio-library root *args:
     @sh tools/dev-just.sh test-audio-library "$@"
 
-# Run the canonical smoke suite through the Meson build.
+# Run the canonical 11-test smoke suite through the Meson build (builds on-demand artifacts; requires the uv pytest env).
 smoke *args:
     @sh tools/dev-just.sh smoke "$@"
 
@@ -68,11 +68,11 @@ test-audio-output:
 check:
     @sh tools/dev-just.sh check
 
-# Run the deterministic offline final-revision preflight on an incremental build.
+# Run the deterministic offline final-revision preflight on an incremental build (requires uv and a provisioned or warm pytest env).
 preflight *args:
     @sh tools/preflight.sh "$@"
 
-# Run the full required verification with the same commands as GitHub Actions.
+# Run the full required verification with the same commands as GitHub Actions (full suite includes locked uv pytest scenarios).
 ci:
     @sh tools/dev-ci.sh
 

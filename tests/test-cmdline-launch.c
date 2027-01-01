@@ -269,37 +269,6 @@ static void wait_for_running(void)
 			    "player did not start listening on its control socket");
 }
 
-static void wait_for_clean_exit(GPid child)
-{
-	gint status = 0;
-	gboolean exited = FALSE;
-
-	for (guint attempt = 0; attempt < WAIT_ATTEMPTS; attempt++)
-	{
-		if (waitpid(child, &status, WNOHANG) == child)
-		{
-			exited = TRUE;
-			break;
-		}
-		g_usleep(WAIT_DELAY_US);
-	}
-	if (!exited)
-	{
-		test_terminate_child(child);
-		g_assertion_message(G_LOG_DOMAIN, __FILE__, __LINE__,
-				    G_STRFUNC,
-				    "command-line client did not exit");
-	}
-	g_spawn_close_pid(child);
-	{
-		gboolean exited_normally = WIFEXITED(status);
-		gint exit_status = WEXITSTATUS(status);
-
-		g_assert_true(exited_normally);
-		g_assert_cmpint(exit_status, ==, 0);
-	}
-}
-
 static void test_open_and_play_startup_files_without_self_socket(void)
 {
 	gchar *home = scenario_home();
@@ -314,28 +283,6 @@ static void test_open_and_play_startup_files_without_self_socket(void)
 	assert_playlist_file(0, first);
 	assert_playlist_file(1, second);
 	wait_for_position(0);
-	wait_for_playing(TRUE);
-	test_terminate_child(child);
-	test_remove_tree(home);
-	g_free(home);
-}
-
-static void test_enqueue_and_play_startup_file_at_tail(void)
-{
-	gchar *home = scenario_home();
-	g_autofree gchar *first = write_wav("enqueue-first.wav", 8);
-	g_autofree gchar *second = write_wav("enqueue-second.wav", 8);
-	const gchar *arguments[] = {
-		"--enqueue", "--play", second, NULL
-	};
-	GPid child;
-
-	write_playlist(home, first, NULL);
-	child = spawn_player(home, arguments, TRUE);
-	wait_for_length(2);
-	assert_playlist_file(0, first);
-	assert_playlist_file(1, second);
-	wait_for_position(1);
 	wait_for_playing(TRUE);
 	test_terminate_child(child);
 	test_remove_tree(home);
@@ -359,41 +306,6 @@ static void test_queue_startup_file_without_playing(void)
 	g_assert_cmpint(xmms_remote_get_playqueue_pos_from_playlist_pos(0, 1),
 			==, 0);
 	wait_for_playing(FALSE);
-	test_terminate_child(child);
-	test_remove_tree(home);
-	g_free(home);
-}
-
-static void test_session_targeted_invocation_stays_remote(void)
-{
-	gchar *home = scenario_home();
-	g_autofree gchar *first = write_wav("remote-first.wav", 8);
-	g_autofree gchar *second = write_wav("remote-second.wav", 8);
-	const gchar *startup_arguments[] = { first, NULL };
-	const gchar *enqueue_arguments[] = {
-		"-n", "0", "--enqueue", second, NULL
-	};
-	const gchar *stop_arguments[] = { "-n", "0", "--stop", NULL };
-	GPid child;
-	GPid enqueue;
-	GPid stop;
-
-	child = spawn_player(home, startup_arguments, TRUE);
-	wait_for_length(1);
-	wait_for_position(0);
-	wait_for_playing(TRUE);
-
-	enqueue = spawn_player(home, enqueue_arguments, FALSE);
-	wait_for_clean_exit(enqueue);
-	wait_for_length(2);
-	assert_playlist_file(0, first);
-	assert_playlist_file(1, second);
-	wait_for_playing(TRUE);
-
-	stop = spawn_player(home, stop_arguments, FALSE);
-	wait_for_clean_exit(stop);
-	wait_for_playing(FALSE);
-
 	test_terminate_child(child);
 	test_remove_tree(home);
 	g_free(home);
@@ -423,15 +335,15 @@ int main(int argc, char **argv)
 	socket_path = g_strdup_printf("%s/xmms_%s.0", runtime_root,
 				      g_get_user_name());
 	g_test_init(&argc, &argv, NULL);
+	/* The startup enqueue and session-targeted remote enqueue scenarios
+	 * moved to tests/pytest/test_remote_enqueue.py; these native cases
+	 * keep the deny-self-socket playback check and the playqueue
+	 * assertions, which the helper client cannot observe. */
 	g_assert_true(test_start_xvfb("1280x1024x24", &xvfb_pid, &display_name));
 	g_test_add_func("/cmdline-launch/open-and-play-without-self-socket",
 			test_open_and_play_startup_files_without_self_socket);
-	g_test_add_func("/cmdline-launch/enqueue-and-play-at-tail",
-			test_enqueue_and_play_startup_file_at_tail);
 	g_test_add_func("/cmdline-launch/queue-startup-file",
 			test_queue_startup_file_without_playing);
-	g_test_add_func("/cmdline-launch/session-targeted-stays-remote",
-			test_session_targeted_invocation_stays_remote);
 	{
 		gint result = g_test_run();
 

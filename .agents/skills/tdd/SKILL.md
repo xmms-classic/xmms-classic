@@ -15,16 +15,31 @@ then repeat. Refactoring belongs to review, not the red -> green cycle.
   seams and prior art. Tests verify public behavior, not internal helpers.
 - Confirm the seam with the user when it is not already agreed. Prefer
   existing plugin, harness, command, or model seams over new test-only APIs.
-- Tests live in `tests/`, register in `tests/meson.build`, and update
-  `tests/expected-inventory.json` if the inventory expects them. Regression
-  tests belong with the behavior they protect.
+- Choose the test layer from `docs/test-classification.md`. Black-box CLI,
+  process, filesystem, control-socket, X-display, UI and generated-media
+  scenarios are pytest cases under `tests/pytest/`; keep native C/GLib tests
+  for ownership, ABI, callbacks, GTK threading, pacing, low-level structures,
+  byte-exact pixel/audio, sanitizer internals and tooling contracts. Split a
+  native driver by keeping the byte-exact parity check native.
+- Register every test in `tests/meson.build` and update
+  `tests/expected-inventory.json` (matching suites, policy, `required_cases`,
+  `exact_cases` and skip rules) plus `docs/test-classification.md`/`.json` when
+  the classification changes. Test-only build targets are
+  `build_by_default: false` and every built executable, plugin stage or fixture
+  a test consumes belongs in its `depends:` list. Follow
+  `docs/TESTING.md#adding-a-python-scenario-and-case-path` for pytest file
+  layout, stable case paths, fixtures/helpers and inventory checks.
 - Run focused checks with:
   ```sh
   just test <test-name> [<test-name> ...]
   just test          # canonical smoke suite when no focused test fits
   just lint          # Cppcheck when C changed plus changed-code checks
   ```
-  The project is Meson-only; do not restore Autotools compatibility.
+  `just test` freshens on-demand artifacts before the bounded `--no-rebuild`
+  run and requires the provisioned locked uv pytest environment. Python
+  scenarios run only through `tools/provision-pytest-env.sh` / `.venv` and
+  `tests/pytest/run-cases.sh`; never call a global `pytest` or edit `uv.lock`
+  by hand. The project is Meson-only; do not restore Autotools compatibility.
 - Use `just checks-for-diff` to choose checks by changed-path scope. Docs
   changes skip player gates and proofread instead; agent-tooling changes run
   their standalone tests. Never skip a reproducible failure.

@@ -17,6 +17,13 @@
 /.pi/npm/
 .repomix/
 
+# uv-managed pytest environment and its provisioning lock (worktree-local, never committed)
+/.venv/
+/.venv.lock
+
+# uv wheel/interpreter cache used by CI provisioning
+/.uv-cache/
+
 # Beads / Dolt files (added by bd init)
 .beads/issues.jsonl
 .dolt/

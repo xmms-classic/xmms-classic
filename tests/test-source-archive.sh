@@ -137,6 +137,20 @@ require_text tools/source-archive.sh 'tools/test-report.py' \
 	'reports archive test failures with the shared result reporter'
 require_text tools/source-archive.sh 'logs preserved in' \
 	'prints the preserved evidence location'
+require_text tools/source-archive.sh 'meson-logs-final' \
+	'stages meson-logs before the cleanup phase deletes the build tree'
+require_text tools/source-archive.sh 'provision-pytest-env.sh' \
+	'provisions the locked pytest environment for full archive verification'
+require_text tools/source-archive.sh 'XMMS_PYTEST_VENV_DIR="$verify_tmp/venv"' \
+	'places the archive pytest environment outside the extracted source'
+require_text tools/source-archive.sh 'export XMMS_PYTEST_VENV_DIR' \
+	'exports the archive pytest environment to the extracted test selection'
+require_text .github/workflows/nightly.yml 'tools/ci-provision-pytest.sh' \
+	'provisions the locked pytest environment before the nightly test suite'
+require_text .github/workflows/nightly.yml 'uv-cache' \
+	'caches the uv wheel cache for offline warm runs'
+require_text .github/workflows/release-gates.yml 'tools/ci-provision-pytest.sh' \
+	'provisions the locked pytest environment before archive verification'
 require_text .github/workflows/release-gates.yml 'tools/source-archive.sh' \
 	'runs offline archive verification in release gates'
 require_text .github/workflows/release-gates.yml 'gates (noble pinned image)' \
@@ -240,9 +254,20 @@ EOF
 	: > "$root/tools/check-cppcheck-suppressions.py"
 	: > "$root/tools/cppcheck-suppressions.txt"
 	cp "$tools/meson-test-selection.sh" "$root/tools/meson-test-selection.sh"
+	cp "$tools/ensure-test-artifacts.sh" "$root/tools/ensure-test-artifacts.sh"
+	cp "$tools/test-selection-targets.py" "$root/tools/test-selection-targets.py"
 	cp "$tools/test-report.py" "$root/tools/test-report.py"
+	# The locked pytest environment files ship in real archives and full
+	# verification provisions from them offline (xmms-classic-tzkp.3.3).
+	cp "$srcdir/pyproject.toml" "$root/pyproject.toml"
+	cp "$srcdir/uv.lock" "$root/uv.lock"
+	cp "$tools/provision-pytest-env.sh" "$root/tools/provision-pytest-env.sh"
+	mkdir -p "$root/tests/pytest"
+	cp "$srcdir/tests/pytest/tap_runner.py" "$root/tests/pytest/tap_runner.py"
 	chmod +x "$root/tools/run-c-lint.sh" "$root/tools/source-archive.sh" \
-		"$root/tools/meson-test-selection.sh" "$root/tools/test-report.py"
+		"$root/tools/meson-test-selection.sh" \
+		"$root/tools/ensure-test-artifacts.sh" \
+		"$root/tools/test-report.py"
 	printf 'int main(void) { return 0; }\n' > "$root/xmms/player.c"
 	printf 'int main(void) { return 0; }\n' > "$root/wmxmms/wmxmms.c"
 	printf 'int main(void) { return 0; }\n' > "$root/prefs/prefs.c"
@@ -324,6 +349,19 @@ if [ "$rc" -eq 0 ] &&
 else
 	not_ok "source archive verification passes a clean fixture (rc $rc)"
 	printf '%s\n' "$out" >&2
+fi
+
+preserved_testlog=$(find "$dir/archive-logs" -path '*/meson-logs/testlog.json' -print | head -n 1)
+if [ -n "$preserved_testlog" ] && python3 -c '
+import json, sys
+with open(sys.argv[1]) as handle:
+	json.load(handle)
+' "$preserved_testlog" 2>/dev/null &&
+	grep -Fq 'fixture-test' "$preserved_testlog"; then
+	ok 'successful archive verification preserves meson-logs/testlog.json'
+else
+	not_ok 'successful archive verification preserves meson-logs/testlog.json'
+	printf 'preserved testlog: %s\n' "${preserved_testlog:-missing}" >&2
 fi
 
 # An unrelated drag assertion must not abort PR archive validation, and it

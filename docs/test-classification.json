@@ -1,0 +1,3964 @@
+{
+  "version": 1,
+  "ticket": "xmms-classic-tzkp.1.2",
+  "basis": "meson introspect --tests (configured build) joined with tests/expected-inventory.json by test name",
+  "summary": {
+    "native": 194,
+    "pytest": 41,
+    "split": 0
+  },
+  "native_retention": [
+    "Ownership, lifetime and cleanup of core objects and processes.",
+    "Plugin ABI, linkage, registry freezing and protocol framing.",
+    "Callbacks, GTK main-context threading and widget internals.",
+    "Real-time clock, pacing, backpressure and bounded-read workloads.",
+    "Low-level structures, byte-exact pixel and audio expectations.",
+    "Sanitizer and Valgrind internals.",
+    "Build, lint, runner and packaging tooling contracts."
+  ],
+  "verification_gaps": [
+    "closed: prefs-save slow-apply-close abort: closed-peer control writes now return quietly without a fatal warning, and /prefs-save/slow-apply-close is a required case in test-prefs-save-local.",
+    "closed: output-pacing required-skip: test-output-pacing runs both required cases against the simulated output fixture and fails instead of skipping when pacing fails; only an absent ALSA plugin still skips the registration.",
+    "closed: archive testlog.json: source-archive stages meson-logs/*.json including testlog.json before cleanup, and the nightly archive check reads */meson-logs/testlog.json."
+  ],
+  "batches": [
+    {
+      "id": "B1",
+      "name": "CLI launch and remote enqueue",
+      "tests": [
+        "test-cmdline-launch",
+        "test-bare-launch",
+        "test-two-core-launch",
+        "test-prefs-launch",
+        "test-hidpi-startup",
+        "test-profile-coexistence",
+        "test-wmxmms-dock"
+      ],
+      "rationale": "Black-box launch and CLI scenario observable from the spawned player process, its files and the control socket",
+      "start": "tests/pytest/test_cli.py, test_bare_launch.py, test_profile_launch.py, test_remote_enqueue.py, test_profile_coexistence.py, test_two_core_launch.py, test_prefs_launch.py, test_hidpi_startup.py and test_wmxmms_dock.py; test-cmdline-launch retains the native deny-self-socket and playqueue cases, and test-wmxmms-playback stays native.",
+      "verify": "Completed; verify with the locked uv environment and on-demand test targets: just test <pytest-name>, then sh tools/ci-steps.sh meson-test build/ci full before closing a batch."
+    },
+    {
+      "id": "B2",
+      "name": "Shell-driven window scenarios",
+      "tests": [
+        "test-dock-resnap",
+        "test-window-drag",
+        "test-window-cover-drag",
+        "test-window-positions",
+        "test-window-startup-e2e",
+        "test-window-startup-e2e-representative",
+        "test-window-startup-scale-e2e",
+        "test-window-recovery-e2e",
+        "test-window-recovery-behavior-e2e",
+        "test-window-monitor-recovery-e2e",
+        "test-first-drag-e2e",
+        "test-first-drag-e2e-representative",
+        "test-placement-cancel-e2e",
+        "test-placement-cancel-e2e-representative",
+        "test-coverviewerxp-resize",
+        "test-coverviewerxp-resize-representative",
+        "test-coverviewerxp-snap",
+        "test-coverviewerxp-snap-representative",
+        "test-cvr-default-e2e",
+        "test-cvr-default-layout-e2e",
+        "test-cvr-default-layout-e2e-representative",
+        "test-cvr-upgrade-e2e",
+        "test-enlarge-wm-layout",
+        "test-playlist-snap",
+        "test-scale-layout-restart",
+        "test-scale-manual-match",
+        "test-scale-seams"
+      ],
+      "rationale": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moved to pytest.",
+      "start": "tests/pytest/ window, geometry, dock-resnap, drag, placement, recovery and CoverViewerXP snap/resize scenario files; test-cvr-default-e2e, test-cvr-default-layout-e2e, test-cvr-default-layout-e2e-representative and test-cvr-upgrade-e2e stay native after source review.",
+      "verify": "Completed; verify with the locked uv environment and on-demand test targets: just test <pytest-name>, then sh tools/ci-steps.sh meson-test build/ci full before closing a batch."
+    },
+    {
+      "id": "B3",
+      "name": "Menus, dialogs, popups and preferences UI",
+      "tests": [
+        "test-save-dialog",
+        "test-popup-interaction",
+        "test-eq-presets-popup",
+        "test-jtf-search-ui",
+        "test-jtf-search-ui-representative",
+        "test-menu-flyout",
+        "test-menu-flyout-edge",
+        "test-menu-popup",
+        "test-popup-position",
+        "test-keyboard-shortcuts",
+        "test-filebrowser",
+        "test-prefplugin",
+        "test-prefplugin-buttons",
+        "test-prefplugin-poll",
+        "test-prefplugin-vis-client",
+        "test-prefs-general-reload",
+        "test-prefs-preset-live",
+        "test-plugin-config-saves",
+        "test-plugin-config-saves-alsa",
+        "test-plugin-config-saves-opengl",
+        "test-vis-window-keep-awake"
+      ],
+      "rationale": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moved to pytest.",
+      "start": "tests/pytest/test_save_dialog.py, test_popup_interaction.py, test_eq_presets_popup.py, test_jtf_search_ui.py, test_jtf_search_ui_representative.py, test_keyboard_shortcuts.py and test_prefs_preset_live.py; test-menu-flyout, test-menu-flyout-edge, test-menu-popup, test-popup-position, test-filebrowser, test-prefplugin*, test-prefs-general-reload, test-plugin-config-saves* and test-vis-window-keep-awake stay native after source review.",
+      "verify": "Completed; verify with the locked uv environment and on-demand test targets: just test <pytest-name>, then sh tools/ci-steps.sh meson-test build/ci full before closing a batch."
+    },
+    {
+      "id": "B4",
+      "name": "Media and file-info black-box scenarios",
+      "tests": [],
+      "rationale": "Reclassified native after source review: the ffaudio and file-info drivers call in-process plugin/GTK/work APIs or assert byte-exact PCM, so they stayed native.",
+      "start": "no pytest migration; the ffaudio/file-info drivers remain native because they exercise in-process plugin/GTK/work APIs or byte-exact PCM.",
+      "verify": "Completed; verify with the locked uv environment and on-demand test targets: just test <pytest-name>, then sh tools/ci-steps.sh meson-test build/ci full before closing a batch."
+    },
+    {
+      "id": "B5",
+      "name": "Split follow-ups: keep pixel parity native",
+      "tests": [
+        "test-playlist-wheel",
+        "test-vis-launch"
+      ],
+      "rationale": "Split: the spawn-and-interact part moved to pytest; the byte-exact pixel or frame parity assertions stayed native in C.",
+      "start": "tests/pytest/test_vis_launch.py and tests/pytest/test_playlist_wheel.py carry the spawn-and-interact cases; test-vis-launch-parity (tests/test-vis-launch.c) and test-playlist-wheel-parity (tests/test-playlist-wheel.c) keep native pixel parity.",
+      "verify": "Completed; verify with the locked uv environment and on-demand test targets: just test <pytest-name>, then sh tools/ci-steps.sh meson-test build/ci full before closing a batch."
+    }
+  ],
+  "tests": [
+    {
+      "name": "test-abi-compat",
+      "target": "tests/test-abi-compat.sh",
+      "kind": "script",
+      "suites": [
+        "audio",
+        "audio-fast",
+        "audio-full",
+        "audio-standard",
+        "plugins",
+        "portability"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Build, lint, runner or packaging tooling contract; not player behavior; stays in Meson or shell.",
+      "batch": ""
+    },
+    {
+      "name": "test-alsa-mixer-probe",
+      "target": "sh",
+      "kind": "python",
+      "suites": [
+        "audio",
+        "audio-full",
+        "audio-standard",
+        "unit"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Real audio device probe or volume round-trip; physical devices stay out of routine verification; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-alsa-volume",
+      "target": "build/classify/tests/test-alsa-volume",
+      "kind": "binary",
+      "suites": [
+        "audio",
+        "audio-full",
+        "audio-standard",
+        "unit"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Real audio device probe or volume round-trip; physical devices stay out of routine verification; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-app-icon",
+      "target": "build/classify/tests/test-app-icon",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "pixel",
+        "ui"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Byte-exact pixel parity, skin painting or render output; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-architecture-guard",
+      "target": "python3",
+      "kind": "python",
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-audio-artwork",
+      "target": "build/classify/tests/test-audio-artwork",
+      "kind": "binary",
+      "suites": [
+        "audio",
+        "audio-fast",
+        "audio-full",
+        "audio-standard",
+        "unit"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Decoder, format-policy or output pipeline internals with byte-exact audio expectations; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-audio-fixtures",
+      "target": "build/classify/tests/test-audio-fixtures",
+      "kind": "binary",
+      "suites": [
+        "audio",
+        "audio-corrupt",
+        "audio-fast",
+        "audio-full",
+        "audio-standard",
+        "unit"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Decoder, format-policy or output pipeline internals with byte-exact audio expectations; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-audio-hardware",
+      "target": "tests/test-audio-hardware.sh",
+      "kind": "script",
+      "suites": [
+        "packaging",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 300,
+      "flags": [
+        "--timeout",
+        "290"
+      ],
+      "classification": "native",
+      "reason": "Build, lint, runner or packaging tooling contract; not player behavior; stays in Meson or shell.",
+      "batch": ""
+    },
+    {
+      "name": "test-audio-library",
+      "target": "build/classify/tests/test-audio-library",
+      "kind": "binary",
+      "suites": [
+        "audio",
+        "audio-full",
+        "audio-standard",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Decoder, format-policy or output pipeline internals with byte-exact audio expectations; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-audio-output",
+      "target": "build/classify/tests/test-audio-output",
+      "kind": "binary",
+      "suites": [
+        "audio",
+        "audio-fast",
+        "audio-full",
+        "audio-output",
+        "audio-standard",
+        "integration"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Decoder, format-policy or output pipeline internals with byte-exact audio expectations; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-audio-sanitizer",
+      "target": "build/classify/tests/test-audio-sanitizer",
+      "kind": "binary",
+      "suites": [
+        "audio-stress"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Decoder, format-policy or output pipeline internals with byte-exact audio expectations; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-audio-stress",
+      "target": "build/classify/tests/test-audio-stress",
+      "kind": "binary",
+      "suites": [
+        "audio-stress"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Decoder, format-policy or output pipeline internals with byte-exact audio expectations; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-audio-tags",
+      "target": "build/classify/tests/test-audio-tags",
+      "kind": "binary",
+      "suites": [
+        "audio",
+        "audio-corrupt",
+        "audio-fast",
+        "audio-full",
+        "audio-standard",
+        "unit"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Decoder, format-policy or output pipeline internals with byte-exact audio expectations; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-bare-launch",
+      "target": "tests/pytest/test_bare_launch.py",
+      "kind": "pytest",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb",
+        "--keep-wayland"
+      ],
+      "classification": "pytest",
+      "reason": "Black-box launch and CLI scenario observable from the spawned player process, its files and the control socket; migrated to pytest.",
+      "batch": "B1"
+    },
+    {
+      "name": "test-bitmap-font",
+      "target": "build/classify/tests/test-bitmap-font",
+      "kind": "binary",
+      "suites": [
+        "ui",
+        "unit"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "native",
+      "reason": "In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-blur-scope-render",
+      "target": "build/classify/plugins/Visualization/libbscope.so",
+      "kind": "binary",
+      "suites": [
+        "pixel",
+        "plugins",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--require"
+      ],
+      "classification": "native",
+      "reason": "Byte-exact pixel parity, skin painting or render output; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-build-parity",
+      "target": "tests/test-build-parity.sh",
+      "kind": "script",
+      "suites": [
+        "integration",
+        "packaging",
+        "portability"
+      ],
+      "policy": "required",
+      "timeout": 300,
+      "flags": [
+        "--timeout",
+        "290"
+      ],
+      "classification": "native",
+      "reason": "Build, lint, runner or packaging tooling contract; not player behavior; stays in Meson or shell.",
+      "batch": ""
+    },
+    {
+      "name": "test-c-lint",
+      "target": "tests/test-c-lint.sh",
+      "kind": "script",
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 300,
+      "flags": [
+        "--timeout",
+        "290"
+      ],
+      "classification": "native",
+      "reason": "Build, lint, runner or packaging tooling contract; not player behavior; stays in Meson or shell.",
+      "batch": ""
+    },
+    {
+      "name": "test-charset-repair",
+      "target": "build/classify/tests/test-charset-repair",
+      "kind": "binary",
+      "suites": [
+        "smoke",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Decoder, format-policy or output pipeline internals with byte-exact audio expectations; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-christmas-tree-audio",
+      "target": "build/classify/tests/test-christmas-tree-audio",
+      "kind": "binary",
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-christmas-tree-effects",
+      "target": "build/classify/tests/test-christmas-tree-effects",
+      "kind": "binary",
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-christmas-tree-fallback",
+      "target": "build/classify/plugins/VisClient/libchristmas_santa_dj_vis.so",
+      "kind": "binary",
+      "suites": [
+        "pixel",
+        "plugins"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--require"
+      ],
+      "classification": "native",
+      "reason": "Byte-exact pixel parity, skin painting or render output; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-christmas-tree-gltf",
+      "target": "build/classify/tests/test-christmas-tree-gltf",
+      "kind": "binary",
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-ci-wait",
+      "target": "tests/test-ci-wait.sh",
+      "kind": "script",
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 300,
+      "flags": [
+        "--timeout",
+        "290"
+      ],
+      "classification": "native",
+      "reason": "Build, lint, runner or packaging tooling contract; not player behavior; stays in Meson or shell.",
+      "batch": ""
+    },
+    {
+      "name": "test-cleanup-legacy-autotools",
+      "target": "tests/test-cleanup-legacy-autotools.sh",
+      "kind": "script",
+      "suites": [
+        "integration"
+      ],
+      "policy": "required",
+      "timeout": 300,
+      "flags": [
+        "--timeout",
+        "290"
+      ],
+      "classification": "native",
+      "reason": "Build, lint, runner or packaging tooling contract; not player behavior; stays in Meson or shell.",
+      "batch": ""
+    },
+    {
+      "name": "test-cleanup-merged",
+      "target": "tests/test-cleanup-merged.sh",
+      "kind": "script",
+      "suites": [
+        "integration"
+      ],
+      "policy": "required",
+      "timeout": 300,
+      "flags": [
+        "--timeout",
+        "290"
+      ],
+      "classification": "native",
+      "reason": "Build, lint, runner or packaging tooling contract; not player behavior; stays in Meson or shell.",
+      "batch": ""
+    },
+    {
+      "name": "test-cmdline-launch",
+      "target": "build/classify/tests/test-cmdline-launch",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Reduced native cases: deny-self-socket playback check and playqueue assertions observe state a subprocess helper cannot reach.",
+      "batch": "-"
+    },
+    {
+      "name": "test-cmdline-local",
+      "target": "build/classify/tests/test-cmdline-local",
+      "kind": "binary",
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-comment-guard",
+      "target": "tests/test-comment-guard.sh",
+      "kind": "script",
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Build, lint, runner or packaging tooling contract; not player behavior; stays in Meson or shell.",
+      "batch": ""
+    },
+    {
+      "name": "test-config-eq",
+      "target": "build/classify/tests/test-config-eq",
+      "kind": "binary",
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-config-persist",
+      "target": "build/classify/tests/test-config-persist",
+      "kind": "binary",
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-config-persist-recovery",
+      "target": "build/classify/tests/test-config-persist-recovery",
+      "kind": "binary",
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-config-sync",
+      "target": "build/classify/tests/test-config-sync",
+      "kind": "binary",
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-controlsocket-eq",
+      "target": "build/classify/tests/test-controlsocket-eq",
+      "kind": "binary",
+      "suites": [
+        "integration"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Production controlsocket or prefs-client dispatch driven in-process over a real or stub socket; framing and ABI stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-coverviewerxp",
+      "target": "build/classify/tests/test-coverviewerxp",
+      "kind": "binary",
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-coverviewerxp-resize",
+      "target": "tests/pytest/test_coverviewerxp_resize.py",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb",
+        "--geometry"
+      ],
+      "classification": "pytest",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; migrated to pytest.",
+      "batch": "B2"
+    },
+    {
+      "name": "test-coverviewerxp-resize-representative",
+      "target": "tests/pytest/test_coverviewerxp_resize_representative.py",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb",
+        "--geometry"
+      ],
+      "classification": "pytest",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; migrated to pytest.",
+      "batch": "B2"
+    },
+    {
+      "name": "test-coverviewerxp-snap",
+      "target": "tests/pytest/test_coverviewerxp_snap.py",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb",
+        "--geometry"
+      ],
+      "classification": "pytest",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; migrated to pytest.",
+      "batch": "B2"
+    },
+    {
+      "name": "test-coverviewerxp-snap-representative",
+      "target": "tests/pytest/test_coverviewerxp_snap_representative.py",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb",
+        "--geometry"
+      ],
+      "classification": "pytest",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; migrated to pytest.",
+      "batch": "B2"
+    },
+    {
+      "name": "test-ctrlproto",
+      "target": "build/classify/tests/test-ctrlproto",
+      "kind": "binary",
+      "suites": [
+        "smoke",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Production controlsocket or prefs-client dispatch driven in-process over a real or stub socket; framing and ABI stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-ctrlserver",
+      "target": "build/classify/tests/test-ctrlserver",
+      "kind": "binary",
+      "suites": [
+        "integration"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Production controlsocket or prefs-client dispatch driven in-process over a real or stub socket; framing and ABI stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-ctrlserver-registry",
+      "target": "build/classify/tests/test-ctrlserver-registry",
+      "kind": "binary",
+      "suites": [
+        "integration"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Production controlsocket or prefs-client dispatch driven in-process over a real or stub socket; framing and ABI stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-ctrlserver-vis",
+      "target": "build/classify/tests/test-ctrlserver-vis",
+      "kind": "binary",
+      "suites": [
+        "integration"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Production controlsocket or prefs-client dispatch driven in-process over a real or stub socket; framing and ABI stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-ctrlsocket",
+      "target": "build/classify/tests/test-ctrlsocket",
+      "kind": "binary",
+      "suites": [
+        "integration"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Production controlsocket or prefs-client dispatch driven in-process over a real or stub socket; framing and ABI stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-ctrlsocket-address",
+      "target": "build/classify/tests/test-ctrlsocket-address",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "smoke"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Production controlsocket or prefs-client dispatch driven in-process over a real or stub socket; framing and ABI stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-cvr-close-lifecycle",
+      "target": "build/classify/tests/test-cvr-close-lifecycle",
+      "kind": "binary",
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "native",
+      "reason": "In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-cvr-default",
+      "target": "build/classify/tests/test-cvr-default",
+      "kind": "binary",
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-cvr-default-e2e",
+      "target": "build/classify/plugins/General/libcoverviewerxp.so",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb",
+        "--require"
+      ],
+      "classification": "native",
+      "reason": "Reads and writes player configuration through internal libxmms xmms_cfg_* APIs and links cvr_default, ctrlproto and config objects; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-cvr-default-layout",
+      "target": "build/classify/tests/test-cvr-default-layout",
+      "kind": "binary",
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-cvr-default-layout-e2e",
+      "target": "build/classify/plugins/General/libcoverviewerxp.so",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb",
+        "--require"
+      ],
+      "classification": "native",
+      "reason": "Asserts configuration and plugin state through internal libxmms xmms_cfg_* and cvr_default APIs; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-cvr-default-layout-e2e-representative",
+      "target": "build/classify/plugins/General/libcoverviewerxp.so",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb",
+        "--require"
+      ],
+      "classification": "native",
+      "reason": "Asserts configuration and plugin state through internal libxmms xmms_cfg_* and cvr_default APIs; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-cvr-manager",
+      "target": "build/classify/tests/test-cvr-manager",
+      "kind": "binary",
+      "suites": [
+        "unit"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "native",
+      "reason": "In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-cvr-menu-popover",
+      "target": "build/classify/tests/test-cvr-menu-popover",
+      "kind": "binary",
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "native",
+      "reason": "In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-cvr-settings-dialog",
+      "target": "build/classify/tests/test-cvr-settings-dialog",
+      "kind": "binary",
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "native",
+      "reason": "In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-cvr-upgrade",
+      "target": "build/classify/tests/test-cvr-upgrade",
+      "kind": "binary",
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-cvr-upgrade-e2e",
+      "target": "build/classify/plugins/General/libcoverviewerxp.so",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb",
+        "--require"
+      ],
+      "classification": "native",
+      "reason": "Uses internal ctrlproto, xmmsctrl_internal, xmms_cfg_* and cvr_default C APIs to seed and inspect state; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-dev-just",
+      "target": "tests/test-dev-just.sh",
+      "kind": "script",
+      "suites": [
+        "integration"
+      ],
+      "policy": "required",
+      "timeout": 300,
+      "flags": [
+        "--timeout",
+        "290"
+      ],
+      "classification": "native",
+      "reason": "Build, lint, runner or packaging tooling contract; not player behavior; stays in Meson or shell.",
+      "batch": ""
+    },
+    {
+      "name": "test-dev-scheduler",
+      "target": "tests/test-dev-scheduler.sh",
+      "kind": "script",
+      "suites": [
+        "integration"
+      ],
+      "policy": "required",
+      "timeout": 300,
+      "flags": [
+        "--timeout",
+        "290"
+      ],
+      "classification": "native",
+      "reason": "Build, lint, runner or packaging tooling contract; not player behavior; stays in Meson or shell.",
+      "batch": ""
+    },
+    {
+      "name": "test-diagnostics",
+      "target": "tests/test-diagnostics.sh",
+      "kind": "script",
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 300,
+      "flags": [
+        "--timeout",
+        "290"
+      ],
+      "classification": "native",
+      "reason": "Build, lint, runner or packaging tooling contract; not player behavior; stays in Meson or shell.",
+      "batch": ""
+    },
+    {
+      "name": "test-disk-writer-naming",
+      "target": "build/classify/tests/test-disk-writer-naming",
+      "kind": "binary",
+      "suites": [
+        "audio",
+        "audio-full",
+        "audio-standard",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Decoder, format-policy or output pipeline internals with byte-exact audio expectations; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-dock-move",
+      "target": "build/classify/tests/test-dock-move",
+      "kind": "binary",
+      "suites": [
+        "ui",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "native",
+      "reason": "In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-dock-resnap",
+      "target": "tests/pytest/test_dock_resnap.py",
+      "kind": "pytest",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "pytest",
+      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; migrated to pytest.",
+      "batch": "B2"
+    },
+    {
+      "name": "test-dual-ci",
+      "target": "tests/test-dual-ci.sh",
+      "kind": "script",
+      "suites": [
+        "integration",
+        "portability"
+      ],
+      "policy": "required",
+      "timeout": 300,
+      "flags": [
+        "--timeout",
+        "290"
+      ],
+      "classification": "native",
+      "reason": "Build, lint, runner or packaging tooling contract; not player behavior; stays in Meson or shell.",
+      "batch": ""
+    },
+    {
+      "name": "test-enlarge-wm-layout",
+      "target": "tests/pytest/test_enlarge_wm_layout.py",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb",
+        "--geometry"
+      ],
+      "classification": "pytest",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; migrated to pytest.",
+      "batch": "B2"
+    },
+    {
+      "name": "test-eq-display",
+      "target": "build/classify/tests/test-eq-display",
+      "kind": "binary",
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-eq-preset-export",
+      "target": "build/classify/tests/test-eq-preset-export",
+      "kind": "binary",
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-eq-preset-groups",
+      "target": "build/classify/tests/test-eq-preset-groups",
+      "kind": "binary",
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-eq-preset-helpers",
+      "target": "build/classify/tests/test-eq-preset-helpers",
+      "kind": "binary",
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-eq-preset-incomplete",
+      "target": "build/classify/tests/test-eq-preset-incomplete",
+      "kind": "binary",
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-eq-presets-isolation",
+      "target": "sh",
+      "kind": "python",
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-eq-presets-popup",
+      "target": "tests/pytest/test_eq_presets_popup.py",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "pytest",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; migrated to pytest.",
+      "batch": "B3"
+    },
+    {
+      "name": "test-eq-state",
+      "target": "build/classify/tests/test-eq-state",
+      "kind": "binary",
+      "suites": [
+        "smoke",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-eq-store-migration",
+      "target": "build/classify/tests/test-eq-store-migration",
+      "kind": "binary",
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-eq-winamp-codec",
+      "target": "build/classify/tests/test-eq-winamp-codec",
+      "kind": "binary",
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-eq-winamp-defaults",
+      "target": "build/classify/tests/test-eq-winamp-defaults",
+      "kind": "binary",
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-equalizer-presets",
+      "target": "build/classify/tests/test-equalizer-presets",
+      "kind": "binary",
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-equalizer-window",
+      "target": "build/classify/tests/test-equalizer-window",
+      "kind": "binary",
+      "suites": [
+        "ui",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-ffaudio",
+      "target": "build/classify/tests/test-ffaudio",
+      "kind": "binary",
+      "suites": [
+        "audio",
+        "audio-corrupt",
+        "audio-fast",
+        "audio-full",
+        "audio-output",
+        "audio-standard",
+        "integration"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Decoder, format-policy or output pipeline internals with byte-exact audio expectations; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-ffaudio-bounded",
+      "target": "build/classify/tests/test-ffaudio-bounded",
+      "kind": "binary",
+      "suites": [
+        "audio",
+        "audio-full",
+        "integration"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Decoder, format-policy or output pipeline internals with byte-exact audio expectations; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-ffaudio-configure",
+      "target": "build/classify/tests/test-ffaudio-configure",
+      "kind": "binary",
+      "suites": [
+        "audio",
+        "audio-fast",
+        "audio-full",
+        "audio-standard",
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "native",
+      "reason": "In-process GTK configure dialog defaults, edits and validation; GTK widget internals stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-ffaudio-file-info",
+      "target": "build/classify/tests/test-ffaudio-file-info",
+      "kind": "binary",
+      "suites": [
+        "audio",
+        "audio-fast",
+        "audio-full",
+        "audio-standard",
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "native",
+      "reason": "In-process ffaudio File Info dialog and generated metadata fixtures; plugin and GTK widget internals stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-ffaudio-format-policy",
+      "target": "build/classify/tests/test-ffaudio-format-policy",
+      "kind": "binary",
+      "suites": [
+        "audio-stress"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Decoder, format-policy or output pipeline internals with byte-exact audio expectations; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-ffaudio-network",
+      "target": "build/classify/tests/test-ffaudio-network",
+      "kind": "binary",
+      "suites": [
+        "audio",
+        "audio-fast",
+        "audio-full",
+        "audio-standard",
+        "integration"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Decoder, format-policy or output pipeline internals with byte-exact audio expectations; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-ffaudio-ownership",
+      "target": "build/classify/tests/test-ffaudio-ownership",
+      "kind": "binary",
+      "suites": [
+        "audio",
+        "audio-fast",
+        "audio-full",
+        "audio-standard",
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "native",
+      "reason": "In-process plugin registry ownership and enabled/disabled input claimant selection; ownership and lifetime stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-ffaudio-playlist",
+      "target": "build/classify/tests/test-ffaudio-playlist",
+      "kind": "binary",
+      "suites": [
+        "audio",
+        "audio-corrupt",
+        "audio-fast",
+        "audio-full",
+        "audio-output",
+        "audio-standard",
+        "integration"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Decoder, format-policy or output pipeline internals with byte-exact audio expectations; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-ffaudio-variations",
+      "target": "build/classify/tests/test-ffaudio-variations",
+      "kind": "binary",
+      "suites": [
+        "audio",
+        "audio-corrupt",
+        "audio-fast",
+        "audio-full",
+        "audio-standard",
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "native",
+      "reason": "In-process input plugin decode and byte-exact PCM comparison across generated variations; byte-exact audio stays native.",
+      "batch": ""
+    },
+    {
+      "name": "test-ffmpeg-builds",
+      "target": "tests/test-ffmpeg-builds.sh",
+      "kind": "script",
+      "suites": [
+        "audio",
+        "audio-full",
+        "portability",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Build, lint, runner or packaging tooling contract; not player behavior; stays in Meson or shell.",
+      "batch": ""
+    },
+    {
+      "name": "test-ffmpeg-decoder",
+      "target": "build/classify/tests/test-ffmpeg-decoder",
+      "kind": "binary",
+      "suites": [
+        "audio",
+        "audio-fast",
+        "audio-full",
+        "audio-standard",
+        "unit"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Decoder, format-policy or output pipeline internals with byte-exact audio expectations; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-ffmpeg-probe",
+      "target": "build/classify/tests/test-ffmpeg-probe",
+      "kind": "binary",
+      "suites": [
+        "audio",
+        "audio-fast",
+        "audio-full",
+        "audio-standard",
+        "unit"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Decoder, format-policy or output pipeline internals with byte-exact audio expectations; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-file-info-async",
+      "target": "build/classify/tests/test-file-info-async",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "native",
+      "reason": "In-process async file-info work lifecycle, main-context callbacks and late-result rejection; callbacks and GTK threading stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-file-length-guard",
+      "target": "tests/test-file-length-guard.sh",
+      "kind": "script",
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Build, lint, runner or packaging tooling contract; not player behavior; stays in Meson or shell.",
+      "batch": ""
+    },
+    {
+      "name": "test-filebrowser",
+      "target": "build/classify/tests/test-filebrowser",
+      "kind": "binary",
+      "suites": [
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "native",
+      "reason": "In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-first-drag-e2e",
+      "target": "tests/pytest/test_first_drag_e2e.py",
+      "kind": "pytest",
+      "suites": [
+        "integration",
+        "pr-deferred",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb",
+        "--geometry"
+      ],
+      "classification": "pytest",
+      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; migrated to pytest.",
+      "batch": "B2"
+    },
+    {
+      "name": "test-first-drag-e2e-representative",
+      "target": "tests/pytest/test_first_drag_e2e.py",
+      "kind": "pytest",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb",
+        "--geometry"
+      ],
+      "classification": "pytest",
+      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; migrated to pytest.",
+      "batch": "B2"
+    },
+    {
+      "name": "test-font-load",
+      "target": "build/classify/tests/test-font-load",
+      "kind": "binary",
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-general-config",
+      "target": "build/classify/tests/test-general-config",
+      "kind": "binary",
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-golden-parity",
+      "target": "build/classify/tests/test-golden-parity",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "pixel",
+        "ui"
+      ],
+      "policy": "required",
+      "timeout": 300,
+      "flags": [
+        "--timeout",
+        "290"
+      ],
+      "classification": "native",
+      "reason": "Byte-exact pixel parity, skin painting or render output; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-hidpi-scale",
+      "target": "build/classify/tests/test-hidpi-scale",
+      "kind": "binary",
+      "suites": [
+        "ui",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-hidpi-startup",
+      "target": "tests/pytest/test_hidpi_startup.py",
+      "kind": "pytest",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "pytest",
+      "reason": "Black-box launch and CLI scenario observable from the spawned player process, its files and the control socket; migrated to pytest.",
+      "batch": "B1"
+    },
+    {
+      "name": "test-hook-no-build",
+      "target": "tests/test-hook-no-build.sh",
+      "kind": "script",
+      "suites": [
+        "integration",
+        "portability"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Build, lint, runner or packaging tooling contract; not player behavior; stays in Meson or shell.",
+      "batch": ""
+    },
+    {
+      "name": "test-id3-edit",
+      "target": "build/classify/tests/test-id3-edit",
+      "kind": "binary",
+      "suites": [
+        "audio",
+        "audio-full",
+        "audio-standard",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Decoder, format-policy or output pipeline internals with byte-exact audio expectations; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-input-eq-db",
+      "target": "build/classify/tests/test-input-eq-db",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Decoder, format-policy or output pipeline internals with byte-exact audio expectations; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-input-plugin",
+      "target": "build/classify/tests/test-input-plugin",
+      "kind": "binary",
+      "suites": [
+        "audio",
+        "audio-fast",
+        "audio-full",
+        "audio-standard",
+        "integration"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Decoder, format-policy or output pipeline internals with byte-exact audio expectations; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-installed-headers",
+      "target": "tests/test-installed-headers.sh",
+      "kind": "script",
+      "suites": [
+        "integration",
+        "portability"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Build, lint, runner or packaging tooling contract; not player behavior; stays in Meson or shell.",
+      "batch": ""
+    },
+    {
+      "name": "test-intl-generated-sources",
+      "target": "tests/test-intl-generated-sources.sh",
+      "kind": "script",
+      "suites": [
+        "packaging",
+        "portability"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Build, lint, runner or packaging tooling contract; not player behavior; stays in Meson or shell.",
+      "batch": ""
+    },
+    {
+      "name": "test-inventory",
+      "target": "tests/test-inventory.sh",
+      "kind": "script",
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Build, lint, runner or packaging tooling contract; not player behavior; stays in Meson or shell.",
+      "batch": ""
+    },
+    {
+      "name": "test-jtf-search",
+      "target": "build/classify/tests/test-jtf-search",
+      "kind": "binary",
+      "suites": [
+        "smoke",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-jtf-search-ui",
+      "target": "tests/pytest/test_jtf_search_ui.py",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "pytest",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; migrated to pytest.",
+      "batch": "B3"
+    },
+    {
+      "name": "test-jtf-search-ui-representative",
+      "target": "tests/pytest/test_jtf_search_ui_representative.py",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "pytest",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; migrated to pytest.",
+      "batch": "B3"
+    },
+    {
+      "name": "test-keyboard-shortcuts",
+      "target": "tests/pytest/test_keyboard_shortcuts.py",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "pytest",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; migrated to pytest.",
+      "batch": "B3"
+    },
+    {
+      "name": "test-menu-declaration",
+      "target": "build/classify/tests/test-menu-declaration",
+      "kind": "binary",
+      "suites": [
+        "ui",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-menu-flyout",
+      "target": "build/classify/tests/test-menu-flyout",
+      "kind": "binary",
+      "suites": [
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "native",
+      "reason": "In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-menu-flyout-edge",
+      "target": "build/classify/tests/test-menu-flyout-edge",
+      "kind": "binary",
+      "suites": [
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "native",
+      "reason": "In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-menu-popup",
+      "target": "build/classify/tests/test-menu-popup",
+      "kind": "binary",
+      "suites": [
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "native",
+      "reason": "In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-opengl-quit",
+      "target": "tests/pytest/test_opengl_quit.py",
+      "kind": "pytest",
+      "suites": [
+        "integration",
+        "plugins",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb",
+        "--require"
+      ],
+      "classification": "pytest",
+      "reason": "Black-box quit contract observable from the spawned player process, the control socket and the X display; migrated to pytest.",
+      "batch": ""
+    },
+    {
+      "name": "test-opengl-resize",
+      "target": "build/classify/plugins/Visualization/libogl_spectrum.so",
+      "kind": "binary",
+      "suites": [
+        "pixel",
+        "plugins",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--require"
+      ],
+      "classification": "native",
+      "reason": "Byte-exact pixel parity, skin painting or render output; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-output-coherence",
+      "target": "build/classify/tests/test-output-coherence",
+      "kind": "binary",
+      "suites": [
+        "audio",
+        "audio-full",
+        "audio-output",
+        "audio-standard",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Decoder, format-policy or output pipeline internals with byte-exact audio expectations; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-output-convert",
+      "target": "build/classify/tests/test-output-convert",
+      "kind": "binary",
+      "suites": [
+        "audio",
+        "audio-full",
+        "audio-standard",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Decoder, format-policy or output pipeline internals with byte-exact audio expectations; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-output-core",
+      "target": "build/classify/tests/test-output-core",
+      "kind": "binary",
+      "suites": [
+        "audio",
+        "audio-full",
+        "audio-output",
+        "audio-standard",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Decoder, format-policy or output pipeline internals with byte-exact audio expectations; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-output-drain",
+      "target": "build/classify/tests/test-output-drain",
+      "kind": "binary",
+      "suites": [
+        "audio",
+        "audio-full",
+        "audio-output",
+        "audio-standard",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Decoder, format-policy or output pipeline internals with byte-exact audio expectations; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-output-pacing",
+      "target": "build/classify/plugins/Output/libALSA.so",
+      "kind": "binary",
+      "suites": [
+        "audio",
+        "plugins"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--require"
+      ],
+      "classification": "native",
+      "reason": "Decoder, format-policy or output pipeline internals with byte-exact audio expectations; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-outputplugin",
+      "target": "build/classify/tests/test-outputplugin",
+      "kind": "binary",
+      "suites": [
+        "plugins",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Decoder, format-policy or output pipeline internals with byte-exact audio expectations; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-package-commands",
+      "target": "tests/test-package-commands.sh",
+      "kind": "script",
+      "suites": [
+        "packaging"
+      ],
+      "policy": "required",
+      "timeout": 300,
+      "flags": [
+        "--timeout",
+        "290"
+      ],
+      "classification": "native",
+      "reason": "Build, lint, runner or packaging tooling contract; not player behavior; stays in Meson or shell.",
+      "batch": ""
+    },
+    {
+      "name": "test-package-ffaudio",
+      "target": "tests/test-package-ffaudio.sh",
+      "kind": "script",
+      "suites": [
+        "packaging"
+      ],
+      "policy": "required",
+      "timeout": 300,
+      "flags": [
+        "--timeout",
+        "290"
+      ],
+      "classification": "native",
+      "reason": "Build, lint, runner or packaging tooling contract; not player behavior; stays in Meson or shell.",
+      "batch": ""
+    },
+    {
+      "name": "test-package-gate",
+      "target": "tests/test-package-gate.sh",
+      "kind": "script",
+      "suites": [
+        "packaging"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Build, lint, runner or packaging tooling contract; not player behavior; stays in Meson or shell.",
+      "batch": ""
+    },
+    {
+      "name": "test-package-prereqs",
+      "target": "tests/test-package-prereqs.sh",
+      "kind": "script",
+      "suites": [
+        "packaging"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Build, lint, runner or packaging tooling contract; not player behavior; stays in Meson or shell.",
+      "batch": ""
+    },
+    {
+      "name": "test-package-recipes",
+      "target": "tests/test-package-recipes.sh",
+      "kind": "script",
+      "suites": [
+        "packaging"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Build, lint, runner or packaging tooling contract; not player behavior; stays in Meson or shell.",
+      "batch": ""
+    },
+    {
+      "name": "test-pixel-baselines",
+      "target": "tests/test-pixel-baselines.sh",
+      "kind": "script",
+      "suites": [
+        "pixel",
+        "portability"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Build, lint, runner or packaging tooling contract; not player behavior; stays in Meson or shell.",
+      "batch": ""
+    },
+    {
+      "name": "test-placement-cancel-e2e",
+      "target": "tests/pytest/test_placement_cancel_e2e.py",
+      "kind": "pytest",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb",
+        "--require"
+      ],
+      "classification": "pytest",
+      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; migrated to pytest.",
+      "batch": "B2"
+    },
+    {
+      "name": "test-placement-cancel-e2e-representative",
+      "target": "tests/pytest/test_placement_cancel_e2e.py",
+      "kind": "pytest",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb",
+        "--require"
+      ],
+      "classification": "pytest",
+      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; migrated to pytest.",
+      "batch": "B2"
+    },
+    {
+      "name": "test-playlist-font-scale",
+      "target": "build/classify/tests/test-playlist-font-scale",
+      "kind": "binary",
+      "suites": [
+        "ui",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-playlist-identity",
+      "target": "build/classify/tests/test-playlist-identity",
+      "kind": "binary",
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-playlist-model",
+      "target": "build/classify/tests/test-playlist-model",
+      "kind": "binary",
+      "suites": [
+        "audio",
+        "audio-fast",
+        "audio-full",
+        "audio-standard",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Decoder, format-policy or output pipeline internals with byte-exact audio expectations; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-playlist-snap",
+      "target": "tests/pytest/test_playlist_snap.py",
+      "kind": "pytest",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb",
+        "--geometry"
+      ],
+      "classification": "pytest",
+      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; migrated to pytest.",
+      "batch": "B2"
+    },
+    {
+      "name": "test-playlist-wheel",
+      "target": "tests/pytest/test_playlist_wheel.py",
+      "kind": "pytest",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "pytest",
+      "reason": "Black-box playlist wheel and runtime scale window interaction; pixel parity stays native.",
+      "batch": "B5"
+    },
+    {
+      "name": "test-plugin-config-saves",
+      "target": "build/classify/tests/test-plugin-config-saves",
+      "kind": "binary",
+      "suites": [
+        "plugins",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "native",
+      "reason": "In-process plugin ABI test dlopens Output, Effect and Visualization plugins, calls configure/init/write callbacks and asserts byte-exact WAV output and saved config contents; plugin ABI and byte-exact audio stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-plugin-config-saves-alsa",
+      "target": "build/classify/plugins/Output/libALSA.so",
+      "kind": "binary",
+      "suites": [
+        "plugins",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb",
+        "--require"
+      ],
+      "classification": "native",
+      "reason": "In-process plugin ABI test dlopens the ALSA output plugin, drives its configure dialog and asserts saved config contents with GTK widget state; plugin ABI and widget internals stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-plugin-config-saves-opengl",
+      "target": "build/classify/plugins/Visualization/libogl_spectrum.so",
+      "kind": "binary",
+      "suites": [
+        "plugins",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb",
+        "--require"
+      ],
+      "classification": "native",
+      "reason": "In-process plugin ABI test dlopens the OpenGL visualization plugin, drives its configure dialog and asserts saved config contents with GTK widget state; plugin ABI and widget internals stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-plugin-config-writer-guard",
+      "target": "python3",
+      "kind": "python",
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-plugin-dialog",
+      "target": "build/classify/tests/test-plugin-dialog",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "native",
+      "reason": "In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-plugin-linkage",
+      "target": "tests/test-plugin-linkage.sh",
+      "kind": "script",
+      "suites": [
+        "audio",
+        "audio-fast",
+        "audio-full",
+        "audio-standard",
+        "plugins"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Build, lint, runner or packaging tooling contract; not player behavior; stays in Meson or shell.",
+      "batch": ""
+    },
+    {
+      "name": "test-pluginenum",
+      "target": "build/classify/tests/test-pluginenum",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "plugins",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Plugin, vis-host or keep-awake lifecycle, ABI, linkage or D-Bus inhibition internals with mocks; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-popup-interaction",
+      "target": "tests/pytest/test_popup_interaction.py",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "pixel",
+        "ui"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "pytest",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; migrated to pytest.",
+      "batch": "B3"
+    },
+    {
+      "name": "test-popup-position",
+      "target": "build/classify/tests/test-popup-position",
+      "kind": "binary",
+      "suites": [
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "native",
+      "reason": "In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-prefplugin",
+      "target": "build/classify/tests/test-prefplugin",
+      "kind": "binary",
+      "suites": [
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "native",
+      "reason": "In-process GTK preferences page test builds PrefPluginOps with fake callbacks and inspects widget state, selection and commit dispatch; widget internals and callbacks stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-prefplugin-buttons",
+      "target": "build/classify/tests/test-prefplugin-buttons",
+      "kind": "binary",
+      "suites": [
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "native",
+      "reason": "In-process GTK preferences page test builds PrefPluginOps callbacks and asserts Configure and About button rendering; widget internals and callbacks stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-prefplugin-poll",
+      "target": "build/classify/tests/test-prefplugin-poll",
+      "kind": "binary",
+      "suites": [
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "native",
+      "reason": "In-process GTK preferences page test drives async poll timers and fake callbacks against prefplugin_page internals; GTK main-context and callback behavior stays native.",
+      "batch": ""
+    },
+    {
+      "name": "test-prefplugin-vis-client",
+      "target": "build/classify/tests/test-prefplugin-vis-client",
+      "kind": "binary",
+      "suites": [
+        "plugins",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "native",
+      "reason": "In-process GTK preferences page test builds PrefPluginOps fakes and asserts widget tree, checkbox and shared action dispatch for the visualization section; callbacks and widget internals stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-prefs-config",
+      "target": "build/classify/tests/test-prefs-config",
+      "kind": "binary",
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-prefs-config-sync",
+      "target": "build/classify/tests/test-prefs-config-sync",
+      "kind": "binary",
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-prefs-general-reload",
+      "target": "build/classify/tests/test-prefs-general-reload",
+      "kind": "binary",
+      "suites": [
+        "plugins",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "native",
+      "reason": "In-process GTK preferences page test stubs prefs client with fakes and drives internal reload, poll and state-apply hooks; callbacks and GTK threading stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-prefs-isolation",
+      "target": "sh",
+      "kind": "python",
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-prefs-launch",
+      "target": "tests/pytest/test_prefs_launch.py",
+      "kind": "pytest",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "pytest",
+      "reason": "Black-box launch and CLI scenario observable from the spawned player process, its files and the control socket; migrated to pytest.",
+      "batch": "B1"
+    },
+    {
+      "name": "test-prefs-plugin-watch",
+      "target": "build/classify/tests/test-prefs-plugin-watch",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-prefs-preset-live",
+      "target": "tests/pytest/test_prefs_preset_live.py",
+      "kind": "pytest",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "pytest",
+      "reason": "Black-box config persistence and equalizer auto-load through the spawned player process, control socket and generated media/config files; migrated to pytest.",
+      "batch": "B3"
+    },
+    {
+      "name": "test-prefs-save-local",
+      "target": "build/classify/tests/test-prefs-save-local",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "native",
+      "reason": "In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-prefs-save-trace",
+      "target": "build/classify/tests/test-prefs-save-trace",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "native",
+      "reason": "In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-prefs-trace",
+      "target": "build/classify/tests/test-prefs-trace",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-prefsclient",
+      "target": "build/classify/tests/test-prefsclient",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Production controlsocket or prefs-client dispatch driven in-process over a real or stub socket; framing and ABI stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-prefsclient-baseline",
+      "target": "build/classify/tests/test-prefsclient-baseline",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Production controlsocket or prefs-client dispatch driven in-process over a real or stub socket; framing and ABI stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-profile-coexistence",
+      "target": "tests/pytest/test_profile_coexistence.py",
+      "kind": "pytest",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 240,
+      "flags": [
+        "--timeout",
+        "230",
+        "--xvfb"
+      ],
+      "classification": "pytest",
+      "reason": "Black-box launch and CLI scenario observable from the spawned player process, its files and the control socket; migrated to pytest.",
+      "batch": "B1"
+    },
+    {
+      "name": "test-quality-tools",
+      "target": "tests/test-quality-tools.sh",
+      "kind": "script",
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 300,
+      "flags": [
+        "--timeout",
+        "290"
+      ],
+      "classification": "native",
+      "reason": "Build, lint, runner or packaging tooling contract; not player behavior; stays in Meson or shell.",
+      "batch": ""
+    },
+    {
+      "name": "test-quarantine-gates",
+      "target": "tests/test-quarantine.sh",
+      "kind": "script",
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 300,
+      "flags": [
+        "--timeout",
+        "290"
+      ],
+      "classification": "native",
+      "reason": "Build, lint, runner or packaging tooling contract; not player behavior; stays in Meson or shell.",
+      "batch": ""
+    },
+    {
+      "name": "test-release-tools",
+      "target": "tests/test-release-tools.sh",
+      "kind": "script",
+      "suites": [
+        "packaging"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Build, lint, runner or packaging tooling contract; not player behavior; stays in Meson or shell.",
+      "batch": ""
+    },
+    {
+      "name": "test-resize-snap",
+      "target": "build/classify/tests/test-resize-snap",
+      "kind": "binary",
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-runner-env",
+      "target": "tests/test-runner-env.sh",
+      "kind": "script",
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Build, lint, runner or packaging tooling contract; not player behavior; stays in Meson or shell.",
+      "batch": ""
+    },
+    {
+      "name": "test-runner-temp",
+      "target": "tests/test-runner-temp.sh",
+      "kind": "script",
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Build, lint, runner or packaging tooling contract; not player behavior; stays in Meson or shell.",
+      "batch": ""
+    },
+    {
+      "name": "test-runner-timeout",
+      "target": "tests/test-runner-timeout.sh",
+      "kind": "script",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Build, lint, runner or packaging tooling contract; not player behavior; stays in Meson or shell.",
+      "batch": ""
+    },
+    {
+      "name": "test-runner-xvfb",
+      "target": "tests/test-runner-xvfb.sh",
+      "kind": "script",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Build, lint, runner or packaging tooling contract; not player behavior; stays in Meson or shell.",
+      "batch": ""
+    },
+    {
+      "name": "test-save-dialog",
+      "target": "tests/pytest/test_save_dialog.py",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "pytest",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; migrated to pytest.",
+      "batch": "B3"
+    },
+    {
+      "name": "test-scale-layout-restart",
+      "target": "tests/pytest/test_scale_layout_restart.py",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb",
+        "--geometry"
+      ],
+      "classification": "pytest",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; migrated to pytest.",
+      "batch": "B2"
+    },
+    {
+      "name": "test-scale-manual-match",
+      "target": "tests/pytest/test_scale_manual_match.py",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb",
+        "--geometry"
+      ],
+      "classification": "pytest",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; migrated to pytest.",
+      "batch": "B2"
+    },
+    {
+      "name": "test-scale-seams",
+      "target": "tests/pytest/test_scale_seams.py",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "pr-deferred",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb",
+        "--geometry"
+      ],
+      "classification": "pytest",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; migrated to pytest.",
+      "batch": "B2"
+    },
+    {
+      "name": "test-skin-paint",
+      "target": "build/classify/tests/test-skin-paint",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "pixel",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Byte-exact pixel parity, skin painting or render output; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-skinnedwin-chrome",
+      "target": "build/classify/tests/test-skinnedwin-chrome",
+      "kind": "binary",
+      "suites": [
+        "ui",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-skinnedwin-layout",
+      "target": "build/classify/tests/test-skinnedwin-layout",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-source-archive",
+      "target": "tests/test-source-archive.sh",
+      "kind": "script",
+      "suites": [
+        "packaging"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Build, lint, runner or packaging tooling contract; not player behavior; stays in Meson or shell.",
+      "batch": ""
+    },
+    {
+      "name": "test-text-filter",
+      "target": "build/classify/tests/test-text-filter",
+      "kind": "binary",
+      "suites": [
+        "smoke",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-trace",
+      "target": "build/classify/tests/test-trace",
+      "kind": "binary",
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-two-core-launch",
+      "target": "tests/pytest/test_two_core_launch.py",
+      "kind": "pytest",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "pytest",
+      "reason": "Black-box launch and CLI scenario observable from the spawned player process, its files and the control socket; migrated to pytest.",
+      "batch": "B1"
+    },
+    {
+      "name": "test-ui-schedule",
+      "target": "tests/test-ui-schedule.sh",
+      "kind": "script",
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 300,
+      "flags": [
+        "--timeout",
+        "290"
+      ],
+      "classification": "native",
+      "reason": "Build, lint, runner or packaging tooling contract; not player behavior; stays in Meson or shell.",
+      "batch": ""
+    },
+    {
+      "name": "test-util-header",
+      "target": "build/classify/tests/test-util-header",
+      "kind": "binary",
+      "suites": [
+        "smoke",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-verification-gates",
+      "target": "tests/test-verification-gates.sh",
+      "kind": "script",
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 300,
+      "flags": [
+        "--timeout",
+        "290"
+      ],
+      "classification": "native",
+      "reason": "Build, lint, runner or packaging tooling contract; not player behavior; stays in Meson or shell.",
+      "batch": ""
+    },
+    {
+      "name": "test-vis-app-icon",
+      "target": "build/classify/plugins/VisClient/libchristmas_santa_dj_vis.so",
+      "kind": "binary",
+      "suites": [
+        "pixel",
+        "plugins",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--require"
+      ],
+      "classification": "native",
+      "reason": "Byte-exact pixel parity, skin painting or render output; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-vis-christmas-dialogs",
+      "target": "build/classify/plugins/VisClient/libchristmas_santa_dj_vis.so",
+      "kind": "binary",
+      "suites": [
+        "plugins",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb",
+        "--require"
+      ],
+      "classification": "native",
+      "reason": "In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-vis-christmas-tree",
+      "target": "build/classify/plugins/VisClient/libchristmas_santa_dj_vis.so",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "pixel",
+        "plugins",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 300,
+      "flags": [
+        "--timeout",
+        "290",
+        "--require"
+      ],
+      "classification": "native",
+      "reason": "Byte-exact pixel parity, skin painting or render output; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-vis-christmas-tree-fallback",
+      "target": "build/classify/plugins/VisClient/libchristmas_santa_dj_vis.so",
+      "kind": "binary",
+      "suites": [
+        "pixel",
+        "plugins",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--require"
+      ],
+      "classification": "native",
+      "reason": "Byte-exact pixel parity, skin painting or render output; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-vis-christmas-tree-isolation",
+      "target": "sh",
+      "kind": "python",
+      "suites": [
+        "plugins",
+        "portability"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-vis-frame",
+      "target": "build/classify/tests/test-vis-frame",
+      "kind": "binary",
+      "suites": [
+        "smoke",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-vis-host-early-exit",
+      "target": "build/classify/tests/test-vis-host-early-exit",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "plugins"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Plugin, vis-host or keep-awake lifecycle, ABI, linkage or D-Bus inhibition internals with mocks; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-vis-host-lifecycle",
+      "target": "build/classify/tests/test-vis-host-lifecycle",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "plugins"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Plugin, vis-host or keep-awake lifecycle, ABI, linkage or D-Bus inhibition internals with mocks; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-vis-host-plugin",
+      "target": "build/classify/tests/test-vis-host-plugin",
+      "kind": "binary",
+      "suites": [
+        "plugins",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Plugin, vis-host or keep-awake lifecycle, ABI, linkage or D-Bus inhibition internals with mocks; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-vis-host-plugins",
+      "target": "build/classify/tests/test-vis-host-plugins",
+      "kind": "binary",
+      "suites": [
+        "plugins",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Plugin, vis-host or keep-awake lifecycle, ABI, linkage or D-Bus inhibition internals with mocks; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-vis-host-plugins-empty",
+      "target": "build/classify/tests/test-vis-host-plugins-empty",
+      "kind": "binary",
+      "suites": [
+        "plugins",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Plugin, vis-host or keep-awake lifecycle, ABI, linkage or D-Bus inhibition internals with mocks; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-vis-host-restore",
+      "target": "build/classify/tests/test-vis-host-restore",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "plugins"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Plugin, vis-host or keep-awake lifecycle, ABI, linkage or D-Bus inhibition internals with mocks; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-vis-host-toggle",
+      "target": "build/classify/tests/test-vis-host-toggle",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "plugins",
+        "ui"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Plugin, vis-host or keep-awake lifecycle, ABI, linkage or D-Bus inhibition internals with mocks; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-vis-keep-awake",
+      "target": "build/classify/tests/test-vis-keep-awake",
+      "kind": "binary",
+      "suites": [
+        "integration"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Plugin, vis-host or keep-awake lifecycle, ABI, linkage or D-Bus inhibition internals with mocks; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-vis-launch",
+      "target": "tests/pytest/test_vis_launch.py",
+      "kind": "pytest",
+      "suites": [
+        "integration",
+        "plugins",
+        "ui"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "pytest",
+      "reason": "Black-box visualizer host lifecycle and control-socket requests; pixel parity stays native.",
+      "batch": "B5"
+    },
+    {
+      "name": "test-vis-opengl",
+      "target": "build/classify/plugins/VisClient/libopengl_spectrum_vis.so",
+      "kind": "binary",
+      "suites": [
+        "pixel",
+        "plugins",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--require"
+      ],
+      "classification": "native",
+      "reason": "Byte-exact pixel parity, skin painting or render output; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-vis-opengl-isolation",
+      "target": "sh",
+      "kind": "python",
+      "suites": [
+        "plugins",
+        "portability"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-vis-redraw",
+      "target": "build/classify/tests/test-vis-redraw",
+      "kind": "binary",
+      "suites": [
+        "ui",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-vis-window-keep-awake",
+      "target": "build/classify/tests/test-vis-window-keep-awake",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "native",
+      "reason": "In-process GTK window and mock portal state assertions; widget internals and GTK threading stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-visclient",
+      "target": "build/classify/tests/test-visclient",
+      "kind": "binary",
+      "suites": [
+        "integration"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-vorbis-comments",
+      "target": "build/classify/tests/test-vorbis-comments",
+      "kind": "binary",
+      "suites": [
+        "audio",
+        "audio-corrupt",
+        "audio-fast",
+        "audio-full",
+        "audio-standard",
+        "unit"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Decoder, format-policy or output pipeline internals with byte-exact audio expectations; native.",
+      "batch": ""
+    },
+    {
+      "name": "test-vorbis-fileinfo-async",
+      "target": "build/classify/tests/test-vorbis-fileinfo-async",
+      "kind": "binary",
+      "suites": [
+        "audio",
+        "audio-full",
+        "audio-standard",
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "native",
+      "reason": "In-process Vorbis File Info dialog async load/edit/save and late-result teardown; GTK widget and plugin internals stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-window-cover-drag",
+      "target": "tests/pytest/test_window_cover_drag.py",
+      "kind": "pytest",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--require"
+      ],
+      "classification": "pytest",
+      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; migrated to pytest.",
+      "batch": "B2"
+    },
+    {
+      "name": "test-window-drag",
+      "target": "tests/pytest/test_window_drag.py",
+      "kind": "pytest",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [],
+      "classification": "pytest",
+      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; migrated to pytest.",
+      "batch": "B2"
+    },
+    {
+      "name": "test-window-geometry",
+      "target": "build/classify/tests/test-window-geometry",
+      "kind": "binary",
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-window-layout",
+      "target": "build/classify/tests/test-window-layout",
+      "kind": "binary",
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-window-monitor-recovery-e2e",
+      "target": "tests/pytest/test_window_monitor_recovery_e2e.py",
+      "kind": "pytest",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb",
+        "--geometry"
+      ],
+      "classification": "pytest",
+      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; migrated to pytest.",
+      "batch": "B2"
+    },
+    {
+      "name": "test-window-positions",
+      "target": "tests/pytest/test_window_positions.py",
+      "kind": "pytest",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb",
+        "--geometry"
+      ],
+      "classification": "pytest",
+      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; migrated to pytest.",
+      "batch": "B2"
+    },
+    {
+      "name": "test-window-recovery",
+      "target": "build/classify/tests/test-window-recovery",
+      "kind": "binary",
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-window-recovery-behavior-e2e",
+      "target": "tests/pytest/test_window_recovery_behavior_e2e.py",
+      "kind": "pytest",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb",
+        "--require"
+      ],
+      "classification": "pytest",
+      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; migrated to pytest.",
+      "batch": "B2"
+    },
+    {
+      "name": "test-window-recovery-e2e",
+      "target": "tests/pytest/test_window_recovery_e2e.py",
+      "kind": "pytest",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb",
+        "--require"
+      ],
+      "classification": "pytest",
+      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; migrated to pytest.",
+      "batch": "B2"
+    },
+    {
+      "name": "test-window-startup-e2e",
+      "target": "tests/pytest/test_window_startup_e2e.py",
+      "kind": "pytest",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb",
+        "--geometry"
+      ],
+      "classification": "pytest",
+      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; migrated to pytest.",
+      "batch": "B2"
+    },
+    {
+      "name": "test-window-startup-e2e-representative",
+      "target": "tests/pytest/test_window_startup_e2e.py",
+      "kind": "pytest",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb",
+        "--geometry"
+      ],
+      "classification": "pytest",
+      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; migrated to pytest.",
+      "batch": "B2"
+    },
+    {
+      "name": "test-window-startup-scale-e2e",
+      "target": "tests/pytest/test_window_startup_scale.py",
+      "kind": "pytest",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [
+        "--xvfb",
+        "--geometry"
+      ],
+      "classification": "pytest",
+      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; migrated to pytest.",
+      "batch": "B2"
+    },
+    {
+      "name": "test-wmxmms-async",
+      "target": "build/classify/tests/test-wmxmms-async",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-wmxmms-dock",
+      "target": "tests/pytest/test_wmxmms_dock.py",
+      "kind": "pytest",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "pytest",
+      "reason": "Black-box launch and CLI scenario observable from the spawned player process, its files and the control socket; migrated to pytest.",
+      "batch": "B1"
+    },
+    {
+      "name": "test-wmxmms-playback",
+      "target": "build/classify/tests/test-wmxmms-playback",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process wmxmms playback client against a fake control server; library protocol and callback state stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-xentry",
+      "target": "build/classify/tests/test-xentry",
+      "kind": "binary",
+      "suites": [
+        "smoke",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-xmms-paths",
+      "target": "build/classify/tests/test-xmms-paths",
+      "kind": "binary",
+      "suites": [
+        "smoke",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-xmms-paths-portable",
+      "target": "build/classify/tests/test-xmms-paths-portable",
+      "kind": "binary",
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-xvfb-lifecycle",
+      "target": "build/classify/tests/test-xvfb-lifecycle",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Build, lint, runner or packaging tooling contract; not player behavior; stays in Meson or shell.",
+      "batch": ""
+    },
+    {
+      "name": "test-build-target-audit",
+      "target": "tools/check-test-targets.py",
+      "kind": "pytest",
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "pytest foundation, runner and wiring tooling contract; stays native.",
+      "batch": ""
+    },
+    {
+      "name": "test-pytest-cli-cases",
+      "target": "tests/pytest/test_cli.py",
+      "kind": "pytest",
+      "suites": [
+        "smoke",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [
+        "-k",
+        "help",
+        "or",
+        "version"
+      ],
+      "classification": "pytest",
+      "reason": "Black-box player CLI help and version scenario observable through the spawned process.",
+      "batch": "B1"
+    },
+    {
+      "name": "test-pytest-enqueue-cases",
+      "target": "tests/pytest/test_remote_enqueue.py",
+      "kind": "pytest",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "pytest",
+      "reason": "Black-box remote enqueue and session-targeted client scenario through the spawned processes and control socket.",
+      "batch": "B1"
+    },
+    {
+      "name": "test-pytest-env-guard",
+      "target": "tests/test-pytest-env-guard.py",
+      "kind": "pytest",
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "pytest foundation, runner and wiring tooling contract; stays native.",
+      "batch": ""
+    },
+    {
+      "name": "test-pytest-sample-cases",
+      "target": "tests/pytest/test-sample-cases.py",
+      "kind": "pytest",
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [
+        "-k",
+        "passes",
+        "or",
+        "writes_wav",
+        "or",
+        "parametrized"
+      ],
+      "classification": "native",
+      "reason": "pytest foundation, runner and wiring tooling contract; stays native.",
+      "batch": ""
+    },
+    {
+      "name": "test-pytest-tap-mapping",
+      "target": "tests/test-pytest-tap-mapping.py",
+      "kind": "pytest",
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "pytest foundation, runner and wiring tooling contract; stays native.",
+      "batch": ""
+    },
+    {
+      "name": "test-pytest-wiring",
+      "target": "tests/test-pytest-wiring.py",
+      "kind": "pytest",
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "pytest foundation, runner and wiring tooling contract; stays native.",
+      "batch": ""
+    },
+    {
+      "name": "test-vis-launch-parity",
+      "target": "build/classify/tests/test-vis-launch",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "pixel",
+        "plugins",
+        "ui"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Byte-exact pixel colour parity for valid and invalid visualizer frames; stays native.",
+      "batch": "B5"
+    },
+    {
+      "name": "test-playlist-wheel-parity",
+      "target": "build/classify/tests/test-playlist-wheel",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "pixel",
+        "ui"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Byte-exact pixel scroll and text row-pitch parity; stays native.",
+      "batch": "B5"
+    },
+    {
+      "name": "test-fresh-callers",
+      "target": "tests/test-fresh-callers.sh",
+      "kind": "script",
+      "suites": [
+        "integration"
+      ],
+      "policy": "required",
+      "timeout": 300,
+      "flags": [
+        "--timeout",
+        "290"
+      ],
+      "classification": "native",
+      "reason": "Build, lint, runner or packaging tooling contract; not player behavior; stays in Meson or shell.",
+      "batch": ""
+    },
+    {
+      "name": "test-fresh-artifacts",
+      "target": "tests/test-fresh-artifacts.sh",
+      "kind": "script",
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 300,
+      "flags": [
+        "--timeout",
+        "290"
+      ],
+      "classification": "native",
+      "reason": "Build, lint, runner or packaging tooling contract; not player behavior; stays in Meson or shell.",
+      "batch": ""
+    }
+  ]
+}

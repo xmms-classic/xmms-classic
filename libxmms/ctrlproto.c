@@ -48,7 +48,8 @@ int xmms_ctrl_read_all(int fd, void *buf, size_t count)
 	return count - left;
 }
 
-int xmms_ctrl_write_all(int fd, const void *buf, size_t count)
+static int ctrl_write_all(int fd, const void *buf, size_t count,
+			  gboolean tolerate_peer_close)
 {
 	size_t left = count;
 
@@ -57,8 +58,15 @@ int xmms_ctrl_write_all(int fd, const void *buf, size_t count)
 
 		if (written < 0)
 		{
-			g_warning("xmms_ctrl_write_all(): Failed to send data: %s",
-				  strerror(errno));
+			gboolean peer_closed = errno == EPIPE || errno == ECONNRESET;
+
+			/* Callers that can race a client cancellation opt in to
+			   treating a closed peer as an expected disconnect; every
+			   other write error, and every default caller, stays a
+			   visible warning. */
+			if (!(tolerate_peer_close && peer_closed))
+				g_warning("xmms_ctrl_write_all(): Failed to "
+					  "send data: %s", strerror(errno));
 			return -1;
 		}
 		left -= written;
@@ -67,13 +75,27 @@ int xmms_ctrl_write_all(int fd, const void *buf, size_t count)
 	return count;
 }
 
-static gboolean ctrl_write_frame(int fd, const void *header, size_t header_length,
-				 const void *data, guint32 length)
+int xmms_ctrl_write_all(int fd, const void *buf, size_t count)
 {
-	if (xmms_ctrl_write_all(fd, header, header_length) < 0)
+	return ctrl_write_all(fd, buf, count, FALSE);
+}
+
+int xmms_ctrl_write_all_tolerate_peer_close(int fd, const void *buf,
+					    size_t count)
+{
+	return ctrl_write_all(fd, buf, count, TRUE);
+}
+
+static gboolean ctrl_write_frame(int fd, const void *header, size_t header_length,
+				 const void *data, guint32 length,
+				 gboolean tolerate_peer_close)
+{
+	if (ctrl_write_all(fd, header, header_length,
+			   tolerate_peer_close) < 0)
 		return FALSE;
 	if (data && length > 0)
-		return xmms_ctrl_write_all(fd, data, length) >= 0;
+		return ctrl_write_all(fd, data, length,
+				      tolerate_peer_close) >= 0;
 	return TRUE;
 }
 
@@ -101,7 +123,7 @@ gboolean xmms_ctrl_send_request(int fd, guint16 command, const void *data, guint
 	hdr.version = XMMS_PROTOCOL_VERSION;
 	hdr.command = command;
 	hdr.data_length = length;
-	return ctrl_write_frame(fd, &hdr, sizeof (hdr), data, length);
+	return ctrl_write_frame(fd, &hdr, sizeof (hdr), data, length, FALSE);
 }
 
 static void append_reply_header(GByteArray *buffer, guint32 length)
@@ -128,7 +150,7 @@ gboolean xmms_ctrl_send_reply(int fd, const void *data, guint32 length)
 	memset(&hdr, 0, sizeof (hdr));
 	hdr.version = XMMS_PROTOCOL_VERSION;
 	hdr.data_length = length;
-	return ctrl_write_frame(fd, &hdr, sizeof (hdr), data, length);
+	return ctrl_write_frame(fd, &hdr, sizeof (hdr), data, length, TRUE);
 }
 
 gboolean xmms_ctrl_send_ack(int fd)

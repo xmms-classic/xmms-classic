@@ -91,6 +91,23 @@ if [ "$#" -eq 0 ]; then
 	exit 2
 fi
 
+# Reject a missing pytest environment with an actionable message instead of
+# provisioning it: warm runs must download nothing, and a missing or stale
+# environment is a visible failure.
+pytest_root=$(CDPATH='' cd -- "$(dirname "$0")/../.." && pwd -P) || pytest_root=
+pytest_venv=${XMMS_PYTEST_VENV_DIR:-$pytest_root/.venv}
+for pytest_arg in "$@"; do
+	case $pytest_arg in
+		*/pytest/run-cases.sh)
+			if [ ! -x "$pytest_venv/bin/python" ]; then
+				echo "run-test.sh: no pytest environment at $pytest_venv; run tools/provision-pytest-env.sh (or --offline with a warm cache)" >&2
+				exit 1
+			fi
+			break
+			;;
+	esac
+done
+
 xvfb_pid=
 watchdog_pid=
 test_pid=

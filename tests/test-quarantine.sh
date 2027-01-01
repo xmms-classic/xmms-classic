@@ -70,6 +70,10 @@ make_fixture()
 	rm -rf "$dest"
 	mkdir -p "$dest/tools" "$dest/tests"
 	cp "$script" "$dest/tools/meson-test-selection.sh"
+	cp "$srcdir/tools/ensure-test-artifacts.sh" \
+		"$dest/tools/ensure-test-artifacts.sh"
+	cp "$srcdir/tools/test-selection-targets.py" \
+		"$dest/tools/test-selection-targets.py"
 	cp "$inventory" "$dest/tests/expected-inventory.json"
 }
 
@@ -92,6 +96,7 @@ entries = [
 path = Path(sys.argv[2])
 path.parent.mkdir(parents=True, exist_ok=True)
 path.write_text(json.dumps(entries), encoding="utf-8")
+path.with_name("intro-targets.json").write_text("[]", encoding="utf-8")
 PY
 }
 
@@ -263,7 +268,7 @@ out=$(XMMS_QUARANTINE_NOW=2026-12-31 sh \
 	"$current/tools/meson-test-selection.sh" "$current/build" pr --list 2>&1) || rc=$?
 if [ "$rc" -eq 0 ] &&
 	printf '%s\n' "$out" | grep -q 'quarantine (2 active, 0 restored' &&
-	printf '%s\n' "$out" | grep -q 'pr core (34 tests)' &&
+	printf '%s\n' "$out" | grep -q 'pr core (36 tests)' &&
 	printf '%s\n' "$out" | grep -q 'owner=Tuomo Tuunanen; issue=xmms-classic-9fbp.9; expires=2027-01-13' &&
 	printf '%s\n' "$out" | grep -q 'protection:'; then
 	ok 'selection report prints active quarantine metadata and keeps deferred tests out of the required core'
@@ -294,7 +299,7 @@ if [ "$rc" -eq 0 ] &&
 	printf '%s\n' "$out" | grep -q 'stub failure diagnostic: test-scale-seams' &&
 	printf '%s\n' "$out" | grep -q 'test-scale-seams: FAIL' &&
 	printf '%s\n' "$out" | grep -q 'quarantine results: 2 active, 1 passed, 1 failed' &&
-	printf '%s\n' "$out" | grep -q 'PR results OK: 34 core tests' &&
+	printf '%s\n' "$out" | grep -q 'PR results OK: 36 core tests' &&
 	test -f "$active/build/meson-logs/pr-quarantine.json"; then
 	ok 'active quarantine runs separately, reports failures and does not block the required PR result'
 else
@@ -456,7 +461,7 @@ rc=0
 out=$(XMMS_QUARANTINE_NOW=2026-12-31 sh \
 	"$fixed/tools/meson-test-selection.sh" --plan 2>&1) || rc=$?
 if [ "$rc" -eq 0 ] &&
-	printf '%s\n' "$out" | grep -q 'pr core (35 tests)' &&
+	printf '%s\n' "$out" | grep -q 'pr core (37 tests)' &&
 	printf '%s\n' "$out" | grep -q 'test-scale-seams'; then
 	ok 'restored test returns to the blocking PR core list'
 else
@@ -502,7 +507,7 @@ rc=0
 out=$(XMMS_QUARANTINE_NOW=2026-12-31 sh \
 	"$fixed_ui/tools/meson-test-selection.sh" "$fixed_ui/build" pr --list 2>&1) || rc=$?
 if [ "$rc" -eq 0 ] &&
-	printf '%s\n' "$out" | grep -q 'pr core (35 tests)' &&
+	printf '%s\n' "$out" | grep -q 'pr core (37 tests)' &&
 	printf '%s\n' "$out" | grep -q 'restored to required PR: test-scale-seams' &&
 	! printf '%s\n' "$out" | grep -q 'ui full matrix source is selected for PR'; then
 	ok 'removing a full-matrix UI quarantine entry restores it without a representative conflict'

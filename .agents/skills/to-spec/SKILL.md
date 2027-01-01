@@ -23,8 +23,11 @@ unclear.
   the user asks for triage first. Do not create `.scratch` spec files or
   markdown TODO trackers.
 - Record the chosen testing seams in the spec. Existing test seams are better
-  than new ones. For XMMS, tests live under `tests/` and register in
-  `tests/meson.build` and `tests/expected-inventory.json`.
+  than new ones. For XMMS, tests live under `tests/` (black-box scenarios in
+  `tests/pytest/`, native tests elsewhere) and register in `tests/meson.build`
+  and `tests/expected-inventory.json`; choose the layer from
+  `docs/test-classification.md` and keep pytest scenarios on the locked uv
+  environment.
 
 ## Spec template
 

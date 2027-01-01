@@ -3,10 +3,18 @@
 Keep three kinds of evidence separate in every verification report and PR body:
 
 1. Local checks: tested revision, exact commands, environment, and results.
+   For pytest scenarios record the locked uv environment and whether it was
+   already provisioned, synced offline, or freshly provisioned; name `uv` and
+   the test/case results. Never report a global `pytest` run as verification.
+   `just test <name>` freshens on-demand test targets and requires the
+   provisioned `.venv` (`tools/provision-pytest-env.sh`); `--check` proves the
+   environment is fresh. A missing or stale environment is a failed check,
+   not a skip.
 2. Skipped local tools: each tool, why it did not run, and what coverage is
    missing. A local pass with skipped tools is not complete CI coverage.
 3. Pinned CI evidence: image digest, workflow run, tested revision, job IDs and
-   outcomes, and links to logs.
+   outcomes, and links to logs. For archive failures include the preserved
+   `archive-verification-logs/*/meson-logs/testlog.json` path when present.
 
 Mark missing evidence as unknown. Never infer a cause from a job name or a local
 skip. Retrieve logs before diagnosing:
@@ -48,9 +56,12 @@ options.
 - Tested revision: full commit hash under test, branch or PR, and the merge
   commit if CI tested a pull request merge ref.
 - Local checks: command, environment or profile, tool version, exit status, and
-  decisive output.
+  decisive output. Include the pytest environment/provisioning state and TAP
+  test/case results for Python scenarios, and quote the failing TAP case path
+  or node ID from the diagnostics.
 - Skips: tool, reason such as not installed or version below the minimum, and
-  install hint. State that the skipped check is not covered.
+  install hint. State that the skipped check is not covered. Do not list a
+  missing or stale pytest environment as an optional skip; it fails the run.
 - Pinned CI: workflow name and run ID, image digest with `sha256:`, run
   conclusion, and each job name, ID, step result, and conclusion. Keep worker
   failures separate from the aggregate gate.

@@ -15,7 +15,8 @@ Primary sources:
 | Player + plugins | [`xmms/`](../../xmms), [`Input/`](../../Input), [`Output/`](../../Output), [`Effect/`](../../Effect), [`General/`](../../General), [`Visualization/`](../../Visualization) |
 | Vis host | [`vis/`](../../vis), [`vis/plugins/`](../../vis/plugins) |
 | Dock app | [`wmxmms/`](../../wmxmms) |
-| Tests | [`tests/`](../../tests), [`tests/meson.build`](../../tests/meson.build), [`tests/expected-inventory.json`](../../tests/expected-inventory.json) |
+| Tests | [`tests/`](../../tests), [`tests/meson.build`](../../tests/meson.build), [`tests/expected-inventory.json`](../../tests/expected-inventory.json), [`docs/test-classification.md`](../test-classification.md) |
+| Python test environment | [`pyproject.toml`](../../pyproject.toml), [`uv.lock`](../../uv.lock), [`tests/pytest/`](../../tests/pytest), [`tools/provision-pytest-env.sh`](../../tools/provision-pytest-env.sh) |
 | C lint | [`tools/run-c-lint.sh`](../../tools/run-c-lint.sh), [`tools/cppcheck-suppressions.txt`](../../tools/cppcheck-suppressions.txt) |
 | Comment ratio guard | [`tools/check-comment-ratio.py`](../../tools/check-comment-ratio.py), [`.beads/hooks/pre-push`](../../.beads/hooks/pre-push) |
 | File length guard | [`tools/check-file-length.py`](../../tools/check-file-length.py), [`tools/file-length-baseline.txt`](../../tools/file-length-baseline.txt) |
@@ -79,10 +80,15 @@ they use the per-worktree build lock and the shared native slot from
 [`tools/dev-scheduler.sh`](../../tools/dev-scheduler.sh), so parallel worktrees
 share one native build (up to six jobs) instead of oversubscribing the host.
 A direct `build/debug/xmms/xmms-classic` launch may run stale code after a
-checkout or merge; run `just run` or `just build` first. Direct uninstalled
-launches and debugger sessions resolve the same worktree development profile
-as `just run` before reading settings or sending commands; installed and
-packaged binaries keep the normal user profile.
+checkout or merge; run `just run` or `just build` first. `just build` and
+`meson compile` produce the player and runtime plugins only: every test-only
+target is non-default and every test declares its build and staging
+dependencies. Use `just test` or `just test-suite` (which freshen the selected
+artifacts before `--no-rebuild`) or `tools/ensure-test-artifacts.sh` for a
+direct `meson test --no-rebuild`. Direct uninstalled launches and debugger
+sessions resolve the same worktree development profile as `just run` before
+reading settings or sending commands; installed and packaged binaries keep the
+normal user profile.
 
 ### Runtime plugin locations
 
@@ -212,14 +218,27 @@ Tests are registered in [`tests/meson.build`](../../tests/meson.build) and run
 with `meson test` or `just test`. Suites are `unit`, `integration`, `plugins`,
 `audio`, `audio-stress`, `ui`, `pixel`, `smoke`, `packaging`, and
 `portability`; feature dependencies such as missing OpenGL or ALSA are
-reported as documented skips.
-Most tests are small C programs using GLib's `g_test_*`, plus shell contract
-checks. Several compile a slice of production `.c` files directly.
+reported as documented skips. The tree registers 235 tests: 194 native and 41
+pytest scenarios, classified in [test-classification.md](../test-classification.md);
+four `test-pytest-*` harness/tooling registrations stay classified native.
+
+Native tests are small C programs using GLib's `g_test_*`, plus shell contract
+checks; several compile a slice of production `.c` files directly. Pytest
+scenarios live under `tests/pytest/`, are registered through
+`tests/pytest/run-cases.sh` and `tap_runner.py`, and observe the real player,
+CLI, files, sockets, X display, UI workflows or generated media. They run in
+the locked uv environment defined by `pyproject.toml` and `uv.lock`; no global
+pytest is used. Test-only build targets are `build_by_default: false` and
+tests declare their build/staging dependencies in `depends:`, so default builds
+stay player-and-runtime-only.
 
 ```mermaid
 flowchart LR
     MC[meson test / just test] --> UNIT[C g_test binaries]
     MC --> SH[shell scripts]
+    MC --> PY[pytest scenarios<br/>tests/pytest/run-cases.sh]
+    PY --> TAP[tap_runner.py]
+    TAP --> UV["locked .venv<br/>(uv.lock)"]
     UNIT --> LIBT["libxmms pieces<br/>xentry, …"]
     UNIT --> CORET["xmms pieces<br/>pluginenum, util, outputplugin, …"]
     UNIT --> OUTT["Output/core<br/>ring, pacing, convert"]
@@ -227,6 +246,7 @@ flowchart LR
     SH --> REL[release metadata]
     SH --> PKG[packaging recipes]
     SH --> LINK[plugin linkage smoke]
+    PY --> BIN[xmms-classic and helpers]
 ```
 
 ### C / g_test style (representative)
@@ -247,7 +267,7 @@ flowchart LR
 Fixture plugins are built into `build/<profile>/tests/` by Meson so plugin
 discovery can be tested without the full codec stack.
 
-### Shell tests
+### Shell and pytest tooling tests
 
 | Script | Focus |
 | --- | --- |
@@ -256,16 +276,43 @@ discovery can be tested without the full codec stack.
 | `test-package-recipes.sh` | Packaging and distribution expectations |
 | `test-plugin-linkage.sh` | Built plugins link sanely |
 | `test-release-tools.sh` | `VERSION` consistency, `check-release-version`, `prepare-release`, and changelog extraction |
-| `test-source-archive.sh` | Source archive creation and offline Meson verification |
+| `test-source-archive.sh` | Source archive creation, offline Meson verification and archived testlog |
 | `test-inventory.sh` | Registered tests and executed results match the expected inventory |
+| `test-pytest-env-guard.py`, `test-pytest-tap-mapping.py`, `test-pytest-wiring.py` | Provisioning refusals and no global fallback, TAP path mapping, and pytest inventory/report wiring |
+
+### Pytest scenarios and environment
+
+Provision the worktree-local `.venv` (gitignored):
+
+```sh
+tools/provision-pytest-env.sh             # first provision; may download
+tools/provision-pytest-env.sh --offline   # warm run; no network access
+tools/provision-pytest-env.sh --check     # validate without changing
+```
+
+`just test <name>` freshens on-demand targets and requires a provisioned
+environment. `uv.lock` is committed and never modified by a test run; update it
+with `uv lock` after changing `pyproject.toml`. `XMMS_PYTEST_VENV_DIR` selects
+an absolute alternate environment directory. Fixtures and helpers in
+`tests/pytest/fixture_support.py` and `conftest.py` cover isolated HOME/profile,
+sockets, child process groups with deadlines and generated WAV files; shared
+X11, window, scale, preferences fake-server and UI scenario helpers live next
+to them. Case paths map from pytest node IDs to stable slash paths such as
+`/cli/help/short` (see [TESTING.md](../TESTING.md#python-tests-with-uv-and-pytest)
+and [test-classification.md](../test-classification.md) for adding or replacing
+a test). CI and nightly warm the same uv cache before offline archive
+provisioning; `tools/ci-provision-pytest.sh` installs pinned uv if needed and
+proves the warm cache re-provisions offline.
 
 ### Running tests
 
 ```sh
 just run                               # configure/build build/debug and launch
-just test                              # canonical smoke suite
-just test test-xentry                  # focused test
+just test                              # canonical 11-test smoke suite
+just test test-xentry                  # focused native test
+just test test-pytest-cli-cases        # focused pytest scenario
 just test-suite unit                   # one canonical suite
+just test-suite pr                     # shared PR selection
 meson test -C build/debug --print-errorlogs
 ```
 
@@ -273,12 +320,18 @@ GUI tests start their own Xvfb display through `tests/meson/run-test.sh`; no
 outer wrapper is required. Tests launch build-tree binaries with
 `XMMS_DATA_DIR` unset, so in-tree vis host plugin asset discovery is tested by
 default; set `XMMS_DATA_DIR` explicitly only for missing/corrupt fallback or
-alternate-data-root cases.
+alternate-data-root cases. `meson test -C build/<profile> <name>` builds that
+test's declared dependencies; use `tools/ensure-test-artifacts.sh <build-dir> <name>`
+before a direct `meson test --no-rebuild`.
 
 `just dist` builds `xmms-$VERSION.tar.gz`, extracts it without Git metadata,
 configures offline with Meson, compiles, runs the required tests, verifies a
-staged install, and checks build cleanup and source integrity. Set
-`SOURCE_DATE_EPOCH` for reproducible archive timestamps.
+staged install, and checks build cleanup and source integrity. Full archive
+verification requires `uv` and a warm uv cache (warm it with
+`tools/ci-provision-pytest.sh`), provisions the locked pytest environment
+offline outside the extracted tree, and preserves `meson-logs/testlog.json`;
+`XMMS_ARCHIVE_TEST_SELECTION=pr` keeps packaging-only archive checks free of
+player tests. Set `SOURCE_DATE_EPOCH` for reproducible archive timestamps.
 
 ### Golden-image parity baselines
 
@@ -480,7 +533,7 @@ only on manual UI clicks.
 
 ## 7. Newcomer checklist
 
-1. `just build && just test` (or `meson setup build/debug && meson compile -C build/debug && meson test -C build/debug`)
+1. `just build && just test` (or `meson setup build/debug && meson compile -C build/debug && meson test -C build/debug`); provision the uv pytest environment with `tools/provision-pytest-env.sh` if you run the pytest scenarios offline
 2. Run `xmms-classic` from the build tree (`just run`) or install it
 3. Read [ui-interaction.md](ui-interaction.md) then [processing-pipeline.md](processing-pipeline.md)
 4. For packaging work, start with `packaging/debian/` + `just package deb`

@@ -15,7 +15,10 @@ development libraries for the default ffaudio input. Optional features use ALSA
 OpenGL/EGL and Wayland client libraries. `just doctor` reports missing
 required items and optional dev packages such as `libvorbis-dev` and
 `libmikmod-dev`, with Ubuntu install suggestions, without installing anything.
-Run `just doctor` when an optional feature cannot compile locally.
+Run `just doctor` when an optional feature cannot compile locally. Running
+the Python scenario tests additionally needs `uv`; uv and pytest are test-only
+tools and not build or runtime dependencies. See
+[TESTING.md](TESTING.md#python-tests-with-uv-and-pytest).
 
 On Ubuntu 24.04:
 
@@ -49,7 +52,8 @@ just doctor
 just setup                 # build/debug (profiles: debug release debugoptimized asan ubsan tsan coverage ci)
 just build                 # bounded native build through the shared scheduler
 just run                   # build and launch with this worktree's profile
-just test test-xentry      # focused test; no names runs the smoke suite
+just test test-xentry      # focused test; builds on-demand targets; no names runs smoke
+just test test-pytest-cli-cases  # focused pytest scenario through the locked uv env
 just smoke
 just check                 # build, lint, smoke
 just ci                    # guards, lint, Meson GCC/Clang, offline archive, FFmpeg checks
@@ -65,7 +69,14 @@ just package deb|appimage|snap|all
 
 Profiles live under `build/<profile>/` and share the worktree development
 profile described in [dev-profiles.md](dev-profiles.md). `XMMS_PROFILE`
-selects the profile for test/debug commands. Direct starts of an uninstalled
+selects the profile for test/debug commands. Default builds produce the player
+and runtime plugins only; test targets are non-default and built on demand by
+`just test`, `just test-suite`, `just smoke` and the selection helpers.
+Python scenarios use the committed uv lockfile: `tools/provision-pytest-env.sh`
+creates the worktree `.venv` (or runs `--offline` once warm / `--check`), and
+`tests/meson/run-test.sh` requires it and fails with an actionable message when missing. Never call a global
+`pytest`; update `uv.lock` only with `uv lock` after editing
+`pyproject.toml`. Direct starts of an uninstalled
 `build/<profile>/xmms/xmms-classic` or its client binaries, including IDE and
 debugger sessions, resolve the same worktree profile; installed, packaged
 and portable binaries keep `~/.xmms`. `just clean [profile]` cleans one
@@ -86,9 +97,15 @@ it.
 ```sh
 meson setup build --prefix=/usr/local -Dgtk-mcp=disabled --wrap-mode=nodownload
 meson compile -C build
+meson test -C build test-xentry --print-errorlogs
 meson test -C build --print-errorlogs
 DESTDIR="$PWD/stage" meson install -C build
 ```
+
+`meson compile -C build` builds the player and runtime plugins only. A named
+`meson test -C build <name>` builds that test and its declared dependencies;
+before a hand-run `meson test -C build --no-rebuild`, prove freshness with
+`sh tools/ensure-test-artifacts.sh build <name|--suite <suite>|--all>`.
 
 The setup summary reports the platform, compiler, paths, required dependencies,
 enabled features, omitted features and explicit disables. `meson configure
@@ -176,7 +193,12 @@ external plugins.
 `just dist` (or `tools/source-archive.sh dist`) builds a deterministic
 `xmms-$VERSION.tar.gz` from the source tree and verifies it offline without
 Git metadata: Meson setup, compile, full tests, staged install, build cleanup,
-source integrity and checksums. `SOURCE_DATE_EPOCH` pins archive timestamps.
+source integrity and checksums. Full verification requires `uv` and a warm uv
+cache (warm it with `tools/ci-provision-pytest.sh` or provision once online);
+the extracted tree's locked pytest environment is provisioned offline into a
+temporary venv outside the source, and `meson-logs/testlog.json` is preserved.
+`XMMS_ARCHIVE_TEST_SELECTION=pr` keeps packaging-only archive checks free of
+player tests. `SOURCE_DATE_EPOCH` pins archive timestamps.
 
 `just package <format>` builds and gates Debian packages, the AppImage or the
 strict core24 Snap under `dist/`; see [PACKAGING.md](PACKAGING.md). Packaging

@@ -2,6 +2,11 @@
 
 - Use Conventional Commits: `type(scope): imperative description`.
 - Follow nearby C style and subsystem-prefixed `snake_case` names.
+- Follow `docs/TESTING.md` and `docs/test-classification.md`: register every
+  test in `tests/meson.build` and `tests/expected-inventory.json`, keep
+  test-only targets non-default with explicit `depends:`, and run Python
+  scenarios only through the locked uv environment, never a global pytest or a
+  runtime uv/pytest dependency.
 - Preserve historical compatibility before opportunistic modernization.
 - Record plans, decisions, and investigations as beads issues (`bd create`); see `docs/agents/issue-tracker.md`.
 - Never commit directly to `main`.

@@ -1,0 +1,28 @@
+# pytest environment for XMMS Classic, managed with Astral uv.
+#
+# The application build and native tests stay independent of uv and pytest.
+# This file only describes the Python test environment under tests/pytest/.
+#
+# Provision with tools/provision-pytest-env.sh:
+#
+#   tools/provision-pytest-env.sh             # first provision (may download)
+#   tools/provision-pytest-env.sh --offline   # warm run, no network
+#   tools/provision-pytest-env.sh --check     # validate without changing
+#
+# The environment is worktree-local (.venv at the repository root, overridable
+# with XMMS_PYTEST_VENV_DIR). uv.lock is committed: never edit it by hand and
+# never let a test run update it. Warm runs must not download Python or
+# packages, must not touch uv.lock and must not fall back to global pytest.
+[project]
+name = "xmms-classic-tests"
+version = "0.1.0"
+description = "XMMS Classic pytest environment (stdlib plus pytest only)"
+requires-python = ">=3.11"
+dependencies = [
+  "pytest>=8,<9",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/pytest"]
+addopts = "-p no:cacheprovider"
+pythonpath = ["tests/pytest"]
