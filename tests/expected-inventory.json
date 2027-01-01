@@ -669,6 +669,7 @@
         "/alsa-volume/pending-resume-keeps-queued-audio",
         "/alsa-volume/pending-resume-snapshot-race",
         "/alsa-volume/recovered-device-resumes-polling",
+        "/alsa-volume/underrun-poll-error-still-recovers",
         "/alsa-volume/short-tail-holds-position",
         "/alsa-volume/soft-volume-at-device-write",
         "/alsa-volume/stale-fallback-holds-position",
@@ -687,7 +688,8 @@
         "/alsa-volume/threshold-start-failure",
         "/alsa-volume/threshold-transfer-mid-query-time",
         "/alsa-volume/threshold-transient-delay-start",
-        "/alsa-volume/threshold-transition"
+        "/alsa-volume/threshold-transition",
+        "/alsa-volume/volume-step-underrun-recovers-without-loss"
       ]
     },
     "test-app-icon": {
