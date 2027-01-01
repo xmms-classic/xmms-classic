@@ -495,28 +495,28 @@
           "snap"
         ],
         "representative_cases": [
-          "/coverviewerxp-snap/stack-height-all-scales",
-          "/coverviewerxp-snap/both-orders-and-sides",
-          "/coverviewerxp-snap/independent-axes",
-          "/coverviewerxp-snap/move-preserves-size",
-          "/coverviewerxp-snap/resize-past-detached-playlist",
-          "/coverviewerxp-snap/playlist-spans-both-columns",
-          "/coverviewerxp-snap/resize-moves-spanning-playlist",
-          "/coverviewerxp-snap/width-moves-right-neighbor"
+          "/coverviewerxp/snap/representative/stack/height/all/scales",
+          "/coverviewerxp/snap/representative/both/orders/and/sides",
+          "/coverviewerxp/snap/representative/independent/axes",
+          "/coverviewerxp/snap/representative/move/preserves/size",
+          "/coverviewerxp/snap/representative/resize/past/detached/playlist",
+          "/coverviewerxp/snap/representative/playlist/spans/both/columns",
+          "/coverviewerxp/snap/representative/resize/moves/spanning/playlist",
+          "/coverviewerxp/snap/representative/width/moves/right/neighbor"
         ],
         "full_cases": [
-          "/coverviewerxp-snap/both-orders-and-sides",
-          "/coverviewerxp-snap/beyond-distance-and-min",
-          "/coverviewerxp-snap/disabled",
-          "/coverviewerxp-snap/drag-across-playlist",
-          "/coverviewerxp-snap/independent-axes",
-          "/coverviewerxp-snap/move-preserves-size",
-          "/coverviewerxp-snap/playlist-spans-both-columns",
-          "/coverviewerxp-snap/resize-moves-spanning-playlist",
-          "/coverviewerxp-snap/resize-past-detached-playlist",
-          "/coverviewerxp-snap/stack-height-all-scales",
-          "/coverviewerxp-snap/width-moves-right-neighbor",
-          "/coverviewerxp-snap/workarea-boundaries"
+          "/coverviewerxp/snap/both/orders/and/sides",
+          "/coverviewerxp/snap/beyond/distance/and/min",
+          "/coverviewerxp/snap/disabled",
+          "/coverviewerxp/snap/drag/across/playlist",
+          "/coverviewerxp/snap/independent/axes",
+          "/coverviewerxp/snap/move/preserves/size",
+          "/coverviewerxp/snap/playlist/spans/both/columns",
+          "/coverviewerxp/snap/resize/moves/spanning/playlist",
+          "/coverviewerxp/snap/resize/past/detached/playlist",
+          "/coverviewerxp/snap/stack/height/all/scales",
+          "/coverviewerxp/snap/width/moves/right/neighbor",
+          "/coverviewerxp/snap/workarea/boundaries"
         ],
         "representative_matrix": "8 cases at scale 1, 14 player launches",
         "full_matrix": "12 cases at scales 1-3, 44 player launches"
@@ -527,12 +527,12 @@
           "resize"
         ],
         "representative_cases": [
-          "/coverviewerxp-resize/live-stepped-drag-no-throttle-warnings",
-          "/coverviewerxp-resize/outside-release-stops-resize"
+          "/coverviewerxp/resize/representative/live/stepped/drag/no/throttle/warnings",
+          "/coverviewerxp/resize/representative/outside/release/stops/resize"
         ],
         "full_cases": [
-          "/coverviewerxp-resize/live-stepped-drag-no-throttle-warnings",
-          "/coverviewerxp-resize/outside-release-stops-resize"
+          "/coverviewerxp/resize/live/stepped/drag/no/throttle/warnings",
+          "/coverviewerxp/resize/outside/release/stops/resize"
         ],
         "representative_matrix": "2 cases with 16 stepped motions, 2 player launches",
         "full_matrix": "2 cases with 160 stepped motions, 2 player launches"
@@ -1539,9 +1539,10 @@
         }
       ],
       "required_cases": [
-        "/coverviewerxp-resize/live-stepped-drag-no-throttle-warnings",
-        "/coverviewerxp-resize/outside-release-stops-resize"
-      ]
+        "/coverviewerxp/resize/live/stepped/drag/no/throttle/warnings",
+        "/coverviewerxp/resize/outside/release/stops/resize"
+      ],
+      "exact_cases": true
     },
     "test-coverviewerxp-resize-representative": {
       "suites": [
@@ -1550,8 +1551,8 @@
       ],
       "policy": "optional",
       "required_cases": [
-        "/coverviewerxp-resize/live-stepped-drag-no-throttle-warnings",
-        "/coverviewerxp-resize/outside-release-stops-resize"
+        "/coverviewerxp/resize/representative/live/stepped/drag/no/throttle/warnings",
+        "/coverviewerxp/resize/representative/outside/release/stops/resize"
       ],
       "skip_policies": [
         {
@@ -1565,7 +1566,8 @@
             "General/libcoverviewerxp.so"
           ]
         }
-      ]
+      ],
+      "exact_cases": true
     },
     "test-coverviewerxp-snap": {
       "suites": [
@@ -1587,19 +1589,20 @@
         }
       ],
       "required_cases": [
-        "/coverviewerxp-snap/both-orders-and-sides",
-        "/coverviewerxp-snap/beyond-distance-and-min",
-        "/coverviewerxp-snap/disabled",
-        "/coverviewerxp-snap/drag-across-playlist",
-        "/coverviewerxp-snap/independent-axes",
-        "/coverviewerxp-snap/move-preserves-size",
-        "/coverviewerxp-snap/playlist-spans-both-columns",
-        "/coverviewerxp-snap/resize-moves-spanning-playlist",
-        "/coverviewerxp-snap/resize-past-detached-playlist",
-        "/coverviewerxp-snap/stack-height-all-scales",
-        "/coverviewerxp-snap/width-moves-right-neighbor",
-        "/coverviewerxp-snap/workarea-boundaries"
-      ]
+        "/coverviewerxp/snap/both/orders/and/sides",
+        "/coverviewerxp/snap/beyond/distance/and/min",
+        "/coverviewerxp/snap/disabled",
+        "/coverviewerxp/snap/drag/across/playlist",
+        "/coverviewerxp/snap/independent/axes",
+        "/coverviewerxp/snap/move/preserves/size",
+        "/coverviewerxp/snap/playlist/spans/both/columns",
+        "/coverviewerxp/snap/resize/moves/spanning/playlist",
+        "/coverviewerxp/snap/resize/past/detached/playlist",
+        "/coverviewerxp/snap/stack/height/all/scales",
+        "/coverviewerxp/snap/width/moves/right/neighbor",
+        "/coverviewerxp/snap/workarea/boundaries"
+      ],
+      "exact_cases": true
     },
     "test-coverviewerxp-snap-representative": {
       "suites": [
@@ -1608,14 +1611,14 @@
       ],
       "policy": "optional",
       "required_cases": [
-        "/coverviewerxp-snap/stack-height-all-scales",
-        "/coverviewerxp-snap/both-orders-and-sides",
-        "/coverviewerxp-snap/independent-axes",
-        "/coverviewerxp-snap/move-preserves-size",
-        "/coverviewerxp-snap/resize-past-detached-playlist",
-        "/coverviewerxp-snap/playlist-spans-both-columns",
-        "/coverviewerxp-snap/resize-moves-spanning-playlist",
-        "/coverviewerxp-snap/width-moves-right-neighbor"
+        "/coverviewerxp/snap/representative/stack/height/all/scales",
+        "/coverviewerxp/snap/representative/both/orders/and/sides",
+        "/coverviewerxp/snap/representative/independent/axes",
+        "/coverviewerxp/snap/representative/move/preserves/size",
+        "/coverviewerxp/snap/representative/resize/past/detached/playlist",
+        "/coverviewerxp/snap/representative/playlist/spans/both/columns",
+        "/coverviewerxp/snap/representative/resize/moves/spanning/playlist",
+        "/coverviewerxp/snap/representative/width/moves/right/neighbor"
       ],
       "skip_policies": [
         {
@@ -1629,7 +1632,8 @@
             "General/libcoverviewerxp.so"
           ]
         }
-      ]
+      ],
+      "exact_cases": true
     },
     "test-ctrlproto": {
       "suites": [
@@ -4392,19 +4396,20 @@
         }
       ],
       "required_cases": [
-        "/scale-layout/detached-window-shifts-independently",
-        "/scale-layout/edge-group-shifts-and-restores",
-        "/scale-layout/explicit-override-enlarge-restore",
-        "/scale-layout/fresh-profile-autoscale-restart",
-        "/scale-layout/fresh-profile-restart-enlarge",
-        "/scale-layout/legacy-opt-out-enlarge-restore",
-        "/scale-layout/move-enlarged-restores-baseline",
-        "/scale-layout/oversized-group-allows-overflow",
-        "/scale-layout/resize-enlarged-restores-size",
-        "/scale-layout/restart-enlarged-restores-baseline",
-        "/scale-layout/shaded-restart-restores-baseline",
-        "/scale-layout/triple-baseline-toggle-ignored"
-      ]
+        "/scale/layout/restart/detached/window/shifts/independently",
+        "/scale/layout/restart/edge/group/shifts/and/restores",
+        "/scale/layout/restart/explicit/override/enlarge/restore",
+        "/scale/layout/restart/fresh/profile/autoscale/restart",
+        "/scale/layout/restart/fresh/profile/restart/enlarge",
+        "/scale/layout/restart/legacy/opt/out/enlarge/restore",
+        "/scale/layout/restart/move/enlarged/restores/baseline",
+        "/scale/layout/restart/oversized/group/allows/overflow",
+        "/scale/layout/restart/resize/enlarged/restores/size",
+        "/scale/layout/restart/restart/enlarged/restores/baseline",
+        "/scale/layout/restart/shaded/restart/restores/baseline",
+        "/scale/layout/restart/triple/baseline/toggle/ignored"
+      ],
+      "exact_cases": true
     },
     "test-scale-manual-match": {
       "suites": [
@@ -4426,11 +4431,12 @@
         }
       ],
       "required_cases": [
-        "/scale-manual-match/eq-top-cover-left",
-        "/scale-manual-match/eq-top-cover-right",
-        "/scale-manual-match/main-top-cover-left",
-        "/scale-manual-match/main-top-cover-right"
-      ]
+        "/scale/manual/match/eq/top/cover/left",
+        "/scale/manual/match/eq/top/cover/right",
+        "/scale/manual/match/main/top/cover/left",
+        "/scale/manual/match/main/top/cover/right"
+      ],
+      "exact_cases": true
     },
     "test-scale-seams": {
       "suites": [
@@ -4453,19 +4459,20 @@
         }
       ],
       "required_cases": [
-        "/scale-seams/detached-cover-5px-gap-independent",
-        "/scale-seams/eq-top-cover-left-2x-3x",
-        "/scale-seams/eq-top-cover-right-2x-3x",
-        "/scale-seams/hidden-core-rejoin-current-scale",
-        "/scale-seams/hidden-cover-without-track-rejoins",
-        "/scale-seams/hundred-toggles-without-drift",
-        "/scale-seams/main-top-cover-left-1x-2x",
-        "/scale-seams/main-top-cover-right-1x-2x",
-        "/scale-seams/matched-cover-size-roundtrips",
-        "/scale-seams/shaded-window-survives-scale",
-        "/scale-seams/stale-sync-snapshot-keeps-toggle",
-        "/scale-seams/unlinked-equalizer-displayed-contacts"
-      ]
+        "/scale/seams/detached/cover/5px/gap/independent",
+        "/scale/seams/eq/top/cover/left/2x/3x",
+        "/scale/seams/eq/top/cover/right/2x/3x",
+        "/scale/seams/hidden/core/windows/rejoin/current/scale",
+        "/scale/seams/hidden/cover/without/track/rejoins",
+        "/scale/seams/hundred/toggles/without/drift",
+        "/scale/seams/main/top/cover/left/1x/2x",
+        "/scale/seams/main/top/cover/right/1x/2x",
+        "/scale/seams/matched/cover/size/roundtrips",
+        "/scale/seams/shaded/window/survives/scale",
+        "/scale/seams/stale/sync/snapshot/keeps/toggle",
+        "/scale/seams/unlinked/equalizer/displayed/contacts"
+      ],
+      "exact_cases": true
     },
     "test-skin-paint": {
       "suites": [
@@ -5385,10 +5392,11 @@
         }
       ],
       "required_cases": [
-        "/enlarge-wm-layout/ctrl-d-works-from-cover-window",
-        "/enlarge-wm-layout/gdk-scale2-entry-and-restore",
-        "/enlarge-wm-layout/rapid-toggles-converge"
-      ]
+        "/enlarge/wm/layout/ctrl/d/works/from/cover/window",
+        "/enlarge/wm/layout/gdk/scale2/entry/and/restore",
+        "/enlarge/wm/layout/rapid/toggles/converge"
+      ],
+      "exact_cases": true
     },
     "test-installed-headers": {
       "suites": [
