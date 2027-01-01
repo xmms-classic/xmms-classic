@@ -923,6 +923,19 @@
         "ui"
       ],
       "policy": "optional",
+      "exact_cases": true,
+      "required_cases": [
+        "/bare/launch/version",
+        "/bare/launch/windows/on/x",
+        "/bare/launch/gsk/renderer/unset",
+        "/bare/launch/gsk/renderer/gl",
+        "/profile/launch/direct",
+        "/profile/launch/symlink",
+        "/profile/launch/config/override",
+        "/profile/launch/user/dir/override",
+        "/profile/launch/installed",
+        "/profile/launch/broken/isolation"
+      ],
       "skip_policies": [
         {
           "reason": "SKIP: Xvfb is not available",
@@ -1108,10 +1121,22 @@
       ],
       "policy": "required",
       "required_cases": [
-        "/cmdline-launch/enqueue-and-play-at-tail",
         "/cmdline-launch/open-and-play-without-self-socket",
-        "/cmdline-launch/queue-startup-file",
-        "/cmdline-launch/session-targeted-stays-remote"
+        "/cmdline-launch/queue-startup-file"
+      ]
+    },
+    "test-pytest-enqueue-cases": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "exact_cases": true,
+      "required_cases": [
+        "/remote/enqueue/startup/file/at/tail",
+        "/remote/enqueue/session/targeted/client/exits/clean",
+        "/remote/enqueue/interrupted/client/leaves/player/healthy",
+        "/remote/enqueue/timeout/kills/client/group"
       ]
     },
     "test-cmdline-local": {
