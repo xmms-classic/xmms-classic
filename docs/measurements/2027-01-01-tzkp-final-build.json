@@ -1,0 +1,520 @@
+{
+  "schema": 1,
+  "metadata": {
+    "generated_at": "2027-01-01T13:09:36Z",
+    "revision": "a12b0808168271289824e4abb674f94a19f3d84f",
+    "commit_subject": "fix(packaging): stage merged-usr and gcc base copyright notices",
+    "checkout_status": "",
+    "host": {
+      "hostname": "Ryzen-3600",
+      "kernel": "7.3.0-27-generic",
+      "machine": "x86_64",
+      "os_pretty_name": "Ubuntu 26.10",
+      "cpu_model": "AMD Ryzen 5 3600 6-Core Processor",
+      "logical_cpus": 12,
+      "mem_total_kb": 31734200
+    },
+    "tools": {
+      "gcc": "gcc (Ubuntu 15.3.0-4ubuntu1) 15.3.0",
+      "clang": null,
+      "meson": "1.10.1",
+      "ninja": "1.13.2",
+      "just": "just 1.45.0",
+      "ccache": null,
+      "ccache_path": null
+    },
+    "job_limits": {
+      "native_max_jobs": 6,
+      "slot_wait_seconds": 600,
+      "native_build_seconds": 600,
+      "focused_run_seconds": 600,
+      "logical_cpus": 12
+    },
+    "cache_state": {
+      "native": "uncached (CC=gcc, CCACHE_DISABLE=1)",
+      "ccache": "skipped",
+      "worktrees": "uncached (XMMS_CCACHE=0)",
+      "temporary_workdir": "isolated per repetition; removed unless --keep"
+    }
+  },
+  "measurement_plan": {
+    "revision": "a12b0808168271289824e4abb674f94a19f3d84f",
+    "configs": {
+      "default": [
+        "--buildtype=debugoptimized",
+        "--prefix=/usr/local",
+        "--libdir=lib"
+      ]
+    },
+    "native_reps": 3,
+    "jobs": 6,
+    "sections": [
+      "native",
+      "ccache",
+      "worktrees"
+    ]
+  },
+  "meson": {
+    "default": {
+      "setup_args": [
+        "--buildtype=debugoptimized",
+        "--prefix=/usr/local",
+        "--libdir=lib"
+      ],
+      "configure": [
+        {
+          "elapsed_seconds": 3.47,
+          "gnu_time_elapsed_seconds": 3.44,
+          "cpu_seconds": 3.46,
+          "max_rss_kb": 70600,
+          "time_exit_code": 0,
+          "command": "meson setup build --wrap-mode=nodownload -Dgtk-mcp=disabled --buildtype=debugoptimized --prefix=/usr/local --libdir=lib",
+          "exit_code": 0,
+          "started_at": "2027-01-01T13:09:36Z",
+          "finished_at": "2027-01-01T13:09:40Z",
+          "repetition": 1
+        },
+        {
+          "elapsed_seconds": 3.469,
+          "gnu_time_elapsed_seconds": 3.42,
+          "cpu_seconds": 3.44,
+          "max_rss_kb": 70624,
+          "time_exit_code": 0,
+          "command": "meson setup build --wrap-mode=nodownload -Dgtk-mcp=disabled --buildtype=debugoptimized --prefix=/usr/local --libdir=lib",
+          "exit_code": 0,
+          "started_at": "2027-01-01T13:10:14Z",
+          "finished_at": "2027-01-01T13:10:17Z",
+          "repetition": 2
+        },
+        {
+          "elapsed_seconds": 3.52,
+          "gnu_time_elapsed_seconds": 3.48,
+          "cpu_seconds": 3.5,
+          "max_rss_kb": 70632,
+          "time_exit_code": 0,
+          "command": "meson setup build --wrap-mode=nodownload -Dgtk-mcp=disabled --buildtype=debugoptimized --prefix=/usr/local --libdir=lib",
+          "exit_code": 0,
+          "started_at": "2027-01-01T13:10:51Z",
+          "finished_at": "2027-01-01T13:10:55Z",
+          "repetition": 3
+        }
+      ],
+      "scenarios": {
+        "clean_build": [
+          {
+            "elapsed_seconds": 22.363,
+            "gnu_time_elapsed_seconds": 22.31,
+            "cpu_seconds": 131.83,
+            "max_rss_kb": 144428,
+            "time_exit_code": 0,
+            "command": "meson compile -C build -j6",
+            "exit_code": 0,
+            "started_at": "2027-01-01T13:09:40Z",
+            "finished_at": "2027-01-01T13:10:02Z",
+            "repetition": 1,
+            "changed_file": null
+          },
+          {
+            "elapsed_seconds": 22.36,
+            "gnu_time_elapsed_seconds": 22.31,
+            "cpu_seconds": 131.63,
+            "max_rss_kb": 144500,
+            "time_exit_code": 0,
+            "command": "meson compile -C build -j6",
+            "exit_code": 0,
+            "started_at": "2027-01-01T13:10:17Z",
+            "finished_at": "2027-01-01T13:10:40Z",
+            "repetition": 2,
+            "changed_file": null
+          },
+          {
+            "elapsed_seconds": 22.008,
+            "gnu_time_elapsed_seconds": 21.99,
+            "cpu_seconds": 129.83,
+            "max_rss_kb": 144456,
+            "time_exit_code": 0,
+            "command": "meson compile -C build -j6",
+            "exit_code": 0,
+            "started_at": "2027-01-01T13:10:55Z",
+            "finished_at": "2027-01-01T13:11:17Z",
+            "repetition": 3,
+            "changed_file": null
+          }
+        ],
+        "no_change_build": [
+          {
+            "elapsed_seconds": 0.314,
+            "gnu_time_elapsed_seconds": 0.28,
+            "cpu_seconds": 0.27,
+            "max_rss_kb": 48908,
+            "time_exit_code": 0,
+            "command": "meson compile -C build -j6",
+            "exit_code": 0,
+            "started_at": "2027-01-01T13:10:02Z",
+            "finished_at": "2027-01-01T13:10:03Z",
+            "repetition": 1,
+            "changed_file": null
+          },
+          {
+            "elapsed_seconds": 0.314,
+            "gnu_time_elapsed_seconds": 0.27,
+            "cpu_seconds": 0.26,
+            "max_rss_kb": 48820,
+            "time_exit_code": 0,
+            "command": "meson compile -C build -j6",
+            "exit_code": 0,
+            "started_at": "2027-01-01T13:10:40Z",
+            "finished_at": "2027-01-01T13:10:40Z",
+            "repetition": 2,
+            "changed_file": null
+          },
+          {
+            "elapsed_seconds": 0.314,
+            "gnu_time_elapsed_seconds": 0.26,
+            "cpu_seconds": 0.26,
+            "max_rss_kb": 49560,
+            "time_exit_code": 0,
+            "command": "meson compile -C build -j6",
+            "exit_code": 0,
+            "started_at": "2027-01-01T13:11:17Z",
+            "finished_at": "2027-01-01T13:11:17Z",
+            "repetition": 3,
+            "changed_file": null
+          }
+        ],
+        "single_source_rebuild": [
+          {
+            "elapsed_seconds": 0.765,
+            "gnu_time_elapsed_seconds": 0.74,
+            "cpu_seconds": 0.75,
+            "max_rss_kb": 116684,
+            "time_exit_code": 0,
+            "command": "meson compile -C build -j6",
+            "exit_code": 0,
+            "started_at": "2027-01-01T13:10:03Z",
+            "finished_at": "2027-01-01T13:10:03Z",
+            "repetition": 1,
+            "changed_file": "libxmms/xentry.c"
+          },
+          {
+            "elapsed_seconds": 0.815,
+            "gnu_time_elapsed_seconds": 0.77,
+            "cpu_seconds": 0.78,
+            "max_rss_kb": 116008,
+            "time_exit_code": 0,
+            "command": "meson compile -C build -j6",
+            "exit_code": 0,
+            "started_at": "2027-01-01T13:10:40Z",
+            "finished_at": "2027-01-01T13:10:41Z",
+            "repetition": 2,
+            "changed_file": "libxmms/xentry.c"
+          },
+          {
+            "elapsed_seconds": 0.815,
+            "gnu_time_elapsed_seconds": 0.76,
+            "cpu_seconds": 0.77,
+            "max_rss_kb": 115992,
+            "time_exit_code": 0,
+            "command": "meson compile -C build -j6",
+            "exit_code": 0,
+            "started_at": "2027-01-01T13:11:17Z",
+            "finished_at": "2027-01-01T13:11:18Z",
+            "repetition": 3,
+            "changed_file": "libxmms/xentry.c"
+          }
+        ],
+        "single_plugin_rebuild": [
+          {
+            "elapsed_seconds": 0.715,
+            "gnu_time_elapsed_seconds": 0.69,
+            "cpu_seconds": 0.69,
+            "max_rss_kb": 117752,
+            "time_exit_code": 0,
+            "command": "meson compile -C build -j6",
+            "exit_code": 0,
+            "started_at": "2027-01-01T13:10:03Z",
+            "finished_at": "2027-01-01T13:10:04Z",
+            "repetition": 1,
+            "changed_file": "Input/tonegen/tonegen.c"
+          },
+          {
+            "elapsed_seconds": 0.765,
+            "gnu_time_elapsed_seconds": 0.71,
+            "cpu_seconds": 0.71,
+            "max_rss_kb": 117372,
+            "time_exit_code": 0,
+            "command": "meson compile -C build -j6",
+            "exit_code": 0,
+            "started_at": "2027-01-01T13:10:41Z",
+            "finished_at": "2027-01-01T13:10:41Z",
+            "repetition": 2,
+            "changed_file": "Input/tonegen/tonegen.c"
+          },
+          {
+            "elapsed_seconds": 0.715,
+            "gnu_time_elapsed_seconds": 0.69,
+            "cpu_seconds": 0.69,
+            "max_rss_kb": 117400,
+            "time_exit_code": 0,
+            "command": "meson compile -C build -j6",
+            "exit_code": 0,
+            "started_at": "2027-01-01T13:11:18Z",
+            "finished_at": "2027-01-01T13:11:18Z",
+            "repetition": 3,
+            "changed_file": "Input/tonegen/tonegen.c"
+          }
+        ],
+        "shared_header_rebuild": [
+          {
+            "elapsed_seconds": 8.582,
+            "gnu_time_elapsed_seconds": 8.56,
+            "cpu_seconds": 47.99,
+            "max_rss_kb": 133756,
+            "time_exit_code": 0,
+            "command": "meson compile -C build -j6",
+            "exit_code": 0,
+            "started_at": "2027-01-01T13:10:04Z",
+            "finished_at": "2027-01-01T13:10:13Z",
+            "repetition": 1,
+            "changed_file": "xmms/xmms.h"
+          },
+          {
+            "elapsed_seconds": 8.531,
+            "gnu_time_elapsed_seconds": 8.52,
+            "cpu_seconds": 47.82,
+            "max_rss_kb": 134032,
+            "time_exit_code": 0,
+            "command": "meson compile -C build -j6",
+            "exit_code": 0,
+            "started_at": "2027-01-01T13:10:41Z",
+            "finished_at": "2027-01-01T13:10:50Z",
+            "repetition": 2,
+            "changed_file": "xmms/xmms.h"
+          },
+          {
+            "elapsed_seconds": 8.381,
+            "gnu_time_elapsed_seconds": 8.33,
+            "cpu_seconds": 46.65,
+            "max_rss_kb": 133412,
+            "time_exit_code": 0,
+            "command": "meson compile -C build -j6",
+            "exit_code": 0,
+            "started_at": "2027-01-01T13:11:18Z",
+            "finished_at": "2027-01-01T13:11:27Z",
+            "repetition": 3,
+            "changed_file": "xmms/xmms.h"
+          }
+        ],
+        "focused_test_build": [
+          {
+            "elapsed_seconds": 0.815,
+            "gnu_time_elapsed_seconds": 0.8,
+            "cpu_seconds": 1.14,
+            "max_rss_kb": 115960,
+            "time_exit_code": 0,
+            "command": "meson compile -C build -j6 tests/test-xentry",
+            "exit_code": 0,
+            "started_at": "2027-01-01T13:10:13Z",
+            "finished_at": "2027-01-01T13:10:13Z",
+            "repetition": 1
+          },
+          {
+            "elapsed_seconds": 0.815,
+            "gnu_time_elapsed_seconds": 0.8,
+            "cpu_seconds": 1.15,
+            "max_rss_kb": 116008,
+            "time_exit_code": 0,
+            "command": "meson compile -C build -j6 tests/test-xentry",
+            "exit_code": 0,
+            "started_at": "2027-01-01T13:10:50Z",
+            "finished_at": "2027-01-01T13:10:51Z",
+            "repetition": 2
+          },
+          {
+            "elapsed_seconds": 0.815,
+            "gnu_time_elapsed_seconds": 0.8,
+            "cpu_seconds": 1.14,
+            "max_rss_kb": 116184,
+            "time_exit_code": 0,
+            "command": "meson compile -C build -j6 tests/test-xentry",
+            "exit_code": 0,
+            "started_at": "2027-01-01T13:11:27Z",
+            "finished_at": "2027-01-01T13:11:28Z",
+            "repetition": 3
+          }
+        ],
+        "focused_test_run": [
+          {
+            "elapsed_seconds": 0.032,
+            "gnu_time_elapsed_seconds": 0.01,
+            "cpu_seconds": 0.01,
+            "max_rss_kb": 25100,
+            "time_exit_code": 0,
+            "command": "./test-xentry",
+            "exit_code": 0,
+            "started_at": "2027-01-01T13:10:13Z",
+            "finished_at": "2027-01-01T13:10:13Z",
+            "repetition": 1
+          },
+          {
+            "elapsed_seconds": 0.032,
+            "gnu_time_elapsed_seconds": 0.01,
+            "cpu_seconds": 0.0,
+            "max_rss_kb": 24196,
+            "time_exit_code": 0,
+            "command": "./test-xentry",
+            "exit_code": 0,
+            "started_at": "2027-01-01T13:10:51Z",
+            "finished_at": "2027-01-01T13:10:51Z",
+            "repetition": 2
+          },
+          {
+            "elapsed_seconds": 0.032,
+            "gnu_time_elapsed_seconds": 0.01,
+            "cpu_seconds": 0.0,
+            "max_rss_kb": 24876,
+            "time_exit_code": 0,
+            "command": "./test-xentry",
+            "exit_code": 0,
+            "started_at": "2027-01-01T13:11:28Z",
+            "finished_at": "2027-01-01T13:11:28Z",
+            "repetition": 3
+          }
+        ]
+      }
+    }
+  },
+  "ccache": {
+    "status": "skipped",
+    "reason": "ccache is not installed on this host"
+  },
+  "skips": [
+    {
+      "scenario": "cold_and_warm_compiler_cache",
+      "reason": "ccache is not installed on this host"
+    }
+  ],
+  "worktrees": {
+    "status": "measured",
+    "configure": [
+      {
+        "name": "wt1",
+        "profile_id": "1296c84e7c8dba99",
+        "elapsed_seconds": 3.619,
+        "cpu_seconds": 3.59,
+        "max_rss_kb": 70660,
+        "exit_code": 0
+      },
+      {
+        "name": "wt2",
+        "profile_id": "c2ddf6683ce4c38f",
+        "elapsed_seconds": 3.57,
+        "cpu_seconds": 3.57,
+        "max_rss_kb": 70652,
+        "exit_code": 0
+      },
+      {
+        "name": "wt3",
+        "profile_id": "9e37e54079e0b871",
+        "elapsed_seconds": 3.619,
+        "cpu_seconds": 3.59,
+        "max_rss_kb": 70432,
+        "exit_code": 0
+      }
+    ],
+    "cold": [
+      {
+        "elapsed_seconds": 18.161,
+        "gnu_time_elapsed_seconds": 18.14,
+        "cpu_seconds": 106.11,
+        "max_rss_kb": 131668,
+        "time_exit_code": 0,
+        "command": "just build debug",
+        "exit_code": 0,
+        "started_at": "2027-01-01T13:11:40Z",
+        "finished_at": "2027-01-01T13:12:34Z",
+        "worktree": "wt1",
+        "profile_id": "1296c84e7c8dba99",
+        "scheduler_owner": "just-build:1296c84e7c8dba99:debug",
+        "queue_wait_seconds": 0
+      },
+      {
+        "elapsed_seconds": 54.372,
+        "gnu_time_elapsed_seconds": 54.36,
+        "cpu_seconds": 108.17,
+        "max_rss_kb": 131664,
+        "time_exit_code": 0,
+        "command": "just build debug",
+        "exit_code": 0,
+        "started_at": "2027-01-01T13:11:40Z",
+        "finished_at": "2027-01-01T13:12:34Z",
+        "worktree": "wt2",
+        "profile_id": "c2ddf6683ce4c38f",
+        "scheduler_owner": "just-build:c2ddf6683ce4c38f:debug",
+        "queue_wait_seconds": 36
+      },
+      {
+        "elapsed_seconds": 36.257,
+        "gnu_time_elapsed_seconds": 36.24,
+        "cpu_seconds": 107.09,
+        "max_rss_kb": 131656,
+        "time_exit_code": 0,
+        "command": "just build debug",
+        "exit_code": 0,
+        "started_at": "2027-01-01T13:11:40Z",
+        "finished_at": "2027-01-01T13:12:34Z",
+        "worktree": "wt3",
+        "profile_id": "9e37e54079e0b871",
+        "scheduler_owner": "just-build:9e37e54079e0b871:debug",
+        "queue_wait_seconds": 18
+      }
+    ],
+    "warm": [
+      {
+        "elapsed_seconds": 0.865,
+        "gnu_time_elapsed_seconds": 0.85,
+        "cpu_seconds": 0.85,
+        "max_rss_kb": 110860,
+        "time_exit_code": 0,
+        "command": "just build debug",
+        "exit_code": 0,
+        "started_at": "2027-01-01T13:12:34Z",
+        "finished_at": "2027-01-01T13:12:36Z",
+        "worktree": "wt1",
+        "profile_id": "1296c84e7c8dba99",
+        "scheduler_owner": "just-build:1296c84e7c8dba99:debug",
+        "queue_wait_seconds": 0
+      },
+      {
+        "elapsed_seconds": 2.552,
+        "gnu_time_elapsed_seconds": 2.53,
+        "cpu_seconds": 0.93,
+        "max_rss_kb": 110620,
+        "time_exit_code": 0,
+        "command": "just build debug",
+        "exit_code": 0,
+        "started_at": "2027-01-01T13:12:34Z",
+        "finished_at": "2027-01-01T13:12:36Z",
+        "worktree": "wt2",
+        "profile_id": "c2ddf6683ce4c38f",
+        "scheduler_owner": "just-build:c2ddf6683ce4c38f:debug",
+        "queue_wait_seconds": 2
+      },
+      {
+        "elapsed_seconds": 1.708,
+        "gnu_time_elapsed_seconds": 1.69,
+        "cpu_seconds": 0.89,
+        "max_rss_kb": 110624,
+        "time_exit_code": 0,
+        "command": "just build debug",
+        "exit_code": 0,
+        "started_at": "2027-01-01T13:12:34Z",
+        "finished_at": "2027-01-01T13:12:36Z",
+        "worktree": "wt3",
+        "profile_id": "9e37e54079e0b871",
+        "scheduler_owner": "just-build:9e37e54079e0b871:debug",
+        "queue_wait_seconds": 1
+      }
+    ]
+  }
+}

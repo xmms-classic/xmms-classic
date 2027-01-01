@@ -1,0 +1,474 @@
+{
+  "schema": 1,
+  "metadata": {
+    "generated_at": "2027-01-01T13:12:39Z",
+    "revision": "a12b0808168271289824e4abb674f94a19f3d84f",
+    "commit_subject": "fix(packaging): stage merged-usr and gcc base copyright notices",
+    "sections": [
+      "focused",
+      "smoke",
+      "selection",
+      "full",
+      "concurrent"
+    ],
+    "warm_reps": 5,
+    "smoke_reps": 3,
+    "scheduler_dir": "/tmp/opencode/tzkp-final/workloads-final/sched-workloads",
+    "memory_scope": "max_rss_kb is GNU time %%M: the largest single process RSS across the timed command and its descendants",
+    "edits": {
+      "source": "libxmms/xentry.c",
+      "header": "xmms/xmms.h",
+      "test": "tests/test-xentry.c",
+      "plugin": "Input/tonegen/tonegen.c",
+      "fixture": "tests/fixture-input-plugin.c"
+    }
+  },
+  "focused_test": {
+    "recipe": "just test test-xentry",
+    "worktree_profile_id": "c7b43d2296fcc840",
+    "cold_from_empty": {
+      "elapsed_seconds": 20.204,
+      "gnu_time_elapsed_seconds": 20.18,
+      "cpu_seconds": 107.28,
+      "max_rss_kb": 131840,
+      "time_exit_code": 0,
+      "command": "just test test-xentry",
+      "exit_code": 0,
+      "started_at": "2027-01-01T13:12:43Z",
+      "finished_at": "2027-01-01T13:13:03Z",
+      "phase_counts": {
+        "compile_edges": 397,
+        "link_edges": 1,
+        "other_edges": 114
+      },
+      "setup": {
+        "elapsed_seconds": 3.569,
+        "cpu_seconds": 3.57,
+        "max_rss_kb": 71016,
+        "exit_code": 0
+      }
+    },
+    "warmup": {
+      "elapsed_seconds": 2.117,
+      "gnu_time_elapsed_seconds": 2.1,
+      "cpu_seconds": 1.38,
+      "max_rss_kb": 54904,
+      "time_exit_code": 0,
+      "command": "just test test-xentry",
+      "exit_code": 0,
+      "started_at": "2027-01-01T13:13:03Z",
+      "finished_at": "2027-01-01T13:13:05Z"
+    },
+    "warm_reps": [
+      {
+        "elapsed_seconds": 2.167,
+        "gnu_time_elapsed_seconds": 2.12,
+        "cpu_seconds": 1.39,
+        "max_rss_kb": 54952,
+        "time_exit_code": 0,
+        "command": "just test test-xentry",
+        "exit_code": 0,
+        "started_at": "2027-01-01T13:13:05Z",
+        "finished_at": "2027-01-01T13:13:07Z",
+        "repetition": 1,
+        "phase_counts": {
+          "compile_edges": 397,
+          "link_edges": 1,
+          "other_edges": 114
+        }
+      },
+      {
+        "elapsed_seconds": 2.167,
+        "gnu_time_elapsed_seconds": 2.11,
+        "cpu_seconds": 1.39,
+        "max_rss_kb": 55220,
+        "time_exit_code": 0,
+        "command": "just test test-xentry",
+        "exit_code": 0,
+        "started_at": "2027-01-01T13:13:07Z",
+        "finished_at": "2027-01-01T13:13:10Z",
+        "repetition": 2,
+        "phase_counts": {
+          "compile_edges": 397,
+          "link_edges": 1,
+          "other_edges": 114
+        }
+      },
+      {
+        "elapsed_seconds": 2.117,
+        "gnu_time_elapsed_seconds": 2.1,
+        "cpu_seconds": 1.39,
+        "max_rss_kb": 54832,
+        "time_exit_code": 0,
+        "command": "just test test-xentry",
+        "exit_code": 0,
+        "started_at": "2027-01-01T13:13:10Z",
+        "finished_at": "2027-01-01T13:13:12Z",
+        "repetition": 3,
+        "phase_counts": {
+          "compile_edges": 397,
+          "link_edges": 1,
+          "other_edges": 114
+        }
+      },
+      {
+        "elapsed_seconds": 2.167,
+        "gnu_time_elapsed_seconds": 2.13,
+        "cpu_seconds": 1.4,
+        "max_rss_kb": 55036,
+        "time_exit_code": 0,
+        "command": "just test test-xentry",
+        "exit_code": 0,
+        "started_at": "2027-01-01T13:13:12Z",
+        "finished_at": "2027-01-01T13:13:14Z",
+        "repetition": 4,
+        "phase_counts": {
+          "compile_edges": 397,
+          "link_edges": 1,
+          "other_edges": 114
+        }
+      },
+      {
+        "elapsed_seconds": 2.117,
+        "gnu_time_elapsed_seconds": 2.11,
+        "cpu_seconds": 1.38,
+        "max_rss_kb": 54976,
+        "time_exit_code": 0,
+        "command": "just test test-xentry",
+        "exit_code": 0,
+        "started_at": "2027-01-01T13:13:14Z",
+        "finished_at": "2027-01-01T13:13:16Z",
+        "repetition": 5,
+        "phase_counts": {
+          "compile_edges": 397,
+          "link_edges": 1,
+          "other_edges": 114
+        }
+      }
+    ],
+    "warm_summary": {
+      "reps": 5,
+      "median_seconds": 2.167,
+      "min_seconds": 2.117,
+      "max_seconds": 2.167,
+      "spread_seconds": 0.05
+    },
+    "after_edit": {
+      "source": {
+        "elapsed_seconds": 3.119,
+        "gnu_time_elapsed_seconds": 3.07,
+        "cpu_seconds": 2.37,
+        "max_rss_kb": 111164,
+        "time_exit_code": 0,
+        "command": "just test test-xentry",
+        "exit_code": 0,
+        "started_at": "2027-01-01T13:13:16Z",
+        "finished_at": "2027-01-01T13:13:19Z",
+        "changed_file": "libxmms/xentry.c",
+        "phase_counts": {
+          "compile_edges": 399,
+          "link_edges": 2,
+          "other_edges": 117
+        }
+      },
+      "header": {
+        "elapsed_seconds": 9.883,
+        "gnu_time_elapsed_seconds": 9.84,
+        "cpu_seconds": 43.2,
+        "max_rss_kb": 124692,
+        "time_exit_code": 0,
+        "command": "just test test-xentry",
+        "exit_code": 0,
+        "started_at": "2027-01-01T13:13:19Z",
+        "finished_at": "2027-01-01T13:13:29Z",
+        "changed_file": "xmms/xmms.h",
+        "phase_counts": {
+          "compile_edges": 510,
+          "link_edges": 3,
+          "other_edges": 123
+        }
+      },
+      "test": {
+        "elapsed_seconds": 9.983,
+        "gnu_time_elapsed_seconds": 9.96,
+        "cpu_seconds": 43.56,
+        "max_rss_kb": 124784,
+        "time_exit_code": 0,
+        "command": "just test test-xentry",
+        "exit_code": 0,
+        "started_at": "2027-01-01T13:13:29Z",
+        "finished_at": "2027-01-01T13:13:39Z",
+        "changed_file": "tests/test-xentry.c",
+        "phase_counts": {
+          "compile_edges": 620,
+          "link_edges": 4,
+          "other_edges": 126
+        }
+      },
+      "plugin": {
+        "elapsed_seconds": 3.019,
+        "gnu_time_elapsed_seconds": 2.98,
+        "cpu_seconds": 2.26,
+        "max_rss_kb": 110916,
+        "time_exit_code": 0,
+        "command": "just test test-xentry",
+        "exit_code": 0,
+        "started_at": "2027-01-01T13:13:39Z",
+        "finished_at": "2027-01-01T13:13:42Z",
+        "changed_file": "Input/tonegen/tonegen.c",
+        "phase_counts": {
+          "compile_edges": 622,
+          "link_edges": 5,
+          "other_edges": 128
+        }
+      },
+      "fixture": {
+        "elapsed_seconds": 2.568,
+        "gnu_time_elapsed_seconds": 2.54,
+        "cpu_seconds": 1.81,
+        "max_rss_kb": 110856,
+        "time_exit_code": 0,
+        "command": "just test test-xentry",
+        "exit_code": 0,
+        "started_at": "2027-01-01T13:13:42Z",
+        "finished_at": "2027-01-01T13:13:45Z",
+        "changed_file": "tests/fixture-input-plugin.c",
+        "phase_counts": {
+          "compile_edges": 623,
+          "link_edges": 5,
+          "other_edges": 130
+        }
+      }
+    },
+    "direct_compile_control": {
+      "elapsed_seconds": 0.314,
+      "gnu_time_elapsed_seconds": 0.27,
+      "cpu_seconds": 0.27,
+      "max_rss_kb": 51748,
+      "time_exit_code": 0,
+      "command": "meson compile -C build/debug -j6 tests/test-xentry",
+      "exit_code": 0,
+      "started_at": "2027-01-01T13:13:45Z",
+      "finished_at": "2027-01-01T13:13:45Z"
+    }
+  },
+  "smoke": {
+    "recipe": "just smoke",
+    "warmup": {
+      "elapsed_seconds": 22.51,
+      "gnu_time_elapsed_seconds": 22.5,
+      "cpu_seconds": 121.02,
+      "max_rss_kb": 131748,
+      "time_exit_code": 0,
+      "command": "just smoke",
+      "exit_code": 0,
+      "started_at": "2027-01-01T13:13:49Z",
+      "finished_at": "2027-01-01T13:14:11Z"
+    },
+    "reps": [
+      {
+        "elapsed_seconds": 3.27,
+        "gnu_time_elapsed_seconds": 3.24,
+        "cpu_seconds": 6.04,
+        "max_rss_kb": 55324,
+        "time_exit_code": 0,
+        "command": "just smoke",
+        "exit_code": 0,
+        "started_at": "2027-01-01T13:14:11Z",
+        "finished_at": "2027-01-01T13:14:15Z",
+        "repetition": 1
+      },
+      {
+        "elapsed_seconds": 3.222,
+        "gnu_time_elapsed_seconds": 3.2,
+        "cpu_seconds": 6.05,
+        "max_rss_kb": 54988,
+        "time_exit_code": 0,
+        "command": "just smoke",
+        "exit_code": 0,
+        "started_at": "2027-01-01T13:14:15Z",
+        "finished_at": "2027-01-01T13:14:18Z",
+        "repetition": 2
+      },
+      {
+        "elapsed_seconds": 3.22,
+        "gnu_time_elapsed_seconds": 3.19,
+        "cpu_seconds": 6.1,
+        "max_rss_kb": 55380,
+        "time_exit_code": 0,
+        "command": "just smoke",
+        "exit_code": 0,
+        "started_at": "2027-01-01T13:14:18Z",
+        "finished_at": "2027-01-01T13:14:21Z",
+        "repetition": 3
+      }
+    ],
+    "summary": {
+      "reps": 3,
+      "median_seconds": 3.222,
+      "min_seconds": 3.22,
+      "max_seconds": 3.27,
+      "spread_seconds": 0.05
+    }
+  },
+  "preflight_selection": {
+    "command": "sh tools/meson-test-selection.sh <build> pr --no-rebuild",
+    "reps": [
+      {
+        "elapsed_seconds": 244.166,
+        "gnu_time_elapsed_seconds": 244.12,
+        "cpu_seconds": 313.74,
+        "max_rss_kb": 211908,
+        "time_exit_code": 0,
+        "command": "sh tools/meson-test-selection.sh build/debug pr --no-rebuild",
+        "exit_code": 0,
+        "started_at": "2027-01-01T13:14:43Z",
+        "finished_at": "2027-01-01T13:18:47Z",
+        "repetition": 1
+      },
+      {
+        "elapsed_seconds": 232.566,
+        "gnu_time_elapsed_seconds": 232.53,
+        "cpu_seconds": 180.04,
+        "max_rss_kb": 204188,
+        "time_exit_code": 0,
+        "command": "sh tools/meson-test-selection.sh build/debug pr --no-rebuild",
+        "exit_code": 0,
+        "started_at": "2027-01-01T13:18:47Z",
+        "finished_at": "2027-01-01T13:22:40Z",
+        "repetition": 2
+      },
+      {
+        "elapsed_seconds": 232.533,
+        "gnu_time_elapsed_seconds": 232.51,
+        "cpu_seconds": 180.11,
+        "max_rss_kb": 212412,
+        "time_exit_code": 0,
+        "command": "sh tools/meson-test-selection.sh build/debug pr --no-rebuild",
+        "exit_code": 0,
+        "started_at": "2027-01-01T13:22:40Z",
+        "finished_at": "2027-01-01T13:26:32Z",
+        "repetition": 3
+      }
+    ],
+    "summary": {
+      "reps": 3,
+      "median_seconds": 232.566
+    }
+  },
+  "full_suite": {
+    "command": "just setup debug && meson test -C build/debug (suite: default)",
+    "setup": {
+      "elapsed_seconds": 3.569,
+      "gnu_time_elapsed_seconds": 3.54,
+      "cpu_seconds": 3.56,
+      "max_rss_kb": 70740,
+      "time_exit_code": 0,
+      "command": "just setup debug",
+      "exit_code": 0,
+      "started_at": "2027-01-01T13:26:33Z",
+      "finished_at": "2027-01-01T13:26:36Z"
+    },
+    "build": {
+      "elapsed_seconds": 18.303,
+      "gnu_time_elapsed_seconds": 18.25,
+      "cpu_seconds": 106.72,
+      "max_rss_kb": 131352,
+      "time_exit_code": 0,
+      "command": "just build debug",
+      "exit_code": 0,
+      "started_at": "2027-01-01T13:26:36Z",
+      "finished_at": "2027-01-01T13:26:54Z",
+      "phase_counts": {
+        "compile_edges": 395,
+        "link_edges": 0,
+        "other_edges": 114
+      }
+    },
+    "run": {
+      "elapsed_seconds": 901.752,
+      "gnu_time_elapsed_seconds": 901.75,
+      "cpu_seconds": 1163.12,
+      "max_rss_kb": 357728,
+      "time_exit_code": 1,
+      "command": "meson test -C build/debug",
+      "exit_code": 1,
+      "started_at": "2027-01-01T13:26:54Z",
+      "finished_at": "2027-01-01T13:41:56Z",
+      "log_tail": "                          OK               6.14s\n184/235 ui - xmms-classic:test-menu-flyout-edge                                                                                OK              28.53s\n185/235 ui+integration - xmms-classic:test-eq-presets-popup                                                                    OK               2.07s\n186/235 ui+pixel+integration - xmms-classic:test-popup-interaction                                                             OK               6.13s\n187/235 ui+integration - xmms-classic:test-save-dialog                                                                         OK              16.30s\n188/235 unit+ui - xmms-classic:test-menu-declaration                                                                           OK               1.05s\n189/235 unit+portability - xmms-classic:test-runner-env                                                                        OK               2.07s\n190/235 unit+portability - xmms-classic:test-runner-temp                                                                       OK               3.09s\n191/235 ui+integration - xmms-classic:test-keyboard-shortcuts                                                                  OK               9.19s\n192/235 integration+ui - xmms-classic:test-runner-xvfb                                                                         OK               5.12s\n193/235 integration+ui - xmms-classic:test-runner-timeout                                                                      OK              32.58s\n194/235 integration+ui - xmms-classic:test-xvfb-lifecycle                                                                      OK               2.06s\n195/235 plugins+unit+integration - xmms-classic:test-pluginenum                                                                OK               1.05s\n196/235 plugins+unit - xmms-classic:test-outputplugin                                                                          OK               1.06s\n197/235 audio+audio-standard+audio-full+unit - xmms-classic:test-alsa-volume                                                   OK               1.06s\n198/235 audio+audio-standard+audio-full+unit - xmms-classic:test-alsa-mixer-probe                                              OK               1.07s\n199/235 audio+audio-full+integration - xmms-classic:test-ffaudio-bounded                                                       OK               1.09s\n200/235 audio+audio-fast+audio-standard+audio-full+audio-output+integration - xmms-classic:test-audio-output                   OK               1.06s\n201/235 audio+audio-standard+audio-full+unit - xmms-classic:test-audio-library                                                 OK               2.11s\n202/235 audio+audio-standard+audio-full+integration+ui - xmms-classic:test-vorbis-fileinfo-async                               OK               2.11s\n203/235 audio+audio-fast+audio-standard+audio-full+audio-corrupt+unit - xmms-classic:test-audio-fixtures                       OK               3.14s\n204/235 audio+audio-fast+audio-standard+audio-full+integration+ui - xmms-classic:test-ffaudio-configure                        OK               2.11s\n205/235 audio+audio-fast+audio-standard+audio-full+audio-corrupt+unit - xmms-classic:test-vorbis-comments                      OK               3.16s\n206/235 audio+audio-fast+audio-standard+audio-full+integration+ui - xmms-classic:test-ffaudio-ownership                        OK               2.13s\n207/235 audio+audio-fast+audio-standard+audio-full+unit - xmms-classic:test-audio-artwork                                      OK               2.11s\n208/235 audio+audio-fast+audio-standard+audio-full+integration+ui - xmms-classic:test-ffaudio-file-info                        OK               5.24s\n209/235 audio-stress - xmms-classic:test-audio-stress                                                                          OK               2.24s\n210/235 audio+plugins - xmms-classic:test-output-pacing                                                                        OK               7.20s\n211/235 audio+audio-fast+audio-standard+audio-full+audio-corrupt+unit - xmms-classic:test-audio-tags                           OK               4.20s\n212/235 audio+audio-fast+audio-standard+audio-full+integration - xmms-classic:test-input-plugin                                OK               1.08s\n213/235 unit+integration - xmms-classic:test-input-eq-db                                                                       OK               1.09s\n214/235 audio+audio-standard+audio-full+unit - xmms-classic:test-id3-edit                                                      OK               1.07s\n215/235 audio+audio-fast+audio-standard+audio-full+unit - xmms-classic:test-ffmpeg-probe                                       OK               4.21s\n216/235 audio-stress - xmms-classic:test-audio-sanitizer                                                                       OK               2.20s\n217/235 audio+audio-fast+audio-standard+audio-full+unit - xmms-classic:test-ffmpeg-decoder                                     OK               4.44s\n218/235 audio+audio-fast+audio-standard+audio-full+integration - xmms-classic:test-ffaudio-network                             OK               8.66s\n219/235 unit+ui - xmms-classic:test-hidpi-scale                                                                                OK               1.36s\n220/235 unit+smoke - xmms-classic:test-charset-repair                                                                          OK               1.21s\n221/235 unit - xmms-classic:test-playlist-identity                                                                             OK               1.06s\n222/235 audio+audio-fast+audio-standard+audio-full+audio-corrupt+integration+ui - xmms-classic:test-ffaudio-variations         OK               9.42s\n223/235 unit+smoke - xmms-classic:test-text-filter                                                                             OK               1.07s\n224/235 audio+audio-fast+audio-standard+audio-full+unit - xmms-classic:test-playlist-model                                     OK               2.08s\n225/235 unit+smoke - xmms-classic:test-jtf-search                                                                              OK               1.06s\n226/235 unit+smoke - xmms-classic:test-ctrlproto                                                                               OK               1.07s\n227/235 audio+audio-standard+audio-full+unit - xmms-classic:test-disk-writer-naming                                            OK               1.08s\n228/235 unit+ui - xmms-classic:test-vis-redraw                                                                                 OK               1.08s\n229/235 audio+audio-fast+audio-standard+audio-full+audio-corrupt+audio-output+integration - xmms-classic:test-ffaudio-playlist OK              10.34s\n230/235 audio-stress - xmms-classic:test-ffaudio-format-policy                                                                 OK              31.70s\n231/235 audio+audio-fast+audio-standard+audio-full+audio-corrupt+audio-output+integration - xmms-classic:test-ffaudio          OK              59.17s\n232/235 plugins+ui - xmms-classic:test-plugin-config-saves                                                                     OK               1.06s\n233/235 plugins+ui - xmms-classic:test-plugin-config-saves-alsa                                                                OK               1.06s\n234/235 plugins+ui - xmms-classic:test-plugin-config-saves-opengl                                                              OK               1.06s\n235/235 plugins+ui+pixel - xmms-classic:test-blur-scope-render                                                                 OK               2.07s\n\nOk:                234 \nFail:              1   \n\nFull log written to /tmp/opencode/tzkp-final/workloads-final/full/build/debug/meson-logs/testlog.txt\n",
+      "suite_summary": {
+        "successful": null,
+        "failed": null,
+        "skipped": null
+      }
+    }
+  },
+  "concurrent_worktrees": {
+    "command": "just build debug in two worktrees, distinct edits",
+    "worktrees": 2,
+    "cold": [
+      {
+        "elapsed_seconds": 18.421,
+        "gnu_time_elapsed_seconds": 18.41,
+        "cpu_seconds": 107.64,
+        "max_rss_kb": 131656,
+        "time_exit_code": 0,
+        "command": "just build debug",
+        "exit_code": 0,
+        "started_at": "2027-01-01T13:42:04Z",
+        "finished_at": "2027-01-01T13:42:41Z",
+        "worktree": "conc1",
+        "profile_id": "f3e7a8727d59c7ec",
+        "queue_wait_seconds": 0
+      },
+      {
+        "elapsed_seconds": 36.878,
+        "gnu_time_elapsed_seconds": 36.86,
+        "cpu_seconds": 108.45,
+        "max_rss_kb": 131564,
+        "time_exit_code": 0,
+        "command": "just build debug",
+        "exit_code": 0,
+        "started_at": "2027-01-01T13:42:04Z",
+        "finished_at": "2027-01-01T13:42:41Z",
+        "worktree": "conc2",
+        "profile_id": "9a4a10ce798410e2",
+        "queue_wait_seconds": 19
+      }
+    ],
+    "warm_distinct_edits": [
+      {
+        "elapsed_seconds": 1.708,
+        "gnu_time_elapsed_seconds": 1.68,
+        "cpu_seconds": 0.9,
+        "max_rss_kb": 110360,
+        "time_exit_code": 0,
+        "command": "just build debug",
+        "exit_code": 0,
+        "started_at": "2027-01-01T13:42:41Z",
+        "finished_at": "2027-01-01T13:42:43Z",
+        "worktree": "conc1",
+        "profile_id": "f3e7a8727d59c7ec",
+        "queue_wait_seconds": 1
+      },
+      {
+        "elapsed_seconds": 0.804,
+        "gnu_time_elapsed_seconds": 0.78,
+        "cpu_seconds": 0.77,
+        "max_rss_kb": 111196,
+        "time_exit_code": 0,
+        "command": "just build debug",
+        "exit_code": 0,
+        "started_at": "2027-01-01T13:42:41Z",
+        "finished_at": "2027-01-01T13:42:43Z",
+        "worktree": "conc2",
+        "profile_id": "9a4a10ce798410e2",
+        "queue_wait_seconds": 0
+      }
+    ],
+    "warm_edits": {
+      "conc1": "libxmms/xentry.c",
+      "conc2": "Input/tonegen/tonegen.c"
+    }
+  }
+}
