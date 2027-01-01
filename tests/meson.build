@@ -5109,7 +5109,7 @@ test(
 )
 
 # Plugin discovery and audio tests.
-exe = executable(
+pluginenum_exe = executable(
   'test-pluginenum',
   files('test-pluginenum.c', '../xmms/pluginenum.c'),
   include_directories: test_include_dirs,
@@ -5193,7 +5193,7 @@ test(
   'test-pluginenum', test_runner,
   args: [tests_build_dir / 'test-pluginenum'],
   env: test_env, workdir: tests_build_dir, suite: ['plugins', 'unit', 'integration'],
-  depends: [exe, test_plugins_layout], timeout: test_timeout,
+  depends: [pluginenum_exe, test_plugins_layout], timeout: test_timeout,
 )
 
 exe = executable(

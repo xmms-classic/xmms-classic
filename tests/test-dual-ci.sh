@@ -715,6 +715,28 @@ require_absent_text Justfile 'bench-build.py' \
 dir=$(mktemp -d "${TMPDIR:-/tmp}/xmms-selection-test.XXXXXX")
 trap 'rm -rf "$dir"' EXIT HUP INT TERM
 mkdir -p "$dir/bin"
+write_selection_introspection()
+{
+	mkdir -p "$1/meson-info"
+	python3 - "$srcdir/tests/expected-inventory.json" \
+		"$1/meson-info/intro-tests.json" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+inventory = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+entries = [
+    {
+        "name": name,
+        "suite": ["xmms-classic:" + suite for suite in entry["suites"]],
+    }
+    for name, entry in inventory["tests"].items()
+]
+Path(sys.argv[2]).write_text(json.dumps(entries), encoding="utf-8")
+PY
+	printf '[]\n' > "$1/meson-info/intro-targets.json"
+}
+write_selection_introspection "$dir/build/test"
 cat > "$dir/bin/meson" <<'EOF'
 #!/bin/sh
 printf '%s\n' "$*" >> "$MESON_STUB_LOG"
@@ -722,11 +744,11 @@ EOF
 chmod +x "$dir/bin/meson"
 rc=0
 : > "$dir/pr.log"
-PATH="$dir/bin:$PATH" MESON_STUB_LOG="$dir/pr.log" \
-	sh "$srcdir/tools/meson-test-selection.sh" build/test pr --no-rebuild \
+(cd "$dir" && PATH="$dir/bin:$PATH" MESON_STUB_LOG="$dir/pr.log" \
+	sh "$srcdir/tools/meson-test-selection.sh" build/test pr --no-rebuild) \
 	> "$dir/pr.out" 2>&1 || rc=$?
 if [ "$rc" -eq 0 ] && [ "$(wc -l < "$dir/pr.log")" -eq 3 ] &&
-	grep -Fq 'test -C build/test --no-rebuild test-charset-repair test-ctrlproto' "$dir/pr.log" &&
+	grep -Eq '^test -C build/test --no-rebuild .*test-charset-repair.*test-ctrlproto' "$dir/pr.log" &&
 	grep -Fq 'test-golden-parity test-prefsclient test-prefsclient-baseline' "$dir/pr.log" &&
 	! grep -q 'test-c-lint' "$dir/pr.log" &&
 	grep -Fxq 'test -C build/test --no-rebuild --suite audio-fast --print-errorlogs --logbase pr-audio-fast' "$dir/pr.log" &&
@@ -740,9 +762,9 @@ fi
 
 : > "$dir/window.log"
 rc=0
-PATH="$dir/bin:$PATH" MESON_STUB_LOG="$dir/window.log" \
+(cd "$dir" && PATH="$dir/bin:$PATH" MESON_STUB_LOG="$dir/window.log" \
 	XMMS_CHANGE_AREAS=window \
-	sh "$srcdir/tools/meson-test-selection.sh" build/test pr --no-rebuild \
+	sh "$srcdir/tools/meson-test-selection.sh" build/test pr --no-rebuild) \
 	> "$dir/window.out" 2>&1 || rc=$?
 if [ "$rc" -eq 0 ] && [ "$(wc -l < "$dir/window.log")" -eq 3 ] &&
 	grep -Fq 'test-charset-repair' "$dir/window.log" &&
@@ -869,8 +891,8 @@ fi
 
 rc=0
 : > "$dir/full.log"
-PATH="$dir/bin:$PATH" MESON_STUB_LOG="$dir/full.log" \
-	sh "$srcdir/tools/meson-test-selection.sh" build/test full --no-rebuild \
+(cd "$dir" && PATH="$dir/bin:$PATH" MESON_STUB_LOG="$dir/full.log" \
+	sh "$srcdir/tools/meson-test-selection.sh" build/test full --no-rebuild) \
 	> "$dir/full.out" 2>&1 || rc=$?
 if [ "$rc" -eq 0 ] && [ "$(wc -l < "$dir/full.log")" -eq 1 ] &&
 	grep -Fxq 'test -C build/test --no-rebuild --print-errorlogs' "$dir/full.log" &&
@@ -905,6 +927,7 @@ else
 fi
 
 mkdir -p "$dir/build/drag/meson-logs"
+write_selection_introspection "$dir/build/drag"
 printf '%s\n' \
 	'{"name":"test-first-drag-e2e","stdout":"not ok - first drag assertion failed\n","stderr":"drag diagnostic marker: stationary-press\n","result":"FAIL"}' \
 	> "$dir/build/drag/meson-logs/testlog.json"
