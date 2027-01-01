@@ -30,8 +30,7 @@ static void test_write_all_tolerates_peer_close_quietly(void)
 	ctrlproto_open_pair(sv);
 	close(sv[1]);
 	sv[1] = -1;
-	/* Cancellation-aware callers treat a closed peer as an expected
-	   disconnect: the write fails without a fatal warning. */
+	/* Cancellation-aware callers accept a closed peer silently. */
 	g_assert_cmpint(xmms_ctrl_write_all_tolerate_peer_close(
 				sv[0], &byte, sizeof (byte)), ==, -1);
 	close(sv[0]);
@@ -86,8 +85,7 @@ static void test_write_all_warns_on_real_failure(void)
 		int pipe_rc = pipe(fds);
 
 		g_assert_cmpint(pipe_rc, ==, 0);
-		/* The read end rejects writes with EBADF: a real transport
-		   failure that must stay visible. */
+		/* The read end rejects writes with EBADF. */
 		xmms_ctrl_write_all(fds[0], &byte, sizeof (byte));
 		close(fds[0]);
 		close(fds[1]);
