@@ -70,6 +70,13 @@ codec availability, footprint, equalizer and legacy-plugin checks.
 legacy/ffaudio 12-bit, extensible, float, companded and malformed-header
 comparison, rollback revision, equalizer change and staged native checks.
 
+[Player playback CPU and wakeup baseline](2027-01-01-playback-baseline.md)
+records steady-state per-thread CPU, context switches and trace counts for
+short and long titles, visualizer analyzer/off and equalizer off/flat active
+using the opt-in `tools/measure-playback.py` isolated measurement tool; raw
+per-trial files stay ignored and the committed summary is
+`2027-01-01-playback-baseline.json`.
+
 [Equalizer decibel migration](2026-12-29-equalizer-db.md) compares mpg123
 with and without equalization against the historical input benchmark after
 the native dB migration; its seek workload was recorded as missing coverage

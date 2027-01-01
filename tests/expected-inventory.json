@@ -616,6 +616,13 @@
       ],
       "policy": "required"
     },
+    "test-measure-playback": {
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required"
+    },
     "test-pytest-env-guard": {
       "suites": [
         "portability",

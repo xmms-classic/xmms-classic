@@ -1073,6 +1073,18 @@ test(
   timeout: test_timeout,
 )
 test(
+  'test-measure-playback',
+  test_runner,
+  args: [
+    python3.full_path(),
+    tests_source_dir / 'test-measure-playback.py',
+  ],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit', 'portability'],
+  timeout: test_timeout,
+)
+test(
   'test-quality-tools',
   test_runner,
   args: test_timeout_long_args + [
