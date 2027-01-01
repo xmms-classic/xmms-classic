@@ -11,8 +11,12 @@ import fcntl
 import os
 import select
 import shutil
+import signal
 import subprocess
 import time
+from pathlib import Path
+
+import pytest
 
 c_int = ctypes.c_int
 c_uint = ctypes.c_uint
@@ -33,6 +37,8 @@ XA_ATOM = 4
 STRUCTURE_NOTIFY_MASK = 1 << 17
 CONFIGURE_NOTIFY = 22
 BAD_WINDOW = 3
+CW_BACK_PIXEL = 1 << 1
+CW_OVERRIDE_REDIRECT = 1 << 9
 
 KEYSYM_CONTROL_L = 0xFFE3
 KEYSYM_SHIFT_L = 0xFFE1
@@ -84,6 +90,26 @@ class XErrorEvent(ctypes.Structure):
         ("error_code", ctypes.c_ubyte),
         ("request_code", ctypes.c_ubyte),
         ("minor_code", ctypes.c_ubyte),
+    ]
+
+
+class XSetWindowAttributes(ctypes.Structure):
+    _fields_ = [
+        ("background_pixmap", c_ulong),
+        ("background_pixel", c_ulong),
+        ("border_pixmap", c_ulong),
+        ("border_pixel", c_ulong),
+        ("bit_gravity", c_int),
+        ("win_gravity", c_int),
+        ("backing_store", c_int),
+        ("backing_planes", c_ulong),
+        ("backing_pixel", c_ulong),
+        ("save_under", c_int),
+        ("event_mask", c_long),
+        ("do_not_propagate_mask", c_long),
+        ("override_redirect", c_int),
+        ("colormap", c_ulong),
+        ("cursor", c_ulong),
     ]
 
 
@@ -163,6 +189,12 @@ XCreateSimpleWindow = _proto(
     _X11, "XCreateSimpleWindow", c_ulong,
     [c_void_p, c_ulong, c_int, c_int, c_uint, c_uint, c_uint, c_ulong, c_ulong],
 )
+XCreateWindow = _proto(
+    _X11, "XCreateWindow", c_ulong,
+    [c_void_p, c_ulong, c_int, c_int, c_uint, c_uint, c_uint, c_int,
+     c_uint, c_void_p, c_ulong, ctypes.POINTER(XSetWindowAttributes)],
+)
+XStringToKeysym = _proto(_X11, "XStringToKeysym", c_ulong, [ctypes.c_char_p])
 XMapRaised = _proto(_X11, "XMapRaised", c_int, [c_void_p, c_ulong])
 XDestroyWindow = _proto(_X11, "XDestroyWindow", c_int, [c_void_p, c_ulong])
 XSelectInput = _proto(_X11, "XSelectInput", c_int, [c_void_p, c_ulong, c_long])
@@ -191,7 +223,10 @@ class _XImage(ctypes.Structure):
     ]
 
 
+XImage = _XImage
+
 _unexpected_x_error = 0
+_unexpected_x_error_events = []
 
 
 @ctypes.CFUNCTYPE(c_int, c_void_p, ctypes.POINTER(XErrorEvent))
@@ -199,6 +234,8 @@ def _x_error_handler(_display, event):
     global _unexpected_x_error
     if event.contents.error_code != BAD_WINDOW:
         _unexpected_x_error = event.contents.error_code
+        _unexpected_x_error_events.append(
+            (event.contents.error_code, event.contents.request_code))
     return 0
 
 
@@ -214,6 +251,15 @@ def install_error_handler():
 def reset_errors():
     global _unexpected_x_error
     _unexpected_x_error = 0
+    del _unexpected_x_error_events[:]
+
+
+def reset_x_errors():
+    reset_errors()
+
+
+def x_error_count():
+    return len(_unexpected_x_error_events)
 
 
 def unexpected_error():
@@ -610,3 +656,374 @@ class Xvfb:
     def __exit__(self, *_exc):
         self.stop()
         return False
+
+
+class X11:
+    """An X display connection with the operations the UI tests use."""
+
+    def __init__(self, display=None):
+        name = display or os.environ.get("DISPLAY")
+        if not name:
+            pytest.fail("DISPLAY is not set; the registration must run under Xvfb")
+        self.display = _X11.XOpenDisplay(name.encode())
+        if not self.display:
+            pytest.fail("cannot open X display %s" % name)
+        self.root = _X11.XDefaultRootWindow(self.display)
+        install_error_handler()
+
+    def close(self):
+        if self.display:
+            _X11.XSync(self.display, 0)
+            _X11.XCloseDisplay(self.display)
+            self.display = None
+
+    def sync(self):
+        _X11.XSync(self.display, 0)
+
+    def flush(self):
+        _X11.XFlush(self.display)
+
+    def root_children(self):
+        root = ctypes.c_ulong()
+        parent = ctypes.c_ulong()
+        children = ctypes.POINTER(ctypes.c_ulong)()
+        count = ctypes.c_uint()
+        if not _X11.XQueryTree(
+            self.display, self.root, ctypes.byref(root),
+            ctypes.byref(parent), ctypes.byref(children), ctypes.byref(count),
+        ):
+            return []
+        try:
+            return [children[i] for i in range(count.value)]
+        finally:
+            if children:
+                _X11.XFree(children)
+
+    def attrs(self, window):
+        attributes = XWindowAttributes()
+        if not _X11.XGetWindowAttributes(
+            self.display, window, ctypes.byref(attributes)
+        ):
+            return None
+        return attributes
+
+    def window_name(self, window):
+        name = c_void_p()
+        if not _X11.XFetchName(
+            self.display, window, ctypes.byref(name)
+        ) or not name.value:
+            return None
+        try:
+            return ctypes.string_at(name.value).decode("utf-8", "replace")
+        finally:
+            if name:
+                _X11.XFree(name)
+
+    def find_mapped_window(self, title, window=None):
+        target = self.root if window is None else window
+        if self.window_name(target) == title:
+            attributes = self.attrs(target)
+            if attributes and attributes.map_state == IS_VIEWABLE:
+                return target
+        for child in self.root_children_of(target):
+            match = self.find_mapped_window(title, child)
+            if match:
+                return match
+        return 0
+
+    def root_children_of(self, window):
+        root = ctypes.c_ulong()
+        parent = ctypes.c_ulong()
+        children = ctypes.POINTER(ctypes.c_ulong)()
+        count = ctypes.c_uint()
+        if not _X11.XQueryTree(
+            self.display, window, ctypes.byref(root),
+            ctypes.byref(parent), ctypes.byref(children), ctypes.byref(count),
+        ):
+            return []
+        try:
+            return [children[i] for i in range(count.value)]
+        finally:
+            if children:
+                _X11.XFree(children)
+
+    def wait_for_window(self, title, attempts=250, delay=0.02):
+        for _ in range(attempts):
+            window = self.find_mapped_window(title)
+            if window:
+                return window
+            time.sleep(delay)
+        return 0
+
+    def wait_for_window_gone(self, title, attempts=100, delay=0.02):
+        for _ in range(attempts):
+            if not self.find_mapped_window(title):
+                return True
+            time.sleep(delay)
+        return False
+
+    def window_viewable(self, window):
+        attributes = self.attrs(window)
+        return bool(attributes and attributes.map_state == IS_VIEWABLE)
+
+    def root_origin(self, window):
+        x = ctypes.c_int()
+        y = ctypes.c_int()
+        child = ctypes.c_ulong()
+        if not _X11.XTranslateCoordinates(
+            self.display, window, self.root, 0, 0,
+            ctypes.byref(x), ctypes.byref(y), ctypes.byref(child),
+        ):
+            return -1, -1
+        return x.value, y.value
+
+    def fake_pointer(self, x, y):
+        _XTST.XTestFakeMotionEvent(self.display, -1, x, y, 0)
+        _X11.XFlush(self.display)
+
+    def fake_button(self, button, press):
+        _XTST.XTestFakeButtonEvent(self.display, button, 1 if press else 0, 0)
+        _X11.XFlush(self.display)
+
+    def _keycode(self, keysym):
+        symbol = _X11.XStringToKeysym(keysym.encode())
+        if not symbol:
+            pytest.fail("unknown keysym %s" % keysym)
+        code = _X11.XKeysymToKeycode(self.display, symbol)
+        if not code:
+            pytest.fail("no keycode for keysym %s" % keysym)
+        return code
+
+    def send_key(self, window, keysym, modifiers=()):
+        key = self._keycode(keysym)
+        mod_codes = [self._keycode(name) for name in modifiers]
+        _X11.XSetInputFocus(self.display, window, 2, 0)
+        for code in mod_codes:
+            _XTST.XTestFakeKeyEvent(self.display, code, 1, 0)
+        _XTST.XTestFakeKeyEvent(self.display, key, 1, 0)
+        _XTST.XTestFakeKeyEvent(self.display, key, 0, 0)
+        for code in reversed(mod_codes):
+            _XTST.XTestFakeKeyEvent(self.display, code, 0, 0)
+        _X11.XSync(self.display, 0)
+
+    def send_key_quick(self, window, keysym):
+        key = self._keycode(keysym)
+        _X11.XSetInputFocus(self.display, window, 2, 0)
+        _X11.XSync(self.display, 0)
+        time.sleep(0.005)
+        _XTST.XTestFakeKeyEvent(self.display, key, 1, 0)
+        _XTST.XTestFakeKeyEvent(self.display, key, 0, 0)
+        _X11.XSync(self.display, 0)
+
+    def fake_escape(self, window):
+        key = self._keycode("Escape")
+        _X11.XSetInputFocus(self.display, window, 2, 0)
+        _XTST.XTestFakeKeyEvent(self.display, key, 1, 0)
+        _XTST.XTestFakeKeyEvent(self.display, key, 0, 0)
+        _X11.XFlush(self.display)
+
+    def map_obstacle(self, x, y, width, height):
+        attributes = XSetWindowAttributes()
+        attributes.override_redirect = 1
+        attributes.background_pixel = 0x808080
+        window = _X11.XCreateWindow(
+            self.display, self.root, x, y, width, height, 0,
+            ctypes.c_uint(0).value, 1, None,
+            CW_OVERRIDE_REDIRECT | CW_BACK_PIXEL,
+            ctypes.byref(attributes),
+        )
+        _X11.XMapRaised(self.display, window)
+        _X11.XSync(self.display, 0)
+        return window
+
+    def destroy_window(self, window):
+        if window:
+            _X11.XDestroyWindow(self.display, window)
+            _X11.XSync(self.display, 0)
+
+    def grab_window(self, window):
+        attributes = self.attrs(window)
+        if not attributes:
+            pytest.fail("cannot read window attributes")
+        image_ptr = _X11.XGetImage(
+            self.display, window, 0, 0,
+            attributes.width, attributes.height, ALL_PLANES, Z_PIXMAP,
+        )
+        if not image_ptr:
+            pytest.fail("cannot capture window image")
+        try:
+            image = ctypes.cast(image_ptr, ctypes.POINTER(XImage)).contents
+            width, height = image.width, image.height
+            pixel_bytes = max((image.bits_per_pixel + 7) // 8, 1)
+            stride = image.bytes_per_line
+            raw = ctypes.string_at(image.data, stride * height)
+            rows = tuple(
+                raw[y * stride:y * stride + width * pixel_bytes]
+                for y in range(height)
+            )
+            return width, height, pixel_bytes, rows
+        finally:
+            _X11.XDestroyImage(image_ptr)
+
+    def wait_for_stable_frame(self, window, attempts=40, delay=0.02):
+        previous = self.grab_window(window)
+        stable = 0
+        for _ in range(attempts):
+            time.sleep(delay)
+            current = self.grab_window(window)
+            if pixel_diffs(previous, current) == 0:
+                stable += 1
+                previous = current
+                if stable >= 2:
+                    break
+            else:
+                stable = 0
+                previous = current
+        return previous
+
+
+def pixel_diffs(first, second):
+    first_width, first_height, first_step, first_rows = first
+    second_width, second_height, second_step, second_rows = second
+    width = min(first_width, second_width)
+    height = min(first_height, second_height)
+    step = max(first_step, second_step)
+    differing = 0
+    for y in range(height):
+        row_a = first_rows[y]
+        row_b = second_rows[y]
+        if first_step == second_step and row_a[:width * step] == row_b[:width * step]:
+            continue
+        for x in range(width):
+            offset = x * step
+            if row_a[offset:offset + step] != row_b[offset:offset + step]:
+                differing += 1
+    return differing
+
+
+def wait_for(predicate, attempts, delay=0.02):
+    for _ in range(attempts):
+        if predicate():
+            return True
+        time.sleep(delay)
+    return False
+
+
+def classic_binary():
+    path = os.environ.get("XMMS_CLASSIC_BIN")
+    if not path:
+        pytest.fail(
+            "XMMS_CLASSIC_BIN is not set; the Meson registration must pass "
+            "the built xmms-classic path"
+        )
+    return path
+
+
+def profile_client():
+    path = os.environ.get("XMMS_PROFILE_CLIENT")
+    if not path:
+        pytest.fail(
+            "XMMS_PROFILE_CLIENT is not set; the Meson registration must pass "
+            "the built profile client path"
+        )
+    return path
+
+
+def mini_wm_binary():
+    path = os.environ.get("XMMS_MINI_WM")
+    if not path:
+        pytest.fail(
+            "XMMS_MINI_WM is not set; the Meson registration must pass "
+            "the built mini-wm path"
+        )
+    return path
+
+
+def write_config(home, content):
+    """Write the config and pin the coverviewer default like the C helper."""
+    directory = Path(home) / ".xmms"
+    directory.mkdir(parents=True, exist_ok=True)
+    if "coverviewerxp_default_applied=" in content:
+        pinned = content
+    elif "[coverviewerxp]\n" in content:
+        head, _, tail = content.partition("[coverviewerxp]\n")
+        pinned = (
+            head + "[coverviewerxp]\n"
+            "coverviewerxp_default_applied=TRUE\n" + tail
+        )
+    else:
+        if not content.endswith("\n"):
+            content += "\n"
+        pinned = content + (
+            "[coverviewerxp]\ncoverviewerxp_default_applied=TRUE\n"
+        )
+    (directory / "config").write_text(pinned)
+
+
+def write_playlist(home, count):
+    directory = Path(home) / ".xmms"
+    directory.mkdir(parents=True, exist_ok=True)
+    lines = [
+        "/tmp/xmms-wheel-entry-%02d.mp3\n" % index
+        for index in range(count)
+    ]
+    (directory / "xmms.m3u").write_text("".join(lines))
+
+
+def spawn(argv, home, log_path=None, env=None, cwd=None):
+    log = None
+    if log_path is not None:
+        log = open(log_path, "wb")
+        stdout = log
+        stderr = log
+    else:
+        stdout = subprocess.DEVNULL
+        stderr = subprocess.DEVNULL
+    proc = subprocess.Popen(
+        argv, cwd=cwd, env=env, stdout=stdout, stderr=stderr,
+        stdin=subprocess.DEVNULL, start_new_session=True,
+    )
+    proc._log_handle = log
+    return proc
+
+
+def launch_mini_wm(display, runtime_directory, log_name="mini-wm.log"):
+    env = dict(os.environ)
+    env.pop("XDG_CURRENT_DESKTOP", None)
+    env.update({
+        "GTK_USE_PORTAL": "0",
+        "GDK_DEBUG": "no-portals",
+        "GSK_RENDERER": "cairo",
+        "DISPLAY": display,
+    })
+    log_path = Path(runtime_directory) / log_name
+    proc = spawn([mini_wm_binary()], runtime_directory, log_path, env)
+    time.sleep(0.2)
+    return proc
+
+
+def terminate_process(proc, timeout=5.0):
+    if proc is None:
+        return
+    if proc.poll() is None:
+        try:
+            os.killpg(proc.pid, signal.SIGTERM)
+        except (ProcessLookupError, PermissionError):
+            try:
+                proc.terminate()
+            except OSError:
+                pass
+        try:
+            proc.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except (ProcessLookupError, PermissionError):
+                try:
+                    proc.kill()
+                except OSError:
+                    pass
+            proc.wait(timeout=timeout)
+    if getattr(proc, "_log_handle", None):
+        proc._log_handle.close()
+        proc._log_handle = None

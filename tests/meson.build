@@ -4660,35 +4660,39 @@ else
   )
 endif
 
-exe = executable(
-  'test-jtf-search-ui',
-  files('test-jtf-search-ui.c'),
-  include_directories: test_include_dirs,
-  dependencies: common_deps + [x11_dep] + xtst_deps,
-  c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
-  link_with: [libxmms, test_spawn_objects],
-  install: false,
-  build_by_default: false,
-)
 test(
   'test-jtf-search-ui',
   test_runner,
-  args: [tests_build_dir / 'test-jtf-search-ui'],
-  env: test_env,
+  args: [
+    '--xvfb',
+    tests_source_dir / 'pytest' / 'run-cases.sh',
+    tests_source_dir / 'pytest' / 'test_jtf_search_ui.py',
+  ],
+  env: test_env + [
+    'XMMS_CLASSIC_BIN=' + xmms_binary,
+    'XMMS_PROFILE_CLIENT=' + (tests_build_dir / 'test-profile-client'),
+  ],
   workdir: tests_build_dir,
   suite: ['ui', 'integration'],
-  depends: [exe, xmms_classic],
+  depends: [profile_client, xmms_classic],
   timeout: test_timeout,
   is_parallel: false,
 )
 test(
   'test-jtf-search-ui-representative',
   test_runner,
-  args: [tests_build_dir / 'test-jtf-search-ui'],
-  env: test_ui_representative_env,
+  args: [
+    '--xvfb',
+    tests_source_dir / 'pytest' / 'run-cases.sh',
+    tests_source_dir / 'pytest' / 'test_jtf_search_ui_representative.py',
+  ],
+  env: test_ui_representative_env + [
+    'XMMS_CLASSIC_BIN=' + xmms_binary,
+    'XMMS_PROFILE_CLIENT=' + (tests_build_dir / 'test-profile-client'),
+  ],
   workdir: tests_build_dir,
   suite: ['ui', 'integration'],
-  depends: [exe, xmms_classic],
+  depends: [profile_client, xmms_classic],
   timeout: test_timeout,
   is_parallel: false,
 )
@@ -4889,67 +4893,57 @@ test(
   env: test_env, workdir: tests_build_dir, suite: ['ui'], depends: [exe], timeout: test_timeout,
 )
 
-exe = executable(
-  'test-eq-presets-popup',
-  files('test-eq-presets-popup.c'),
-  include_directories: test_include_dirs,
-  dependencies: common_deps + [x11_dep] + xtst_deps,
-  link_with: [test_spawn_objects],
-  c_args: test_common_c_args + ffs_args,
-  link_args: gc_args,
-  install: false,
-  build_by_default: false,
-)
 test(
   'test-eq-presets-popup',
   test_runner,
-  args: [tests_build_dir / 'test-eq-presets-popup'],
-  env: test_env,
+  args: [
+    '--xvfb',
+    tests_source_dir / 'pytest' / 'run-cases.sh',
+    tests_source_dir / 'pytest' / 'test_eq_presets_popup.py',
+  ],
+  env: test_env + ['XMMS_CLASSIC_BIN=' + xmms_binary],
   workdir: tests_build_dir,
   suite: ['ui', 'integration'],
-  depends: [exe, xmms_classic],
+  depends: [xmms_classic],
   timeout: test_timeout,
   is_parallel: false,
 )
 
-exe = executable(
-  'test-popup-interaction',
-  files(
-    'test-popup-interaction.c',
-    'test-x11-capture.c',
-  ),
-  include_directories: test_include_dirs,
-  dependencies: common_deps + [x11_dep] + xtst_deps,
-  link_with: [test_spawn_objects],
-  c_args: test_common_c_args + ffs_args,
-  link_args: gc_args,
-  install: false,
-  build_by_default: false,
-)
 test(
-  'test-popup-interaction', test_runner,
-  args: [tests_build_dir / 'test-popup-interaction'],
-  env: test_env, workdir: tests_build_dir, suite: ['ui', 'pixel', 'integration'],
-  depends: [exe, mini_wm, xmms_classic], timeout: test_timeout,
+  'test-popup-interaction',
+  test_runner,
+  args: [
+    '--xvfb',
+    tests_source_dir / 'pytest' / 'run-cases.sh',
+    tests_source_dir / 'pytest' / 'test_popup_interaction.py',
+  ],
+  env: test_env + [
+    'XMMS_CLASSIC_BIN=' + xmms_binary,
+    'XMMS_MINI_WM=' + (tests_build_dir / 'mini-wm'),
+  ],
+  workdir: tests_build_dir,
+  suite: ['ui', 'pixel', 'integration'],
+  depends: [mini_wm, xmms_classic],
+  timeout: test_timeout,
   is_parallel: false,
 )
 
-exe = executable(
-  'test-save-dialog',
-  files('test-save-dialog.c'),
-  include_directories: test_include_dirs,
-  dependencies: common_deps + [x11_dep] + xtst_deps,
-  link_with: [test_spawn_objects],
-  c_args: test_common_c_args + ffs_args,
-  link_args: gc_args,
-  install: false,
-  build_by_default: false,
-)
 test(
-  'test-save-dialog', test_runner,
-  args: [tests_build_dir / 'test-save-dialog'],
-  env: test_env, workdir: tests_build_dir, suite: ['ui', 'integration'],
-  depends: [exe, mini_wm, xmms_classic], timeout: test_timeout,
+  'test-save-dialog',
+  test_runner,
+  args: [
+    '--xvfb',
+    tests_source_dir / 'pytest' / 'run-cases.sh',
+    tests_source_dir / 'pytest' / 'test_save_dialog.py',
+  ],
+  env: test_env + [
+    'XMMS_CLASSIC_BIN=' + xmms_binary,
+    'XMMS_MINI_WM=' + (tests_build_dir / 'mini-wm'),
+  ],
+  workdir: tests_build_dir,
+  suite: ['ui', 'integration'],
+  depends: [mini_wm, xmms_classic],
+  timeout: test_timeout,
   is_parallel: false,
 )
 
@@ -4968,21 +4962,19 @@ test(
   env: test_env, workdir: tests_build_dir, suite: ['unit', 'ui'], depends: [exe], timeout: test_timeout,
 )
 
-exe = executable(
-  'test-keyboard-shortcuts',
-  files('test-keyboard-shortcuts.c'),
-  include_directories: test_include_dirs,
-  dependencies: common_deps + [x11_dep] + xtst_deps,
-  link_with: libxmms,
-  c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
-  install: false,
-  build_by_default: false,
-)
 test(
-  'test-keyboard-shortcuts', test_runner,
-  args: ['--xvfb', tests_build_dir / 'test-keyboard-shortcuts'],
-  env: test_env, workdir: tests_build_dir, suite: ['ui', 'integration'],
-  depends: [exe, xmms_classic], timeout: test_timeout,
+  'test-keyboard-shortcuts',
+  test_runner,
+  args: [
+    '--xvfb',
+    tests_source_dir / 'pytest' / 'run-cases.sh',
+    tests_source_dir / 'pytest' / 'test_keyboard_shortcuts.py',
+  ],
+  env: test_env + ['XMMS_CLASSIC_BIN=' + xmms_binary],
+  workdir: tests_build_dir,
+  suite: ['ui', 'integration'],
+  depends: [xmms_classic],
+  timeout: test_timeout,
 )
 
 # Plugin discovery and audio tests.

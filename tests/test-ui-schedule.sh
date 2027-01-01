@@ -43,7 +43,6 @@ require_text tests/ui-case-set.h 'ui_case_set_representative' \
 for file in \
 	tests/test-coverviewerxp-snap.c \
 	tests/test-coverviewerxp-resize.c \
-	tests/test-jtf-search-ui.c \
 	tests/test-cvr-default-layout-e2e.c \
 	tests/test-scale-layout-restart.c \
 	tests/test-scale-layout-restart-fresh.c; do
@@ -56,6 +55,8 @@ require_text tests/pytest/test_first_drag_e2e.py 'ui_case_scale_limit' \
 	'tests/pytest/test_first_drag_e2e.py honors the UI case-set selector'
 require_text tests/pytest/test_placement_cancel_e2e.py 'ui_case_set_representative' \
 	'tests/pytest/test_placement_cancel_e2e.py honors the UI case-set selector'
+require_text tests/pytest/test_jtf_search_ui_representative.py 'JTF_REPRESENTATIVE_ENTRIES' \
+	'tests/pytest/test_jtf_search_ui_representative.py honors the UI case-set selector'
 
 if [ ! -f "$tools/meson-test-selection.sh" ] ||
 	[ ! -f "$srcdir/tests/expected-inventory.json" ]; then
@@ -262,12 +263,12 @@ else
 fi
 
 write_logs "$sel_build" pr \
-	'/jtf-ui/search-representative-latest-sort-activate'
+	'/jtf/search/ui/representative/search/latest/sort/activate'
 rc=0
 out=$(PATH="$PATH" sh "$tools/meson-test-selection.sh" \
 	"$sel_build" pr --check-results 2>&1) || rc=$?
 if [ "$rc" -ne 0 ] &&
-	printf '%s\n' "$out" | grep -q 'omitted required TAP case /jtf-ui/search-representative-latest-sort-activate'; then
+	printf '%s\n' "$out" | grep -q 'omitted required TAP case /jtf/search/ui/representative/search/latest/sort/activate'; then
 	ok 'strict PR result check requires representative UI cases'
 else
 	not_ok 'strict PR result check requires representative UI cases'

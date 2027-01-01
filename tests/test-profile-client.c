@@ -152,6 +152,26 @@ int main(int argc, char **argv)
 	}
 	if (strcmp(cmd, "playlist-set") == 0 && argi < argc)
 		return playlist_set(session, argv + argi, argc - argi);
+	if (strcmp(cmd, "playlist-pos") == 0)
+	{
+		if (!xmms_remote_is_running(session))
+			return 1;
+		printf("%d\n", xmms_remote_get_playlist_pos(session));
+		return 0;
+	}
+	if (strcmp(cmd, "playlist-add") == 0 && argi < argc)
+	{
+		GList *files = NULL;
+		int i;
+
+		if (!xmms_remote_is_running(session))
+			return 1;
+		for (i = argi; i < argc; i++)
+			files = g_list_append(files, argv[i]);
+		xmms_remote_playlist_add(session, files);
+		g_list_free(files);
+		return 0;
+	}
 	if (strcmp(cmd, "config-get") == 0 && argi + 2 == argc)
 		return config_get(session, argv[argi], argv[argi + 1]);
 	if (strcmp(cmd, "config-set") == 0 && argi + 3 == argc)
