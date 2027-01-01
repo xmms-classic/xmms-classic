@@ -1831,7 +1831,9 @@
       "required_cases": [
         "/ctrlserver/vis-empty-frame",
         "/ctrlserver/vis-frame",
+        "/ctrlserver/vis-poll-renews-capture",
         "/ctrlserver/vis-prepared-cache",
+        "/ctrlserver/vis-ring-order-restored",
         "/ctrlserver/vis-stream-stalled-control",
         "/ctrlserver/vis-stream-title-stale",
         "/ctrlserver/vis-stream-wire",

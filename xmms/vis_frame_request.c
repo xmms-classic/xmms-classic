@@ -35,10 +35,10 @@ gboolean vis_frame_serve_request_serial(gint time_ms,
 	}
 	frame->pcm_channels = formats.pcm ? formats.pcm_channels : 0;
 	frame->freq_channels = formats.freq ? formats.freq_channels : 0;
+	vis_frame_request_formats(&formats);
 	if (!vis_frame_select_compute(time_ms, &formats, frame->pcm,
 				      frame->freq, serial))
 	{
-		vis_frame_request_formats(&formats);
 		frame->flags = 0;
 		if (serial)
 			*serial = 0;
