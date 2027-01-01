@@ -3548,7 +3548,8 @@
         }
       ],
       "required_cases": [
-        "/output-pacing/plugin-paces-playback"
+        "/output-pacing/plugin-paces-playback",
+        "/output-pacing/failing-control-violates-clock"
       ]
     },
     "test-outputplugin": {
