@@ -18,6 +18,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 #include "xmms.h"
+#include "textbox_scroll.h"
 #include <ctype.h>
 
 static void textbox_generate_pixmap(TextBox * tb);
@@ -74,23 +75,6 @@ static void textbox_draw(Widget * w)
 	}
 }
 
-static gint textbox_scroll(gpointer data)
-{
-	TextBox *tb = (TextBox *) data;
-
-	if (!tb->tb_is_dragging)
-	{
-		if (cfg.smooth_title_scroll)
-			tb->tb_offset++;
-		else
-			tb->tb_offset += 5;
-		if (tb->tb_offset >= tb->tb_pixmap_width)
-			tb->tb_offset -= tb->tb_pixmap_width;
-		draw_widget(tb);
-	}
-	return TRUE;
-}
-
 static void textbox_button_press(GtkWidget * w, WidgetEvent * event, gpointer data)
 {
 	TextBox *tb = (TextBox *) data;
@@ -104,6 +88,7 @@ static void textbox_button_press(GtkWidget * w, WidgetEvent * event, gpointer da
 		tb->tb_is_dragging = TRUE;
 		tb->tb_drag_off = tb->tb_offset;
 		tb->tb_drag_x = event->x;
+		textbox_scroll_sync(tb);
 	}
 }
 
@@ -116,12 +101,15 @@ static void textbox_motion(GtkWidget * w, WidgetEvent * event, gpointer data)
 		if (tb->tb_scroll_allowed &&
 		    tb->tb_pixmap_width > tb->tb_widget.width)
 		{
+			gint old_offset = tb->tb_offset;
+
 			tb->tb_offset = tb->tb_drag_off - (event->x - tb->tb_drag_x);
 			while (tb->tb_offset < 0)
 				tb->tb_offset += tb->tb_pixmap_width;
 			while (tb->tb_offset > tb->tb_pixmap_width)
 				tb->tb_offset -= tb->tb_pixmap_width;
-			draw_widget(tb);
+			if (tb->tb_offset != old_offset)
+				draw_widget(tb);
 		}
 	}
 }
@@ -131,7 +119,10 @@ static void textbox_button_release(GtkWidget * w, WidgetEvent * event, gpointer 
 	TextBox *tb = (TextBox *) data;
 
 	if (event->button == 1)
+	{
 		tb->tb_is_dragging = FALSE;
+		textbox_scroll_sync(tb);
+	}
 }
 
 static gboolean textbox_should_scroll(TextBox *tb)
@@ -403,26 +394,10 @@ static void textbox_generate_pixmap(TextBox * tb)
 
 
 	if (tb->tb_is_scrollable)
-	{
-		if (tb->tb_scroll_enabled && !tb->tb_timeout_tag)
-		{
-			int tag;
-			if (cfg.smooth_title_scroll)
-				tag = TEXTBOX_SCROLL_SMOOTH_TIMEOUT;
-			else
-				tag = TEXTBOX_SCROLL_TIMEOUT;
-
-			tb->tb_timeout_tag =
-				g_timeout_add(tag, textbox_scroll, tb);
-		}
-	}
+		textbox_scroll_sync(tb);
 	else
 	{
-		if (tb->tb_timeout_tag)
-		{
-			g_source_remove(tb->tb_timeout_tag);
-			tb->tb_timeout_tag = 0;
-		}
+		textbox_scroll_stop(tb);
 		tb->tb_offset = 0;
 	}
 
@@ -466,27 +441,13 @@ static void textbox_generate_pixmap(TextBox * tb)
 void textbox_set_scroll(TextBox * tb, gboolean s)
 {
 	tb->tb_scroll_enabled = s;
-	if (tb->tb_scroll_enabled && tb->tb_is_scrollable && tb->tb_scroll_allowed)
+	textbox_scroll_stop(tb);
+	if (!tb->tb_scroll_enabled)
 	{
-		int tag;
-		if (cfg.smooth_title_scroll)
-			tag = TEXTBOX_SCROLL_SMOOTH_TIMEOUT;
-		else
-			tag = TEXTBOX_SCROLL_TIMEOUT;
-
-		tb->tb_timeout_tag = g_timeout_add(tag, textbox_scroll, tb);
-	}
-	else
-	{
-		if (tb->tb_timeout_tag)
-		{
-			g_source_remove(tb->tb_timeout_tag);
-			tb->tb_timeout_tag = 0;
-		}
 		tb->tb_offset = 0;
 		draw_widget(tb);
 	}
-
+	textbox_scroll_sync(tb);
 }
 
 void textbox_set_xfont(TextBox *tb, gboolean use_xfont, gchar *fontname)
@@ -529,6 +490,7 @@ TextBox *create_textbox(GList ** wlist, cairo_surface_t * parent, gint x, gint y
 	tb->tb_widget.button_release_cb = textbox_button_release;
 	tb->tb_widget.motion_cb = textbox_motion;
 	tb->tb_widget.draw = textbox_draw;
+	tb->tb_widget.visibility_cb = textbox_scroll_visibility_changed;
 	tb->tb_scroll_allowed = allow_scroll;
 	tb->tb_scroll_enabled = TRUE;
 	tb->tb_skin_index = si;
@@ -540,10 +502,12 @@ TextBox *create_textbox(GList ** wlist, cairo_surface_t * parent, gint x, gint y
 
 void free_textbox(TextBox * tb)
 {
+	textbox_scroll_stop(tb);
 	if (tb->tb_pixmap)
 		cairo_surface_destroy(tb->tb_pixmap);
 	if (tb->tb_font)
 		bitmap_font_free(tb->tb_font);
 	g_free(tb->tb_text);
+	g_free(tb->tb_pixmap_text);
 	g_free(tb);
 }

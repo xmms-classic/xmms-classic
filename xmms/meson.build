@@ -119,6 +119,7 @@ xmms_classic_sources = files(
   'pbutton.c',
   'tbutton.c',
   'textbox.c',
+  'textbox_scroll.c',
   'menurow.c',
   'hslider.c',
   'monostereo.c',

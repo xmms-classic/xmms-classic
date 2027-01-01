@@ -197,6 +197,7 @@ void skinnedwin_real_hide(SkinnedWindow * sw)
 		spec->before_hide(sw);
 
 	gtk_widget_set_visible(sw->window, FALSE);
+	widget_list_set_owner_visible(*spec->widgets, FALSE);
 	*spec->visible = FALSE;
 
 	if (spec->hidden)

@@ -1,6 +1,6 @@
 # Test classification and native test policy
 
-Every configured test name from `tests/meson.build` (236 `test()`
+Every configured test name from `tests/meson.build` (237 `test()`
 registrations, joined with `tests/expected-inventory.json` by name) appears
 once below with its classification and a reason. Machine-readable copy:
 [test-classification.json](test-classification.json). The classification was
@@ -56,7 +56,7 @@ Native retention criteria:
 - Sanitizer and Valgrind internals.
 - Build, lint, runner and packaging tooling contracts.
 
-Summary: native 196, pytest 41, split 0, total 237.
+Summary: native 197, pytest 41, split 0, total 238.
 
 ## Replacing a native test or adding a test
 
@@ -338,6 +338,7 @@ Outcome: `tests/pytest/test_vis_launch.py` and `tests/pytest/test_playlist_wheel
 | `test-skinnedwin-layout` | tests/test-skinnedwin-layout | integration ui | required | - | native | in-process GTK widget | - |
 | `test-source-archive` | tests/test-source-archive.sh | packaging | required | - | native | tooling contract | - |
 | `test-text-filter` | tests/test-text-filter | smoke unit | required | - | native | in-process core unit | - |
+| `test-title-scroll` | tests/test-title-scroll | ui unit | required | - | native | in-process textbox scroll timer lifecycle and visibility gating | - |
 | `test-trace` | tests/test-trace | unit | required | - | native | in-process core unit | - |
 | `test-two-core-launch` | tests/pytest/test_two_core_launch.py | integration ui | required | --xvfb | pytest | black-box launch/CLI | B1 |
 | `test-ui-schedule` | tests/test-ui-schedule.sh | portability unit | required | --timeout 290 | native | tooling contract | - |

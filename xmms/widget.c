@@ -31,15 +31,42 @@ int inside_widget(gint x, gint y, void *p)
 	return 0;
 }
 
-void show_widget(void *w)
+static void widget_notify_visibility(Widget * w)
 {
-	((Widget *) w)->visible = 1;
+	if (w->visibility_cb)
+		w->visibility_cb(w);
+}
+
+void show_widget(void *p)
+{
+	Widget *w = (Widget *) p;
+
+	w->visible = 1;
+	widget_notify_visibility(w);
 	draw_widget(w);
 }
 
-void hide_widget(void *w)
+void hide_widget(void *p)
 {
-	((Widget *) w)->visible = 0;
+	Widget *w = (Widget *) p;
+
+	w->visible = 0;
+	widget_notify_visibility(w);
+}
+
+void widget_list_set_owner_visible(GList * wlist, gboolean visible)
+{
+	GList *node;
+
+	for (node = wlist; node; node = node->next)
+	{
+		Widget *w = node->data;
+
+		if (w->owner_visible == visible)
+			continue;
+		w->owner_visible = visible;
+		widget_notify_visibility(w);
+	}
 }
 
 void resize_widget(void *w, gint width, gint height)
