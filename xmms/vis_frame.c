@@ -40,6 +40,7 @@ static gboolean frame_explicit;
 static guint64 frame_serial;
 static guint64 serial_counter;
 static VisFrameSlot frame_ring[VIS_FRAME_RING_CAPACITY];
+static guint ring_order[VIS_FRAME_RING_CAPACITY];
 static guint ring_start;
 static guint ring_count;
 static gint ring_disorder;
@@ -50,6 +51,9 @@ static guint16 title_revision = 1;
 static guint requested_formats;
 static gint64 requested_at;
 static gint64 (*request_clock)(void) = g_get_monotonic_time;
+#ifdef XMMS_VIS_FRAME_TEST_HOOK
+guint vis_frame_select_work;
+#endif
 
 void vis_frame_set_inprocess_consumer(gboolean active)
 {
@@ -134,12 +138,41 @@ static gboolean ring_edge_disordered(guint first, guint second)
 	return frame_ring[first].time_ms > frame_ring[second].time_ms;
 }
 
+static void remove_order_locked(guint slot)
+{
+	guint i;
+
+	for (i = 0; i + 1 < ring_count && ring_order[i] != slot; i++)
+		;
+	if (i + 1 < ring_count)
+		memmove(&ring_order[i], &ring_order[i + 1],
+			(ring_count - i - 1) * sizeof (ring_order[0]));
+}
+
+static void insert_order_locked(guint slot)
+{
+	guint n = ring_count - 1, lo = 0, hi = n;
+
+	while (lo < hi)
+	{
+		guint mid = lo + (hi - lo) / 2;
+
+		if (frame_ring[slot].time_ms <
+		    frame_ring[ring_order[mid]].time_ms)
+			hi = mid;
+		else
+			lo = mid + 1;
+	}
+	memmove(&ring_order[lo + 1], &ring_order[lo],
+		(n - lo) * sizeof (ring_order[0]));
+	ring_order[lo] = slot;
+}
+
 static VisFrameSlot *next_slot_locked(gint time_ms, gint nch, gint length,
 				      gint *order_event)
 {
 	VisFrameSlot *slot;
-	guint index;
-	guint next;
+	guint index, next;
 	gboolean was_sorted = ring_disorder == 0;
 
 	if (ring_count == VIS_FRAME_RING_CAPACITY)
@@ -148,6 +181,7 @@ static VisFrameSlot *next_slot_locked(gint time_ms, gint nch, gint length,
 		next = (ring_start + 1) % VIS_FRAME_RING_CAPACITY;
 		if (ring_count > 1 && ring_edge_disordered(index, next))
 			ring_disorder--;
+		remove_order_locked(index);
 		ring_start = next;
 	}
 	else
@@ -160,6 +194,7 @@ static VisFrameSlot *next_slot_locked(gint time_ms, gint nch, gint length,
 	slot->nch = nch;
 	slot->length = CLAMP(length, 0, VIS_FRAME_PCM_SAMPLES);
 	slot->serial = ++serial_counter;
+	insert_order_locked(index);
 	if (ring_count > 1)
 	{
 		guint last = (ring_start + ring_count - 2) %
@@ -177,8 +212,8 @@ static VisFrameSlot *next_slot_locked(gint time_ms, gint nch, gint length,
 static void trace_ring_order(gint order_event)
 {
 	if (order_event)
-		xmms_trace_stage("vis.ring-order",
-				 order_event > 0 ? "sorted=1" : "sorted=0");
+		xmms_trace_stage("vis.ring-order", order_event > 0 ?
+				 "sorted=1" : "sorted=0");
 }
 
 static void publish_slot_locked(const VisFrameSlot *slot)
@@ -248,10 +283,6 @@ void vis_frame_push_interleaved(gint time_ms, const gint16 *pcm_data,
 	{
 		memcpy(slot->pcm[0], pcm_data, length * sizeof (gint16));
 		memset(slot->pcm[1], 0, sizeof (slot->pcm[1]));
-		if (length < VIS_FRAME_PCM_SAMPLES)
-			memset(slot->pcm[0] + length, 0,
-			       (VIS_FRAME_PCM_SAMPLES - length) *
-			       sizeof (gint16));
 	}
 	else
 	{
@@ -260,15 +291,13 @@ void vis_frame_push_interleaved(gint time_ms, const gint16 *pcm_data,
 			slot->pcm[0][i] = pcm_data[i * 2];
 			slot->pcm[1][i] = pcm_data[i * 2 + 1];
 		}
-		if (length < VIS_FRAME_PCM_SAMPLES)
-		{
-			memset(slot->pcm[0] + length, 0,
-			       (VIS_FRAME_PCM_SAMPLES - length) *
-			       sizeof (gint16));
-			memset(slot->pcm[1] + length, 0,
-			       (VIS_FRAME_PCM_SAMPLES - length) *
-			       sizeof (gint16));
-		}
+	}
+	if (length < VIS_FRAME_PCM_SAMPLES)
+	{
+		memset(slot->pcm[0] + length, 0,
+		       (VIS_FRAME_PCM_SAMPLES - length) * sizeof (gint16));
+		memset(slot->pcm[1] + length, 0,
+		       (VIS_FRAME_PCM_SAMPLES - length) * sizeof (gint16));
 	}
 	publish_slot_locked(slot);
 	G_UNLOCK(frame_lock);
@@ -278,45 +307,24 @@ void vis_frame_push_interleaved(gint time_ms, const gint16 *pcm_data,
 
 static gint find_due_locked(gint time_ms)
 {
-	guint lo, hi;
+	guint lo = 0, hi = ring_count;
 
-	if (ring_disorder)
-	{
-		gint best = -1;
-		gint best_time = 0;
-		guint i;
-
-		for (i = 0; i < ring_count; i++)
-		{
-			guint index = (ring_start + i) %
-				VIS_FRAME_RING_CAPACITY;
-
-			if (frame_ring[index].time_ms <= time_ms &&
-			    (best < 0 ||
-			     frame_ring[index].time_ms >= best_time))
-			{
-				best = (gint) index;
-				best_time = frame_ring[index].time_ms;
-			}
-		}
-		return best;
-	}
-	lo = 0;
-	hi = ring_count;
 	while (lo < hi)
 	{
 		guint mid = lo + (hi - lo) / 2;
-		guint index = (ring_start + mid) %
-			VIS_FRAME_RING_CAPACITY;
+		guint slot = ring_order[mid];
 
-		if (frame_ring[index].time_ms <= time_ms)
+#ifdef XMMS_VIS_FRAME_TEST_HOOK
+		vis_frame_select_work++;
+#endif
+		if (frame_ring[slot].time_ms <= time_ms)
 			lo = mid + 1;
 		else
 			hi = mid;
 	}
 	if (!lo)
 		return -1;
-	return (gint) ((ring_start + lo - 1) % VIS_FRAME_RING_CAPACITY);
+	return (gint) ring_order[lo - 1];
 }
 
 static gboolean copy_frame_locked(gint time_ms,

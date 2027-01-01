@@ -4799,6 +4799,7 @@
         "/vis-frame/prepared-legacy-fetch",
         "/vis-frame/ring-bounds-slow",
         "/vis-frame/ring-direct-edges",
+        "/vis-frame/ring-disordered-bounded",
         "/vis-frame/ring-pause-hold",
         "/vis-frame/ring-seek-clear",
         "/vis-frame/ring-select-due",
