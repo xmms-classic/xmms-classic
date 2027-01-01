@@ -64,6 +64,8 @@ for file in \
 	tools/dev-meson.sh \
 	tools/ci-steps.sh \
 	tools/meson-test-selection.sh \
+	tools/ensure-test-artifacts.sh \
+	tools/test-selection-targets.py \
 	tests/expected-inventory.json \
 	tests/test-preflight.sh \
 	docs/dev-profiles.md \
@@ -156,6 +158,8 @@ cp "$tools/preflight.sh" "$repo/tools/preflight.sh"
 cp "$tools/dev-bounds.sh" "$repo/tools/dev-bounds.sh"
 cp "$tools/dev-scheduler.sh" "$repo/tools/dev-scheduler.sh"
 cp "$tools/worktree-profile.sh" "$repo/tools/worktree-profile.sh"
+cp "$tools/ensure-test-artifacts.sh" "$repo/tools/ensure-test-artifacts.sh"
+cp "$tools/test-selection-targets.py" "$repo/tools/test-selection-targets.py"
 cp "$srcdir/tests/expected-inventory.json" "$repo/tests/expected-inventory.json"
 chmod +x "$repo/tools/preflight.sh" "$repo/tools/worktree-profile.sh"
 
@@ -371,6 +375,10 @@ case \$action in
 		: > "\$bdir/config.h"
 		: > "\$bdir/Input/libffaudio.so"
 		: > "\$bdir/Input/libinput-ffmpeg.a"
+		mkdir -p "\$bdir/meson-info"
+		printf '[{"name": "test-xentry", "suite": ["xmms-classic:packaging"], "depends": []}]\n' \\
+			> "\$bdir/meson-info/intro-tests.json"
+		printf '[]\n' > "\$bdir/meson-info/intro-targets.json"
 		;;
 	compile)
 		;;

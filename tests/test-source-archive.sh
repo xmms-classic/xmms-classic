@@ -240,9 +240,13 @@ EOF
 	: > "$root/tools/check-cppcheck-suppressions.py"
 	: > "$root/tools/cppcheck-suppressions.txt"
 	cp "$tools/meson-test-selection.sh" "$root/tools/meson-test-selection.sh"
+	cp "$tools/ensure-test-artifacts.sh" "$root/tools/ensure-test-artifacts.sh"
+	cp "$tools/test-selection-targets.py" "$root/tools/test-selection-targets.py"
 	cp "$tools/test-report.py" "$root/tools/test-report.py"
 	chmod +x "$root/tools/run-c-lint.sh" "$root/tools/source-archive.sh" \
-		"$root/tools/meson-test-selection.sh" "$root/tools/test-report.py"
+		"$root/tools/meson-test-selection.sh" \
+		"$root/tools/ensure-test-artifacts.sh" \
+		"$root/tools/test-report.py"
 	printf 'int main(void) { return 0; }\n' > "$root/xmms/player.c"
 	printf 'int main(void) { return 0; }\n' > "$root/wmxmms/wmxmms.c"
 	printf 'int main(void) { return 0; }\n' > "$root/prefs/prefs.c"

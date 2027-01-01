@@ -287,6 +287,18 @@ case ${1:-} in
 			printf '#!/bin/sh\nexit 0\n' > "$bdir/tests/$t"
 			chmod +x "$bdir/tests/$t"
 		done
+		mkdir -p "$bdir/meson-info"
+		{
+			printf '['
+			sep=
+			for t in $STUB_TESTS; do
+				printf '%s{"name": "%s", "suite": ["xmms-classic:smoke", "xmms-classic:unit", "xmms-classic:portability"], "depends": []}' \
+					"$sep" "$t"
+				sep=,
+			done
+			printf ']\n'
+		} > "$bdir/meson-info/intro-tests.json"
+		printf '[]\n' > "$bdir/meson-info/intro-targets.json"
 		;;
 	compile)
 		if [ "${STUB_COMPILE_FAIL:-0}" -ne 0 ]; then
@@ -449,7 +461,7 @@ fi
 rc=0
 out=$(run_just_in "$repo" "$fakebin" "$data" "$cache" "$sched" asan test-prefs-config 2>&1) || rc=$?
 rc_shell=0
-out_shell=$(run_just_in "$repo" "$fakebin" "$data" "$cache" "$sched" asan test-bare-launch 2>&1) || rc_shell=$?
+out_shell=$(run_just_in "$repo" "$fakebin" "$data" "$cache" "$sched" asan test-source-archive 2>&1) || rc_shell=$?
 if [ "$rc" -eq 0 ] && [ "$rc_shell" -ne 0 ] &&
 	grep -q '^meson compile -C .*build/asan -j 6 test-prefs-config$' "$STUB_LOG" &&
 	grep -q '^meson test -C .*build/asan --no-rebuild --print-errorlogs test-prefs-config$' "$STUB_LOG" &&

@@ -206,6 +206,28 @@ dev_meson_cmd_build_targets()
 	fi
 }
 
+dev_meson_cmd_ninja_targets()
+{
+	# Build exact build.ninja output paths, including custom-target stamps
+	# that `meson compile` cannot address. Caller resolves paths with
+	# tools/test-selection-targets.py. A bare pass runs first so Meson
+	# introspection reflects any meson.build change before resolution.
+	_dm_profile=$1
+	_dm_jobs=${2:-6}
+	shift 2
+	dev_meson_require_profile "$_dm_profile" || return $?
+	_dm_dir=$root/build/$_dm_profile
+	if [ ! -f "$_dm_dir/build.ninja" ]; then
+		printf 'dev-meson: build/%s is not configured; run just setup %s\n' \
+			"$_dm_profile" "$_dm_profile" >&2
+		return 2
+	fi
+	dev_meson_check_normal_profile "$_dm_profile" || return $?
+	ninja -C "$_dm_dir" -j "$_dm_jobs" || return $?
+	[ "$#" -gt 0 ] || return 0
+	ninja -C "$_dm_dir" -j "$_dm_jobs" "$@"
+}
+
 dev_meson_cmd_clean()
 {
 	_dm_profile=$1
@@ -270,12 +292,13 @@ case ${0##*/} in
 			setup) dev_meson_cmd_setup "$@" ;;
 			build) dev_meson_cmd_build "$@" ;;
 			build-targets) dev_meson_cmd_build_targets "$@" ;;
+			ninja-targets) dev_meson_cmd_ninja_targets "$@" ;;
 			setup-mcp) dev_meson_cmd_setup_mcp "$@" ;;
 			build-mcp) dev_meson_cmd_build_mcp "$@" ;;
 			clean) dev_meson_cmd_clean "$@" ;;
 			distclean) dev_meson_cmd_distclean "$@" ;;
 			*)
-				echo "usage: dev-meson.sh setup|build|build-targets|setup-mcp|build-mcp|clean|distclean ..." >&2
+				echo "usage: dev-meson.sh setup|build|build-targets|ninja-targets|setup-mcp|build-mcp|clean|distclean ..." >&2
 				exit 2
 				;;
 		esac
