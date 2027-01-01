@@ -18,7 +18,29 @@
  */
 #include "output_core_internal.h"
 
-#define PUMP_WAIT_US 10000
+#define BUSY_LIMIT 500
+
+static void handle_busy(output_core *core)
+{
+	int used = core->ops->device_buffer_used ?
+		core->ops->device_buffer_used(core->ctx) : -1;
+	gboolean stalled;
+
+	pthread_mutex_lock(&core->state_lock);
+	core->transfer_pending = FALSE;
+	if (!core->busy_count)
+		core->busy_used = -1;
+	if (used >= 0 && (core->busy_used < 0 || used < core->busy_used))
+	{
+		if (core->busy_used >= 0)
+			core->busy_count = 0;
+		core->busy_used = used;
+	}
+	stalled = ++core->busy_count >= BUSY_LIMIT && core->flush == -1;
+	pthread_mutex_unlock(&core->state_lock);
+	if (stalled && output_core_is_going(core))
+		output_core_fail(core);
+}
 
 static gboolean read_chunk(output_core *core, int budget)
 {
@@ -39,10 +61,7 @@ static gboolean read_chunk(output_core *core, int budget)
 						 core->buffer + rd, span);
 		if (written == OUTPUT_CORE_WRITE_BUSY)
 		{
-			/* Backpressure: retry through wait_writable. */
-			pthread_mutex_lock(&core->state_lock);
-			core->transfer_pending = FALSE;
-			pthread_mutex_unlock(&core->state_lock);
+			handle_busy(core);
 			break;
 		}
 		if (written <= 0)
@@ -55,6 +74,7 @@ static gboolean read_chunk(output_core *core, int budget)
 		}
 
 		pthread_mutex_lock(&core->state_lock);
+		core->busy_count = 0;
 		core->rd_index = (rd + written) % core->buffer_size;
 		core->output_bytes += (guint64) written;
 		core->transfer_pending = FALSE;
@@ -94,7 +114,12 @@ gboolean output_core_pump_once(output_core *core)
 	pthread_mutex_unlock(&core->state_lock);
 
 	if (output_core_pause_tick(core))
+	{
+		pthread_mutex_lock(&core->state_lock);
+		core->busy_count = 0;
+		pthread_mutex_unlock(&core->state_lock);
 		progress = TRUE;
+	}
 
 	if (has_flush)
 	{
@@ -140,7 +165,7 @@ void *output_core_loop(void *arg)
 	while (output_core_is_going(core))
 	{
 		if (!output_core_pump_once(core))
-			g_usleep(10000);
+			g_usleep(PUMP_WAIT_US);
 	}
 
 	return NULL;

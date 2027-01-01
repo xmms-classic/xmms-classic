@@ -168,7 +168,8 @@ int snd_pcm_delay(snd_pcm_t *pcm, snd_pcm_sframes_t *delay)
 static gboolean threshold_poll_writable(void)
 {
 	return threshold_device &&
-		threshold_device->queued_bytes < threshold_device->buffer_bytes;
+		(threshold_device->always_writable ||
+		 threshold_device->queued_bytes < threshold_device->buffer_bytes);
 }
 
 int snd_pcm_poll_descriptors(snd_pcm_t *pcm, struct pollfd *pfds,
@@ -420,6 +421,8 @@ int main(int argc, char **argv)
 			test_paused_drain_reports_playing);
 	g_test_add_func("/alsa-volume/stale-fallback-holds-position",
 			test_stale_fallback_holds_position);
+	g_test_add_func("/alsa-volume/busy-pause-recovery",
+			test_busy_pause_recovery);
 	g_test_add_func("/alsa-volume/stale-gone-write-reports-busy",
 			test_stale_gone_write_reports_busy);
 	g_test_add_func("/alsa-volume/stale-gone-write-reports-busy-ebadfd",

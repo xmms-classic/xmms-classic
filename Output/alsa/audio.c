@@ -317,8 +317,8 @@ static int alsa_write_chunk(void *ctx, const char *data, int length)
 			{
 				/* Backpressure on a live device is not a failure. */
 				if (err == -EAGAIN && total == 0 &&
-				    snd_pcm_state(alsa_pcm) == SND_PCM_STATE_RUNNING &&
-				    alsa_device_used_locked() >= 0)
+				    alsa_device_used_locked() != OUTPUT_CORE_DEVICE_GONE &&
+				    !alsa_gone && snd_pcm_state(alsa_pcm) == SND_PCM_STATE_RUNNING)
 				{
 					busy = TRUE;
 					break;
@@ -345,9 +345,8 @@ static gboolean alsa_wait_writable(void *ctx, int timeout_us)
 	pthread_mutex_lock(&alsa_mutex);
 	if (!alsa_pcm)
 		goto out;
-	/* Dropped, disconnected or remembered-gone devices never become
-	   writable again: report them ready so the next write publishes
-	   the failure instead of polling forever. */
+	/* Bypass polling for dead states or a remembered error. The
+	   write rechecks whether the device has recovered. */
 	if (alsa_gone ||
 	    snd_pcm_state(alsa_pcm) == SND_PCM_STATE_PREPARED ||
 	    snd_pcm_state(alsa_pcm) == SND_PCM_STATE_SETUP ||

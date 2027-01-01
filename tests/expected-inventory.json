@@ -672,6 +672,7 @@
         "/alsa-volume/short-tail-holds-position",
         "/alsa-volume/soft-volume-at-device-write",
         "/alsa-volume/stale-fallback-holds-position",
+        "/alsa-volume/busy-pause-recovery",
         "/alsa-volume/stale-gone-write-reports-busy",
         "/alsa-volume/stale-gone-write-reports-busy-ebadfd",
         "/alsa-volume/temporary-unavailable-still-freezes",
@@ -3441,6 +3442,7 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/output-drain/busy-limit",
         "/output-drain/busy-write-retries",
         "/output-drain/reports-success",
         "/output-drain/returns-on-failed-write",

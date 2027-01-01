@@ -96,15 +96,22 @@ device to become writable on its own: the adapter reports ready for the
 explicit dead states, and it remembers a terminal delay error (`-ENODEV`
 or `-EBADFD`) so the wait reports ready and the next failing write
 publishes the failure instead of the worker polling a Running device that
-will never drain. The memory is advisory, not a verdict. A successful
-delay measurement clears it: a position query, the drain's start
-decision or the write path's own recheck. A write forced by a stale
-memory that meets an ordinary full buffer on a live Running device
-reports backpressure to the pump instead of failure, so a device that
-recovers without a reopen returns to normal polling and a remembered
-readiness decision cannot convert nonblocking backpressure into a
-permanent failure. The same
-last accepted position answers a query whose retries are exhausted, so a
+will never drain. A usable delay measurement clears the remembered
+error, whether sampled for position, drain startup or a write recheck.
+After a zero-byte `-EAGAIN`, ALSA reports busy if the recheck leaves the
+PCM Running with no terminal result or remembered error. A transient
+query error or negative delay alone leaves the queue depth unknown.
+
+The pump keeps the ring bytes queued. After 500 busy writes without
+progress it publishes failure (`-2`). At the 10 ms retry interval this
+allows about five seconds of continuous false readiness. Synchronous
+drain uses the same retry interval when the pump makes no progress.
+A successful write or a new low in measured device queue depth resets
+the count. Unknown measurements preserve the previous low. Flush and
+pause transitions reset the count, and the paused pump skips polling
+and writing even if hardware still reports Running.
+
+The same last accepted position answers a query whose retries are exhausted, so a
 write blocked inside the device never spins the query. Every return path revalidates the core status: the entry check,
 the snapshot, each attempt and the exhausted-retry fallback all answer
 `-2` once failure is published, so a failure landing before or during the
