@@ -618,6 +618,27 @@
       ],
       "policy": "required"
     },
+    "test-pytest-sample-cases": {
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required",
+      "exact_cases": true,
+      "required_cases": [
+        "/sample/cases/passes",
+        "/sample/cases/parametrized/long",
+        "/sample/cases/parametrized/short",
+        "/sample/cases/writes/wav"
+      ]
+    },
+    "test-pytest-wiring": {
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required"
+    },
     "test-pytest-tap-mapping": {
       "suites": [
         "portability",

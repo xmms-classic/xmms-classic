@@ -676,6 +676,32 @@ test(
   timeout: test_timeout_long,
 )
 test(
+  'test-pytest-sample-cases',
+  test_runner,
+  args: test_timeout_long_args + [
+    tests_source_dir / 'pytest' / 'run-cases.sh',
+    '-k', 'passes or writes_wav or parametrized',
+    tests_source_dir / 'pytest' / 'test-sample-cases.py',
+  ],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit', 'portability'],
+  timeout: test_timeout,
+)
+test(
+  'test-pytest-wiring',
+  test_runner,
+  args: test_timeout_long_args + [
+    python3.full_path(),
+    tests_source_dir / 'test-pytest-wiring.py',
+    source_root,
+  ],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit', 'portability'],
+  timeout: test_timeout_long,
+)
+test(
   'test-plugin-config-writer-guard',
   test_runner,
   args: [

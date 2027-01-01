@@ -60,15 +60,28 @@ def parse_timestamp(text):
 
 
 def parse_tap(text, failures, cases):
+    # Pytest TAP blocks (tests/pytest/tap_runner.py) keep the original node
+    # ID in a "# node: ..." comment right after the case line; attach it to
+    # the nearest preceding failing case so reports stay actionable.
+    last_failure = None
     for raw in (text or "").splitlines():
         line = raw.strip()
         match = TAP_RE.match(line)
         if not match:
             if line.startswith("Bail out!"):
                 failures.append({"case": line, "detail": line})
+                last_failure = None
+                continue
+            node = re.match(r"#\s*node:\s*(\S.*)$", line)
+            if node and last_failure is not None:
+                last_failure["node"] = node.group(1).strip()
+                last_failure["detail"] = "%s (node: %s)" % (
+                    last_failure["detail"], last_failure["node"],
+                )
             continue
         status, _number, case, directive, reason = match.groups()
         case = case.strip()
+        last_failure = None
         if case.startswith("- "):
             case = case[2:].strip()
         elif case.startswith("/") and " - " in case:
@@ -79,6 +92,7 @@ def parse_tap(text, failures, cases):
         if status == "not ok":
             cases.append((case, "fail", (reason or "").strip()))
             failures.append({"case": case, "detail": line})
+            last_failure = failures[-1]
         else:
             cases.append((case, "ok", ""))
 
