@@ -21,7 +21,7 @@ from pathlib import Path
 
 import pytest
 from prefs_fake_server import CMD_CONFIG_SNAPSHOT, PrefsFakeServer
-from x11_support import Display, wait_for
+from x11_support import Display, wait_for_seconds
 
 CMD_GET_VERSION = 0
 CMD_SHOW_PREFS = 25
@@ -289,25 +289,13 @@ def count_file_text(path, needle):
 
 
 def send_key(display, window, keysym):
-    from x11_support import X11
-    X11.XSetInputFocus(display.handle, window, 2, 0)
-    display.sync()
+    display.set_focus(window)
     deadline = time.monotonic() + 5.0
     while time.monotonic() < deadline:
-        if ctypes_focus(display) == window:
+        if display.focused_window() == window:
             break
         time.sleep(0.02)
     display.key(keysym)
-
-
-def ctypes_focus(display):
-    from x11_support import Window, X11
-    import ctypes
-    focus = Window()
-    revert = ctypes.c_int()
-    X11.XGetInputFocus(display.handle, ctypes.byref(focus),
-                       ctypes.byref(revert))
-    return focus.value
 
 
 def click_window(display, window, x, y):
@@ -372,7 +360,7 @@ def test_slow_peer(runtime):
     display = Display()
     try:
         prefs = runtime.spawn_prefs(1, "prefs-slow.log")
-        assert wait_for(
+        assert wait_for_seconds(
             lambda: fake.counter("config_snapshot_started") > 0, 2.0
         ), "slow peer starts the config snapshot"
         window = display.wait_window("Preferences")
@@ -399,7 +387,7 @@ def test_batched_load(runtime):
         prefs = runtime.spawn_prefs(21, "prefs-batch.log")
         window = display.wait_window("Preferences")
         assert window is not None
-        assert wait_for(
+        assert wait_for_seconds(
             lambda: fake.counter("config_snapshot_calls") > 0
             and fake.counter("plugin_batch_calls") > 0
             and fake.counter("finished_requests") >= 2, 3.0
@@ -429,7 +417,7 @@ def test_batched_legacy_fallback(runtime):
         prefs = runtime.spawn_prefs(22, "prefs-legacy.log")
         window = display.wait_window("Preferences")
         assert window is not None
-        assert wait_for(
+        assert wait_for_seconds(
             lambda: fake.counter("config_get_calls") >= 28
             and fake.counter("list_calls") >= 6, 5.0
         ), "legacy reads complete"
@@ -454,7 +442,7 @@ def test_batched_startup_failure(runtime):
         prefs = runtime.spawn_prefs(23, "prefs-failure.log")
         window = display.wait_window("Preferences")
         assert window is not None
-        assert wait_for(
+        assert wait_for_seconds(
             lambda: fake.counter("config_snapshot_calls") > 0
             and fake.counter("plugin_batch_calls") > 0
             and fake.counter("finished_requests") >= 2, 3.0
@@ -462,7 +450,7 @@ def test_batched_startup_failure(runtime):
         assert fake.counter("config_get_calls") == 0, (
             "rejected batch does not fall back to config gets"
         )
-        assert wait_for(
+        assert wait_for_seconds(
             lambda: display.count_mapped("Preferences") >= 2, 5.0
         ), "startup failure shows a second preferences window"
         display.send_wm_close(window)
@@ -482,7 +470,7 @@ def test_interrupted_apply_reconcile(runtime):
         prefs = runtime.spawn_prefs(24, "prefs-interrupted.log")
         window = display.wait_window("Preferences")
         assert window is not None
-        assert wait_for(
+        assert wait_for_seconds(
             lambda: fake.counter("config_snapshot_calls") > 0
             and fake.counter("plugin_batch_calls") > 0
             and fake.counter("finished_requests") >= 2, 3.0
@@ -500,7 +488,7 @@ def test_interrupted_apply_reconcile(runtime):
             snapshot_target = fake.counters["config_snapshot_started"] + 1
         fake.hold_next(CMD_CONFIG_SNAPSHOT)
         click_window(display, window, width - 110, height - 32)
-        assert wait_for(
+        assert wait_for_seconds(
             lambda: fake.apply_reply_reached_value(), 3.0
         ), "apply reply is held"
         assert prefs.poll() is None, "prefs stays alive while reply is held"
@@ -508,7 +496,7 @@ def test_interrupted_apply_reconcile(runtime):
         assert display.wait_gone("Preferences", attempts=500) is None, (
             "preferences window closes on cancel"
         )
-        assert wait_for(
+        assert wait_for_seconds(
             lambda: fake.counter("config_snapshot_started")
             >= snapshot_target, 3.0
         ), "reconcile snapshot is requested after cancel"
@@ -539,7 +527,7 @@ def test_conflict_merge_quiet(runtime, tmp_path):
         window = display.wait_window("XMMS")
         assert window is not None
         client = CoreClient(runtime)
-        assert wait_for(lambda: client.get_version() > 0, 10.0), (
+        assert wait_for_seconds(lambda: client.get_version() > 0, 10.0), (
             "player answers control ping"
         )
         time.sleep(0.3)
@@ -581,7 +569,7 @@ def test_present_pages_single_spawn(runtime):
         client.command(CMD_SHOW_PREFS)
         client.command(CMD_SHOW_PREFS)
         assert display.wait_window("Preferences") is not None
-        assert wait_for(
+        assert wait_for_seconds(
             lambda: count_file_text(trace_path,
                                     '"stage":"core.prefs-present"') >= 1,
             2.0,
@@ -636,7 +624,7 @@ def test_legacy_show_all(runtime):
         signal.signal(signal.SIGUSR1, lambda *_args: received.append(True))
         try:
             client.command(CMD_SHOW_ALL_WINDOWS)
-            assert wait_for(lambda: received, 10.0), (
+            assert wait_for_seconds(lambda: received, 10.0), (
                 "legacy client receives SIGUSR1 on show-all"
             )
             assert display.find_window("Preferences") is None, (

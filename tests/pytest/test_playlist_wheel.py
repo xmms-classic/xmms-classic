@@ -16,7 +16,7 @@ import time
 from pathlib import Path
 
 import pytest
-from x11_support import Display, X11, XTST
+from x11_support import Display
 
 WHEEL_CONFIG = (
     "[xmms]\n"
@@ -121,17 +121,7 @@ def send_wheel(display, window, button):
 
 
 def send_ctrl_d(display, window):
-    X11.XSetInputFocus(display.handle, window, 2, 0)
-    display.sync()
-    time.sleep(0.05)
-    control = X11.XKeysymToKeycode(display.handle, 0xFFE3)
-    letter = X11.XKeysymToKeycode(display.handle, ord("d"))
-    assert control and letter
-    XTST.XTestFakeKeyEvent(display.handle, control, 1, 0)
-    XTST.XTestFakeKeyEvent(display.handle, letter, 1, 0)
-    XTST.XTestFakeKeyEvent(display.handle, letter, 0, 0)
-    XTST.XTestFakeKeyEvent(display.handle, control, 0, 0)
-    display.sync()
+    display.chord(window, ord("d"), (0xFFE3,))
 
 
 def test_scrolls_list_and_restores(tmp_path):

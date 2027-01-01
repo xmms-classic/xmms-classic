@@ -20,7 +20,7 @@ import time
 from pathlib import Path
 
 import pytest
-from x11_support import Display, wait_for
+from x11_support import Display, wait_for_seconds
 
 CMD_PING = 31
 CMD_VIS_FRAME = 68
@@ -241,7 +241,7 @@ def test_lifecycle(tmp_path):
 
         server.set_valid(False)
         before = len(server.requests)
-        assert wait_for(lambda: len(server.requests) > before,
+        assert wait_for_seconds(lambda: len(server.requests) > before,
                         REQUEST_TIMEOUT), (
             "host keeps requesting frames after the server turns invalid"
         )
