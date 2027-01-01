@@ -3,8 +3,8 @@
   "ticket": "xmms-classic-tzkp.1.2",
   "basis": "meson introspect --tests (configured build) joined with tests/expected-inventory.json by test name",
   "summary": {
-    "native": 160,
-    "pytest": 62,
+    "native": 166,
+    "pytest": 63,
     "split": 2
   },
   "native_retention": [
@@ -36,7 +36,7 @@
         "test-wmxmms-playback"
       ],
       "rationale": "Black-box launch and CLI scenario observable from the spawned player process, its files and the control socket",
-      "start": "tests/ for test-cmdline-launch and siblings; new pytest files under tests/pytest/b1-*/",
+      "start": "tests/pytest/ for the migrated launch, enqueue and CLI cases; tests/test-profile-coexistence.sh and its pytest replacement under tests/pytest/ for the coexistence scenario",
       "verify": "run the new pytest files directly with python3 -m pytest (no uv); then meson test -C build/<profile> for the retained native selection of the touched areas; sh tools/ci-steps.sh meson-test build/ci full before batch close"
     },
     {
@@ -357,8 +357,8 @@
     },
     {
       "name": "test-bare-launch",
-      "target": "tests/test-bare-launch.sh",
-      "kind": "script",
+      "target": "tests/pytest/test_bare_launch.py",
+      "kind": "pytest",
       "suites": [
         "integration",
         "ui"
@@ -1996,8 +1996,8 @@
         "--xvfb",
         "--require"
       ],
-      "classification": "native",
-      "reason": "In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native.",
+      "classification": "pytest",
+      "reason": "Black-box quit contract observable from the spawned player process, the control socket and the X display; moves to pytest.",
       "batch": ""
     },
     {
@@ -3761,6 +3761,123 @@
       "flags": [],
       "classification": "native",
       "reason": "Build, lint, runner or packaging tooling contract; not player behavior; stays in Meson or shell.",
+      "batch": ""
+    },
+    {
+      "name": "test-build-target-audit",
+      "target": "tools/check-test-targets.py",
+      "kind": "pytest",
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "pytest foundation, runner and wiring tooling contract; stays native.",
+      "batch": ""
+    },
+    {
+      "name": "test-pytest-cli-cases",
+      "target": "tests/pytest",
+      "kind": "pytest",
+      "suites": [
+        "smoke",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [
+        "-k",
+        "help",
+        "or",
+        "version"
+      ],
+      "classification": "native",
+      "reason": "pytest foundation, runner and wiring tooling contract; stays native.",
+      "batch": ""
+    },
+    {
+      "name": "test-pytest-enqueue-cases",
+      "target": "tests/pytest",
+      "kind": "pytest",
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "pytest foundation, runner and wiring tooling contract; stays native.",
+      "batch": ""
+    },
+    {
+      "name": "test-pytest-env-guard",
+      "target": "tests/test-pytest-env-guard.py",
+      "kind": "pytest",
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "pytest foundation, runner and wiring tooling contract; stays native.",
+      "batch": ""
+    },
+    {
+      "name": "test-pytest-sample-cases",
+      "target": "tests/pytest",
+      "kind": "pytest",
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [
+        "-k",
+        "passes",
+        "or",
+        "writes_wav",
+        "or",
+        "parametrized"
+      ],
+      "classification": "native",
+      "reason": "pytest foundation, runner and wiring tooling contract; stays native.",
+      "batch": ""
+    },
+    {
+      "name": "test-pytest-tap-mapping",
+      "target": "tests/pytest",
+      "kind": "pytest",
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "pytest foundation, runner and wiring tooling contract; stays native.",
+      "batch": ""
+    },
+    {
+      "name": "test-pytest-wiring",
+      "target": "tests/pytest",
+      "kind": "pytest",
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "pytest foundation, runner and wiring tooling contract; stays native.",
       "batch": ""
     }
   ]
