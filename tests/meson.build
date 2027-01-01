@@ -350,6 +350,15 @@ cmdline_pacing_output = shared_module(
   install: false,
   build_by_default: false,
 )
+pacing_sim_output = shared_module(
+  'fixture-pacing-sim-output',
+  files('fixture-pacing-sim-output-plugin.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args,
+  install: false,
+  build_by_default: false,
+)
 fixture_lifecycle_plugin = shared_module(
   'fixture-lifecycle',
   files('fixture-lifecycle-plugin.c'),
@@ -5297,10 +5306,10 @@ test(
     '--skip-message',
     'test-output-pacing: SKIP (ALSA output plugin not built)',
     tests_build_dir / 'test-output-pacing',
-    alsa_module,
+    pacing_sim_output.full_path(),
   ],
   env: test_env, workdir: tests_build_dir, suite: ['audio', 'plugins'],
-  depends: [exe] + test_depends_alsa, timeout: test_timeout,
+  depends: [exe, pacing_sim_output] + test_depends_alsa, timeout: test_timeout,
 )
 
 if alsa_dep.found()
