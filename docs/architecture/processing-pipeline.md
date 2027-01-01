@@ -183,7 +183,9 @@ touches device APIs and the worker never runs plugins. The worker waits for
 ring work, device readiness or an explicit core wake instead of a periodic
 timeout; stop, pause, flush, reopen, format change and failure wake it
 promptly. The ALSA adapter includes the core wake descriptor in its wait and
-reuses its poll descriptor storage without per-wait allocation.
+reuses its poll descriptor storage without per-wait allocation. If creating
+the wake pipe fails, the core logs the failure and falls back to bounded timed
+waits; ALSA then caps its device poll so stop and reopen still complete.
 
 ### Back-pressure contract
 
@@ -211,7 +213,9 @@ descriptor carries the plugin pointer and `register_wait`/`unregister_wait`
 callbacks; the caller validates its magic, version, size and plugin pointer.
 `Output/core` invokes the registered callback outside its state and pause
 locks when ring space is released or pause, flush, format change, stop or
-failure state changes. Bundled ALSA and Disk Writer export the extension and
+failure state changes. A callback may re-register or unregister itself;
+unregistering waits for other in-flight callback invocations before returning
+so callback context stays valid. Bundled ALSA and Disk Writer export the extension and
 register the core notifier, so ffaudio waits on the callback condition plus
 transport events instead of waking every 10 ms while the ring is full. Input
 plugins look up the extension through the output plugin's module handle; a

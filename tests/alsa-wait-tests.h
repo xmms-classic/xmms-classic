@@ -49,4 +49,77 @@ static void test_poll_wakes_on_control_event(void)
 	threshold_core_stop(&device);
 }
 
+static void test_poll_aggregate_revents_initialized(void)
+{
+	AlsaThresholdDevice device;
+
+	threshold_device_init(&device, 44100, 2);
+	threshold_core_start(&device);
+	device.state = SND_PCM_STATE_RUNNING;
+	device.queued_bytes = device.buffer_bytes;
+	poll_fd_count = 2;
+	alsa_poll_reserve_locked(3);
+	alsa_poll_revents[0] = POLLOUT;
+	alsa_poll_revents[1] = POLLOUT;
+	alsa_poll_revents[2] = POLLOUT;
+	output_core_wake(core);
+	g_assert_false(alsa_wait_writable(NULL, -1));
+	poll_fd_count = 1;
+	threshold_core_stop(&device);
+}
+
+static void test_poll_error_rechecks_write(void)
+{
+	AlsaThresholdDevice device;
+
+	threshold_device_init(&device, 44100, 2);
+	threshold_core_start(&device);
+	device.state = SND_PCM_STATE_RUNNING;
+	device.queued_bytes = device.buffer_bytes;
+	poll_error_once = 1;
+	{
+		gboolean ready = alsa_wait_writable(NULL, -1);
+
+		g_assert_true(ready);
+	}
+	g_assert_cmpint(poll_error_once, ==, 0);
+	threshold_core_stop(&device);
+}
+
+static void test_spurious_poll_rechecks_write(void)
+{
+	AlsaThresholdDevice device;
+
+	threshold_device_init(&device, 44100, 2);
+	threshold_core_start(&device);
+	device.state = SND_PCM_STATE_RUNNING;
+	device.queued_bytes = device.buffer_bytes;
+	poll_spurious = TRUE;
+	{
+		gboolean ready = alsa_wait_writable(NULL, -1);
+
+		g_assert_true(ready);
+	}
+	threshold_core_stop(&device);
+}
+
+static void test_wait_without_wake_descriptor_is_bounded(void)
+{
+	AlsaThresholdDevice device;
+
+	threshold_device_init(&device, 44100, 2);
+	threshold_core_start(&device);
+	device.state = SND_PCM_STATE_RUNNING;
+	device.queued_bytes = device.buffer_bytes;
+	output_core_wake_close(core);
+	poll_last_timeout = -99;
+	{
+		gboolean ready = alsa_wait_writable(NULL, -1);
+
+		g_assert_false(ready);
+	}
+	g_assert_cmpint(poll_last_timeout, ==, 10);
+	threshold_core_stop(&device);
+}
+
 #endif

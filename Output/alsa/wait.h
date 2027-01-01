@@ -3,6 +3,10 @@
 
 #include <errno.h>
 #include <poll.h>
+#include <string.h>
+
+/* Without a wake descriptor, bound the poll so stop/reopen stay responsive. */
+#define ALSA_NOWAKE_WAIT_MS 10
 
 static pthread_mutex_t alsa_wait_lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t alsa_wait_cond = PTHREAD_COND_INITIALIZER;
@@ -47,14 +51,15 @@ static gboolean alsa_wait_writable(void *ctx, int timeout_us)
 	snd_pcm_t *pcm;
 	int npfds, total, wake_fd, timeout_ms, rc, i;
 	(void) ctx;
-	timeout_ms = timeout_us < 0 ? -1 : MAX(timeout_us / 1000, 1);
 	wake_fd = output_core_wake_fd(core);
+	timeout_ms = timeout_us < 0 ?
+		(wake_fd >= 0 ? -1 : ALSA_NOWAKE_WAIT_MS) :
+		MAX(timeout_us / 1000, 1);
 	pthread_mutex_lock(&alsa_wait_lock);
 	pthread_mutex_lock(&alsa_mutex);
 	if (!alsa_pcm)
 		goto out;
-	/* Bypass polling for underruns, dead states and a remembered
-	   error: the write rechecks whether the device has recovered. */
+	/* Dead or underrun states bypass polling so the write rechecks. */
 	if (alsa_gone || snd_pcm_state(alsa_pcm) == SND_PCM_STATE_PREPARED ||
 	    snd_pcm_state(alsa_pcm) == SND_PCM_STATE_SETUP ||
 	    snd_pcm_state(alsa_pcm) == SND_PCM_STATE_XRUN ||
@@ -87,18 +92,46 @@ static gboolean alsa_wait_writable(void *ctx, int timeout_us)
 	pthread_mutex_lock(&alsa_mutex);
 	alsa_wait_active = FALSE;
 	pthread_cond_broadcast(&alsa_wait_cond);
-	if (rc > 0 && !(wake_fd >= 0 &&
-			alsa_poll_fds[npfds].revents != 0) &&
-	    alsa_pcm == pcm)
+	if (rc > 0)
 	{
-		snd_pcm_poll_descriptors_revents(alsa_pcm, alsa_poll_fds,
-						 npfds, alsa_poll_revents);
-		for (i = 0; i < npfds; i++)
-			if (alsa_poll_revents[i] != 0)
+		if (alsa_pcm != pcm)
+		{
+			ready = TRUE;
+		}
+		else
+		{
+			short wake_revents = wake_fd >= 0 ?
+				alsa_poll_fds[npfds].revents : 0;
+			int revents_rc;
+
+			/* ALSA may fill one aggregate mask only. */
+			memset(alsa_poll_revents, 0,
+			       (gsize) npfds * sizeof *alsa_poll_revents);
+			revents_rc = snd_pcm_poll_descriptors_revents(
+				alsa_pcm, alsa_poll_fds, npfds,
+				alsa_poll_revents);
+			if (revents_rc < 0)
 			{
 				ready = TRUE;
-				break;
 			}
+			else
+			{
+				for (i = 0; i < npfds; i++)
+					if (alsa_poll_revents[i] != 0)
+					{
+						ready = TRUE;
+						break;
+					}
+			}
+			/* Spurious wake: recheck via write, not core-only wait. */
+			if (!ready && wake_revents == 0)
+				ready = TRUE;
+		}
+	}
+	else if (rc < 0)
+	{
+		/* Poll failure: retry write for bounded state/failure check. */
+		ready = TRUE;
 	}
 out:
 	pthread_mutex_unlock(&alsa_mutex);

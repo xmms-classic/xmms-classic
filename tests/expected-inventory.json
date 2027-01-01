@@ -733,11 +733,14 @@
         "/alsa-volume/paused-tail-holds-position",
         "/alsa-volume/pending-resume-keeps-queued-audio",
         "/alsa-volume/pending-resume-snapshot-race",
+        "/alsa-volume/poll-aggregate-revents-initialized",
+        "/alsa-volume/poll-error-rechecks-write",
         "/alsa-volume/poll-storage-reused-event-wait",
         "/alsa-volume/poll-wakes-on-control-event",
         "/alsa-volume/recovered-device-resumes-polling",
         "/alsa-volume/short-tail-holds-position",
         "/alsa-volume/soft-volume-at-device-write",
+        "/alsa-volume/spurious-poll-rechecks-write",
         "/alsa-volume/stale-fallback-holds-position",
         "/alsa-volume/stale-gone-unknown-recheck",
         "/alsa-volume/stale-gone-write-reports-busy",
@@ -754,7 +757,8 @@
         "/alsa-volume/threshold-transient-delay-start",
         "/alsa-volume/threshold-transition",
         "/alsa-volume/underrun-poll-error-still-recovers",
-        "/alsa-volume/volume-step-underrun-recovers-without-loss"
+        "/alsa-volume/volume-step-underrun-recovers-without-loss",
+        "/alsa-volume/wait-without-wake-descriptor-bounded"
       ]
     },
     "test-app-icon": {
@@ -3572,6 +3576,7 @@
       "required_cases": [
         "/output-core/event-wait-controls",
         "/output-core/notify-producer-events",
+        "/output-core/notify-self-unregistration",
         "/output-core/flush",
         "/output-core/format-change-accounting",
         "/output-core/output-time",
@@ -3579,6 +3584,7 @@
         "/output-core/prebuffer-gates-writes",
         "/output-core/prebuffer-release-eof",
         "/output-core/prebuffer-release-transition",
+        "/output-core/prebuffer-release-wakes-worker",
         "/output-core/realtime-write",
         "/output-core/remove-pre-buffer",
         "/output-core/reopen-before-process",
@@ -3586,6 +3592,7 @@
         "/output-core/ring-reserve",
         "/output-core/ring-used-free-and-wrap",
         "/output-core/start-stop-contract",
+        "/output-core/stopped-or-failed-core-skips-wait",
         "/output-core/threaded-pause-transition",
         "/output-core/wait-writable-indefinite",
         "/output-core/write-and-drain",

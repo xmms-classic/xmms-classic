@@ -178,17 +178,18 @@ static gboolean threshold_poll_events(unsigned short *revents)
 	return threshold_poll_writable();
 }
 
+static int poll_fd_count = 1, poll_error_once;
+static gboolean poll_spurious;
+
 int snd_pcm_poll_descriptors(snd_pcm_t *pcm, struct pollfd *pfds,
 			     unsigned int nfds)
 {
+	unsigned int i;
 	(void) pcm;
-	if (nfds > 0)
-	{
-		pfds[0].fd = 1;
-		pfds[0].events = POLLOUT;
-		pfds[0].revents = 0;
-	}
-	return 1;
+	for (i = 0; i < nfds && i < (unsigned int) poll_fd_count; i++)
+		pfds[i] = (struct pollfd) { .fd = i == 0 ? 1 : -1,
+					    .events = POLLOUT };
+	return poll_fd_count;
 }
 
 int snd_pcm_poll_descriptors_revents(snd_pcm_t *pcm, struct pollfd *pfds,
@@ -218,8 +219,10 @@ int poll(struct pollfd *fds, nfds_t nfds, int timeout)
 	poll_last_nfds = nfds;
 	if (nfds == 0 || fds[0].fd != 1)
 		return (int) syscall(SYS_poll, fds, nfds, timeout);
+	if (poll_error_once) { poll_error_once = 0; errno = EIO; return -1; }
 	for (i = 0; i < nfds; i++)
 		fds[i].revents = 0;
+	if (poll_spurious) { poll_spurious = FALSE; return 1; }
 	if (threshold_poll_events(&revents)) {
 		fds[0].revents = (short)revents;
 		return 1;
@@ -242,7 +245,7 @@ int poll(struct pollfd *fds, nfds_t nfds, int timeout)
 int snd_pcm_poll_descriptors_count(snd_pcm_t *pcm)
 {
 	(void) pcm;
-	return threshold_device ? 1 : 0;
+	return threshold_device ? poll_fd_count : 0;
 }
 
 static void test_falls_back_to_software_volume_without_a_mixer(void)
@@ -414,18 +417,16 @@ static void test_dropped_device_holds_position(void)
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
-	g_test_add_func("/alsa-volume/poll-storage-reused-event-wait",
-			test_poll_storage_reused_and_event_wait);
-	g_test_add_func("/alsa-volume/poll-wakes-on-control-event",
-			test_poll_wakes_on_control_event);
-	g_test_add_func("/alsa-volume/falls-back-without-mixer",
-			test_falls_back_to_software_volume_without_a_mixer);
-	g_test_add_func("/alsa-volume/soft-volume-at-device-write",
-			test_soft_volume_applied_at_device_write);
-	g_test_add_func("/alsa-volume/pending-resume-keeps-queued-audio",
-			test_pending_resume_keeps_queued_audio);
-	g_test_add_func("/alsa-volume/fallback-resume-keeps-queued-audio",
-			test_fallback_resume_keeps_queued_audio);
+	g_test_add_func("/alsa-volume/poll-storage-reused-event-wait", test_poll_storage_reused_and_event_wait);
+	g_test_add_func("/alsa-volume/poll-wakes-on-control-event", test_poll_wakes_on_control_event);
+	g_test_add_func("/alsa-volume/poll-aggregate-revents-initialized", test_poll_aggregate_revents_initialized);
+	g_test_add_func("/alsa-volume/poll-error-rechecks-write", test_poll_error_rechecks_write);
+	g_test_add_func("/alsa-volume/spurious-poll-rechecks-write", test_spurious_poll_rechecks_write);
+	g_test_add_func("/alsa-volume/wait-without-wake-descriptor-bounded", test_wait_without_wake_descriptor_is_bounded);
+	g_test_add_func("/alsa-volume/falls-back-without-mixer", test_falls_back_to_software_volume_without_a_mixer);
+	g_test_add_func("/alsa-volume/soft-volume-at-device-write", test_soft_volume_applied_at_device_write);
+	g_test_add_func("/alsa-volume/pending-resume-keeps-queued-audio", test_pending_resume_keeps_queued_audio);
+	g_test_add_func("/alsa-volume/fallback-resume-keeps-queued-audio", test_fallback_resume_keeps_queued_audio);
 	g_test_add_func("/alsa-volume/threshold-short-track-eof",
 			test_threshold_short_track_eof);
 	g_test_add_func("/alsa-volume/threshold-final-transfer-playing",

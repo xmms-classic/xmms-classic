@@ -1,28 +1,61 @@
 #include <errno.h>
 #include <poll.h>
 #include "xmms/plugin.h"
-#include "output_core.h"
+#include "output_core_internal.h"
 
 #define RING_BYTES 8192
 #define CHUNK_BYTES 1024
+#define WAIT_DEADLINE_US (3 * G_TIME_SPAN_SECOND)
 
+static GMutex state_lock;
+static GCond state_cond;
 static output_core *core;
-static gint ready_bytes;
-static gint free_calls;
-static gint write_calls;
-static gint close_calls;
-static gint flush_calls;
-static gint flush_time;
+static int stride_bytes;
+static int ready_bytes;
+static int free_calls;
+static int write_calls;
+static int device_written_bytes;
+static int close_calls;
+static int flush_calls;
+static int flush_time;
+static int backpressure_calls;
+static int notify_calls;
+static int pause_writes;
+static gboolean paused;
+static XmmsOutputNotifyCallback notify_cb;
+static gpointer notify_data;
+
+static void state_broadcast_locked(void)
+{
+	g_cond_broadcast(&state_cond);
+}
+
+static void wait_counter_locked(int *counter, int target)
+{
+	gint64 deadline = g_get_monotonic_time() + WAIT_DEADLINE_US;
+
+	while (*counter < target)
+		if (!g_cond_wait_until(&state_cond, &state_lock, deadline))
+			break;
+	g_assert_cmpint(*counter, >=, target);
+}
 
 static int fixture_write_chunk(void *ctx, const char *buf, int len)
 {
-	int remaining = g_atomic_int_get(&ready_bytes);
-
+	int remaining;
 	(void) ctx;
 	(void) buf;
+	g_mutex_lock(&state_lock);
+	remaining = ready_bytes;
 	if (remaining < len)
+	{
+		g_mutex_unlock(&state_lock);
 		return OUTPUT_CORE_WRITE_BUSY;
-	g_atomic_int_add(&ready_bytes, -len);
+	}
+	ready_bytes -= len;
+	device_written_bytes += len;
+	state_broadcast_locked();
+	g_mutex_unlock(&state_lock);
 	return len;
 }
 
@@ -39,13 +72,21 @@ static gboolean fixture_wait_writable(void *ctx, int timeout_us)
 
 	(void) ctx;
 	(void) timeout_us;
-	if (g_atomic_int_get(&ready_bytes) >= CHUNK_BYTES)
+	g_mutex_lock(&state_lock);
+	if (ready_bytes >= CHUNK_BYTES)
+	{
+		g_mutex_unlock(&state_lock);
 		return TRUE;
+	}
+	g_mutex_unlock(&state_lock);
 	fd = output_core_wake_fd(core);
 	if (fd < 0)
 	{
 		g_usleep(1000);
-		return g_atomic_int_get(&ready_bytes) >= CHUNK_BYTES;
+		g_mutex_lock(&state_lock);
+		rc = ready_bytes >= CHUNK_BYTES;
+		g_mutex_unlock(&state_lock);
+		return rc;
 	}
 	pfd.fd = fd;
 	pfd.events = POLLIN;
@@ -53,7 +94,10 @@ static gboolean fixture_wait_writable(void *ctx, int timeout_us)
 	do
 		rc = poll(&pfd, 1, -1);
 	while (rc < 0 && errno == EINTR);
-	return g_atomic_int_get(&ready_bytes) >= CHUNK_BYTES;
+	g_mutex_lock(&state_lock);
+	rc = ready_bytes >= CHUNK_BYTES;
+	g_mutex_unlock(&state_lock);
+	return rc;
 }
 
 static const OutputCoreOps fixture_ops = {
@@ -67,6 +111,22 @@ static OutputPlugin fixture_plugin = {
 	.open_audio = NULL,
 };
 
+static void fixture_notify_callback(gpointer data)
+{
+	XmmsOutputNotifyCallback cb;
+	gpointer cb_data;
+
+	(void) data;
+	g_mutex_lock(&state_lock);
+	notify_calls++;
+	cb = notify_cb;
+	cb_data = notify_data;
+	state_broadcast_locked();
+	g_mutex_unlock(&state_lock);
+	if (cb)
+		cb(cb_data);
+}
+
 static int fixture_open(AFormat fmt, int rate, int nch)
 {
 	OutputCoreFormat out;
@@ -75,12 +135,23 @@ static int fixture_open(AFormat fmt, int rate, int nch)
 	if ((fmt != FMT_S16_NE && fmt != FMT_S16_LE) ||
 	    nch < 1 || nch > 2 || rate <= 0)
 		return 0;
-	g_atomic_int_set(&ready_bytes, 0);
-	g_atomic_int_set(&free_calls, 0);
-	g_atomic_int_set(&write_calls, 0);
-	g_atomic_int_set(&close_calls, 0);
-	g_atomic_int_set(&flush_calls, 0);
-	g_atomic_int_set(&flush_time, -1);
+	g_mutex_lock(&state_lock);
+	stride_bytes = nch * 2;
+	ready_bytes = 0;
+	free_calls = 0;
+	write_calls = 0;
+	device_written_bytes = 0;
+	close_calls = 0;
+	flush_calls = 0;
+	flush_time = -1;
+	backpressure_calls = 0;
+	notify_calls = 0;
+	pause_writes = 0;
+	paused = FALSE;
+	notify_cb = NULL;
+	notify_data = NULL;
+	state_broadcast_locked();
+	g_mutex_unlock(&state_lock);
 	bps = (gint64) rate * nch * 2;
 	output_core_format_set(&out, 0, rate, nch, (int) bps,
 			       OUTPUT_SAMPLE_S16, fmt != FMT_S16_BE);
@@ -100,14 +171,22 @@ static int fixture_open(AFormat fmt, int rate, int nch)
 
 static void fixture_write(void *ptr, int length)
 {
-	g_atomic_int_inc(&write_calls);
+	g_mutex_lock(&state_lock);
+	write_calls++;
+	if (paused)
+		pause_writes++;
+	state_broadcast_locked();
+	g_mutex_unlock(&state_lock);
 	if (core)
 		output_core_write(core, ptr, length);
 }
 
 static void fixture_close(void)
 {
-	g_atomic_int_inc(&close_calls);
+	g_mutex_lock(&state_lock);
+	close_calls++;
+	state_broadcast_locked();
+	g_mutex_unlock(&state_lock);
 	if (!core)
 		return;
 	output_core_stop(core);
@@ -117,22 +196,36 @@ static void fixture_close(void)
 
 static void fixture_flush(int time)
 {
-	g_atomic_int_set(&flush_time, time);
-	g_atomic_int_inc(&flush_calls);
+	g_mutex_lock(&state_lock);
+	flush_time = time;
+	flush_calls++;
+	state_broadcast_locked();
+	g_mutex_unlock(&state_lock);
 	if (core)
 		output_core_flush(core, time, TRUE, TRUE, TRUE);
 }
 
-static void fixture_pause(short paused)
+static void fixture_pause(short paused_arg)
 {
+	g_mutex_lock(&state_lock);
+	paused = paused_arg;
+	state_broadcast_locked();
+	g_mutex_unlock(&state_lock);
 	if (core)
-		output_core_pause(core, paused);
+		output_core_pause(core, paused_arg);
 }
 
 static int fixture_free(void)
 {
-	g_atomic_int_inc(&free_calls);
-	return core ? output_core_free(core) : 0;
+	int space = core ? output_core_free(core) : 0;
+
+	g_mutex_lock(&state_lock);
+	free_calls++;
+	if (space < stride_bytes)
+		backpressure_calls++;
+	state_broadcast_locked();
+	g_mutex_unlock(&state_lock);
+	return space;
 }
 
 static int fixture_playing(void)
@@ -160,7 +253,11 @@ static gboolean fixture_notify_register(OutputPlugin *plugin,
 {
 	if (plugin != &fixture_plugin || !cb || !core)
 		return FALSE;
-	output_core_set_notify(core, cb, data);
+	g_mutex_lock(&state_lock);
+	notify_cb = cb;
+	notify_data = data;
+	g_mutex_unlock(&state_lock);
+	output_core_set_notify(core, fixture_notify_callback, NULL);
 	return TRUE;
 }
 
@@ -170,7 +267,13 @@ static void fixture_notify_unregister(OutputPlugin *plugin,
 {
 	(void) cb;
 	(void) data;
-	if (plugin == &fixture_plugin && core)
+	if (plugin != &fixture_plugin)
+		return;
+	g_mutex_lock(&state_lock);
+	notify_cb = NULL;
+	notify_data = NULL;
+	g_mutex_unlock(&state_lock);
+	if (core)
 		output_core_set_notify(core, NULL, NULL);
 }
 
@@ -207,38 +310,157 @@ const XmmsOutputNotifyV1 *get_oplugin_notify_v1(OutputPlugin *plugin)
 
 int fixture_notify_output_free_calls(void)
 {
-	return g_atomic_int_get(&free_calls);
+	int calls;
+
+	g_mutex_lock(&state_lock);
+	calls = free_calls;
+	g_mutex_unlock(&state_lock);
+	return calls;
 }
 
 int fixture_notify_output_write_calls(void)
 {
-	return g_atomic_int_get(&write_calls);
+	int calls;
+
+	g_mutex_lock(&state_lock);
+	calls = write_calls;
+	g_mutex_unlock(&state_lock);
+	return calls;
 }
 
 int fixture_notify_output_close_calls(void)
 {
-	return g_atomic_int_get(&close_calls);
+	int calls;
+
+	g_mutex_lock(&state_lock);
+	calls = close_calls;
+	g_mutex_unlock(&state_lock);
+	return calls;
 }
 
 int fixture_notify_output_flush_calls(void)
 {
-	return g_atomic_int_get(&flush_calls);
+	int calls;
+
+	g_mutex_lock(&state_lock);
+	calls = flush_calls;
+	g_mutex_unlock(&state_lock);
+	return calls;
 }
 
 int fixture_notify_output_flush_time(void)
 {
-	return g_atomic_int_get(&flush_time);
+	int time;
+
+	g_mutex_lock(&state_lock);
+	time = flush_time;
+	g_mutex_unlock(&state_lock);
+	return time;
 }
 
 void fixture_notify_output_allow(int bytes)
 {
-	g_atomic_int_add(&ready_bytes, bytes);
-	if (core)
-		output_core_wake(core);
+	output_core *current;
+
+	g_mutex_lock(&state_lock);
+	ready_bytes += bytes;
+	current = core;
+	state_broadcast_locked();
+	g_mutex_unlock(&state_lock);
+	if (current)
+		output_core_wake(current);
 }
 
 void fixture_notify_output_fail(void)
 {
 	if (core)
 		output_core_fail(core);
+}
+
+void fixture_notify_output_notify(void)
+{
+	if (core)
+		output_core_notify(core);
+}
+
+void fixture_notify_output_wait_free_calls(int target)
+{
+	g_mutex_lock(&state_lock);
+	wait_counter_locked(&free_calls, target);
+	g_mutex_unlock(&state_lock);
+}
+
+void fixture_notify_output_wait_write_calls(int target)
+{
+	g_mutex_lock(&state_lock);
+	wait_counter_locked(&write_calls, target);
+	g_mutex_unlock(&state_lock);
+}
+
+void fixture_notify_output_wait_flush_calls(int target)
+{
+	g_mutex_lock(&state_lock);
+	wait_counter_locked(&flush_calls, target);
+	g_mutex_unlock(&state_lock);
+}
+
+void fixture_notify_output_wait_backpressure_calls(int target)
+{
+	g_mutex_lock(&state_lock);
+	wait_counter_locked(&backpressure_calls, target);
+	g_mutex_unlock(&state_lock);
+}
+
+void fixture_notify_output_wait_notify_calls(int target)
+{
+	g_mutex_lock(&state_lock);
+	wait_counter_locked(&notify_calls, target);
+	g_mutex_unlock(&state_lock);
+}
+
+void fixture_notify_output_wait_device_written(int target)
+{
+	g_mutex_lock(&state_lock);
+	wait_counter_locked(&device_written_bytes, target);
+	g_mutex_unlock(&state_lock);
+}
+
+int fixture_notify_output_backpressure_calls(void)
+{
+	int calls;
+
+	g_mutex_lock(&state_lock);
+	calls = backpressure_calls;
+	g_mutex_unlock(&state_lock);
+	return calls;
+}
+
+int fixture_notify_output_notify_calls(void)
+{
+	int calls;
+
+	g_mutex_lock(&state_lock);
+	calls = notify_calls;
+	g_mutex_unlock(&state_lock);
+	return calls;
+}
+
+int fixture_notify_output_pause_writes(void)
+{
+	int calls;
+
+	g_mutex_lock(&state_lock);
+	calls = pause_writes;
+	g_mutex_unlock(&state_lock);
+	return calls;
+}
+
+int fixture_notify_output_device_written_bytes(void)
+{
+	int bytes;
+
+	g_mutex_lock(&state_lock);
+	bytes = device_written_bytes;
+	g_mutex_unlock(&state_lock);
+	return bytes;
 }

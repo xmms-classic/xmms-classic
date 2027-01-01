@@ -213,4 +213,129 @@ static void test_event_wait_controls(void)
 	test_event_wait_controls_body();
 }
 
+#
+typedef struct
+{
+	gint written;
+} PrebufferSink;
+
+static int prebuffer_write_chunk(void *ctx, const char *buf, int len)
+{
+	(void) buf;
+	g_atomic_int_add(&((PrebufferSink *) ctx)->written, len);
+	return len;
+}
+
+static gboolean prebuffer_wait_writable(void *ctx, int timeout_us)
+{
+	(void) ctx;
+	(void) timeout_us;
+	return TRUE;
+}
+
+static const OutputCoreOps prebuffer_ops = {
+	.write_chunk = prebuffer_write_chunk,
+	.wait_writable = prebuffer_wait_writable,
+};
+
+static gint wait_probe_calls;
+
+static void wait_probe_cb(void)
+{
+	g_atomic_int_inc(&wait_probe_calls);
+}
+
+/* A short track below the prebuffer threshold waits for buffer_free() to
+   release the prebuffer. The release must wake the parked worker so the
+   queued bytes drain instead of stalling after EOF. */
+static void test_prebuffer_release_wakes_worker_body(void)
+{
+	PrebufferSink sink = { 0 };
+	OutputCoreFormat fmt = fmt16(44100, 2);
+	output_core *core = output_core_new(&prebuffer_ops, &sink);
+	char data[2048] = { 0 };
+
+	output_core_set_formats(core, &fmt, &fmt, &fmt);
+	g_atomic_int_set(&wait_probe_calls, 0);
+	output_core_wait_probe = wait_probe_cb;
+	g_assert_true(output_core_start(core, 16384, 8192, 0, 1024, FALSE,
+					TRUE));
+	g_assert_true(output_core_write(core, data, sizeof data));
+	g_assert_true(event_wait_for(&wait_probe_calls, 1));
+	output_core_free(core);
+	output_core_free(core);
+	g_assert_true(event_wait_for(&sink.written, (gint) sizeof data));
+	output_core_wait_probe = NULL;
+	output_core_stop(core);
+	output_core_destroy(core);
+}
+
+static void test_prebuffer_release_wakes_worker(void)
+{
+	if (!g_test_subprocess())
+	{
+		g_test_trap_subprocess(NULL, 4 * G_TIME_SPAN_SECOND, 0);
+		g_test_trap_assert_passed();
+		return;
+	}
+
+	test_prebuffer_release_wakes_worker_body();
+}
+
+typedef struct
+{
+	int calls;
+} StopWaitSink;
+
+static int stop_wait_write_chunk(void *ctx, const char *buf, int len)
+{
+	(void) ctx;
+	(void) buf;
+	return len;
+}
+
+static gboolean stop_wait_writable(void *ctx, int timeout_us)
+{
+	(void) timeout_us;
+	((StopWaitSink *) ctx)->calls++;
+	return FALSE;
+}
+
+static const OutputCoreOps stop_wait_ops = {
+	.write_chunk = stop_wait_write_chunk,
+	.wait_writable = stop_wait_writable,
+};
+
+/* A wake byte drained after stop/failure must not fall through to an
+   indefinite device wait: the worker checks status after draining. */
+static void test_stopped_or_failed_core_skips_wait(void)
+{
+	OutputCoreFormat fmt = fmt16(44100, 2);
+	StopWaitSink stopped = { 0 };
+	StopWaitSink failed = { 0 };
+	char data[64] = { 0 };
+	output_core *core;
+
+	core = output_core_new(&stop_wait_ops, &stopped);
+	output_core_set_formats(core, &fmt, &fmt, &fmt);
+	g_assert_true(output_core_start(core, 4096, 0, 0, 64, FALSE, FALSE));
+	output_core_set_prebuffer(core, FALSE);
+	output_core_stop(core);
+	output_core_ring_write(core, data, sizeof data);
+	g_assert_false(output_core_pump_once(core));
+	g_assert_cmpint(stopped.calls, ==, 0);
+	output_core_destroy(core);
+
+	core = output_core_new(&stop_wait_ops, &failed);
+	output_core_set_formats(core, &fmt, &fmt, &fmt);
+	g_assert_true(output_core_start(core, 4096, 0, 0, 64, FALSE, FALSE));
+	output_core_set_prebuffer(core, FALSE);
+	g_assert_true(output_core_write(core, data, sizeof data));
+	output_core_fail(core);
+	g_assert_false(output_core_pump_once(core));
+	g_assert_cmpint(failed.calls, ==, 0);
+	output_core_stop(core);
+	output_core_destroy(core);
+}
+
 #endif

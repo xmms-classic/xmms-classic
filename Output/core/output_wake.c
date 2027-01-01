@@ -23,6 +23,25 @@
 
 #include "output_core_internal.h"
 
+void (*output_core_wait_probe)(void);
+
+typedef struct OutputCoreNotifySlot
+{
+	OutputCoreNotifyFunc fn;
+	void *ctx;
+	pthread_mutex_t lock;
+	pthread_cond_t cond;
+	int refs;
+} OutputCoreNotifySlot;
+
+typedef struct NotifyCallFrame
+{
+	struct NotifyCallFrame *prev;
+	const OutputCoreNotifySlot *slot;
+} NotifyCallFrame;
+
+static _Thread_local NotifyCallFrame *notify_call_top;
+
 static void configure_fd(int fd)
 {
 	int flags = fcntl(fd, F_GETFL, 0);
@@ -39,7 +58,11 @@ void output_core_wake_init(output_core *core)
 	core->wake_read = -1;
 	core->wake_write = -1;
 	if (pipe(fds) != 0)
+	{
+		g_warning("output_core: failed to create wake pipe: %s; "
+			  "using timed fallback", g_strerror(errno));
 		return;
+	}
 	configure_fd(fds[0]);
 	configure_fd(fds[1]);
 	core->wake_read = fds[0];
@@ -65,25 +88,99 @@ void output_core_wake(output_core *core)
 	(void) write(core->wake_write, &byte, 1);
 }
 
+static OutputCoreNotifySlot *notify_slot_new(OutputCoreNotifyFunc fn,
+					     void *ctx)
+{
+	OutputCoreNotifySlot *slot = g_new0(OutputCoreNotifySlot, 1);
+
+	slot->fn = fn;
+	slot->ctx = ctx;
+	slot->refs = 1;
+	pthread_mutex_init(&slot->lock, NULL);
+	pthread_cond_init(&slot->cond, NULL);
+	return slot;
+}
+
+static void notify_slot_free(OutputCoreNotifySlot *slot)
+{
+	pthread_mutex_destroy(&slot->lock);
+	pthread_cond_destroy(&slot->cond);
+	g_free(slot);
+}
+
+static int notify_self_refs(const OutputCoreNotifySlot *slot)
+{
+	int refs = 0;
+
+	for (const NotifyCallFrame *frame = notify_call_top; frame;
+	     frame = frame->prev)
+		if (frame->slot == slot)
+			refs++;
+	return refs;
+}
+
 void output_core_set_notify(output_core *core, OutputCoreNotifyFunc notify,
 			    void *ctx)
 {
+	OutputCoreNotifySlot *old;
+	OutputCoreNotifySlot *slot;
+	int self_refs;
+
 	if (!core)
 		return;
+	slot = notify ? notify_slot_new(notify, ctx) : NULL;
 	pthread_mutex_lock(&core->notify_lock);
-	core->notify = notify;
-	core->notify_ctx = ctx;
+	old = core->notify;
+	core->notify = slot;
 	pthread_mutex_unlock(&core->notify_lock);
+	if (!old)
+		return;
+
+	self_refs = notify_self_refs(old);
+	pthread_mutex_lock(&old->lock);
+	while (old->refs > 1 + self_refs)
+		pthread_cond_wait(&old->cond, &old->lock);
+	old->refs--;
+	gboolean last = old->refs == 0;
+	pthread_cond_broadcast(&old->cond);
+	pthread_mutex_unlock(&old->lock);
+	if (last)
+		notify_slot_free(old);
 }
 
 void output_core_notify(output_core *core)
 {
+	OutputCoreNotifySlot *slot;
+	NotifyCallFrame frame;
+	gboolean last;
+
 	if (!core)
 		return;
 	pthread_mutex_lock(&core->notify_lock);
-	if (core->notify)
-		core->notify(core->notify_ctx);
+	slot = core->notify;
+	if (slot)
+	{
+		pthread_mutex_lock(&slot->lock);
+		slot->refs++;
+		pthread_mutex_unlock(&slot->lock);
+	}
 	pthread_mutex_unlock(&core->notify_lock);
+	if (!slot)
+		return;
+
+	frame.prev = notify_call_top;
+	frame.slot = slot;
+	notify_call_top = &frame;
+	slot->fn(slot->ctx);
+	notify_call_top = frame.prev;
+
+	pthread_mutex_lock(&slot->lock);
+	slot->refs--;
+	last = slot->refs == 0;
+	pthread_cond_broadcast(&slot->cond);
+	pthread_mutex_unlock(&slot->lock);
+	if (last)
+		notify_slot_free(slot);
 }
 
 void output_core_wake_drain(output_core *core)
@@ -101,7 +198,11 @@ gboolean output_core_wait_event(output_core *core, gint timeout_us)
 	struct pollfd pfd;
 	int timeout_ms, rc;
 
-	if (!core || core->wake_read < 0)
+	if (!core)
+		return FALSE;
+	if (output_core_wait_probe)
+		output_core_wait_probe();
+	if (core->wake_read < 0)
 	{
 		g_usleep(timeout_us > 0 ? timeout_us : PUMP_WAIT_US);
 		return FALSE;

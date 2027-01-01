@@ -119,6 +119,8 @@ gboolean output_core_pump_once(output_core *core)
 	guint64 flush_written = 0;
 
 	output_core_wake_drain(core);
+	if (!output_core_is_going(core))
+		return FALSE;
 	pthread_mutex_lock(&core->state_lock);
 	if (output_core_ring_used_locked(core) > core->prebuffer_size)
 		core->prebuffer = FALSE;
@@ -153,11 +155,13 @@ gboolean output_core_pump_once(output_core *core)
 		!core->prebuffer;
 	pthread_mutex_unlock(&core->state_lock);
 
-	if (ready && !output_core_is_paused(core) && core->ops->write_chunk)
+	if (ready && !output_core_is_paused(core) && core->ops->write_chunk &&
+	    output_core_is_going(core))
 	{
 		if (!core->ops->wait_writable ||
-		    core->ops->wait_writable(core->ctx,
-					     OUTPUT_CORE_WAIT_FOREVER))
+		    (output_core_is_going(core) &&
+		     core->ops->wait_writable(core->ctx,
+					      OUTPUT_CORE_WAIT_FOREVER)))
 		{
 			int budget;
 
@@ -221,6 +225,7 @@ int output_core_used(output_core *core)
 int output_core_free(output_core *core)
 {
 	int free_bytes;
+	gboolean released = FALSE;
 
 	if (core->realtime)
 		return output_core_is_paused(core) ? 0 : 1000000;
@@ -230,6 +235,7 @@ int output_core_free(output_core *core)
 	{
 		core->prebuffer = FALSE;
 		core->remove_prebuffer = FALSE;
+		released = TRUE;
 	}
 	if (core->prebuffer)
 		core->remove_prebuffer = TRUE;
@@ -242,6 +248,8 @@ int output_core_free(output_core *core)
 			      (core->wr_index - core->rd_index)) -
 			core->reserve - 1;
 	pthread_mutex_unlock(&core->state_lock);
+	if (released)
+		output_core_wake(core);
 	return free_bytes;
 }
 
