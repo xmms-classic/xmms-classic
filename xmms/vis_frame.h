@@ -28,7 +28,8 @@ gboolean vis_frame_select_copy(gint time_ms,
 gboolean vis_frame_select_compute(gint time_ms,
 				  const VisFormatRequest *request,
 				  gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
-				  gint16 freq[2][VIS_FRAME_FREQ_BINS]);
+				  gint16 freq[2][VIS_FRAME_FREQ_BINS],
+				  guint64 *serial_out);
 gboolean vis_frame_read_prepared(gint time_ms,
 				 const VisFormatRequest *request,
 				 gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],

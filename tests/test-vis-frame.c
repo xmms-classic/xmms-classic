@@ -276,7 +276,7 @@ static gpointer select_thread(gpointer data)
 			found = vis_frame_select_compute(
 				thread->time_ms,
 				&(VisFormatRequest){ TRUE, 2, FALSE, 0 },
-				pcm, freq);
+				pcm, freq, NULL);
 		else
 			found = vis_frame_select_copy(
 				thread->time_ms, pcm, &nch, &length);
@@ -379,16 +379,16 @@ static void test_shared_format_cache(void)
 	g_assert_cmpuint(transform_count() - before, ==, 1);
 	vis_frame_compute(FALSE, 0, TRUE, 1, pcm, freq);
 	g_assert_true(vis_frame_select_compute(100,
-		&(VisFormatRequest){ FALSE, 0, TRUE, 1 }, pcm, freq));
+		&(VisFormatRequest){ FALSE, 0, TRUE, 1 }, pcm, freq, NULL));
 	g_assert_cmpuint(transform_count() - before, ==, 1);
 	vis_frame_compute(FALSE, 0, TRUE, 2, pcm, freq);
 	g_assert_true(vis_frame_select_compute(100,
-		&(VisFormatRequest){ FALSE, 0, TRUE, 2 }, pcm, freq));
+		&(VisFormatRequest){ FALSE, 0, TRUE, 2 }, pcm, freq, NULL));
 	g_assert_cmpuint(transform_count() - before, ==, 3);
 	before = vis_trace_count(path, "format=pcm-stereo");
 	vis_frame_compute(TRUE, 2, FALSE, 0, pcm, freq);
 	g_assert_true(vis_frame_select_compute(100,
-		&(VisFormatRequest){ TRUE, 2, FALSE, 0 }, pcm, freq));
+		&(VisFormatRequest){ TRUE, 2, FALSE, 0 }, pcm, freq, NULL));
 	g_assert_cmpuint(vis_trace_count(path, "format=pcm-stereo") - before,
 			 ==, 1);
 	fill_stereo(source);
@@ -398,7 +398,7 @@ static void test_shared_format_cache(void)
 	vis_frame_compute(FALSE, 0, TRUE, 1, pcm, freq);
 	g_assert_cmpuint(transform_count() - before, ==, 1);
 	g_assert_true(vis_frame_select_compute(100,
-		&(VisFormatRequest){ FALSE, 0, TRUE, 1 }, pcm, freq));
+		&(VisFormatRequest){ FALSE, 0, TRUE, 1 }, pcm, freq, NULL));
 	g_assert_cmpuint(transform_count() - before, ==, 1);
 }
 
@@ -424,7 +424,7 @@ static void test_prepared_legacy_fetch_and_invalidation(void)
 	g_assert_true(vis_frame_read_prepared(100,
 		&(VisFormatRequest){ FALSE, 0, TRUE, 1 }, pcm, freq));
 	g_assert_true(vis_frame_select_compute(100,
-		&(VisFormatRequest){ FALSE, 0, TRUE, 1 }, pcm, freq));
+		&(VisFormatRequest){ FALSE, 0, TRUE, 1 }, pcm, freq, NULL));
 	g_assert_cmpuint(transform_count() - before, ==, 1);
 	vis_frame_push(110, source, 2, VIS_FRAME_PCM_SAMPLES);
 	g_assert_false(vis_frame_read_prepared(110,

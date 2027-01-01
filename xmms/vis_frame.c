@@ -405,7 +405,8 @@ void vis_frame_compute(gboolean want_pcm, gint pcm_channels,
 gboolean vis_frame_select_compute(gint time_ms,
 				  const VisFormatRequest *request,
 				  gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
-				  gint16 freq[2][VIS_FRAME_FREQ_BINS])
+				  gint16 freq[2][VIS_FRAME_FREQ_BINS],
+				  guint64 *serial_out)
 {
 	gint16 frame_copy[2][VIS_FRAME_PCM_SAMPLES];
 	gint nch = 0;
@@ -420,6 +421,8 @@ gboolean vis_frame_select_compute(gint time_ms,
 				   freq);
 	else
 		clear_format_buffers(pcm, freq);
+	if (serial_out)
+		*serial_out = found ? serial : 0;
 	return found;
 }
 

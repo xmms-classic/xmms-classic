@@ -265,6 +265,55 @@ static void test_vis_stream_hub_title_and_stale(void)
 	close_pair(sv);
 }
 
+static void test_vis_stream_hub_dedup_and_idle(void)
+{
+	HubProvider provider = { 21, 10, 500, 77, 2, "Start", TRUE, 0, { 0 } };
+	VisStreamHub *hub = vis_stream_hub_new(hub_provider_sample, &provider);
+	XmmsCtrlVisStreamRequest request = {
+		XMMS_CTRL_VIS_WANT_FREQ, 1, 1, 1, 20, 0
+	};
+	XmmsCtrlVisStreamFrame sample;
+	XmmsCtrlV2FrameHeader hdr;
+	gint sv[2];
+	gint64 now = 3000000;
+
+	open_pair(sv);
+	g_assert_true(vis_stream_hub_subscribe(hub, sv[1], 9, &request, now));
+	g_assert_true(read_stream_reply(sv[0], 9, &sample));
+	g_assert_cmpuint(sample.serial, ==, 10);
+	g_assert_true((sample.stream_flags &
+		       XMMS_CTRL_VIS_STREAM_FLAG_TITLE) != 0);
+	provider.time_ms = 520;
+	g_assert_cmpint(vis_stream_hub_tick(hub, now + 20000), ==, 0);
+	g_assert_false(read_stream_event(sv[0], &sample, &hdr, 100));
+	provider.title_revision = 3;
+	g_strlcpy(provider.title, "Updated", sizeof (provider.title));
+	g_assert_cmpint(vis_stream_hub_tick(hub, now + 40000), ==, 1);
+	g_assert_true(read_stream_event(sv[0], &sample, &hdr, 1000));
+	g_assert_true((sample.stream_flags &
+		       XMMS_CTRL_VIS_STREAM_FLAG_TITLE) != 0);
+	g_assert_cmpstr(sample.title, ==, "Updated");
+	provider.serial = 0;
+	provider.valid = FALSE;
+	provider.time_ms = 0;
+	g_assert_cmpint(vis_stream_hub_tick(hub, now + 60000), ==, 1);
+	g_assert_true(read_stream_event(sv[0], &sample, &hdr, 1000));
+	g_assert_cmpuint(sample.serial, ==, 0);
+	g_assert_cmpuint(sample.frame.flags, ==, 0);
+	g_assert_cmpint(vis_stream_hub_tick(hub, now + 80000), ==, 0);
+	g_assert_false(read_stream_event(sv[0], &sample, &hdr, 100));
+	provider.serial = 11;
+	provider.valid = TRUE;
+	provider.time_ms = 600;
+	g_assert_cmpint(vis_stream_hub_tick(hub, now + 100000), ==, 1);
+	g_assert_true(read_stream_event(sv[0], &sample, &hdr, 1000));
+	g_assert_cmpuint(sample.serial, ==, 11);
+	g_assert_cmpuint(sample.frame.flags, ==, XMMS_CTRL_VIS_FRAME_VALID);
+	vis_stream_hub_unsubscribe(hub, sv[1]);
+	vis_stream_hub_free(hub);
+	close_pair(sv);
+}
+
 static void test_vis_stream_hub_stalled_and_control(void)
 {
 	HubProvider provider = { 1, 1, 100, 77, 0, "", TRUE, 0, { 0 } };
