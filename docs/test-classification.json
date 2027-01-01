@@ -3,7 +3,7 @@
   "ticket": "xmms-classic-tzkp.1.2",
   "basis": "meson introspect --tests (configured build) joined with tests/expected-inventory.json by test name",
   "summary": {
-    "native": 194,
+    "native": 195,
     "pytest": 41,
     "split": 0
   },
@@ -1917,6 +1917,21 @@
       "classification": "pytest",
       "reason": "Black-box UI workflow observable through spawned player windows, X input and files; migrated to pytest.",
       "batch": "B3"
+    },
+    {
+      "name": "test-measure-playback",
+      "target": "python3",
+      "kind": "python",
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Opt-in playback measurement tooling contract; tests parsing, trace counting, workload definitions and CLI wiring without starting a player; not player behavior or a timing gate.",
+      "batch": ""
     },
     {
       "name": "test-menu-declaration",

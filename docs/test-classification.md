@@ -1,6 +1,6 @@
 # Test classification and native test policy
 
-Every configured test name from `tests/meson.build` (235 `test()`
+Every configured test name from `tests/meson.build` (236 `test()`
 registrations, joined with `tests/expected-inventory.json` by name) appears
 once below with its classification and a reason. Machine-readable copy:
 [test-classification.json](test-classification.json). The classification was
@@ -56,7 +56,7 @@ Native retention criteria:
 - Sanitizer and Valgrind internals.
 - Build, lint, runner and packaging tooling contracts.
 
-Summary: native 194, pytest 41, split 0, total 235.
+Summary: native 195, pytest 41, split 0, total 236.
 
 ## Replacing a native test or adding a test
 
@@ -264,6 +264,7 @@ Outcome: `tests/pytest/test_vis_launch.py` and `tests/pytest/test_playlist_wheel
 | `test-menu-declaration` | tests/test-menu-declaration | ui unit | required | - | native | in-process GTK widget | - |
 | `test-menu-flyout` | tests/test-menu-flyout | ui | optional | --xvfb | native | In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native. | - |
 | `test-menu-flyout-edge` | tests/test-menu-flyout-edge | ui | optional | --xvfb | native | In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native. | - |
+| `test-measure-playback` | python3 | portability unit | required | - | native | opt-in measurement tooling contract | - |
 | `test-menu-popup` | tests/test-menu-popup | ui | optional | --xvfb | native | In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native. | - |
 | `test-opengl-quit` | tests/pytest/test_opengl_quit.py | integration plugins ui | optional | --xvfb --require | pytest | black-box quit contract | - |
 | `test-opengl-resize` | plugins/Visualization/libogl_spectrum.so | pixel plugins ui | optional | --require | native | byte-exact pixel | - |

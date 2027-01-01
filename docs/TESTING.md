@@ -6,7 +6,7 @@ current implementation.
 
 Tests are registered in [`tests/meson.build`](../tests/meson.build) with the
 expected inventory in [`tests/expected-inventory.json`](../tests/expected-inventory.json);
-the current 235-test classification (194 native, 41 pytest scenarios) is in
+the current 236-test classification (195 native, 41 pytest scenarios) is in
 [test-classification.md](test-classification.md). Suites are `unit`,
 `integration`, `plugins`, `audio`, `audio-stress`, `ui`, `pixel`, `smoke`,
 `packaging`, and `portability`; a test can belong to several suites. Native C
