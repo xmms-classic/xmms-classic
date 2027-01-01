@@ -91,8 +91,8 @@ env_is_fresh()
 
 env_is_usable()
 {
-	[ -x "$venv_dir/bin/pytest" ] || return 1
-	"$venv_dir/bin/python" -c 'import sys; import pytest; assert sys.version_info >= (3, 11)' >/dev/null 2>&1
+	[ -x "$1/bin/pytest" ] || return 1
+	"$1/bin/python" -c 'import sys; import pytest; assert sys.version_info >= (3, 11)' >/dev/null 2>&1
 }
 
 if [ "$check_only" -eq 1 ]; then
@@ -106,6 +106,15 @@ if [ "$check_only" -eq 1 ]; then
 	exit 0
 fi
 
+# Serialize provisioning so parallel test runners do not build the same
+# environment at once or observe it before the stamp is written.
+mkdir -p "$(dirname -- "$venv_dir")" ||
+	die "cannot create the parent directory for $venv_dir"
+lock_path=${venv_dir}.lock
+exec 9>>"$lock_path" || die "cannot open provisioning lock at $lock_path"
+flock -w 600 9 ||
+	die "timed out waiting for provisioning lock at $lock_path"
+
 if env_is_fresh; then
 	say "pytest environment at $venv_dir is fresh"
 	exit 0
@@ -113,13 +122,19 @@ fi
 
 sync_args=--frozen
 [ "$offline" -eq 1 ] && sync_args="$sync_args --offline"
-UV_NO_PROGRESS=1 UV_PROJECT_ENVIRONMENT=$venv_dir \
+tmp_dir=${venv_dir}.tmp.$$
+rm -rf "$tmp_dir"
+trap 'rm -rf "$tmp_dir"' EXIT HUP INT TERM
+UV_NO_PROGRESS=1 UV_PROJECT_ENVIRONMENT=$tmp_dir \
 	uv sync --project "$root" $sync_args ||
 	die "uv sync failed (args: $sync_args); fix the message above or provision with network access once via tools/provision-pytest-env.sh; never fall back to a global pytest"
 
-env_is_usable ||
+env_is_usable "$tmp_dir" ||
 	die "environment at $venv_dir did not validate after sync; remove $venv_dir and run tools/provision-pytest-env.sh again"
 
-printf '%s\n' "$fingerprint" >"$stamp_file" ||
+printf '%s\n' "$fingerprint" >"$tmp_dir/xmms-pytest.stamp" ||
 	die "cannot write the environment stamp at $stamp_file"
+rm -rf "$venv_dir" || die "cannot replace the stale environment at $venv_dir"
+mv "$tmp_dir" "$venv_dir" || die "cannot move the new environment to $venv_dir"
+trap - EXIT HUP INT TERM
 say "provisioned pytest environment at $venv_dir"
