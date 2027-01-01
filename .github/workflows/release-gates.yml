@@ -154,10 +154,28 @@ jobs:
       LC_ALL: C.UTF-8
       TEST_SELECTION: ${{ github.event_name == 'pull_request' && 'pr' || 'full' }}
       XMMS_ARCHIVE_LOG_DIR: ${{ github.workspace }}/archive-verification-logs
+      UV_CACHE_DIR: ${{ github.workspace }}/.uv-cache
     steps:
       - name: Check out the tree under test
         # actions/checkout v7.0.1
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Restore uv cache
+        # actions/cache v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: .uv-cache
+          key: ${{ runner.os }}-uv-cache-${{ hashFiles('uv.lock') }}-v1
+          restore-keys: ${{ runner.os }}-uv-cache-
+
+      - name: Provision the locked pytest environment
+        timeout-minutes: 10
+        run: |
+          set -eu
+          # Warms the uv cache so the full offline archive verification can
+          # provision the extracted tree's locked pytest environment with
+          # the network already gone.
+          sh tools/ci-provision-pytest.sh
 
       - name: Test switch (forced failure)
         if: inputs.force-fail == 'archive'

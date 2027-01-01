@@ -55,6 +55,14 @@ preserve_verify_logs()
 			[ -f "$_json" ] || continue
 			cp "$_json" "$verify_run_dir/meson-logs/" 2>/dev/null || :
 		done
+	elif [ -d "${verify_tmp:-}/meson-logs-final" ]; then
+		# The cleanup phase staged these before deleting the build tree,
+		# so a successful run still archives its testlog.json.
+		mkdir -p "$verify_run_dir/meson-logs" 2>/dev/null || :
+		for _json in "$verify_tmp/meson-logs-final/"*.json; do
+			[ -f "$_json" ] || continue
+			cp "$_json" "$verify_run_dir/meson-logs/" 2>/dev/null || :
+		done
 	fi
 }
 
@@ -333,12 +341,13 @@ verify_archive()
 	for verify_file in meson.build meson_options.txt VERSION Justfile \
 		Input/meson.build Input/ffaudio/policy.c \
 		Input/ffmpeg/decoder.c \
+		pyproject.toml uv.lock \
 		tests/expected-inventory.json \
 		docs/ffaudio-migration.md docs/ffaudio-formats.md \
 		docs/TESTING.md \
 		tools/source-archive.sh tools/meson-test-selection.sh \
 		tools/ensure-test-artifacts.sh tools/test-selection-targets.py \
-		tools/test-report.py \
+		tools/test-report.py tools/provision-pytest-env.sh \
 		tools/run-c-lint.sh tools/check-cppcheck-suppressions.py \
 		tools/cppcheck-suppressions.txt; do
 		[ -f "$verify_src/$verify_file" ] || \
@@ -400,6 +409,19 @@ verify_archive()
 	phase_done build
 
 	if [ "$test_selection" = full ]; then
+		phase_begin pytest-provision
+		if ! command -v uv >/dev/null 2>&1; then
+			die "uv is not installed or not on PATH; the full archive verification runs the registered pytest cases through the locked environment, so install uv (https://docs.astral.sh/uv/getting-started/installation/) or warm the cache with tools/ci-provision-pytest.sh; packaging-only runs can set XMMS_ARCHIVE_TEST_SELECTION=pr; this runner never falls back to a global pytest"
+		fi
+		# The environment lives outside the extracted tree so the cleanup
+		# manifest comparison stays clean, and syncs offline from the uv
+		# cache warmed by tools/ci-provision-pytest.sh.
+		if ! XMMS_PYTEST_VENV_DIR="$verify_tmp/venv" UV_NO_PROGRESS=1 \
+			sh "$verify_src/tools/provision-pytest-env.sh" --offline; then
+			die "offline pytest provisioning failed inside the archive; warm the uv cache once with tools/ci-provision-pytest.sh (needs network) and retry; this runner never falls back to a global pytest"
+		fi
+		export XMMS_PYTEST_VENV_DIR
+		phase_done pytest-provision
 		phase_begin tests
 		(
 			cd "$verify_src" || exit 1
@@ -516,6 +538,18 @@ verify_archive()
 	phase_done install
 
 	phase_begin cleanup
+	# Stage this attempt's meson-logs (including testlog.json) before the
+	# integrity check deletes the build tree, so successful runs archive
+	# their test evidence too; the nightly report reads
+	# nightly-archive-verification-logs/*/meson-logs/testlog.json.
+	if [ -d "$verify_src/build/meson-logs" ]; then
+		rm -rf "$verify_tmp/meson-logs-final"
+		mkdir -p "$verify_tmp/meson-logs-final"
+		for _json in "$verify_src/build/meson-logs/"*.json; do
+			[ -f "$_json" ] || continue
+			cp "$_json" "$verify_tmp/meson-logs-final/" 2>/dev/null || :
+		done
+	fi
 	(
 		cd "$verify_src" || exit 1
 		rm -rf build

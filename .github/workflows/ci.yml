@@ -91,6 +91,103 @@ jobs:
       - name: Check architecture rules and their contract tests
         run: sh tools/ci-steps.sh architecture-guard
 
+  pytest:
+    name: Pytest scenarios (ubuntu-24.04)
+    needs: triage
+    if: needs.triage.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      LC_ALL: C.UTF-8
+      # Keep the uv wheel and interpreter caches inside the workspace so the
+      # cache action below makes warm runs fully offline.
+      UV_CACHE_DIR: ${{ github.workspace }}/.uv-cache
+    steps:
+      - name: Check out the repository
+        # actions/checkout v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Restore uv cache
+        # actions/cache v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: .uv-cache
+          key: ${{ runner.os }}-uv-cache-${{ hashFiles('uv.lock') }}-v1
+          restore-keys: ${{ runner.os }}-uv-cache-
+
+      - name: Install Meson and build dependencies
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The same package set as the ffmpeg-enabled job: the pytest CLI
+          # cases exercise the built player binary.
+          sh tools/ci-apt.sh install \
+            binutils \
+            build-essential \
+            ca-certificates \
+            dbus-x11 \
+            file \
+            ffmpeg \
+            gettext \
+            glib-networking \
+            libasound2-dev \
+            libavcodec-dev \
+            libavformat-dev \
+            libavutil-dev \
+            libegl-dev \
+            libgl-dev \
+            libgtk-4-dev \
+            libmikmod-dev \
+            libsm-dev \
+            libswresample-dev \
+            libvorbis-dev \
+            libwayland-dev \
+            libx11-dev \
+            libxext-dev \
+            libxtst-dev \
+            libxxf86vm-dev \
+            meson \
+            ninja-build \
+            pkg-config \
+            x11-utils \
+            xauth \
+            xfonts-base \
+            xvfb \
+            zlib1g-dev
+
+      - name: Provision the locked pytest environment
+        timeout-minutes: 10
+        run: |
+          set -eu
+          sh tools/ci-provision-pytest.sh
+
+      - name: Offline setup
+        timeout-minutes: 5
+        run: |
+          set -eu
+          sh tools/ci-steps.sh meson-setup build/pytest
+
+      - name: Build
+        timeout-minutes: 15
+        run: |
+          set -eu
+          sh tools/ci-steps.sh meson-build build/pytest
+
+      - name: Required pytest registrations
+        timeout-minutes: 10
+        run: |
+          set -eu
+          # Every pytest registration is required here: no 77 skips. The
+          # environment was provisioned and offline-verified above, so a
+          # missing or stale environment fails this step instead of skipping.
+          meson test -C build/pytest --no-rebuild --print-errorlogs \
+            test-pytest-env-guard \
+            test-pytest-tap-mapping \
+            test-pytest-sample-cases \
+            test-pytest-wiring \
+            test-pytest-cli-cases
+
   ffmpeg-enabled:
     name: FFmpeg ${{ matrix.series }} enabled build (${{ matrix.os }})
     needs: triage
