@@ -17,6 +17,9 @@ typedef struct
 } VisFormatRequest;
 
 void vis_frame_capture(const void *pcm_data, gint nch);
+#ifdef XMMS_VIS_FRAME_TEST_HOOK
+extern guint vis_frame_select_work;
+#endif
 void vis_frame_push(gint time_ms, const void *pcm_data, gint nch,
 		    gint length);
 void vis_frame_push_interleaved(gint time_ms, const gint16 *pcm_data,

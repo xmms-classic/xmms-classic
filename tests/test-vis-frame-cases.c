@@ -108,6 +108,53 @@ static void test_ring_direct_selection_edges(void)
 	g_assert_cmpint(pcm[0][0], ==, 30);
 }
 
+static void test_ring_disordered_selection_is_bounded(void)
+{
+	gint16 source[2][VIS_FRAME_PCM_SAMPLES];
+	gint16 pcm[2][VIS_FRAME_PCM_SAMPLES];
+	gint nch = 0, length = 0;
+	gint i;
+
+	vis_frame_clear();
+	for (i = 0; i < VIS_FRAME_RING_CAPACITY; i++)
+	{
+		fill_capture_marker(source, (gint16) (i + 1));
+		vis_frame_push(i * 10, source, 2, 400);
+	}
+	fill_capture_marker(source, 5000);
+	vis_frame_push(5, source, 2, 400);
+	fill_capture_marker(source, 5001);
+	vis_frame_push(5, source, 2, 400);
+	fill_capture_marker(source, 5002);
+	vis_frame_push(20500, source, 2, 400);
+
+	vis_frame_select_work = 0;
+	g_assert_true(vis_frame_select_copy(20500, pcm, &nch, &length));
+	g_assert_cmpint(pcm[0][0], ==, 5002);
+	g_assert_cmpuint(vis_frame_select_work, >, 0);
+	g_assert_cmpuint(vis_frame_select_work, <=, 16);
+
+	vis_frame_select_work = 0;
+	g_assert_true(vis_frame_select_copy(20469, pcm, &nch, &length));
+	g_assert_cmpint(pcm[0][0], ==, 2047);
+	g_assert_cmpuint(vis_frame_select_work, <=, 16);
+
+	vis_frame_select_work = 0;
+	g_assert_true(vis_frame_select_copy(6, pcm, &nch, &length));
+	g_assert_cmpint(pcm[0][0], ==, 5001);
+	g_assert_cmpuint(vis_frame_select_work, <=, 16);
+
+	vis_frame_select_work = 0;
+	g_assert_false(vis_frame_select_copy(4, pcm, &nch, &length));
+	g_assert_cmpuint(vis_frame_select_work, <=, 16);
+
+	vis_frame_select_work = 0;
+	g_assert_true(vis_frame_select_copy(5000, pcm, &nch, &length));
+	g_assert_cmpint(pcm[0][0], ==, 501);
+	g_assert_cmpuint(vis_frame_select_work, <=, 16);
+	vis_frame_clear();
+}
+
 static void test_title_revision(void)
 {
 	gchar title[64];
@@ -138,4 +185,6 @@ void register_vis_frame_capture_tests(void)
 			test_interleaved_push_and_tail);
 	g_test_add_func("/vis-frame/ring-direct-edges",
 			test_ring_direct_selection_edges);
+	g_test_add_func("/vis-frame/ring-disordered-bounded",
+			test_ring_disordered_selection_is_bounded);
 }
