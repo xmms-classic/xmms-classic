@@ -620,7 +620,9 @@ test_output_core_objects = static_library(
   files(
     '../Output/core/output_core.c',
     '../Output/core/output_convert.c',
+    '../Output/core/output_pause.c',
     '../Output/core/output_pump.c',
+    '../Output/core/output_wake.c',
   ),
   include_directories: test_include_dirs + [
     include_directories('../Output/core'),
@@ -5386,7 +5388,9 @@ if alsa_dep.found()
       '../Output/alsa/pcm.c',
       '../Output/core/output_core.c',
       '../Output/core/output_convert.c',
+      '../Output/core/output_pause.c',
       '../Output/core/output_pump.c',
+      '../Output/core/output_wake.c',
     ),
     include_directories: test_include_dirs + [
       include_directories('../Output/core'),
