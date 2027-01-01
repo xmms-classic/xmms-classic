@@ -2,7 +2,7 @@
 # Run `just` or `just --list` to list commands.
 
 set shell := ["sh", "-eu", "-c"]
-set positional-arguments
+set positional-arguments := true
 
 # List available commands.
 default:

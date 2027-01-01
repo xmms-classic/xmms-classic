@@ -82,6 +82,9 @@ build caller therefore establishes freshness before relying on `--no-rebuild`:
   bounded `--no-rebuild` run.
 - `tools/preflight.sh` freshens `--suite packaging` before its packaging
   contract suite.
+- `tests/meson/run-test.sh` provisions the offline pytest environment
+  (`.venv`, via `tools/provision-pytest-env.sh`) on first use, so
+  pytest-backed selections work from a fresh worktree.
 
 Caller audit for remaining `--no-rebuild` uses:
 
