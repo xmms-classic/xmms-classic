@@ -53,24 +53,18 @@ static gboolean wait_for_colour(Display *display, Window window,
 	return FALSE;
 }
 
-static void test_vis_host_lifecycle(void)
+static void test_vis_frame_colour_parity(void)
 {
 	TestVisServer server;
 	gint session = 5000 + (gint) (getpid() % 1000);
 	gchar *session_text;
 	gchar template[] = "/tmp/xmms-vis-launch-XXXXXX";
-	gchar *log_path;
-	gchar *log_contents;
-	gboolean log_read;
 	gchar *display_name = NULL;
 	gchar *runtime_directory;
 	Display *display;
 	GPid xvfb = 0;
 	GPid host = 0;
 	Window window;
-	guint16 wants;
-	guint16 pcm_channels;
-	guint16 freq_channels;
 
 	runtime_directory = g_mkdtemp(template);
 	g_assert_nonnull(runtime_directory);
@@ -86,73 +80,37 @@ static void test_vis_host_lifecycle(void)
 	session_text = g_strdup_printf("%d", session);
 	test_vis_server_start(&server, session);
 	test_vis_server_set_valid(&server, TRUE);
-
-	log_path = g_build_filename(runtime_directory, "xmms-vis.log", NULL);
 	{
 		const gchar *arguments[] = {
 			VIS_BINARY, "-s", session_text, "-p", VIS_FIXTURE, NULL
 		};
 
-		/* The snap uses Cairo for menus and GL for the visualizer. */
 		test_spawn_on_display(display_name, arguments, "GDK_BACKEND",
 				      "x11", "XMMS_VIS_GSK_RENDERER", "gl",
-				      log_path, &host);
-	}
-
-	window = test_wait_for_window_attempts(display, "Vis Fixture",
-					       VIS_WAIT_ATTEMPTS);
-	g_assert_cmpuint(window, !=, None);
-	g_assert_true(wait_for_colour(display, window, TRUE));
-	test_vis_server_last_request(&server, &wants, &pcm_channels,
-				     &freq_channels);
-	g_assert_cmpuint(wants, ==, XMMS_CTRL_VIS_WANT_PCM |
-			 XMMS_CTRL_VIS_WANT_FREQ);
-	g_assert_cmpuint(pcm_channels, ==, 2);
-	g_assert_cmpuint(freq_channels, ==, 1);
-
-	XUnmapWindow(display, window);
-	XSync(display, False);
-	g_usleep(VIS_WAIT_DELAY_US * 5);
-	g_assert_cmpuint(test_find_mapped_window(display,
-						 DefaultRootWindow(display),
-						 "Vis Fixture"), ==, None);
-	{
-		gint signal_sent = kill(host, SIGUSR1);
-
-		g_assert_cmpint(signal_sent, ==, 0);
+				      NULL, &host);
 	}
 	window = test_wait_for_window_attempts(display, "Vis Fixture",
 					       VIS_WAIT_ATTEMPTS);
 	g_assert_cmpuint(window, !=, None);
 	g_assert_true(wait_for_colour(display, window, TRUE));
-
 	test_vis_server_set_valid(&server, FALSE);
 	g_assert_true(wait_for_colour(display, window, FALSE));
-
 	test_vis_server_stop(&server);
-	g_assert_true(test_wait_child_exits(host));
-	g_spawn_close_pid(host);
-	g_assert_cmpuint(test_find_mapped_window(display,
-						 DefaultRootWindow(display),
-						 "Vis Fixture"), ==, None);
-	g_assert_cmpint(test_unexpected_x_error, ==, 0);
-
-	XCloseDisplay(display);
-	log_read = g_file_get_contents(log_path, &log_contents, NULL, NULL);
+	if (host)
+		test_terminate_child(host);
 	g_free(session_text);
-	g_free(log_path);
+	XCloseDisplay(display);
 	g_free(display_name);
 	test_terminate_child(xvfb);
 	test_remove_tree(runtime_directory);
 	g_free(runtime_directory);
-	g_assert_true(log_read);
-	g_assert_nonnull(strstr(log_contents, "fixture renderer: gl\n"));
-	g_free(log_contents);
+	g_assert_cmpint(test_unexpected_x_error, ==, 0);
 }
 
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
-	g_test_add_func("/vislaunch/lifecycle", test_vis_host_lifecycle);
+	g_test_add_func("/vislaunch/frame-colour-parity",
+			test_vis_frame_colour_parity);
 	return g_test_run();
 }

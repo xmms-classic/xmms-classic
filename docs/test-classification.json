@@ -3,9 +3,9 @@
   "ticket": "xmms-classic-tzkp.1.2",
   "basis": "meson introspect --tests (configured build) joined with tests/expected-inventory.json by test name",
   "summary": {
-    "native": 166,
-    "pytest": 63,
-    "split": 2
+    "native": 177,
+    "pytest": 58,
+    "split": 0
   },
   "native_retention": [
     "Ownership, lifetime and cleanup of core objects and processes.",
@@ -32,11 +32,10 @@
         "test-prefs-launch",
         "test-hidpi-startup",
         "test-profile-coexistence",
-        "test-wmxmms-dock",
-        "test-wmxmms-playback"
+        "test-wmxmms-dock"
       ],
       "rationale": "Black-box launch and CLI scenario observable from the spawned player process, its files and the control socket",
-      "start": "tests/pytest/ for the migrated launch, enqueue and CLI cases; tests/test-profile-coexistence.sh and its pytest replacement under tests/pytest/ for the coexistence scenario",
+      "start": "tests/pytest/ for the migrated launch, prefs and UI scenarios; tests/test-profile-coexistence.sh and tests/test-cmdline-launch.c replaced or narrowed by their pytest and native counterparts",
       "verify": "run the new pytest files directly with python3 -m pytest (no uv); then meson test -C build/<profile> for the retained native selection of the touched areas; sh tools/ci-steps.sh meson-test build/ci full before batch close"
     },
     {
@@ -108,16 +107,9 @@
     {
       "id": "B4",
       "name": "Media and file-info black-box scenarios",
-      "tests": [
-        "test-ffaudio-configure",
-        "test-ffaudio-file-info",
-        "test-ffaudio-ownership",
-        "test-ffaudio-variations",
-        "test-file-info-async",
-        "test-vorbis-fileinfo-async"
-      ],
-      "rationale": "Black-box media and file-info scenario through the player process and generated media files; moves to pytest.",
-      "start": "tests/ for test-ffaudio-configure and siblings; new pytest files under tests/pytest/b4-*/",
+      "tests": [],
+      "rationale": "Reclassified native after source review: all six drivers call in-process plugin/GTK/work APIs or assert byte-exact PCM, so they stay native.",
+      "start": "No pytest migration; tests/test-ffaudio-* and async file-info drivers stay in tests/.",
       "verify": "run the new pytest files directly with python3 -m pytest (no uv); then meson test -C build/<profile> for the retained native selection of the touched areas; sh tools/ci-steps.sh meson-test build/ci full before batch close"
     },
     {
@@ -128,7 +120,7 @@
         "test-vis-launch"
       ],
       "rationale": "Split: the spawn-and-interact part moves to pytest; the byte-exact pixel or frame parity assertions stay native in C.",
-      "start": "tests/ for test-playlist-wheel and siblings; new pytest files under tests/pytest/b5-*/",
+      "start": "tests/pytest/test_vis_launch.py and tests/pytest/test_playlist_wheel.py move the spawn-and-interact cases; tests/test-vis-launch.c and tests/test-playlist-wheel.c stay as narrowed native pixel parity drivers",
       "verify": "run the new pytest files directly with python3 -m pytest (no uv); then meson test -C build/<profile> for the retained native selection of the touched areas; sh tools/ci-steps.sh meson-test build/ci full before batch close"
     }
   ],
@@ -1411,9 +1403,9 @@
       "flags": [
         "--xvfb"
       ],
-      "classification": "pytest",
-      "reason": "Black-box media and file-info scenario through the player process and generated media files; moves to pytest.",
-      "batch": "B4"
+      "classification": "native",
+      "reason": "In-process GTK configure dialog defaults, edits and validation; GTK widget internals stay native.",
+      "batch": ""
     },
     {
       "name": "test-ffaudio-file-info",
@@ -1432,9 +1424,9 @@
       "flags": [
         "--xvfb"
       ],
-      "classification": "pytest",
-      "reason": "Black-box media and file-info scenario through the player process and generated media files; moves to pytest.",
-      "batch": "B4"
+      "classification": "native",
+      "reason": "In-process ffaudio File Info dialog and generated metadata fixtures; plugin and GTK widget internals stay native.",
+      "batch": ""
     },
     {
       "name": "test-ffaudio-format-policy",
@@ -1485,9 +1477,9 @@
       "flags": [
         "--xvfb"
       ],
-      "classification": "pytest",
-      "reason": "Black-box media and file-info scenario through the player process and generated media files; moves to pytest.",
-      "batch": "B4"
+      "classification": "native",
+      "reason": "In-process plugin registry ownership and enabled/disabled input claimant selection; ownership and lifetime stay native.",
+      "batch": ""
     },
     {
       "name": "test-ffaudio-playlist",
@@ -1527,9 +1519,9 @@
       "flags": [
         "--xvfb"
       ],
-      "classification": "pytest",
-      "reason": "Black-box media and file-info scenario through the player process and generated media files; moves to pytest.",
-      "batch": "B4"
+      "classification": "native",
+      "reason": "In-process input plugin decode and byte-exact PCM comparison across generated variations; byte-exact audio stays native.",
+      "batch": ""
     },
     {
       "name": "test-ffmpeg-builds",
@@ -1597,9 +1589,9 @@
       "flags": [
         "--xvfb"
       ],
-      "classification": "pytest",
-      "reason": "Black-box media and file-info scenario through the player process and generated media files; moves to pytest.",
-      "batch": "B4"
+      "classification": "native",
+      "reason": "In-process async file-info work lifecycle, main-context callbacks and late-result rejection; callbacks and GTK threading stay native.",
+      "batch": ""
     },
     {
       "name": "test-file-length-guard",
@@ -1733,15 +1725,17 @@
     },
     {
       "name": "test-hidpi-startup",
-      "target": "build/classify/tests/test-hidpi-startup",
-      "kind": "binary",
+      "target": "tests/pytest/test_hidpi_startup.py",
+      "kind": "pytest",
       "suites": [
         "integration",
         "ui"
       ],
       "policy": "required",
       "timeout": 180,
-      "flags": [],
+      "flags": [
+        "--xvfb"
+      ],
       "classification": "pytest",
       "reason": "Black-box launch and CLI scenario observable from the spawned player process, its files and the control socket; moves to pytest.",
       "batch": "B1"
@@ -2315,18 +2309,19 @@
     },
     {
       "name": "test-playlist-wheel",
-      "target": "build/classify/tests/test-playlist-wheel",
-      "kind": "binary",
+      "target": "tests/pytest/test_playlist_wheel.py",
+      "kind": "pytest",
       "suites": [
         "integration",
-        "pixel",
         "ui"
       ],
       "policy": "required",
       "timeout": 180,
-      "flags": [],
-      "classification": "split",
-      "reason": "Split: the spawn-and-interact part moves to pytest; the byte-exact pixel or frame parity assertions stay native in C.",
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "pytest",
+      "reason": "Black-box playlist wheel and runtime scale window interaction; pixel parity stays native.",
       "batch": "B5"
     },
     {
@@ -2607,15 +2602,17 @@
     },
     {
       "name": "test-prefs-launch",
-      "target": "build/classify/tests/test-prefs-launch",
-      "kind": "binary",
+      "target": "tests/pytest/test_prefs_launch.py",
+      "kind": "pytest",
       "suites": [
         "integration",
         "ui"
       ],
       "policy": "required",
       "timeout": 180,
-      "flags": [],
+      "flags": [
+        "--xvfb"
+      ],
       "classification": "pytest",
       "reason": "Black-box launch and CLI scenario observable from the spawned player process, its files and the control socket; moves to pytest.",
       "batch": "B1"
@@ -3035,15 +3032,17 @@
     },
     {
       "name": "test-two-core-launch",
-      "target": "build/classify/tests/test-two-core-launch",
-      "kind": "binary",
+      "target": "tests/pytest/test_two_core_launch.py",
+      "kind": "pytest",
       "suites": [
         "integration",
         "ui"
       ],
       "policy": "required",
       "timeout": 180,
-      "flags": [],
+      "flags": [
+        "--xvfb"
+      ],
       "classification": "pytest",
       "reason": "Black-box launch and CLI scenario observable from the spawned player process, its files and the control socket; moves to pytest.",
       "batch": "B1"
@@ -3326,19 +3325,20 @@
     },
     {
       "name": "test-vis-launch",
-      "target": "build/classify/tests/test-vis-launch",
-      "kind": "binary",
+      "target": "tests/pytest/test_vis_launch.py",
+      "kind": "pytest",
       "suites": [
         "integration",
-        "pixel",
         "plugins",
         "ui"
       ],
       "policy": "required",
       "timeout": 180,
-      "flags": [],
-      "classification": "split",
-      "reason": "Split: the spawn-and-interact part moves to pytest; the byte-exact pixel or frame parity assertions stay native in C.",
+      "flags": [
+        "--xvfb"
+      ],
+      "classification": "pytest",
+      "reason": "Black-box visualizer host lifecycle and control-socket requests; pixel parity stays native.",
       "batch": "B5"
     },
     {
@@ -3455,9 +3455,9 @@
       "flags": [
         "--xvfb"
       ],
-      "classification": "pytest",
-      "reason": "Black-box media and file-info scenario through the player process and generated media files; moves to pytest.",
-      "batch": "B4"
+      "classification": "native",
+      "reason": "In-process Vorbis File Info dialog async load/edit/save and late-result teardown; GTK widget and plugin internals stay native.",
+      "batch": ""
     },
     {
       "name": "test-window-cover-drag",
@@ -3676,15 +3676,17 @@
     },
     {
       "name": "test-wmxmms-dock",
-      "target": "build/classify/tests/test-wmxmms-dock",
-      "kind": "binary",
+      "target": "tests/pytest/test_wmxmms_dock.py",
+      "kind": "pytest",
       "suites": [
         "integration",
         "ui"
       ],
       "policy": "required",
       "timeout": 180,
-      "flags": [],
+      "flags": [
+        "--xvfb"
+      ],
       "classification": "pytest",
       "reason": "Black-box launch and CLI scenario observable from the spawned player process, its files and the control socket; moves to pytest.",
       "batch": "B1"
@@ -3700,9 +3702,9 @@
       "policy": "required",
       "timeout": 180,
       "flags": [],
-      "classification": "pytest",
-      "reason": "Real spawned processes talk over the control socket (remote enqueue and subscribe); black-box; moves to pytest.",
-      "batch": "B1"
+      "classification": "native",
+      "reason": "In-process wmxmms playback client against a fake control server; library protocol and callback state stay native.",
+      "batch": ""
     },
     {
       "name": "test-xentry",
@@ -3878,6 +3880,74 @@
       "flags": [],
       "classification": "native",
       "reason": "pytest foundation, runner and wiring tooling contract; stays native.",
+      "batch": ""
+    },
+    {
+      "name": "test-vis-launch-parity",
+      "target": "build/classify/tests/test-vis-launch",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "pixel",
+        "plugins",
+        "ui"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Byte-exact pixel colour parity for valid and invalid visualizer frames; stays native.",
+      "batch": "B5"
+    },
+    {
+      "name": "test-playlist-wheel-parity",
+      "target": "build/classify/tests/test-playlist-wheel",
+      "kind": "binary",
+      "suites": [
+        "integration",
+        "pixel",
+        "ui"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Byte-exact pixel scroll and text row-pitch parity; stays native.",
+      "batch": "B5"
+    },
+    {
+      "name": "test-fresh-callers",
+      "target": "tests/test-fresh-callers.sh",
+      "kind": "script",
+      "suites": [
+        "integration"
+      ],
+      "policy": "required",
+      "timeout": 300,
+      "flags": [
+        "--timeout",
+        "290"
+      ],
+      "classification": "native",
+      "reason": "Build, lint, runner or packaging tooling contract; not player behavior; stays in Meson or shell.",
+      "batch": ""
+    },
+    {
+      "name": "test-fresh-artifacts",
+      "target": "tests/test-fresh-artifacts.sh",
+      "kind": "script",
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 300,
+      "flags": [
+        "--timeout",
+        "290"
+      ],
+      "classification": "native",
+      "reason": "Build, lint, runner or packaging tooling contract; not player behavior; stays in Meson or shell.",
       "batch": ""
     }
   ]

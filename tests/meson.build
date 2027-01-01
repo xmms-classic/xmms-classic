@@ -3408,34 +3408,22 @@ else
   endforeach
 endif
 
-exe = executable(
-  'test-prefs-launch',
-  files(
-    'test-prefs-launch.c',
-    'test-prefs-launch-batch.c',
-    'test-prefs-launch-conflict.c',
-    'test-prefs-launch-present.c',
-    'test-prefs-launch-shutdown.c',
-    'prefs-fake-server.c',
-    'prefs-fake-server-batch.c',
-    'prefs-fake-server-apply.c',
-    'test-x11-capture.c',
-  ),
-  include_directories: test_include_dirs,
-  dependencies: common_deps + [x11_dep] + xtst_deps + [threads_dep] + m_deps,
-  link_with: [test_spawn_objects, test_ctrlproto_objects, test_ctrlclient_objects],
-  c_args: test_common_c_args + have_config + [
-    '-DXMMS_BINARY="' + xmms_binary + '"',
-    '-DPREFS_BINARY="' + prefs_binary + '"',
-  ],
-  install: false,
-  build_by_default: false,
-)
 test(
-  'test-prefs-launch', test_runner,
-  args: [tests_build_dir / 'test-prefs-launch'],
-  env: test_env, workdir: tests_build_dir, suite: ['integration', 'ui'],
-  depends: [exe, xmms_classic, xmms_prefs], timeout: test_timeout,
+  'test-prefs-launch',
+  test_runner,
+  args: [
+    '--xvfb',
+    tests_source_dir / 'pytest' / 'run-cases.sh',
+    tests_source_dir / 'pytest' / 'test_prefs_launch.py',
+  ],
+  env: test_env + [
+    'XMMS_CLASSIC_BIN=' + xmms_binary,
+    'XMMS_PREFS_BIN=' + prefs_binary,
+  ],
+  workdir: tests_build_dir,
+  suite: ['integration', 'ui'],
+  depends: [xmms_classic, xmms_prefs],
+  timeout: test_timeout,
   is_parallel: false,
 )
 
@@ -3518,32 +3506,20 @@ exe = executable(
   install: false,
   build_by_default: false,
 )
-exe = executable(
-  'test-two-core-launch',
-  files(
-    'test-two-core-launch.c',
-    'test-two-core-order.c',
-    'test-two-core-enlarge.c',
-    'test-two-core-launch-support.c',
-    'test-two-core-config-support.c',
-  ),
-  include_directories: test_include_dirs,
-  dependencies: common_deps + [x11_dep] + [threads_dep] + m_deps,
-  link_with: [libxmms, test_spawn_objects],
-  c_args: test_common_c_args + have_config + [
-    '-DXMMS_BINARY="' + xmms_binary + '"',
-  ],
-  install: false,
-  build_by_default: false,
-)
 test(
   'test-two-core-launch',
   test_runner,
-  args: [tests_build_dir / 'test-two-core-launch'],
-  env: test_env,
+  args: [
+    '--xvfb',
+    tests_source_dir / 'pytest' / 'run-cases.sh',
+    tests_source_dir / 'pytest' / 'test_two_core_launch.py',
+  ],
+  env: test_env + [
+    'XMMS_CLASSIC_BIN=' + xmms_binary,
+  ],
   workdir: tests_build_dir,
   suite: ['integration', 'ui'],
-  depends: [exe, xmms_classic],
+  depends: [xmms_classic],
   timeout: test_timeout,
   is_parallel: false,
 )
@@ -3901,32 +3877,21 @@ test(
   timeout: test_timeout,
 )
 
-exe = executable(
-  'test-wmxmms-dock',
-  files(
-    'test-wmxmms-dock.c',
-    'wmx-fake-server.c',
-    'wmx-fake-v1.c',
-    'wmx-fake-subscribe.c',
-  ),
-  include_directories: test_include_dirs,
-  dependencies: common_deps + [x11_dep] + xtst_deps + [threads_dep] + m_deps,
-  link_with: [libxmms, test_spawn_objects],
-  c_args: test_common_c_args + have_config + [
-    '-DWMXMMS_BINARY="' + (build_root / 'wmxmms' / 'wmxmms') + '"',
-    '-DWMXMMS_ICON="' + (source_root / 'wmxmms' / 'wmxmms.xpm') + '"',
-  ],
-  install: false,
-  build_by_default: false,
-)
 test(
   'test-wmxmms-dock',
   test_runner,
-  args: [tests_build_dir / 'test-wmxmms-dock'],
-  env: test_env,
+  args: [
+    '--xvfb',
+    tests_source_dir / 'pytest' / 'run-cases.sh',
+    tests_source_dir / 'pytest' / 'test_wmxmms_dock.py',
+  ],
+  env: test_env + [
+    'XMMS_WMXMMS_BIN=' + (build_root / 'wmxmms' / 'wmxmms'),
+    'XMMS_WMXMMS_ICON=' + (source_root / 'wmxmms' / 'wmxmms.xpm'),
+  ],
   workdir: tests_build_dir,
   suite: ['integration', 'ui'],
-  depends: [exe, wmxmms],
+  depends: [wmxmms],
   timeout: test_timeout,
   is_parallel: false,
 )
@@ -4072,10 +4037,32 @@ exe = executable(
   build_by_default: false,
 )
 test(
-  'test-vis-launch', test_runner,
+  'test-vis-launch',
+  test_runner,
+  args: [
+    '--xvfb',
+    tests_source_dir / 'pytest' / 'run-cases.sh',
+    tests_source_dir / 'pytest' / 'test_vis_launch.py',
+  ],
+  env: test_env + [
+    'XMMS_VIS_BIN=' + vis_binary,
+    'XMMS_VIS_FIXTURE=' + (tests_build_dir / 'fixture-vis-client.so'),
+  ],
+  workdir: tests_build_dir,
+  suite: ['plugins', 'ui', 'integration'],
+  depends: [xmms_vis, fixture_vis_client],
+  timeout: test_timeout,
+  is_parallel: false,
+)
+test(
+  'test-vis-launch-parity',
+  test_runner,
   args: [tests_build_dir / 'test-vis-launch'],
-  env: test_env, workdir: tests_build_dir, suite: ['plugins', 'ui', 'integration', 'pixel'],
-  depends: [exe, xmms_vis, fixture_vis_client], timeout: test_timeout,
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['plugins', 'ui', 'integration', 'pixel'],
+  depends: [exe, xmms_vis, fixture_vis_client],
+  timeout: test_timeout,
   is_parallel: false,
 )
 
@@ -4584,24 +4571,21 @@ test(
   is_parallel: false,
 )
 
-exe = executable(
-  'test-hidpi-startup',
-  files(
-    'test-hidpi-startup.c',
-    'test-x11-capture.c',
-  ),
-  include_directories: test_include_dirs,
-  dependencies: common_deps + [x11_dep] + xtst_deps,
-  link_with: [test_spawn_objects],
-  c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
-  install: false,
-  build_by_default: false,
-)
 test(
-  'test-hidpi-startup', test_runner,
-  args: [tests_build_dir / 'test-hidpi-startup'],
-  env: test_env, workdir: tests_build_dir, suite: ['ui', 'integration'],
-  depends: [exe, xmms_classic], timeout: test_timeout,
+  'test-hidpi-startup',
+  test_runner,
+  args: [
+    '--xvfb',
+    tests_source_dir / 'pytest' / 'run-cases.sh',
+    tests_source_dir / 'pytest' / 'test_hidpi_startup.py',
+  ],
+  env: test_env + [
+    'XMMS_CLASSIC_BIN=' + xmms_binary,
+  ],
+  workdir: tests_build_dir,
+  suite: ['ui', 'integration'],
+  depends: [xmms_classic],
+  timeout: test_timeout,
   is_parallel: false,
 )
 
@@ -4834,10 +4818,32 @@ exe = executable(
   build_by_default: false,
 )
 test(
-  'test-playlist-wheel', test_runner,
+  'test-playlist-wheel',
+  test_runner,
+  args: [
+    '--xvfb',
+    tests_source_dir / 'pytest' / 'run-cases.sh',
+    tests_source_dir / 'pytest' / 'test_playlist_wheel.py',
+  ],
+  env: test_env + [
+    'XMMS_CLASSIC_BIN=' + xmms_binary,
+  ],
+  workdir: tests_build_dir,
+  suite: ['ui', 'integration'],
+  depends: [xmms_classic],
+  timeout: test_timeout,
+  is_parallel: false,
+)
+test(
+  'test-playlist-wheel-parity',
+  test_runner,
   args: [tests_build_dir / 'test-playlist-wheel'],
-  env: test_env, workdir: tests_build_dir, suite: ['ui', 'pixel', 'integration'],
-  depends: [exe, xmms_classic], timeout: test_timeout, is_parallel: false,
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['ui', 'pixel', 'integration'],
+  depends: [exe, xmms_classic],
+  timeout: test_timeout,
+  is_parallel: false,
 )
 
 if have_ffaudio

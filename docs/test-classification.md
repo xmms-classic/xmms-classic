@@ -1,7 +1,7 @@
 # Test classification and pytest migration batches
 
 Ticket xmms-classic-tzkp.1.2. Every configured test name from
-`tests/meson.build` (231 `test()` registrations, joined with
+`tests/meson.build` (235 `test()` registrations, joined with
 `tests/expected-inventory.json` by name) appears once below with a
 classification and a reason. Machine-readable copy:
 [test-classification.json](test-classification.json). No test behavior
@@ -49,7 +49,7 @@ Native retention criteria:
 - Sanitizer and Valgrind internals.
 - Build, lint, runner and packaging tooling contracts.
 
-Summary: native 166, pytest 63, split 2, total 231.
+Summary: native 177, pytest 58, split 0, total 235.
 
 ## Known verification gaps
 
@@ -67,7 +67,7 @@ same change. Batches 1-4 are pytest moves; batch 5 splits two tests.
 
 Rationale: Black-box launch and CLI scenario observable from the spawned player process, its files and the control socket.
 
-Starting files: `tests/pytest/test_cli.py`, `tests/pytest/test_bare_launch.py`, `tests/pytest/test_profile_launch.py`, `tests/pytest/test_remote_enqueue.py`, `tests/test-profile-coexistence.sh` (retired by xmms-classic-tzkp.3.7 in favor of `tests/pytest/test_profile_coexistence.py`), `tests/test-two-core-launch.*`, `tests/test-prefs-launch.*`, `tests/test-hidpi-startup.*`, `tests/test-wmxmms-dock.*`, `tests/test-wmxmms-playback.*`.
+Starting files: `tests/pytest/test_cli.py`, `tests/pytest/test_bare_launch.py`, `tests/pytest/test_profile_launch.py`, `tests/pytest/test_remote_enqueue.py`, `tests/pytest/test_profile_coexistence.py`, `tests/pytest/test_two_core_launch.py`, `tests/pytest/test_prefs_launch.py`, `tests/pytest/test_hidpi_startup.py`, `tests/pytest/test_wmxmms_dock.py`. `tests/test-wmxmms-playback` stays native (in-process playback client protocol).
 
 Verify: run the new pytest files directly with
 `python3 -m pytest tests/pytest` (no uv), then
@@ -103,7 +103,7 @@ before closing the batch.
 
 Rationale: Black-box media and file-info scenario through the player process and generated media files; moves to pytest.
 
-Starting files: `tests/test-ffaudio-configure.*`, `tests/test-ffaudio-file-info.*`, `tests/test-ffaudio-ownership.*`, `tests/test-ffaudio-variations.*`, `tests/test-file-info-async.*`, `tests/test-vorbis-fileinfo-async.*`.
+Starting files: `tests/test-ffaudio-configure.*`, `tests/test-ffaudio-file-info.*`, `tests/test-ffaudio-ownership.*`, `tests/test-ffaudio-variations.*`, `tests/test-file-info-async.*`, `tests/test-vorbis-fileinfo-async.*` (reclassified native after source review: in-process plugin/GTK/work APIs and byte-exact PCM; no pytest migration).
 
 Verify: run the new pytest files directly with
 `python3 -m pytest tests/pytest` (no uv), then
@@ -115,7 +115,7 @@ before closing the batch.
 
 Rationale: Split: the spawn-and-interact part moves to pytest; the byte-exact pixel or frame parity assertions stay native in C.
 
-Starting files: `tests/test-playlist-wheel.*`, `tests/test-vis-launch.*`.
+Starting files: `tests/pytest/test_playlist_wheel.py`, `tests/pytest/test_vis_launch.py`; native parity stays in `tests/test-playlist-wheel-parity` (driver `tests/test-playlist-wheel.c`) and `tests/test-vis-launch-parity` (narrowed driver `tests/test-vis-launch.c`).
 
 Verify: run the new pytest files directly with
 `python3 -m pytest tests/pytest` (no uv), then
@@ -207,26 +207,28 @@ before closing the batch.
 | `test-equalizer-window` | tests/test-equalizer-window | ui unit | required | - | native | in-process GTK widget | - |
 | `test-ffaudio` | tests/test-ffaudio | audio audio-corrupt audio-fast audio-full audio-output audio-standard integration | optional | - | native | byte-exact audio | - |
 | `test-ffaudio-bounded` | tests/test-ffaudio-bounded | audio audio-full integration | optional | - | native | byte-exact audio | - |
-| `test-ffaudio-configure` | tests/test-ffaudio-configure | audio audio-fast audio-full audio-standard integration ui | optional | --xvfb | pytest | black-box media/files | B4 |
-| `test-ffaudio-file-info` | tests/test-ffaudio-file-info | audio audio-fast audio-full audio-standard integration ui | optional | --xvfb | pytest | black-box media/files | B4 |
+| `test-ffaudio-configure` | tests/test-ffaudio-configure | audio audio-fast audio-full audio-standard integration ui | optional | --xvfb | native | in-process GTK configure dialog | - |
+| `test-ffaudio-file-info` | tests/test-ffaudio-file-info | audio audio-fast audio-full audio-standard integration ui | optional | --xvfb | native | in-process ffaudio File Info dialog | - |
 | `test-ffaudio-format-policy` | tests/test-ffaudio-format-policy | audio-stress | optional | - | native | byte-exact audio | - |
 | `test-ffaudio-network` | tests/test-ffaudio-network | audio audio-fast audio-full audio-standard integration | optional | - | native | byte-exact audio | - |
-| `test-ffaudio-ownership` | tests/test-ffaudio-ownership | audio audio-fast audio-full audio-standard integration ui | optional | --xvfb | pytest | black-box media/files | B4 |
+| `test-ffaudio-ownership` | tests/test-ffaudio-ownership | audio audio-fast audio-full audio-standard integration ui | optional | --xvfb | native | ownership and registry internals | - |
 | `test-ffaudio-playlist` | tests/test-ffaudio-playlist | audio audio-corrupt audio-fast audio-full audio-output audio-standard integration | optional | - | native | byte-exact audio | - |
-| `test-ffaudio-variations` | tests/test-ffaudio-variations | audio audio-corrupt audio-fast audio-full audio-standard integration ui | optional | --xvfb | pytest | black-box media/files | B4 |
+| `test-ffaudio-variations` | tests/test-ffaudio-variations | audio audio-corrupt audio-fast audio-full audio-standard integration ui | optional | --xvfb | native | byte-exact audio | - |
 | `test-ffmpeg-builds` | tests/test-ffmpeg-builds.sh | audio audio-full portability unit | required | - | native | tooling contract | - |
 | `test-ffmpeg-decoder` | tests/test-ffmpeg-decoder | audio audio-fast audio-full audio-standard unit | optional | - | native | byte-exact audio | - |
 | `test-ffmpeg-probe` | tests/test-ffmpeg-probe | audio audio-fast audio-full audio-standard unit | optional | - | native | byte-exact audio | - |
-| `test-file-info-async` | tests/test-file-info-async | integration ui | optional | --xvfb | pytest | black-box media/files | B4 |
+| `test-file-info-async` | tests/test-file-info-async | integration ui | optional | --xvfb | native | callbacks and GTK threading | - |
 | `test-file-length-guard` | tests/test-file-length-guard.sh | portability unit | required | - | native | tooling contract | - |
 | `test-filebrowser` | tests/test-filebrowser | ui | optional | --xvfb | pytest | black-box UI shell | B3 |
 | `test-first-drag-e2e` | 2560x1440x24 | integration pr-deferred ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
 | `test-first-drag-e2e-representative` | 2560x1440x24 | integration ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
+| `test-fresh-artifacts` | tests/test-fresh-artifacts.sh | portability unit | required | --timeout 290 | native | tooling contract | - |
+| `test-fresh-callers` | tests/test-fresh-callers.sh | integration | required | --timeout 290 | native | tooling contract | - |
 | `test-font-load` | tests/test-font-load | unit | required | - | native | in-process core unit | - |
 | `test-general-config` | tests/test-general-config | unit | required | - | native | in-process core unit | - |
 | `test-golden-parity` | tests/test-golden-parity | integration pixel ui | required | --timeout 290 | native | byte-exact pixel | - |
 | `test-hidpi-scale` | tests/test-hidpi-scale | ui unit | required | - | native | in-process GTK widget | - |
-| `test-hidpi-startup` | tests/test-hidpi-startup | integration ui | required | - | pytest | black-box launch/CLI | B1 |
+| `test-hidpi-startup` | tests/pytest/test_hidpi_startup.py | integration ui | required | --xvfb | pytest | black-box launch/CLI | B1 |
 | `test-hook-no-build` | tests/test-hook-no-build.sh | integration portability | required | - | native | tooling contract | - |
 | `test-id3-edit` | tests/test-id3-edit | audio audio-full audio-standard unit | required | - | native | byte-exact audio | - |
 | `test-input-eq-db` | tests/test-input-eq-db | integration unit | required | - | native | byte-exact audio | - |
@@ -262,7 +264,8 @@ before closing the batch.
 | `test-playlist-identity` | tests/test-playlist-identity | unit | required | - | native | in-process core unit | - |
 | `test-playlist-model` | tests/test-playlist-model | audio audio-fast audio-full audio-standard unit | required | - | native | byte-exact audio | - |
 | `test-playlist-snap` | 1920x1600x24 | integration ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
-| `test-playlist-wheel` | tests/test-playlist-wheel | integration pixel ui | required | - | split | split: pixel stays native | B5 |
+| `test-playlist-wheel` | tests/pytest/test_playlist_wheel.py | integration ui | required | --xvfb | pytest | black-box UI interaction | B5 |
+| `test-playlist-wheel-parity` | tests/test-playlist-wheel | integration pixel ui | required | - | native | byte-exact pixel | B5 |
 | `test-plugin-config-saves` | tests/test-plugin-config-saves | plugins ui | optional | --xvfb | pytest | black-box UI shell | B3 |
 | `test-plugin-config-saves-alsa` | plugins/Output/libALSA.so | plugins ui | optional | --xvfb --require | pytest | black-box UI shell | B3 |
 | `test-plugin-config-saves-opengl` | plugins/Visualization/libogl_spectrum.so | plugins ui | optional | --xvfb --require | pytest | black-box UI shell | B3 |
@@ -286,7 +289,7 @@ before closing the batch.
 | `test-prefs-config-sync` | tests/test-prefs-config-sync | unit | required | - | native | in-process core unit | - |
 | `test-prefs-general-reload` | tests/test-prefs-general-reload | plugins ui | optional | --xvfb | pytest | black-box UI shell | B3 |
 | `test-prefs-isolation` | sh | portability unit | required | - | native | in-process core unit | - |
-| `test-prefs-launch` | tests/test-prefs-launch | integration ui | required | - | pytest | black-box launch/CLI | B1 |
+| `test-prefs-launch` | tests/pytest/test_prefs_launch.py | integration ui | required | --xvfb | pytest | black-box launch/CLI | B1 |
 | `test-prefs-plugin-watch` | tests/test-prefs-plugin-watch | integration unit | required | - | native | in-process core unit | - |
 | `test-prefs-preset-live` | tests/test-prefs-preset-live | integration ui | optional | --xvfb | pytest | black-box UI shell | B3 |
 | `test-prefs-save-local` | tests/test-prefs-save-local | integration ui | required | --xvfb | native | in-process GTK widget | - |
@@ -313,7 +316,7 @@ before closing the batch.
 | `test-source-archive` | tests/test-source-archive.sh | packaging | required | - | native | tooling contract | - |
 | `test-text-filter` | tests/test-text-filter | smoke unit | required | - | native | in-process core unit | - |
 | `test-trace` | tests/test-trace | unit | required | - | native | in-process core unit | - |
-| `test-two-core-launch` | tests/test-two-core-launch | integration ui | required | - | pytest | black-box launch/CLI | B1 |
+| `test-two-core-launch` | tests/pytest/test_two_core_launch.py | integration ui | required | --xvfb | pytest | black-box launch/CLI | B1 |
 | `test-ui-schedule` | tests/test-ui-schedule.sh | portability unit | required | --timeout 290 | native | tooling contract | - |
 | `test-util-header` | tests/test-util-header | smoke unit | required | - | native | in-process core unit | - |
 | `test-verification-gates` | tests/test-verification-gates.sh | portability unit | required | --timeout 290 | native | tooling contract | - |
@@ -331,14 +334,15 @@ before closing the batch.
 | `test-vis-host-restore` | tests/test-vis-host-restore | integration plugins | required | - | native | lifecycle/ABI internals | - |
 | `test-vis-host-toggle` | tests/test-vis-host-toggle | integration plugins ui | required | - | native | lifecycle/ABI internals | - |
 | `test-vis-keep-awake` | tests/test-vis-keep-awake | integration | required | - | native | lifecycle/ABI internals | - |
-| `test-vis-launch` | tests/test-vis-launch | integration pixel plugins ui | required | - | split | split: pixel stays native | B5 |
+| `test-vis-launch` | tests/pytest/test_vis_launch.py | integration plugins ui | required | --xvfb | pytest | black-box UI lifecycle | B5 |
+| `test-vis-launch-parity` | tests/test-vis-launch | integration pixel plugins ui | required | - | native | byte-exact pixel | B5 |
 | `test-vis-opengl` | plugins/VisClient/libopengl_spectrum_vis.so | pixel plugins ui | optional | --require | native | byte-exact pixel | - |
 | `test-vis-opengl-isolation` | sh | plugins portability | required | - | native | in-process core unit | - |
 | `test-vis-redraw` | tests/test-vis-redraw | ui unit | required | - | native | in-process GTK widget | - |
 | `test-vis-window-keep-awake` | tests/test-vis-window-keep-awake | integration ui | optional | --xvfb | pytest | black-box UI shell | B3 |
 | `test-visclient` | tests/test-visclient | integration | required | - | native | in-process core unit | - |
 | `test-vorbis-comments` | tests/test-vorbis-comments | audio audio-corrupt audio-fast audio-full audio-standard unit | optional | - | native | byte-exact audio | - |
-| `test-vorbis-fileinfo-async` | tests/test-vorbis-fileinfo-async | audio audio-full audio-standard integration ui | optional | --xvfb | pytest | black-box media/files | B4 |
+| `test-vorbis-fileinfo-async` | tests/test-vorbis-fileinfo-async | audio audio-full audio-standard integration ui | optional | --xvfb | native | in-process GTK widget and plugin | - |
 | `test-window-cover-drag` | plugins/General/libcoverviewerxp.so | integration ui | optional | --require | pytest | black-box UI shell | B2 |
 | `test-window-drag` | tests/test-window-drag | integration ui | optional | - | pytest | black-box UI shell | B2 |
 | `test-window-geometry` | tests/test-window-geometry | unit | required | - | native | in-process core unit | - |
@@ -352,8 +356,8 @@ before closing the batch.
 | `test-window-startup-e2e-representative` | 2560x1440x24 | integration ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
 | `test-window-startup-scale-e2e` | 1280x1024x24 | integration ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
 | `test-wmxmms-async` | tests/test-wmxmms-async | integration unit | required | - | native | in-process core unit | - |
-| `test-wmxmms-dock` | tests/test-wmxmms-dock | integration ui | required | - | pytest | black-box launch/CLI | B1 |
-| `test-wmxmms-playback` | tests/test-wmxmms-playback | integration unit | required | - | pytest | black-box remote socket | B1 |
+| `test-wmxmms-dock` | tests/pytest/test_wmxmms_dock.py | integration ui | required | --xvfb | pytest | black-box launch/CLI | B1 |
+| `test-wmxmms-playback` | build/classify/tests/test-wmxmms-playback | integration unit | required | - | native | in-process playback client protocol | - |
 | `test-xentry` | tests/test-xentry | smoke unit | required | - | native | in-process core unit | - |
 | `test-xmms-paths` | tests/test-xmms-paths | smoke unit | required | - | native | in-process core unit | - |
 | `test-xmms-paths-portable` | tests/test-xmms-paths-portable | unit | required | - | native | in-process core unit | - |
