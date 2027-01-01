@@ -23,7 +23,15 @@
 
 #include "xmms.h"
 
-gint idle_func(gpointer data);
+#define MAINWIN_HEARTBEAT_INTERVAL_MS 100
+#define MAINWIN_UI_REFRESH_INTERVAL_MS 250
+#define MAINWIN_VIS_REFRESH_INTERVAL_MS 33
 
+gint idle_func(gpointer data);
+gboolean mainwin_idle_vis_consumer_visible(void);
+gboolean mainwin_idle_vis_tick(gpointer data);
+void mainwin_idle_reset_display(void);
+void mainwin_idle_stop(void);
+void mainwin_idle_set_clock(gint64 (*clock)(void));
 
 #endif /* XMMS_MAINWIN_IDLE_H */

@@ -76,6 +76,10 @@ short and long titles, visualizer analyzer/off and equalizer off/flat active
 using the opt-in `tools/measure-playback.py` isolated measurement tool; raw
 per-trial files stay ignored and the committed summary is
 `2027-01-01-playback-baseline.json`.
+[Player heartbeat separation](2027-01-01-playback-heartbeat.md) compares the
+same workloads after moving UI display refresh to 4 Hz with cached values and
+gating the ~30 Hz in-process visualizer timer; the committed summary is
+`2027-01-01-playback-heartbeat.json`.
 
 [Output worker event-driven wait](2027-01-01-output-wait.md) records the
 before/after `Output/core` worker CPU and wakeups for `xmms-classic-4q1l.2`
