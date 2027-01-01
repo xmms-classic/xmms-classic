@@ -103,6 +103,7 @@ fixture_vis_client = shared_module(
   dependencies: common_deps,
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 fixture_vis_client_invalid = shared_module(
   'fixture-vis-client-invalid',
@@ -112,6 +113,7 @@ fixture_vis_client_invalid = shared_module(
   dependencies: common_deps,
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 fixture_vis_client_nosym = shared_module(
   'fixture-vis-client-nosym',
@@ -121,6 +123,7 @@ fixture_vis_client_nosym = shared_module(
   dependencies: common_deps,
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 
 fixture_vis_alpha = shared_module(
@@ -134,6 +137,7 @@ fixture_vis_alpha = shared_module(
     '-DFIXTURE_DESCRIPTION="Alpha fixture visualizer"',
   ],
   install: false,
+  build_by_default: false,
 )
 fixture_vis_zulu = shared_module(
   'vis-scan-zulu',
@@ -146,6 +150,7 @@ fixture_vis_zulu = shared_module(
     '-DFIXTURE_DESCRIPTION="Zulu fixture visualizer"',
   ],
   install: false,
+  build_by_default: false,
 )
 fixture_vis_broken = shared_module(
   'vis-scan-broken',
@@ -155,6 +160,7 @@ fixture_vis_broken = shared_module(
   dependencies: common_deps,
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 fixture_vis_nosym = shared_module(
   'vis-scan-nosym',
@@ -164,6 +170,7 @@ fixture_vis_nosym = shared_module(
   dependencies: common_deps,
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 fixture_vis_sys_alpha = shared_module(
   'vis-scan-system-alpha',
@@ -176,6 +183,7 @@ fixture_vis_sys_alpha = shared_module(
     '-DFIXTURE_DESCRIPTION="System alpha fixture visualizer"',
   ],
   install: false,
+  build_by_default: false,
 )
 fixture_vis_system = shared_module(
   'vis-scan-system',
@@ -188,6 +196,7 @@ fixture_vis_system = shared_module(
     '-DFIXTURE_DESCRIPTION="System fixture visualizer"',
   ],
   install: false,
+  build_by_default: false,
 )
 fixture_vis_home = shared_module(
   'vis-scan-home',
@@ -200,6 +209,7 @@ fixture_vis_home = shared_module(
     '-DFIXTURE_DESCRIPTION="Home fixture visualizer"',
   ],
   install: false,
+  build_by_default: false,
 )
 
 vis_scan_layout = custom_target(
@@ -242,7 +252,7 @@ echo 'this is not a module' > "$dest/plugins/VisClient/garbage.so"
     fixture_vis_system,
     fixture_vis_home,
   ],
-  build_by_default: true,
+  build_by_default: false,
 )
 
 vis_scan_empty = custom_target(
@@ -261,7 +271,7 @@ mkdir -p "$dest/plugins" "$dest/vis/plugins"
     vis_scan_empty_dir,
     tests_build_dir / 'vis-scan-plugins-empty.stamp',
   ],
-  build_by_default: true,
+  build_by_default: false,
 )
 
 fixture_audio_library_plugin = shared_module(
@@ -272,6 +282,7 @@ fixture_audio_library_plugin = shared_module(
   dependencies: common_deps,
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 audio_library_fixture_dir = tests_build_dir / 'audio-library-plugins'
 audio_library_fixture_stage = custom_target(
@@ -291,7 +302,7 @@ install -m 0755 "$2" "$1/libfixture-audio-library.so"
     '@INPUT@',
     '@OUTPUT@',
   ],
-  build_by_default: true,
+  build_by_default: false,
 )
 
 fixture_input_plugin = shared_module(
@@ -301,6 +312,7 @@ fixture_input_plugin = shared_module(
   dependencies: common_deps,
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 fixture_eq_plugin = shared_module(
   'fixture-eq',
@@ -309,6 +321,7 @@ fixture_eq_plugin = shared_module(
   dependencies: common_deps,
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 fixture_eq_legacy_plugin = shared_module(
   'fixture-eq-legacy',
@@ -317,6 +330,7 @@ fixture_eq_legacy_plugin = shared_module(
   dependencies: common_deps,
   c_args: test_common_c_args + ['-DFIXTURE_EQ_LEGACY_ONLY=1'],
   install: false,
+  build_by_default: false,
 )
 fixture_output_plugin = shared_module(
   'fixture-output',
@@ -325,6 +339,7 @@ fixture_output_plugin = shared_module(
   dependencies: common_deps,
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 cmdline_pacing_output = shared_module(
   'fixture-pacing-output',
@@ -333,6 +348,7 @@ cmdline_pacing_output = shared_module(
   dependencies: common_deps,
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 fixture_lifecycle_plugin = shared_module(
   'fixture-lifecycle',
@@ -341,6 +357,7 @@ fixture_lifecycle_plugin = shared_module(
   dependencies: common_deps,
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 fixture_no_entry_plugin = shared_module(
   'fixture-no-entry',
@@ -349,6 +366,7 @@ fixture_no_entry_plugin = shared_module(
   dependencies: common_deps,
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 
 test_plugins_layout = custom_target(
@@ -386,7 +404,7 @@ echo 'this is not a module' > "$dest/errors/Input/garbage.so"
     fixture_lifecycle_plugin,
     fixture_no_entry_plugin,
   ],
-  build_by_default: true,
+  build_by_default: false,
 )
 
 outputplugin_plugins_layout = custom_target(
@@ -405,7 +423,7 @@ mkdir -p "$dest/plugins/Output"
     outputplugin_plugins_dir,
     tests_build_dir / 'test-outputplugin-plugins.stamp',
   ],
-  build_by_default: true,
+  build_by_default: false,
 )
 
 mini_wm = executable(
@@ -415,6 +433,7 @@ mini_wm = executable(
   dependencies: [gtk_compile_only, x11_dep],
   c_args: test_common_c_args + ['-DMINI_WM_STANDALONE'],
   install: false,
+  build_by_default: false,
 )
 
 # Shared objects for equalizer preset and menu tests.
@@ -443,6 +462,7 @@ eq_objects = static_library(
     '-DXMMS_CONFIG_PERSIST_TEST_HOOK',
   ],
   install: false,
+  build_by_default: false,
 )
 menu_objects = static_library(
   'test-menu-objects',
@@ -458,6 +478,7 @@ menu_objects = static_library(
   dependencies: common_deps,
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 prefplugin_object = static_library(
   'test-prefplugin-object',
@@ -466,6 +487,7 @@ prefplugin_object = static_library(
   dependencies: common_deps,
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 test_spawn_objects = static_library(
   'test-spawn-objects',
@@ -474,6 +496,7 @@ test_spawn_objects = static_library(
   dependencies: common_deps + [x11_dep] + xtst_deps,
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 
 test_config_objects = static_library(
@@ -483,6 +506,7 @@ test_config_objects = static_library(
   dependencies: common_deps,
   c_args: test_common_c_args + have_config,
   install: false,
+  build_by_default: false,
 )
 test_ctrlproto_objects = static_library(
   'test-ctrlproto-objects',
@@ -499,6 +523,7 @@ test_ctrlproto_objects = static_library(
   dependencies: common_deps + [threads_dep] + m_deps,
   c_args: test_common_c_args + have_config,
   install: false,
+  build_by_default: false,
 )
 test_ctrlclient_objects = static_library(
   'test-ctrlclient-objects',
@@ -511,6 +536,7 @@ test_ctrlclient_objects = static_library(
   dependencies: common_deps + [threads_dep] + m_deps,
   c_args: test_common_c_args + have_config,
   install: false,
+  build_by_default: false,
 )
 test_control_server_objects = static_library(
   'test-control-server-objects',
@@ -530,6 +556,7 @@ test_control_server_objects = static_library(
   dependencies: common_deps,
   c_args: test_common_c_args + have_config,
   install: false,
+  build_by_default: false,
 )
 test_cvr_default_objects = static_library(
   'test-cvr-default-objects',
@@ -538,6 +565,7 @@ test_cvr_default_objects = static_library(
   dependencies: common_deps + m_deps,
   c_args: test_common_c_args + have_config,
   install: false,
+  build_by_default: false,
 )
 test_window_geometry_objects = static_library(
   'test-window-geometry-objects',
@@ -554,6 +582,7 @@ test_window_geometry_objects = static_library(
   dependencies: common_deps + m_deps,
   c_args: test_common_c_args + have_config,
   install: false,
+  build_by_default: false,
 )
 menu_test_support = static_library(
   'test-menu-support',
@@ -562,6 +591,7 @@ menu_test_support = static_library(
   dependencies: common_deps,
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 window_recovery_e2e_support = static_library(
   'test-window-recovery-e2e-support',
@@ -572,6 +602,7 @@ window_recovery_e2e_support = static_library(
     '-DXMMS_BINARY="' + xmms_binary + '"',
   ],
   install: false,
+  build_by_default: false,
 )
 
 cmdline_deny_socket = shared_library(
@@ -581,6 +612,7 @@ cmdline_deny_socket = shared_library(
   dependencies: dl_deps,
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 
 audio_flags_fixture = executable(
@@ -599,6 +631,7 @@ audio_flags_fixture = executable(
   dependencies: common_deps + m_deps,
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 
 # Script-backed checks.
@@ -635,6 +668,19 @@ test(
   test_runner,
   args: [tests_source_dir / 'test-comment-guard.sh', source_root],
   env: test_env, workdir: tests_build_dir,
+  suite: ['unit', 'portability'],
+  timeout: test_timeout,
+)
+test(
+  'test-build-target-audit',
+  test_runner,
+  args: [
+    python3.full_path(),
+    source_root / 'tools' / 'check-test-targets.py',
+    tests_source_dir / 'meson.build',
+  ],
+  env: test_env,
+  workdir: tests_build_dir,
   suite: ['unit', 'portability'],
   timeout: test_timeout,
 )
@@ -1026,6 +1072,7 @@ exe = executable(
   dependencies: common_deps,
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-xentry', test_runner,
@@ -1050,6 +1097,7 @@ exe = executable(
   c_args: test_common_c_args + have_config,
   link_with: [test_window_geometry_objects, test_config_objects],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-general-config',
@@ -1154,6 +1202,7 @@ exe = executable(
     '-Wl,--wrap=gtk_widget_set_visible',
   ],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-coverviewerxp',
@@ -1204,6 +1253,7 @@ exe = executable(
     '-Wl,--wrap=cvr_request_disable',
   ],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-cvr-close-lifecycle',
@@ -1255,6 +1305,7 @@ exe = executable(
     '-Wl,--wrap=cvr_request_disable',
   ],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-cvr-settings-dialog',
@@ -1278,6 +1329,7 @@ cvr_manager_exe = executable(
   dependencies: common_deps,
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-cvr-manager',
@@ -1303,6 +1355,7 @@ menu_popover_exe = executable(
   dependencies: common_deps,
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-cvr-menu-popover',
@@ -1327,6 +1380,7 @@ bench_cvr_exe = executable(
   dependencies: cvr_test_deps,
   c_args: cvr_test_c_args,
   install: false,
+  build_by_default: false,
 )
 benchmark(
   'cvr-resize',
@@ -1343,6 +1397,7 @@ exe = executable(
   dependencies: common_deps,
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-util-header', test_runner,
@@ -1357,6 +1412,7 @@ exe = executable(
   dependencies: common_deps,
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-xmms-paths', test_runner,
@@ -1371,6 +1427,7 @@ exe = executable(
   dependencies: common_deps + [threads_dep],
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-trace',
@@ -1390,6 +1447,7 @@ exe = executable(
   dependencies: common_deps,
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-xmms-paths-portable', test_runner,
@@ -1410,6 +1468,7 @@ exe = executable(
   c_args: test_common_c_args + ffs_args,
   link_args: gc_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-output-core', test_runner,
@@ -1436,6 +1495,7 @@ exe = executable(
   c_args: test_common_c_args + ffs_args,
   link_args: gc_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-output-coherence',
@@ -1461,6 +1521,7 @@ exe = executable(
   c_args: test_common_c_args + ffs_args,
   link_args: gc_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-output-drain', test_runner,
@@ -1485,6 +1546,7 @@ exe = executable(
   c_args: test_common_c_args + ffs_args,
   link_args: gc_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-output-convert', test_runner,
@@ -1507,6 +1569,7 @@ exe = executable(
   dependencies: common_deps,
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-filebrowser', test_runner,
@@ -1521,6 +1584,7 @@ exe = executable(
   dependencies: common_deps + [x11_dep, zlib_dep] + m_deps,
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-font-load', test_runner,
@@ -1546,6 +1610,7 @@ foreach name : eq_tests
     c_args: test_common_c_args,
     link_with: [eq_objects],
     install: false,
+    build_by_default: false,
   )
   test(
     name, test_runner,
@@ -1585,6 +1650,7 @@ exe = executable(
   ],
   link_with: [eq_objects],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-eq-store-migration',
@@ -1648,6 +1714,7 @@ exe = executable(
   ],
   link_with: [eq_objects],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-config-sync',
@@ -1675,6 +1742,7 @@ exe = executable(
   c_args: test_common_c_args + ffs_args,
   link_args: gc_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-equalizer-window', test_runner,
@@ -1697,6 +1765,7 @@ exe = executable(
   dependencies: common_deps + [threads_dep] + m_deps,
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-eq-state', test_runner,
@@ -1719,6 +1788,7 @@ exe = executable(
   ],
   link_args: gc_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-eq-display',
@@ -1738,6 +1808,7 @@ exe = executable(
   dependencies: common_deps,
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-skinnedwin-chrome', test_runner,
@@ -1757,6 +1828,7 @@ exe = executable(
   c_args: test_common_c_args,
   link_with: [prefplugin_object],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-prefplugin', test_runner,
@@ -1772,6 +1844,7 @@ exe = executable(
   c_args: test_common_c_args,
   link_with: [prefplugin_object],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-prefplugin-vis-client', test_runner,
@@ -1791,6 +1864,7 @@ exe = executable(
   c_args: test_common_c_args,
   link_with: [prefplugin_object],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-prefs-general-reload',
@@ -1830,6 +1904,7 @@ exe = executable(
   c_args: test_common_c_args + have_config,
   link_with: [xmms_trace],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-prefs-plugin-watch',
@@ -1850,6 +1925,7 @@ exe = executable(
   c_args: test_common_c_args,
   link_with: [prefplugin_object],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-prefplugin-poll', test_runner,
@@ -1865,6 +1941,7 @@ exe = executable(
   c_args: test_common_c_args,
   link_with: [prefplugin_object],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-prefplugin-buttons', test_runner,
@@ -1880,6 +1957,7 @@ exe = executable(
   link_with: libxmms,
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-file-info-async',
@@ -1900,6 +1978,7 @@ exe = executable(
   link_with: [libxmms, xmms_trace],
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-plugin-dialog',
@@ -1948,6 +2027,7 @@ exe = executable(
   dependencies: common_deps + [threads_dep] + m_deps,
   c_args: test_common_c_args + have_config,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-prefsclient', test_runner,
@@ -1968,6 +2048,7 @@ exe = executable(
   dependencies: common_deps + m_deps,
   c_args: test_common_c_args + have_config,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-prefs-config', test_runner,
@@ -1987,6 +2068,7 @@ exe = executable(
   dependencies: common_deps + m_deps,
   c_args: test_common_c_args + have_config,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-prefs-config-sync',
@@ -2017,6 +2099,7 @@ exe = executable(
   dependencies: common_deps + [threads_dep] + m_deps,
   c_args: test_common_c_args + have_config,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-config-persist',
@@ -2045,6 +2128,7 @@ exe = executable(
   dependencies: common_deps + [threads_dep] + m_deps,
   c_args: test_common_c_args + have_config,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-config-eq',
@@ -2069,6 +2153,7 @@ exe = executable(
   dependencies: common_deps + [threads_dep] + m_deps,
   c_args: test_common_c_args + have_config,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-config-persist-recovery',
@@ -2111,6 +2196,7 @@ exe = executable(
   dependencies: common_deps + [threads_dep] + m_deps,
   c_args: test_common_c_args + have_config,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-prefsclient-baseline',
@@ -2171,6 +2257,7 @@ exe = executable(
   link_with: [bitmapfont],
   c_args: test_common_c_args + have_config,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-prefs-save-trace',
@@ -2233,6 +2320,7 @@ exe = executable(
   link_with: [bitmapfont],
   c_args: test_common_c_args + have_config,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-prefs-save-local',
@@ -2278,6 +2366,7 @@ exe = executable(
   dependencies: common_deps + [threads_dep] + m_deps,
   c_args: test_common_c_args + have_config,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-cvr-default',
@@ -2303,6 +2392,7 @@ exe = executable(
   dependencies: common_deps + m_deps,
   c_args: test_common_c_args + have_config,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-cvr-default-layout',
@@ -2343,6 +2433,7 @@ exe = executable(
   dependencies: common_deps + [threads_dep] + m_deps,
   c_args: test_common_c_args + have_config,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-cvr-upgrade',
@@ -2369,6 +2460,7 @@ exe = executable(
   c_args: test_common_c_args + have_config,
   link_with: [test_window_geometry_objects, test_config_objects, xmms_trace],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-window-geometry',
@@ -2393,6 +2485,7 @@ exe = executable(
   c_args: test_common_c_args + have_config,
   link_with: [test_window_geometry_objects, test_config_objects, xmms_trace],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-window-layout',
@@ -2417,6 +2510,7 @@ exe = executable(
   c_args: test_common_c_args + have_config,
   link_with: [test_window_geometry_objects, test_config_objects, xmms_trace],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-window-recovery',
@@ -2451,6 +2545,7 @@ if not get_option('coverviewerxp').disabled()
       '-DXMMS_BINARY="' + xmms_binary + '"',
     ],
     install: false,
+    build_by_default: false,
   )
   test(
     'test-cvr-default-e2e',
@@ -2498,6 +2593,7 @@ if not get_option('coverviewerxp').disabled()
       '-DXMMS_BINARY="' + xmms_binary + '"',
     ],
     install: false,
+    build_by_default: false,
   )
   test(
     'test-cvr-upgrade-e2e',
@@ -2544,6 +2640,7 @@ if not get_option('coverviewerxp').disabled()
       '-DXMMS_BINARY="' + xmms_binary + '"',
     ],
     install: false,
+    build_by_default: false,
   )
   test(
     'test-cvr-default-layout-e2e',
@@ -2613,6 +2710,7 @@ if not get_option('coverviewerxp').disabled()
       '-DXMMS_BINARY="' + xmms_binary + '"',
     ],
     install: false,
+    build_by_default: false,
   )
   test(
     'test-placement-cancel-e2e',
@@ -2686,6 +2784,7 @@ if not get_option('coverviewerxp').disabled()
       '-DXMMS_BINARY="' + xmms_binary + '"',
     ],
     install: false,
+    build_by_default: false,
   )
   test(
     'test-first-drag-e2e',
@@ -2762,6 +2861,7 @@ if not get_option('coverviewerxp').disabled()
       '-DXMMS_BINARY="' + xmms_binary + '"',
     ],
     install: false,
+    build_by_default: false,
   )
   test(
     'test-window-recovery-e2e',
@@ -2807,6 +2907,7 @@ if not get_option('coverviewerxp').disabled()
       '-DXMMS_BINARY="' + xmms_binary + '"',
     ],
     install: false,
+    build_by_default: false,
   )
   test(
     'test-window-recovery-behavior-e2e',
@@ -2848,6 +2949,7 @@ if not get_option('coverviewerxp').disabled()
       '-DXMMS_BINARY="' + xmms_binary + '"',
     ],
     install: false,
+    build_by_default: false,
   )
   test(
     'test-scale-seams',
@@ -2894,6 +2996,7 @@ if not get_option('coverviewerxp').disabled()
       '-DXMMS_BINARY="' + xmms_binary + '"',
     ],
     install: false,
+    build_by_default: false,
   )
   test(
     'test-scale-layout-restart',
@@ -2935,6 +3038,7 @@ if not get_option('coverviewerxp').disabled()
       '-DXMMS_BINARY="' + xmms_binary + '"',
     ],
     install: false,
+    build_by_default: false,
   )
   test(
     'test-enlarge-wm-layout',
@@ -2983,6 +3087,7 @@ if not get_option('coverviewerxp').disabled()
       '-DXMMS_BINARY="' + xmms_binary + '"',
     ],
     install: false,
+    build_by_default: false,
   )
   test(
     'test-window-positions',
@@ -3029,6 +3134,7 @@ if not get_option('coverviewerxp').disabled()
       '-DXMMS_BINARY="' + xmms_binary + '"',
     ],
     install: false,
+    build_by_default: false,
   )
   test(
     'test-window-startup-e2e',
@@ -3102,6 +3208,7 @@ if not get_option('coverviewerxp').disabled()
       '-DXMMS_BINARY="' + xmms_binary + '"',
     ],
     install: false,
+    build_by_default: false,
   )
   test(
     'test-window-monitor-recovery-e2e',
@@ -3148,6 +3255,7 @@ if not get_option('coverviewerxp').disabled()
       '-DXMMS_BINARY="' + xmms_binary + '"',
     ],
     install: false,
+    build_by_default: false,
   )
   test(
     'test-window-startup-scale-e2e',
@@ -3188,6 +3296,7 @@ if not get_option('coverviewerxp').disabled()
       '-DTEST_COVER_ONLY=1',
     ],
     install: false,
+    build_by_default: false,
   )
   test(
     'test-window-cover-drag',
@@ -3220,6 +3329,7 @@ if not get_option('coverviewerxp').disabled()
       '-DXMMS_BINARY="' + xmms_binary + '"',
     ],
     install: false,
+    build_by_default: false,
   )
   test(
     'test-scale-manual-match',
@@ -3319,6 +3429,7 @@ exe = executable(
     '-DPREFS_BINARY="' + prefs_binary + '"',
   ],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-prefs-launch', test_runner,
@@ -3361,6 +3472,7 @@ exe = executable(
     '-DPRESET_PACING_OUTPUT="' + cmdline_pacing_output.full_path() + '"',
   ],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-prefs-preset-live',
@@ -3386,6 +3498,7 @@ exe = executable(
     '-DCMDLINE_PACING_OUTPUT="' + cmdline_pacing_output.full_path() + '"',
   ],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-cmdline-launch',
@@ -3420,6 +3533,7 @@ exe = executable(
     '-DXMMS_BINARY="' + xmms_binary + '"',
   ],
   install: false,
+  build_by_default: false,
 )
 exe = executable(
   'test-two-core-launch',
@@ -3437,6 +3551,7 @@ exe = executable(
     '-DXMMS_BINARY="' + xmms_binary + '"',
   ],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-two-core-launch',
@@ -3457,6 +3572,7 @@ profile_client = executable(
   link_with: [libxmms],
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-profile-coexistence',
@@ -3532,6 +3648,7 @@ exe = executable(
   c_args: test_common_c_args + have_config,
   link_with: [libxmms, xmms_trace, test_control_server_objects],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-ctrlserver', test_runner,
@@ -3554,6 +3671,7 @@ exe = executable(
   c_args: test_common_c_args + have_config,
   link_with: [libxmms, xmms_trace, test_control_server_objects],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-ctrlserver-vis', test_runner,
@@ -3577,6 +3695,7 @@ exe = executable(
   c_args: test_common_c_args + have_config,
   link_with: [libxmms, xmms_trace, test_control_server_objects],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-ctrlserver-registry', test_runner,
@@ -3597,6 +3716,7 @@ exe = executable(
   dependencies: common_deps + m_deps,
   c_args: test_common_c_args + have_config,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-vis-frame', test_runner,
@@ -3616,6 +3736,7 @@ exe = executable(
   c_args: test_common_c_args + have_config,
   link_with: [libxmms, xmms_trace, test_control_server_objects],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-ctrlsocket-address', test_runner,
@@ -3636,6 +3757,7 @@ exe = executable(
   c_args: test_common_c_args + have_config,
   link_with: [libxmms, xmms_trace, test_control_server_objects],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-ctrlsocket',
@@ -3662,6 +3784,7 @@ exe = executable(
   c_args: test_common_c_args + have_config,
   link_with: [libxmms, xmms_trace, test_control_server_objects],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-controlsocket-eq',
@@ -3686,6 +3809,7 @@ exe = executable(
   dependencies: common_deps,
   c_args: test_common_c_args + have_config,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-cmdline-local',
@@ -3720,6 +3844,7 @@ exe = executable(
   dependencies: common_deps + [threads_dep] + m_deps,
   c_args: test_common_c_args + have_config,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-visclient', test_runner,
@@ -3747,6 +3872,7 @@ exe = executable(
   dependencies: common_deps + [threads_dep] + m_deps,
   c_args: test_common_c_args + have_config,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-wmxmms-playback',
@@ -3783,6 +3909,7 @@ exe = executable(
   dependencies: common_deps + [threads_dep] + m_deps,
   c_args: test_common_c_args + have_config,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-wmxmms-async',
@@ -3811,6 +3938,7 @@ exe = executable(
     '-DWMXMMS_ICON="' + (source_root / 'wmxmms' / 'wmxmms.xpm') + '"',
   ],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-wmxmms-dock',
@@ -3839,6 +3967,7 @@ exe = executable(
     '-DVIS_NOSYM_FIXTURE="' + (tests_build_dir / 'fixture-vis-client-nosym.so') + '"',
   ],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-vis-host-plugin', test_runner,
@@ -3865,6 +3994,7 @@ exe = executable(
     '-DSCAN_SYSTEM_DIR="' + (vis_scan_dir / 'system') + '"',
   ],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-vis-host-plugins', test_runner,
@@ -3888,6 +4018,7 @@ exe = executable(
     '-DPLUGIN_DIR="/nonexistent"',
   ],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-vis-host-plugins-empty', test_runner,
@@ -3912,6 +4043,7 @@ exe = executable(
     '-DXMMS_VIS_BUILD_PATH="' + vis_binary + '"',
   ],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-vis-host-lifecycle', test_runner,
@@ -3935,6 +4067,7 @@ exe = executable(
     '-DXMMS_VIS_BUILD_PATH="' + vis_binary + '"',
   ],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-vis-host-restore', test_runner,
@@ -3962,6 +4095,7 @@ exe = executable(
     '-DVIS_FIXTURE="' + (tests_build_dir / 'fixture-vis-client.so') + '"',
   ],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-vis-launch', test_runner,
@@ -3995,6 +4129,7 @@ exe = executable(
     '-DXMMS_VIS_BUILD_PATH="' + vis_binary + '"',
   ],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-vis-host-toggle', test_runner,
@@ -4020,6 +4155,7 @@ exe = executable(
     '-DXMMS_VIS_BUILD_PATH="' + vis_binary + '"',
   ],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-vis-host-early-exit', test_runner,
@@ -4039,6 +4175,7 @@ exe = executable(
   dependencies: common_deps + [gio_dep],
   c_args: test_common_c_args + have_config,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-vis-keep-awake', test_runner,
@@ -4063,6 +4200,7 @@ exe = executable(
   dependencies: common_deps + [gio_dep, epoxy_dep, x11_dep, m_deps],
   c_args: test_common_c_args + have_config,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-vis-window-keep-awake',
@@ -4095,6 +4233,7 @@ exe = executable(
     '-DVIS_OPENGL_MODULE="' + opengl_vis_module + '"',
   ],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-vis-opengl', test_runner,
@@ -4148,6 +4287,7 @@ if gl_dep.found()
     ],
     link_with: [libxmms, test_spawn_objects],
     install: false,
+    build_by_default: false,
   )
   test(
     'test-opengl-resize', test_runner,
@@ -4199,6 +4339,7 @@ exe = executable(
     '-DMODEL_PATH="' + (source_root / 'vis' / 'plugins' / 'christmas_santa_dj' / 'assets' / 'christmas_santa_dj.glb') + '"',
   ],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-christmas-tree-gltf', test_runner,
@@ -4226,6 +4367,7 @@ exe = executable(
     '-DMODEL_PATH="' + (source_root / 'vis' / 'plugins' / 'christmas_santa_dj' / 'assets' / 'christmas_santa_dj.glb') + '"',
   ],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-christmas-tree-effects', test_runner,
@@ -4245,6 +4387,7 @@ exe = executable(
   dependencies: common_deps + m_deps,
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-christmas-tree-audio', test_runner,
@@ -4274,6 +4417,7 @@ exe = executable(
     '-Wl,--pop-state',
   ],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-christmas-tree-fallback', test_runner,
@@ -4310,6 +4454,7 @@ exe = executable(
     '-DVIS_CHRISTMAS_TREE_MODULE="' + santa_module + '"',
   ],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-vis-christmas-tree',
@@ -4349,6 +4494,7 @@ exe = executable(
     '-DVIS_CHRISTMAS_TREE_MODULE="' + santa_module + '"',
   ],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-vis-christmas-tree-fallback', test_runner,
@@ -4391,6 +4537,7 @@ exe = executable(
     '-DVIS_CHRISTMAS_TREE_MODULE="' + santa_module + '"',
   ],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-vis-christmas-dialogs', test_runner,
@@ -4423,6 +4570,7 @@ exe = executable(
     '-DVIS_CHRISTMAS_TREE_MODULE="' + santa_module + '"',
   ],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-vis-app-icon', test_runner,
@@ -4444,6 +4592,7 @@ exe = executable(
   link_with: [test_spawn_objects],
   c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-app-icon', test_runner,
@@ -4468,6 +4617,7 @@ exe = executable(
     '-DGOLDEN_BASELINE_DIR="' + baseline_dir + '"',
   ],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-golden-parity',
@@ -4492,6 +4642,7 @@ exe = executable(
   link_with: [test_spawn_objects],
   c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-hidpi-startup', test_runner,
@@ -4509,6 +4660,7 @@ exe = executable(
   link_with: [test_spawn_objects],
   c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-skinnedwin-layout', test_runner,
@@ -4525,6 +4677,7 @@ exe = executable(
   dependencies: common_deps + [x11_dep, xext_dep],
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-dock-move',
@@ -4544,6 +4697,7 @@ exe = executable(
   dependencies: common_deps,
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-resize-snap',
@@ -4567,6 +4721,7 @@ exe = executable(
   link_with: [test_spawn_objects],
   c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-dock-resnap', test_runner,
@@ -4584,6 +4739,7 @@ exe = executable(
   link_with: [test_spawn_objects],
   c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-window-drag',
@@ -4609,6 +4765,7 @@ exe = executable(
   link_with: [test_spawn_objects],
   c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-playlist-snap',
@@ -4640,6 +4797,7 @@ if not get_option('coverviewerxp').disabled()
     link_with: [test_spawn_objects],
     c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
     install: false,
+    build_by_default: false,
   )
   cvr_snap_plugin_path = dev_plugin_dirs['General'] / 'libcoverviewerxp.so'
   test(
@@ -4720,6 +4878,7 @@ exe = executable(
   link_with: [test_spawn_objects],
   c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-playlist-wheel', test_runner,
@@ -4742,6 +4901,7 @@ if have_ffaudio
       '-DXMMS_BINARY="' + xmms_binary + '"',
     ],
     install: false,
+    build_by_default: false,
   )
   test(
     'test-skin-paint',
@@ -4775,6 +4935,7 @@ exe = executable(
   c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
   link_with: [libxmms, test_spawn_objects],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-jtf-search-ui',
@@ -4810,6 +4971,7 @@ if not get_option('coverviewerxp').disabled()
     c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
     link_with: [libxmms, test_spawn_objects],
     install: false,
+    build_by_default: false,
   )
   cvr_resize_plugin_path = dev_plugin_dirs['General'] / 'libcoverviewerxp.so'
   test(
@@ -4886,6 +5048,7 @@ exe = executable(
   dependencies: common_deps + [zlib_dep, x11_dep] + m_deps,
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-bitmap-font', test_runner,
@@ -4920,6 +5083,7 @@ exe = executable(
   c_args: test_common_c_args + ffs_args,
   link_args: gc_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-playlist-font-scale', test_runner,
@@ -4936,6 +5100,7 @@ exe = executable(
   c_args: test_common_c_args,
   link_with: [menu_objects],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-popup-position', test_runner,
@@ -4951,6 +5116,7 @@ exe = executable(
   c_args: test_common_c_args,
   link_with: [menu_objects, menu_test_support],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-menu-popup', test_runner,
@@ -4966,6 +5132,7 @@ exe = executable(
   c_args: test_common_c_args,
   link_with: [menu_objects, menu_test_support],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-menu-flyout', test_runner,
@@ -4981,6 +5148,7 @@ exe = executable(
   c_args: test_common_c_args,
   link_with: [menu_objects, menu_test_support],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-menu-flyout-edge', test_runner,
@@ -4997,6 +5165,7 @@ exe = executable(
   c_args: test_common_c_args + ffs_args,
   link_args: gc_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-eq-presets-popup',
@@ -5022,6 +5191,7 @@ exe = executable(
   c_args: test_common_c_args + ffs_args,
   link_args: gc_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-popup-interaction', test_runner,
@@ -5040,6 +5210,7 @@ exe = executable(
   c_args: test_common_c_args + ffs_args,
   link_args: gc_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-save-dialog', test_runner,
@@ -5056,6 +5227,7 @@ exe = executable(
   dependencies: common_deps,
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-menu-declaration', test_runner,
@@ -5071,6 +5243,7 @@ exe = executable(
   link_with: libxmms,
   c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-keyboard-shortcuts', test_runner,
@@ -5094,6 +5267,7 @@ exe = executable(
   ],
   link_args: gc_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-runner-env',
@@ -5145,6 +5319,7 @@ exe = executable(
   link_with: [test_spawn_objects],
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-xvfb-lifecycle',
@@ -5176,6 +5351,7 @@ exe = executable(
     '-DPLUGIN_DIR="/nonexistent"',
   ],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-outputplugin', test_runner,
@@ -5198,6 +5374,7 @@ exe = executable(
   ],
   link_with: [libxmms],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-output-pacing', test_runner,
@@ -5230,6 +5407,7 @@ if alsa_dep.found()
     c_args: test_common_c_args + ffs_args,
     link_args: gc_args,
     install: false,
+    build_by_default: false,
   )
   test(
     'test-alsa-volume', test_runner,
@@ -5248,6 +5426,7 @@ if alsa_dep.found()
     dependencies: common_deps + [alsa_include, threads_dep] + m_deps,
     c_args: test_common_c_args,
     install: false,
+    build_by_default: false,
   )
   test(
     'test-alsa-mixer-probe', test_runner,
@@ -5308,6 +5487,7 @@ exe = executable(
     '-DAUDIO_LIBRARY_HAVE_FFAUDIO=' + (have_ffaudio ? '1' : '0'),
   ],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-audio-library',
@@ -5374,6 +5554,7 @@ if have_ffaudio
       '-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"',
     ],
     install: false,
+    build_by_default: false,
   )
   test(
     'test-ffaudio',
@@ -5407,6 +5588,7 @@ if have_ffaudio
     link_with: libxmms,
     c_args: test_common_c_args,
     install: false,
+    build_by_default: false,
   )
   test(
     'test-ffaudio-format-policy',
@@ -5489,6 +5671,7 @@ if have_ffaudio
       '-Wl,--export-dynamic-symbol=widget_connect_key',
     ],
     install: false,
+    build_by_default: false,
   )
   test(
     'test-ffaudio-playlist',
@@ -5528,6 +5711,7 @@ if have_ffaudio
       '-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"',
     ],
     install: false,
+    build_by_default: false,
   )
   test(
     'test-ffaudio-bounded',
@@ -5582,6 +5766,7 @@ if have_ffaudio
       '-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"',
     ],
     install: false,
+    build_by_default: false,
   )
   test(
     'test-ffaudio-network',
@@ -5621,6 +5806,7 @@ if have_ffaudio
       '-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"',
     ],
     install: false,
+    build_by_default: false,
   )
   test(
     'test-ffaudio-variations',
@@ -5658,6 +5844,7 @@ if have_ffaudio
     link_args: ['-Wl,--no-as-needed'],
     c_args: audio_output_c_args,
     install: false,
+    build_by_default: false,
   )
   test(
     'test-audio-output',
@@ -5688,6 +5875,7 @@ if have_ffmpeg
     dependencies: common_deps + m_deps,
     c_args: test_common_c_args,
     install: false,
+    build_by_default: false,
   )
   test(
     'test-audio-fixtures',
@@ -5729,6 +5917,7 @@ if have_ffaudio and have_oggvorbis_comments
       '-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"',
     ],
     install: false,
+    build_by_default: false,
   )
   test(
     'test-vorbis-fileinfo-async',
@@ -5770,6 +5959,7 @@ if have_oggvorbis_comments and have_ffmpeg
     link_with: libxmms,
     c_args: test_common_c_args,
     install: false,
+    build_by_default: false,
   )
   test(
     'test-vorbis-comments',
@@ -5821,6 +6011,7 @@ if have_ffaudio
       '-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"',
     ] + (have_oggvorbis_comments ? ['-DHAVE_VORBIS_EDITOR=1'] : []),
     install: false,
+    build_by_default: false,
   )
   test(
     'test-ffaudio-file-info',
@@ -5856,6 +6047,7 @@ if have_ffaudio
       '-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"',
     ],
     install: false,
+    build_by_default: false,
   )
   test(
     'test-ffaudio-configure',
@@ -5910,6 +6102,7 @@ if have_ffaudio
       '-Wl,--export-dynamic-symbol=xmms_get_gentitle_format',
     ],
     install: false,
+    build_by_default: false,
   )
   test(
     'test-ffaudio-ownership',
@@ -5949,6 +6142,7 @@ if have_ffmpeg
       '-DBUILD_PLUGIN_DIR="' + build_root + '"',
     ],
     install: false,
+    build_by_default: false,
   )
   test(
     'test-audio-tags', test_runner,
@@ -5985,6 +6179,7 @@ if have_ffmpeg
       '-DBUILD_PLUGIN_DIR="' + build_root + '"',
     ],
     install: false,
+    build_by_default: false,
   )
   test(
     'test-audio-artwork', test_runner,
@@ -6025,6 +6220,7 @@ foreach name : ['test-ffmpeg-probe', 'test-ffmpeg-decoder']
       link_with: probe_test ? [libxmms] : [],
       c_args: test_common_c_args,
       install: false,
+      build_by_default: false,
     )
     test(
       name,
@@ -6061,6 +6257,7 @@ if have_ffmpeg
     link_with: libxmms,
     c_args: test_common_c_args,
     install: false,
+    build_by_default: false,
   )
   test(
     'test-audio-stress',
@@ -6110,6 +6307,7 @@ if have_ffmpeg
       '-DFFAUDIO_MODULE="' + (have_ffaudio ? ffaudio_plugin.full_path() : '') + '"',
     ],
     install: false,
+    build_by_default: false,
   )
   test(
     'test-audio-sanitizer',
@@ -6142,6 +6340,7 @@ exe = executable(
   export_dynamic: true,
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-input-plugin', test_runner,
@@ -6170,6 +6369,7 @@ exe = executable(
     '-DFIXTURE_EQ_LEGACY_MODULE="' + fixture_eq_legacy_plugin.full_path() + '"',
   ],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-input-eq-db',
@@ -6194,6 +6394,7 @@ exe = executable(
   c_args: test_common_c_args + ffs_args,
   link_args: gc_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-id3-edit',
@@ -6213,6 +6414,7 @@ exe = executable(
   dependencies: common_deps + [x11_dep],
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-hidpi-scale', test_runner,
@@ -6227,6 +6429,7 @@ exe = executable(
   dependencies: common_deps,
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-charset-repair', test_runner,
@@ -6274,6 +6477,7 @@ exe = executable(
   c_args: test_common_c_args + ffs_args + ['-DXMMS_PLAYLIST_PERSIST_TEST_HOOK'],
   link_args: gc_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-playlist-model', test_runner,
@@ -6308,6 +6512,7 @@ exe = executable(
   c_args: test_common_c_args + ffs_args,
   link_args: gc_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-playlist-identity',
@@ -6327,6 +6532,7 @@ exe = executable(
   dependencies: common_deps,
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-text-filter', test_runner,
@@ -6346,6 +6552,7 @@ exe = executable(
   dependencies: common_deps,
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-jtf-search', test_runner,
@@ -6368,6 +6575,7 @@ exe = executable(
   c_args: test_common_c_args + have_config,
   link_with: [test_ctrlproto_objects],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-ctrlproto', test_runner,
@@ -6382,6 +6590,7 @@ exe = executable(
   dependencies: common_deps,
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-disk-writer-naming', test_runner,
@@ -6411,6 +6620,7 @@ exe = executable(
   c_args: test_common_c_args + ffs_args,
   link_args: gc_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-vis-redraw', test_runner,
@@ -6427,6 +6637,7 @@ exe = executable(
   export_dynamic: true,
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 test(
   'test-plugin-config-saves',
@@ -6456,6 +6667,7 @@ exe = executable(
   export_dynamic: true,
   c_args: test_common_c_args,
   install: false,
+  build_by_default: false,
 )
 if have_alsa
   test(
@@ -6547,6 +6759,7 @@ exe = executable(
   ],
   link_with: [libxmms, test_spawn_objects],
   install: false,
+  build_by_default: false,
 )
 test(
   'test-blur-scope-render', test_runner,
