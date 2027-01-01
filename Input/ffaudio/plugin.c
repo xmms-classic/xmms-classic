@@ -99,7 +99,7 @@ static void ffaudio_write(const FfPcm *pcm)
 			const float *src = pcm->fsamples + offset / sizeof(gint16);
 			ffaudio_quantize(src, ffaudio_vis_buffer, count);
 			vis_data = ffaudio_vis_buffer;
-			if (equalizer.active)
+			if (equalizer.active && !equalizer.bypass)
 			{
 				memcpy(ffaudio_eq_buffer, src,
 				       count * sizeof(float));
@@ -118,7 +118,7 @@ static void ffaudio_write(const FfPcm *pcm)
 			vis_data = (const gint16 *)((const guint8 *)pcm->samples +
 						    offset);
 			out_data = vis_data;
-			if (equalizer.active)
+			if (equalizer.active && !equalizer.bypass)
 			{
 				for (int i = 0; i < count; i++)
 					ffaudio_eq_buffer[i] =

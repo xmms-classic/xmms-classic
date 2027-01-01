@@ -148,6 +148,7 @@
       "test-eq-state",
       "test-jtf-search",
       "test-text-filter",
+      "test-title-scroll",
       "test-util-header",
       "test-vis-frame",
       "test-xentry",
@@ -2304,11 +2305,13 @@
         "/ffaudio/eq-db-extension",
         "/ffaudio/mp3/eq-response",
         "/ffaudio/mp3/eq-channel-isolation",
+        "/ffaudio/mp3/eq-zero-band-skip",
         "/ffaudio/eq/native-gains",
         "/ffaudio/eq/native-clipping",
         "/ffaudio/eq/native-bounds-rates",
         "/ffaudio/eq/native-channel-isolation",
         "/ffaudio/eq/legacy-callback-parity",
+        "/ffaudio/eq/mixed-zero-band-parity",
         "/ffaudio/eq/band-output",
         "/ffaudio/vorbis/equalizer-mono-bypass",
         "/ffaudio/vorbis/variations",
@@ -4614,6 +4617,21 @@
         "/text/handles-null",
         "/text/leaves-other-text-untouched"
       ]
+    },
+    "test-title-scroll": {
+      "suites": [
+        "ui",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/title-scroll/cadence-constants",
+        "/title-scroll/fit-and-visibility-gating",
+        "/title-scroll/free-stops-timer",
+        "/title-scroll/scroll-disabled-and-drag",
+        "/title-scroll/smooth-and-non-smooth-steps"
+      ],
+      "exact_cases": true
     },
     "test-two-core-launch": {
       "suites": [

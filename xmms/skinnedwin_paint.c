@@ -128,7 +128,7 @@ static void sw_widget_dirty(void *widget)
 	Widget *w = widget;
 	SkinnedWindow *sw = w->owner;
 
-	if (!w->visible || !sw || !sw->area)
+	if (!w->visible || !w->owner_visible || !sw || !sw->area)
 		return;
 	if (sw->tick_id)
 		sw->tick_again = TRUE;
@@ -143,6 +143,7 @@ static void sw_map_cb(GtkWidget * widget, gpointer data)
 	(void) widget;
 	sw->force_pending = FALSE;
 	sw->tick_again = FALSE;
+	widget_list_set_owner_visible(*sw->spec->widgets, TRUE);
 	skinnedwin_draw(sw, TRUE);
 }
 
@@ -151,6 +152,7 @@ static void sw_unmap_cb(GtkWidget * widget, gpointer data)
 	SkinnedWindow *sw = data;
 
 	(void) widget;
+	widget_list_set_owner_visible(*sw->spec->widgets, FALSE);
 	if (sw->tick_id && sw->area)
 		gtk_widget_remove_tick_callback(sw->area, sw->tick_id);
 	sw->tick_id = 0;
@@ -167,6 +169,7 @@ void skinnedwin_paint_init(SkinnedWindow * sw)
 
 void skinnedwin_paint_reset(SkinnedWindow * sw)
 {
+	widget_list_set_owner_visible(*sw->spec->widgets, FALSE);
 	if (sw->tick_id && sw->area)
 		gtk_widget_remove_tick_callback(sw->area, sw->tick_id);
 	sw->tick_id = 0;

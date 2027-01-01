@@ -3,7 +3,7 @@
   "ticket": "xmms-classic-tzkp.1.2",
   "basis": "meson introspect --tests (configured build) joined with tests/expected-inventory.json by test name",
   "summary": {
-    "native": 196,
+    "native": 197,
     "pytest": 41,
     "split": 0
   },
@@ -3053,6 +3053,21 @@
       "flags": [],
       "classification": "native",
       "reason": "In-process GLib unit test of core structures, config or state machines with fakes; native ownership and lifetime coverage.",
+      "batch": ""
+    },
+    {
+      "name": "test-title-scroll",
+      "target": "build/classify/tests/test-title-scroll",
+      "kind": "binary",
+      "suites": [
+        "ui",
+        "unit"
+      ],
+      "policy": "required",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "In-process GTK-less widget timer lifecycle, visibility gating and scroll step assertions; widget internals stay native.",
       "batch": ""
     },
     {

@@ -169,11 +169,18 @@ frequency is `bin × sample_rate / 1152` (half that spacing for band 0), or the
 nominal octave frequency when no rate is known; the host reads it through a
 synchronized snapshot callback. Only Layer III uses this path.
 
-The FFmpeg input applies preamp as `10^(dB/20)` and cascades ten Q=1 peaking
-filters at 31.25, 62.5, 125, 250, 500, 1000, 2000, 4000, 8000 and 16000 Hz,
-bypassing a band at zero dB or at or above half the sample rate. Each channel
-has independent filter history. The legacy callback converts legacy controls
-to dB and uses the same path, preserving older hosts.
+The FFmpeg input applies preamp as `10^(dB/20)` and cascades the Q=1 peaking
+filters at 31.25, 62.5, 125, 250, 500, 1000, 2000, 4000, 8000 and 16000 Hz
+whose band is nonzero and below half the sample rate. Zero-dB and
+above-Nyquist bands are recorded as identity coefficients but omitted from the
+per-sample active-band loop, so flat or partly flat curves produce the same PCM
+without running identity filters. Each channel has independent filter history.
+A curve with no active bands and unity preamp returns from the processor
+unchanged, and the FFmpeg write path skips its equalizer copy and quantization
+for that flat unity case. A nonzero preamp with no active bands still scales
+samples through the processor. The legacy callback converts legacy controls to
+dB and uses the same path, preserving older hosts. The measured flat-active
+result is in [the zero-dB band skip report](../measurements/2027-01-01-eq-zero-band-skip.md).
 
 The equalizer slider travels 50 pixels at 0.48 dB per pixel, snaps drag
 positions 24–26 to 0 dB, preserves the pointer's grab offset and rounds only
@@ -320,6 +327,7 @@ are registered in `tests/meson.build` and `tests/expected-inventory.json`.
 | Integration suite (debug profile) | `meson test -C build/debug --no-rebuild --suite integration --print-errorlogs` | Passed 74, failed 0, skipped 9 (the documented opt-in ffaudio and Vorbis tests disabled in the debug profile) |
 | FFmpeg-enabled profile build and fast audio suite | `sh tools/ffmpeg-build-check.sh enabled build/audio-enabled 8` | Build passed; `audio-fast` passed 19, failed 0, skipped 1 (`test-vorbis-comments`: host lacks libvorbis development files). Strict `check-ffmpeg-results.py enabled --require-suite audio-fast` reported only the local Vorbis gap: that skip and the Vorbis-only `/ffaudio/vorbis/replaygain-legacy-parity` case. After updating `tests/expected-inventory.json`, all equalizer cases reported as executed were accepted. |
 | FFmpeg-enabled focused equalizer, migration, ABI, socket and pixel tests | `meson test -C build/audio-enabled --no-rebuild --print-errorlogs test-ffaudio test-input-eq-db test-controlsocket-eq test-eq-store-migration test-eq-state test-eq-display test-eq-winamp-codec test-eq-winamp-defaults test-equalizer-presets test-equalizer-window test-golden-parity test-keyboard-shortcuts` | Passed 12/12, including all 1×/2×/3× normal and shaded equalizer golden captures, FFmpeg/mpg123 native and legacy EQ response cases, and isolated-profile migration tests |
+| Zero-dB band skip | `just test test-ffaudio`; before/after `tools/measure-playback.py`, `tools/bench-input.py` | Passed; new zero-band and mixed-curve parity cases pass; flat-active ffaudio thread runtime fell from 63.1 to 37.9 ms and unpaced flat-curve decode from 128.6 to 40.9 ms with identical PCM hashes; see [the zero-dB band skip report](../measurements/2027-01-01-eq-zero-band-skip.md). |
 | Decoder benchmark | `python3 tools/bench-input.py fixtures --dir build/input-bench/fixtures`; `python3 tools/bench-input.py run --plugin-dir build/audio-enabled/plugins/Input --fixtures build/input-bench/fixtures --modules mpg123 --fixtures-for mp3 --modes unpaced,paced --processing both --reps 7 --paced-reps 3 --out build/input-bench/eq4`; network modes separately | Unpaced, paced, network startup and network stall passed and stayed in the legacy baseline range; the original seek workload failed during warm-up on an unchanged input-harness visualizer assertion, recorded in [`docs/measurements/2026-12-29-equalizer-db.md`](../measurements/2026-12-29-equalizer-db.md). The benchmark now disables that visualizer check for its discarding sink; the integrated seek, legacy/native curve and stereo-fix measurements are in [`docs/measurements/2026-12-31-ffaudio-performance.md`](../measurements/2026-12-31-ffaudio-performance.md). |
 | Documentation and guards | `sh tools/ci-steps.sh encoding-guard`, `comment-ratio-guard`, `file-length-guard`; `just checks-for-diff origin/main`; `just lint` | Guards passed; `just checks-for-diff` reported player scope and the focused checks above; `just lint` passed Cppcheck 2.21.0, changed-code Meson formatting and Justfile formatting while skipping uninstalled optional tools |
 

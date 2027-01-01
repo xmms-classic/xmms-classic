@@ -14,7 +14,10 @@ typedef struct
 typedef struct
 {
 	gboolean active;
+	gboolean bypass;
 	int rate;
+	guint8 active_count;
+	guint8 active_band[FFAUDIO_EQ_BANDS];
 	double preamp;
 	FfBiquad band[2][FFAUDIO_EQ_BANDS];
 } FfEqualizer;
