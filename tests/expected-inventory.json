@@ -672,6 +672,8 @@
         "/alsa-volume/short-tail-holds-position",
         "/alsa-volume/soft-volume-at-device-write",
         "/alsa-volume/stale-fallback-holds-position",
+        "/alsa-volume/stale-gone-unknown-recheck",
+        "/alsa-volume/busy-recheck-progress",
         "/alsa-volume/busy-pause-recovery",
         "/alsa-volume/stale-gone-write-reports-busy",
         "/alsa-volume/stale-gone-write-reports-busy-ebadfd",

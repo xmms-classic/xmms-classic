@@ -36,6 +36,7 @@ struct output_core
 	gboolean transfer_pending;
 	int busy_count;
 	int busy_used;
+	int busy_recheck;
 	pthread_mutex_t state_lock;
 	pthread_mutex_t pause_lock;
 	gboolean prebuffer;

@@ -20,6 +20,26 @@
 
 #define BUSY_LIMIT 500
 
+/* Keep the write recheck private to this transfer. Position queries
+ * must always sample the device themselves. */
+int output_core_write_busy(output_core *core, int used)
+{
+	pthread_mutex_lock(&core->state_lock);
+	core->busy_recheck = used;
+	pthread_mutex_unlock(&core->state_lock);
+	return OUTPUT_CORE_WRITE_BUSY;
+}
+
+static void observe_busy_depth_locked(output_core *core, int used)
+{
+	if (used >= 0 && (core->busy_used < 0 || used < core->busy_used))
+	{
+		if (core->busy_used >= 0)
+			core->busy_count = 0;
+		core->busy_used = used;
+	}
+}
+
 static void handle_busy(output_core *core)
 {
 	int used = core->ops->device_buffer_used ?
@@ -30,12 +50,8 @@ static void handle_busy(output_core *core)
 	core->transfer_pending = FALSE;
 	if (!core->busy_count)
 		core->busy_used = -1;
-	if (used >= 0 && (core->busy_used < 0 || used < core->busy_used))
-	{
-		if (core->busy_used >= 0)
-			core->busy_count = 0;
-		core->busy_used = used;
-	}
+	observe_busy_depth_locked(core, core->busy_recheck);
+	observe_busy_depth_locked(core, used);
 	stalled = ++core->busy_count >= BUSY_LIMIT && core->flush == -1;
 	pthread_mutex_unlock(&core->state_lock);
 	if (stalled && output_core_is_going(core))
@@ -54,6 +70,7 @@ static gboolean read_chunk(output_core *core, int budget)
 		pthread_mutex_lock(&core->state_lock);
 		rd = core->rd_index;
 		span = MIN(budget, core->buffer_size - rd);
+		core->busy_recheck = -1;
 		core->transfer_pending = TRUE;
 		pthread_mutex_unlock(&core->state_lock);
 

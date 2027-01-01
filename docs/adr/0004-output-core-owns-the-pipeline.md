@@ -94,22 +94,24 @@ with audio still queued or in flight the report stays an unknown estimate
 until the failure is published. That publication does not wait for the
 device to become writable on its own: the adapter reports ready for the
 explicit dead states, and it remembers a terminal delay error (`-ENODEV`
-or `-EBADFD`) so the wait reports ready and the next failing write
-publishes the failure instead of the worker polling a Running device that
-will never drain. A usable delay measurement clears the remembered
-error, whether sampled for position, drain startup or a write recheck.
-After a zero-byte `-EAGAIN`, ALSA reports busy if the recheck leaves the
-PCM Running with no terminal result or remembered error. A transient
-query error or negative delay alone leaves the queue depth unknown.
+or `-EBADFD`) so the wait reports ready and the worker retries the write.
+A usable delay measurement clears the remembered error. After a zero-byte
+`-EAGAIN`, ALSA reports failure if the current recheck detects a terminal
+error or the PCM has left Running. Otherwise it reports busy. A transient
+query error or negative delay leaves the queue depth unknown and preserves
+the remembered error for the next wait.
 
 The pump keeps the ring bytes queued. After 500 busy writes without
 progress it publishes failure (`-2`). At the 10 ms retry interval this
 allows about five seconds of continuous false readiness. Synchronous
 drain uses the same retry interval when the pump makes no progress.
-A successful write or a new low in measured device queue depth resets
-the count. Unknown measurements preserve the previous low. Flush and
-pause transitions reset the count, and the paused pump skips polling
-and writing even if hardware still reports Running.
+A successful write clears the count and the previous low. For each busy
+write the pump considers the ALSA write recheck first, then its own device
+query. The first usable queue depth sets the baseline. Each lower depth
+resets the count before the pump counts the current attempt. An unknown
+measurement leaves the low unchanged, even when it follows a new low in
+the same attempt. Flush and pause transitions reset the count. The paused
+pump skips polling and writing even if hardware still reports Running.
 
 The same last accepted position answers a query whose retries are exhausted, so a
 write blocked inside the device never spins the query. Every return path revalidates the core status: the entry check,
