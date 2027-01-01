@@ -5170,6 +5170,7 @@ if alsa_dep.found()
     files(
       'test-alsa-volume.c',
       '../Output/alsa/mixer.c',
+      '../Output/alsa/pcm.c',
       '../Output/core/output_core.c',
       '../Output/core/output_convert.c',
       '../Output/core/output_pump.c',

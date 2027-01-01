@@ -18,6 +18,9 @@ typedef struct
 	int start_failures;
 	gboolean always_writable;
 	gboolean block_writes;
+	/* Model hardware poll behavior: an underrun reports POLLERR
+	 * without POLLOUT instead of write readiness. */
+	gboolean poll_err_in_xrun;
 	int delay_errno;
 	int delay_errno_once;
 	int delay_frames;

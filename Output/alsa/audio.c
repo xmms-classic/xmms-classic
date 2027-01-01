@@ -346,13 +346,12 @@ static gboolean alsa_wait_writable(void *ctx, int timeout_us)
 	pthread_mutex_lock(&alsa_mutex);
 	if (!alsa_pcm)
 		goto out;
-	/* Bypass polling for dead states or a remembered error. The
-	   write rechecks whether the device has recovered. */
-	if (alsa_gone ||
-	    snd_pcm_state(alsa_pcm) == SND_PCM_STATE_PREPARED ||
+	/* Bypass polling for underruns, dead states and a remembered
+	   error: the write rechecks whether the device has recovered. */
+	if (alsa_gone || snd_pcm_state(alsa_pcm) == SND_PCM_STATE_PREPARED ||
 	    snd_pcm_state(alsa_pcm) == SND_PCM_STATE_SETUP ||
-	    snd_pcm_state(alsa_pcm) == SND_PCM_STATE_DISCONNECTED)
-	{
+	    snd_pcm_state(alsa_pcm) == SND_PCM_STATE_XRUN ||
+	    snd_pcm_state(alsa_pcm) == SND_PCM_STATE_DISCONNECTED) {
 		ready = TRUE;
 		goto out;
 	}

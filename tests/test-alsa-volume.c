@@ -12,18 +12,6 @@ static void (*alsa_after_snapshot_hook)(void);
 #include "../Output/alsa/audio.c"
 #include "../Output/core/output_core_internal.h"
 
-snd_pcm_t *alsa_pcm;
-snd_output_t *alsa_logs;
-int alsa_hw_buffer_size, alsa_hw_period_size;
-int alsa_hw_buffer_size_in, alsa_hw_period_size_in;
-struct snd_format *alsa_inputf;
-struct snd_format *alsa_effectf;
-struct snd_format *alsa_outputf;
-gboolean alsa_can_pause;
-convert_func_t alsa_convert_func;
-convert_channel_func_t alsa_stereo_convert_func;
-convert_freq_func_t alsa_frequency_convert_func;
-
 static guint8 written_audio[4096];
 static int written_audio_len;
 static AlsaThresholdDevice *threshold_device;
@@ -39,6 +27,7 @@ void xmms_usleep(gint usec)
 #include "alsa-eof-tests.h"
 #include "alsa-loss-tests.h"
 #include "alsa-recovery-tests.h"
+#include "alsa-underrun-tests.h"
 
 snd_pcm_sframes_t snd_pcm_bytes_to_frames(snd_pcm_t *pcm, ssize_t bytes)
 {
@@ -66,10 +55,13 @@ snd_pcm_sframes_t snd_pcm_writei(snd_pcm_t *pcm, const void *buffer,
 		if (accepted <= 0)
 		{
 			/* A blocking device with no room cannot accept now;
-			   a wrong-state device reports EBADFD. */
+			   an underrun device reports EPIPE and a wrong-state
+			   device reports EBADFD. */
 			if (threshold_device->state == SND_PCM_STATE_PREPARED ||
 			    threshold_device->state == SND_PCM_STATE_RUNNING)
 				return -EAGAIN;
+			if (threshold_device->state == SND_PCM_STATE_XRUN)
+				return -EPIPE;
 			return -EBADFD;
 		}
 		return accepted / threshold_device->frame_bytes;
@@ -81,9 +73,10 @@ snd_pcm_sframes_t snd_pcm_writei(snd_pcm_t *pcm, const void *buffer,
 	return size;
 }
 
-int alsa_handle_error(int err)
+int snd_pcm_close(snd_pcm_t *pcm)
 {
-	return err;
+	(void)pcm;
+	return 0;
 }
 
 #include "alsa-resume-tests.h"
@@ -172,6 +165,17 @@ static gboolean threshold_poll_writable(void)
 		 threshold_device->queued_bytes < threshold_device->buffer_bytes);
 }
 
+static gboolean threshold_poll_events(unsigned short *revents)
+{
+	if (threshold_device && threshold_device->poll_err_in_xrun &&
+	    threshold_device->state == SND_PCM_STATE_XRUN) {
+		*revents = POLLERR;
+		return TRUE;
+	}
+	*revents = threshold_poll_writable() ? POLLOUT : 0;
+	return threshold_poll_writable();
+}
+
 int snd_pcm_poll_descriptors(snd_pcm_t *pcm, struct pollfd *pfds,
 			     unsigned int nfds)
 {
@@ -192,17 +196,19 @@ int snd_pcm_poll_descriptors_revents(snd_pcm_t *pcm, struct pollfd *pfds,
 	(void) pcm;
 	(void) pfds;
 	(void) nfds;
-	*revents = threshold_poll_writable() ? POLLOUT : 0;
+	threshold_poll_events(revents);
 	return 0;
 }
 
-/* A blocking device reports POLLOUT only while it has queue room. */
+/* A blocking device reports POLLOUT only while it has queue room; a
+ * hardware device signals an underrun with POLLERR instead. */
 int poll(struct pollfd *fds, nfds_t nfds, int timeout)
 {
+	unsigned short revents = 0;
+
 	(void) timeout;
-	if (nfds > 0 && threshold_poll_writable())
-	{
-		fds[0].revents = POLLOUT;
+	if (nfds > 0 && threshold_poll_events(&revents)) {
+		fds[0].revents = (short)revents;
 		return 1;
 	}
 	return 0;
@@ -449,6 +455,10 @@ int main(int argc, char **argv)
 			test_negative_delay_stays_unknown);
 	g_test_add_func("/alsa-volume/threshold-transient-delay-start",
 			test_threshold_transient_delay_start);
+	g_test_add_func("/alsa-volume/volume-step-underrun-recovers-without-loss",
+			test_volume_step_underrun_recovers_without_loss);
+	g_test_add_func("/alsa-volume/underrun-poll-error-still-recovers",
+			test_underrun_poll_error_still_recovers);
 
 	return g_test_run();
 }
