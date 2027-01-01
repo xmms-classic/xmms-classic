@@ -49,7 +49,7 @@ Native retention criteria:
 - Sanitizer and Valgrind internals.
 - Build, lint, runner and packaging tooling contracts.
 
-Summary: native 195, pytest 40, split 0, total 235.
+Summary: native 196, pytest 39, split 0, total 235.
 
 ## Known verification gaps
 
@@ -154,7 +154,7 @@ before closing the batch.
 | `test-ci-wait` | tests/test-ci-wait.sh | portability unit | required | --timeout 290 | native | tooling contract | - |
 | `test-cleanup-legacy-autotools` | tests/test-cleanup-legacy-autotools.sh | integration | required | --timeout 290 | native | tooling contract | - |
 | `test-cleanup-merged` | tests/test-cleanup-merged.sh | integration | required | --timeout 290 | native | tooling contract | - |
-| `test-cmdline-launch` | tests/test-cmdline-launch | integration ui | required | - | pytest | black-box launch/CLI | B1 |
+| `test-cmdline-launch` | tests/test-cmdline-launch | integration ui | required | - | native | reduced native cases: deny-self-socket playback check and playqueue assertions | - |
 | `test-cmdline-local` | tests/test-cmdline-local | unit | required | - | native | in-process core unit | - |
 | `test-comment-guard` | tests/test-comment-guard.sh | portability unit | required | - | native | tooling contract | - |
 | `test-config-eq` | tests/test-config-eq | unit | required | - | native | in-process core unit | - |

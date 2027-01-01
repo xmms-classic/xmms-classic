@@ -3,8 +3,8 @@
   "ticket": "xmms-classic-tzkp.1.2",
   "basis": "meson introspect --tests (configured build) joined with tests/expected-inventory.json by test name",
   "summary": {
-    "native": 195,
-    "pytest": 40,
+    "native": 196,
+    "pytest": 39,
     "split": 0
   },
   "native_retention": [
@@ -574,9 +574,9 @@
       "policy": "required",
       "timeout": 180,
       "flags": [],
-      "classification": "pytest",
-      "reason": "Black-box launch and CLI scenario observable from the spawned player process, its files and the control socket; moves to pytest.",
-      "batch": "B1"
+      "classification": "native",
+      "reason": "Reduced native cases: deny-self-socket playback check and playqueue assertions observe state a subprocess helper cannot reach.",
+      "batch": "-"
     },
     {
       "name": "test-cmdline-local",
