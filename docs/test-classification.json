@@ -3,8 +3,8 @@
   "ticket": "xmms-classic-tzkp.1.2",
   "basis": "meson introspect --tests (configured build) joined with tests/expected-inventory.json by test name",
   "summary": {
-    "native": 166,
-    "pytest": 63,
+    "native": 172,
+    "pytest": 57,
     "split": 2
   },
   "native_retention": [
@@ -1259,7 +1259,7 @@
     },
     {
       "name": "test-eq-presets-popup",
-      "target": "build/classify/tests/test-eq-presets-popup",
+      "target": "tests/pytest/test_eq_presets_popup.py",
       "kind": "binary",
       "suites": [
         "integration",
@@ -1267,9 +1267,11 @@
       ],
       "policy": "required",
       "timeout": 180,
-      "flags": [],
+      "flags": [
+        "--xvfb"
+      ],
       "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; moves to pytest.",
       "batch": "B3"
     },
     {
@@ -1628,9 +1630,9 @@
       "flags": [
         "--xvfb"
       ],
-      "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
-      "batch": "B3"
+      "classification": "native",
+      "reason": "In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native.",
+      "batch": ""
     },
     {
       "name": "test-first-drag-e2e",
@@ -1873,7 +1875,7 @@
     },
     {
       "name": "test-jtf-search-ui",
-      "target": "build/classify/tests/test-jtf-search-ui",
+      "target": "tests/pytest/test_jtf_search_ui.py",
       "kind": "binary",
       "suites": [
         "integration",
@@ -1881,14 +1883,16 @@
       ],
       "policy": "required",
       "timeout": 180,
-      "flags": [],
+      "flags": [
+        "--xvfb"
+      ],
       "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; moves to pytest.",
       "batch": "B3"
     },
     {
       "name": "test-jtf-search-ui-representative",
-      "target": "build/classify/tests/test-jtf-search-ui",
+      "target": "tests/pytest/test_jtf_search_ui_representative.py",
       "kind": "binary",
       "suites": [
         "integration",
@@ -1896,14 +1900,16 @@
       ],
       "policy": "required",
       "timeout": 180,
-      "flags": [],
+      "flags": [
+        "--xvfb"
+      ],
       "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; moves to pytest.",
       "batch": "B3"
     },
     {
       "name": "test-keyboard-shortcuts",
-      "target": "build/classify/tests/test-keyboard-shortcuts",
+      "target": "tests/pytest/test_keyboard_shortcuts.py",
       "kind": "binary",
       "suites": [
         "integration",
@@ -1915,7 +1921,7 @@
         "--xvfb"
       ],
       "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; moves to pytest.",
       "batch": "B3"
     },
     {
@@ -1945,9 +1951,9 @@
       "flags": [
         "--xvfb"
       ],
-      "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
-      "batch": "B3"
+      "classification": "native",
+      "reason": "In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native.",
+      "batch": ""
     },
     {
       "name": "test-menu-flyout-edge",
@@ -1961,9 +1967,9 @@
       "flags": [
         "--xvfb"
       ],
-      "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
-      "batch": "B3"
+      "classification": "native",
+      "reason": "In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native.",
+      "batch": ""
     },
     {
       "name": "test-menu-popup",
@@ -1977,9 +1983,9 @@
       "flags": [
         "--xvfb"
       ],
-      "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
-      "batch": "B3"
+      "classification": "native",
+      "reason": "In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native.",
+      "batch": ""
     },
     {
       "name": "test-opengl-quit",
@@ -2450,7 +2456,7 @@
     },
     {
       "name": "test-popup-interaction",
-      "target": "build/classify/tests/test-popup-interaction",
+      "target": "tests/pytest/test_popup_interaction.py",
       "kind": "binary",
       "suites": [
         "integration",
@@ -2459,9 +2465,11 @@
       ],
       "policy": "required",
       "timeout": 180,
-      "flags": [],
+      "flags": [
+        "--xvfb"
+      ],
       "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; moves to pytest.",
       "batch": "B3"
     },
     {
@@ -2476,9 +2484,9 @@
       "flags": [
         "--xvfb"
       ],
-      "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
-      "batch": "B3"
+      "classification": "native",
+      "reason": "In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native.",
+      "batch": ""
     },
     {
       "name": "test-prefplugin",
@@ -2876,7 +2884,7 @@
     },
     {
       "name": "test-save-dialog",
-      "target": "build/classify/tests/test-save-dialog",
+      "target": "tests/pytest/test_save_dialog.py",
       "kind": "binary",
       "suites": [
         "integration",
@@ -2884,9 +2892,11 @@
       ],
       "policy": "required",
       "timeout": 180,
-      "flags": [],
+      "flags": [
+        "--xvfb"
+      ],
       "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
+      "reason": "Black-box UI workflow observable through spawned player windows, X input and files; moves to pytest.",
       "batch": "B3"
     },
     {
@@ -3402,9 +3412,9 @@
       "flags": [
         "--xvfb"
       ],
-      "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
-      "batch": "B3"
+      "classification": "native",
+      "reason": "In-process GTK window and mock portal state assertions; widget internals and GTK threading stay native.",
+      "batch": ""
     },
     {
       "name": "test-visclient",
