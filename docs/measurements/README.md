@@ -85,6 +85,11 @@ gating the ~30 Hz in-process visualizer timer; the committed summary is
 before/after `Output/core` worker CPU and wakeups for `xmms-classic-4q1l.2`
 using a paced `core_sink` output plugin; its committed tool summaries are
 `2027-01-01-output-wait-before.json` and `2027-01-01-output-wait-after.json`.
+[Title-scroll visibility and cadence](2027-01-02-title-scroll.md) records
+long-title main-thread CPU, context switches and `input.draw`/`input.paint`
+counts before and after gating the scroll timer and slowing smooth steps; its
+tool summaries are `2027-01-02-title-scroll-before.json` and
+`2027-01-02-title-scroll-after.json`.
 
 [Equalizer decibel migration](2026-12-29-equalizer-db.md) compares mpg123
 with and without equalization against the historical input benchmark after
