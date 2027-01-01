@@ -4133,8 +4133,9 @@
         }
       ],
       "required_cases": [
-        "/prefs-preset-live/settings-persist"
-      ]
+        "/prefs/preset/live/settings/persist"
+      ],
+      "exact_cases": true
     },
     "test-prefsclient": {
       "suites": [

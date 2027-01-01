@@ -3,8 +3,8 @@
   "ticket": "xmms-classic-tzkp.1.2",
   "basis": "meson introspect --tests (configured build) joined with tests/expected-inventory.json by test name",
   "summary": {
-    "native": 183,
-    "pytest": 52,
+    "native": 191,
+    "pytest": 44,
     "split": 0
   },
   "native_retention": [
@@ -101,7 +101,7 @@
         "test-vis-window-keep-awake"
       ],
       "rationale": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
-      "start": "tests/ for test-save-dialog and siblings; new pytest files under tests/pytest/b3-*/",
+      "start": "tests/pytest/test_prefs_preset_live.py moves the live preset case; tests/test-prefplugin*, test-prefs-general-reload and test-plugin-config-saves* stay native after source review (in-process widget, callbacks, plugin ABI and byte-exact audio).",
       "verify": "run the new pytest files directly with python3 -m pytest (no uv); then meson test -C build/<profile> for the retained native selection of the touched areas; sh tools/ci-steps.sh meson-test build/ci full before batch close"
     },
     {
@@ -2343,9 +2343,9 @@
       "flags": [
         "--xvfb"
       ],
-      "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
-      "batch": "B3"
+      "classification": "native",
+      "reason": "In-process plugin ABI test dlopens Output, Effect and Visualization plugins, calls configure/init/write callbacks and asserts byte-exact WAV output and saved config contents; plugin ABI and byte-exact audio stay native.",
+      "batch": ""
     },
     {
       "name": "test-plugin-config-saves-alsa",
@@ -2361,9 +2361,9 @@
         "--xvfb",
         "--require"
       ],
-      "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
-      "batch": "B3"
+      "classification": "native",
+      "reason": "In-process plugin ABI test dlopens the ALSA output plugin, drives its configure dialog and asserts saved config contents with GTK widget state; plugin ABI and widget internals stay native.",
+      "batch": ""
     },
     {
       "name": "test-plugin-config-saves-opengl",
@@ -2379,9 +2379,9 @@
         "--xvfb",
         "--require"
       ],
-      "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
-      "batch": "B3"
+      "classification": "native",
+      "reason": "In-process plugin ABI test dlopens the OpenGL visualization plugin, drives its configure dialog and asserts saved config contents with GTK widget state; plugin ABI and widget internals stay native.",
+      "batch": ""
     },
     {
       "name": "test-plugin-config-writer-guard",
@@ -2495,9 +2495,9 @@
       "flags": [
         "--xvfb"
       ],
-      "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
-      "batch": "B3"
+      "classification": "native",
+      "reason": "In-process GTK preferences page test builds PrefPluginOps with fake callbacks and inspects widget state, selection and commit dispatch; widget internals and callbacks stay native.",
+      "batch": ""
     },
     {
       "name": "test-prefplugin-buttons",
@@ -2511,9 +2511,9 @@
       "flags": [
         "--xvfb"
       ],
-      "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
-      "batch": "B3"
+      "classification": "native",
+      "reason": "In-process GTK preferences page test builds PrefPluginOps callbacks and asserts Configure and About button rendering; widget internals and callbacks stay native.",
+      "batch": ""
     },
     {
       "name": "test-prefplugin-poll",
@@ -2527,9 +2527,9 @@
       "flags": [
         "--xvfb"
       ],
-      "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
-      "batch": "B3"
+      "classification": "native",
+      "reason": "In-process GTK preferences page test drives async poll timers and fake callbacks against prefplugin_page internals; GTK main-context and callback behavior stays native.",
+      "batch": ""
     },
     {
       "name": "test-prefplugin-vis-client",
@@ -2544,9 +2544,9 @@
       "flags": [
         "--xvfb"
       ],
-      "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
-      "batch": "B3"
+      "classification": "native",
+      "reason": "In-process GTK preferences page test builds PrefPluginOps fakes and asserts widget tree, checkbox and shared action dispatch for the visualization section; callbacks and widget internals stay native.",
+      "batch": ""
     },
     {
       "name": "test-prefs-config",
@@ -2589,9 +2589,9 @@
       "flags": [
         "--xvfb"
       ],
-      "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
-      "batch": "B3"
+      "classification": "native",
+      "reason": "In-process GTK preferences page test stubs prefs client with fakes and drives internal reload, poll and state-apply hooks; callbacks and GTK threading stay native.",
+      "batch": ""
     },
     {
       "name": "test-prefs-isolation",
@@ -2642,8 +2642,8 @@
     },
     {
       "name": "test-prefs-preset-live",
-      "target": "build/classify/tests/test-prefs-preset-live",
-      "kind": "binary",
+      "target": "tests/pytest/test_prefs_preset_live.py",
+      "kind": "pytest",
       "suites": [
         "integration",
         "ui"
@@ -2654,7 +2654,7 @@
         "--xvfb"
       ],
       "classification": "pytest",
-      "reason": "XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.",
+      "reason": "Black-box config persistence and equalizer auto-load through the spawned player process, control socket and generated media/config files; moves to pytest.",
       "batch": "B3"
     },
     {

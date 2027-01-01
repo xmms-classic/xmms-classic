@@ -49,7 +49,7 @@ Native retention criteria:
 - Sanitizer and Valgrind internals.
 - Build, lint, runner and packaging tooling contracts.
 
-Summary: native 183, pytest 52, split 0, total 235.
+Summary: native 191, pytest 44, split 0, total 235.
 
 ## Known verification gaps
 
@@ -91,7 +91,7 @@ before closing the batch.
 
 Rationale: XTest-driven shell scenario against real spawned windows over Xvfb; user-observable UI workflow; moves to pytest.
 
-Starting files: `tests/test-save-dialog.*`, `tests/test-popup-interaction.*`, `tests/test-eq-presets-popup.*`, `tests/test-jtf-search-ui.*`, `tests/test-jtf-search-ui-representative.*`, `tests/test-menu-flyout.*`, `tests/test-menu-flyout-edge.*`, `tests/test-menu-popup.*`, `tests/test-popup-position.*`, `tests/test-keyboard-shortcuts.*`, `tests/test-filebrowser.*`, `tests/test-prefplugin.*`, `tests/test-prefplugin-buttons.*`, `tests/test-prefplugin-poll.*`, `tests/test-prefplugin-vis-client.*`, `tests/test-prefs-general-reload.*`, `tests/test-prefs-preset-live.*`, `tests/test-plugin-config-saves.*`, `tests/test-plugin-config-saves-alsa.*`, `tests/test-plugin-config-saves-opengl.*`, `tests/test-vis-window-keep-awake.*`.
+Starting files: `tests/test-save-dialog.*`, `tests/test-popup-interaction.*`, `tests/test-eq-presets-popup.*`, `tests/test-jtf-search-ui.*`, `tests/test-jtf-search-ui-representative.*`, `tests/test-menu-flyout.*`, `tests/test-menu-flyout-edge.*`, `tests/test-menu-popup.*`, `tests/test-popup-position.*`, `tests/test-keyboard-shortcuts.*`, `tests/test-filebrowser.*`, `tests/test-prefs-preset-live.*` (migrated to `tests/pytest/test_prefs_preset_live.py`), `tests/test-vis-window-keep-awake.*`; `tests/test-prefplugin*`, `tests/test-prefs-general-reload.*` and `tests/test-plugin-config-saves*` reclassified native after source review (in-process widget, callbacks, plugin ABI and byte-exact audio).
 
 Verify: run the new pytest files directly with
 `python3 -m pytest tests/pytest` (no uv), then
@@ -266,9 +266,9 @@ before closing the batch.
 | `test-playlist-snap` | 1920x1600x24 | integration ui | optional | --xvfb --geometry | pytest | black-box UI shell | B2 |
 | `test-playlist-wheel` | tests/pytest/test_playlist_wheel.py | integration ui | required | --xvfb | pytest | black-box UI interaction | B5 |
 | `test-playlist-wheel-parity` | tests/test-playlist-wheel | integration pixel ui | required | - | native | byte-exact pixel | B5 |
-| `test-plugin-config-saves` | tests/test-plugin-config-saves | plugins ui | optional | --xvfb | pytest | black-box UI shell | B3 |
-| `test-plugin-config-saves-alsa` | plugins/Output/libALSA.so | plugins ui | optional | --xvfb --require | pytest | black-box UI shell | B3 |
-| `test-plugin-config-saves-opengl` | plugins/Visualization/libogl_spectrum.so | plugins ui | optional | --xvfb --require | pytest | black-box UI shell | B3 |
+| `test-plugin-config-saves` | tests/test-plugin-config-saves | plugins ui | optional | --xvfb | native | In-process plugin ABI test dlopens Output, Effect and Visualization plugins, calls configure/init/write callbacks and asserts byte-exact WAV output and saved config contents; plugin ABI and byte-exact audio stay native. | - |
+| `test-plugin-config-saves-alsa` | plugins/Output/libALSA.so | plugins ui | optional | --xvfb --require | native | In-process plugin ABI test dlopens the ALSA output plugin, drives its configure dialog and asserts saved config contents with GTK widget state; plugin ABI and widget internals stay native. | - |
+| `test-plugin-config-saves-opengl` | plugins/Visualization/libogl_spectrum.so | plugins ui | optional | --xvfb --require | native | In-process plugin ABI test dlopens the OpenGL visualization plugin, drives its configure dialog and asserts saved config contents with GTK widget state; plugin ABI and widget internals stay native. | - |
 | `test-plugin-config-writer-guard` | python3 | portability unit | required | - | native | in-process core unit | - |
 | `test-pytest-cli-cases` | tests/pytest/test_cli.py | smoke unit | required | -k help or version | native | pytest tooling contract | - |
 | `test-pytest-enqueue-cases` | tests/pytest/test_remote_enqueue.py | integration ui | optional | --xvfb | native | pytest tooling contract | - |
@@ -281,17 +281,17 @@ before closing the batch.
 | `test-pluginenum` | tests/test-pluginenum | integration plugins unit | required | - | native | lifecycle/ABI internals | - |
 | `test-popup-interaction` | tests/pytest/test_popup_interaction.py | integration pixel ui | required | --xvfb | pytest | black-box UI shell | B3 |
 | `test-popup-position` | tests/test-popup-position | ui | optional | --xvfb | native | In-process GTK widget geometry or state assertions; widget internals and GTK threading stay native. | - |
-| `test-prefplugin` | tests/test-prefplugin | ui | optional | --xvfb | pytest | black-box UI shell | B3 |
-| `test-prefplugin-buttons` | tests/test-prefplugin-buttons | ui | optional | --xvfb | pytest | black-box UI shell | B3 |
-| `test-prefplugin-poll` | tests/test-prefplugin-poll | ui | optional | --xvfb | pytest | black-box UI shell | B3 |
-| `test-prefplugin-vis-client` | tests/test-prefplugin-vis-client | plugins ui | optional | --xvfb | pytest | black-box UI shell | B3 |
+| `test-prefplugin` | tests/test-prefplugin | ui | optional | --xvfb | native | In-process GTK preferences page test builds PrefPluginOps with fake callbacks and inspects widget state, selection and commit dispatch; widget internals and callbacks stay native. | - |
+| `test-prefplugin-buttons` | tests/test-prefplugin-buttons | ui | optional | --xvfb | native | In-process GTK preferences page test builds PrefPluginOps callbacks and asserts Configure and About button rendering; widget internals and callbacks stay native. | - |
+| `test-prefplugin-poll` | tests/test-prefplugin-poll | ui | optional | --xvfb | native | In-process GTK preferences page test drives async poll timers and fake callbacks against prefplugin_page internals; GTK main-context and callback behavior stays native. | - |
+| `test-prefplugin-vis-client` | tests/test-prefplugin-vis-client | plugins ui | optional | --xvfb | native | In-process GTK preferences page test builds PrefPluginOps fakes and asserts widget tree, checkbox and shared action dispatch for the visualization section; callbacks and widget internals stay native. | - |
 | `test-prefs-config` | tests/test-prefs-config | unit | required | - | native | in-process core unit | - |
 | `test-prefs-config-sync` | tests/test-prefs-config-sync | unit | required | - | native | in-process core unit | - |
-| `test-prefs-general-reload` | tests/test-prefs-general-reload | plugins ui | optional | --xvfb | pytest | black-box UI shell | B3 |
+| `test-prefs-general-reload` | tests/test-prefs-general-reload | plugins ui | optional | --xvfb | native | In-process GTK preferences page test stubs prefs client with fakes and drives internal reload, poll and state-apply hooks; callbacks and GTK threading stay native. | - |
 | `test-prefs-isolation` | sh | portability unit | required | - | native | in-process core unit | - |
 | `test-prefs-launch` | tests/pytest/test_prefs_launch.py | integration ui | required | --xvfb | pytest | black-box launch/CLI | B1 |
 | `test-prefs-plugin-watch` | tests/test-prefs-plugin-watch | integration unit | required | - | native | in-process core unit | - |
-| `test-prefs-preset-live` | tests/test-prefs-preset-live | integration ui | optional | --xvfb | pytest | black-box UI shell | B3 |
+| `test-prefs-preset-live` | tests/pytest/test_prefs_preset_live.py | integration ui | optional | --xvfb | pytest | black-box config persistence and equalizer auto-load | B3 |
 | `test-prefs-save-local` | tests/test-prefs-save-local | integration ui | required | --xvfb | native | in-process GTK widget | - |
 | `test-prefs-save-trace` | tests/test-prefs-save-trace | integration ui | required | --xvfb | native | in-process GTK widget | - |
 | `test-prefs-trace` | tests/test-prefs-trace | integration ui | required | - | native | in-process GTK widget | - |
