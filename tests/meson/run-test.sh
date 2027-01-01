@@ -91,6 +91,26 @@ if [ "$#" -eq 0 ]; then
 	exit 2
 fi
 
+# Provision the offline pytest environment on demand so pytest-backed
+# selections work from a fresh worktree without a manual setup step.
+pytest_root=$(CDPATH='' cd -- "$(dirname "$0")/../.." && pwd -P) || pytest_root=
+pytest_venv=${XMMS_PYTEST_VENV_DIR:-$pytest_root/.venv}
+for pytest_arg in "$@"; do
+	case $pytest_arg in
+		*/pytest/run-cases.sh)
+			if [ ! -x "$pytest_venv/bin/python" ] &&
+				[ -f "$pytest_root/tools/provision-pytest-env.sh" ]; then
+				echo "run-test.sh: provisioning the offline pytest environment at $pytest_venv" >&2
+				sh "$pytest_root/tools/provision-pytest-env.sh" >&2 || {
+					echo "run-test.sh: pytest environment provisioning failed; run tools/provision-pytest-env.sh" >&2
+					exit 1
+				}
+			fi
+			break
+			;;
+	esac
+done
+
 xvfb_pid=
 watchdog_pid=
 test_pid=
