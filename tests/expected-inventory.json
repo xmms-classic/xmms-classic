@@ -3755,6 +3755,7 @@
         "/heartbeat/playback-errors-and-eof",
         "/heartbeat/seek-and-remaining-display",
         "/heartbeat/ui-cadence-and-cache",
+        "/heartbeat/ui-refresh-cadence",
         "/heartbeat/vis-consumer-gating"
       ]
     },
@@ -3823,6 +3824,7 @@
         "/playlist-model/notify-seek-invalidates-stale",
         "/playlist-model/notify-position-rate-limited",
         "/playlist-model/notify-listener-disconnect",
+        "/playlist-model/notify-listener-snapshot-reuse",
         "/playlist-model/notify-state-coalesces",
         "/playlist-model/notify-transitions-rapid-order",
         "/playlist-model/notify-transition-repeated-track",
