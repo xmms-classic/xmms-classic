@@ -24,6 +24,7 @@ RUN apt-get update \
       file \
       ffmpeg \
       gettext \
+      glib-networking \
       libasound2-dev \
       libavcodec-dev \
       libavformat-dev \

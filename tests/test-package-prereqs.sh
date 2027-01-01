@@ -331,7 +331,8 @@ deb_bin=$dir/deb-bin
 make_restricted_bin "$deb_bin"
 make_podman_stub "$deb_bin"
 for tool in cc dpkg dpkg-architecture dpkg-buildpackage dpkg-deb \
-	dpkg-query ldd lintian meson ninja pkg-config readelf tar timeout xvfb-run; do
+	dpkg-query ldd lintian meson ninja pkg-config python3 readelf tar timeout \
+	unzip xvfb-run; do
 	cat > "$deb_bin/$tool" <<'EOF'
 #!/bin/sh
 exit 0

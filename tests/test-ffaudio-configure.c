@@ -143,6 +143,7 @@ static void test_defaults(void)
 	g_assert_false(check_active(window, "ffaudio-use-booster"));
 	g_assert_cmpint(spin_value(window, "ffaudio-http-buffer-size"), ==, 128);
 	g_assert_cmpint(spin_value(window, "ffaudio-http-prebuffer"), ==, 25);
+	g_assert_true(check_active(window, "ffaudio-cast-title-streaming"));
 	g_assert_false(check_active(window, "ffaudio-use-proxy"));
 	g_assert_cmpstr(entry_text(window, "ffaudio-proxy-host"), ==,
 			"localhost");
@@ -156,6 +157,7 @@ static void test_defaults(void)
 	g_assert_cmpstr(entry_text(window, "ffaudio-save-http-path"), ==,
 			home);
 	g_assert_false(check_active(window, "ffaudio-tag-override"));
+	g_assert_false(check_active(window, "ffaudio-disable-id3v2"));
 	g_assert_cmpstr(entry_text(window, "ffaudio-tag-format"), ==,
 			"%p - %t");
 	g_assert_false(gtk_widget_is_sensitive(
@@ -198,6 +200,8 @@ static void test_edit_save_and_preserve_legacy(void)
 	xmms_cfg_write_string(cfg, "vorbis", "tag_format", "%a / %t");
 	xmms_cfg_write_boolean(cfg, "MPG123", "title_override", FALSE);
 	xmms_cfg_write_string(cfg, "MPG123", "id3_format", "%f");
+	xmms_cfg_write_boolean(cfg, "MPG123", "disable_id3v2", TRUE);
+	xmms_cfg_write_boolean(cfg, "MPG123", "cast_title_streaming", FALSE);
 	write_config(cfg);
 
 	plugin = input_harness_open(FFAUDIO_MODULE, &audio);
@@ -208,11 +212,13 @@ static void test_edit_save_and_preserve_legacy(void)
 	g_assert_true(check_active(window, "ffaudio-replaygain-album"));
 	g_assert_cmpint(spin_value(window, "ffaudio-http-buffer-size"), ==, 256);
 	g_assert_cmpint(spin_value(window, "ffaudio-http-prebuffer"), ==, 40);
+	g_assert_false(check_active(window, "ffaudio-cast-title-streaming"));
 	g_assert_true(check_active(window, "ffaudio-use-proxy"));
 	g_assert_cmpstr(entry_text(window, "ffaudio-proxy-host"), ==,
 			"old-proxy");
 	g_assert_cmpstr(entry_text(window, "ffaudio-proxy-port"), ==, "3128");
 	g_assert_true(check_active(window, "ffaudio-tag-override"));
+	g_assert_true(check_active(window, "ffaudio-disable-id3v2"));
 	g_assert_cmpstr(entry_text(window, "ffaudio-tag-format"), ==,
 			"%a / %t");
 
@@ -233,8 +239,10 @@ static void test_edit_save_and_preserve_legacy(void)
 	set_entry(window, "ffaudio-proxy-pass", "pw");
 	set_check(window, "ffaudio-save-http-stream", TRUE);
 	set_entry(window, "ffaudio-save-http-path", "/tmp/streams");
+	set_check(window, "ffaudio-cast-title-streaming", TRUE);
 	set_check(window, "ffaudio-tag-override", TRUE);
 	set_entry(window, "ffaudio-tag-format", "%f (%t)");
+	set_check(window, "ffaudio-disable-id3v2", TRUE);
 	click(window, "ffaudio-ok");
 	g_assert_null(find_window("ffaudio-configure"));
 
@@ -246,6 +254,7 @@ static void test_edit_save_and_preserve_legacy(void)
 	read_string(saved, "ffaudio", "use_booster", "TRUE");
 	read_string(saved, "ffaudio", "http_buffer_size", "512");
 	read_string(saved, "ffaudio", "http_prebuffer", "50");
+	read_string(saved, "ffaudio", "cast_title_streaming", "TRUE");
 	read_string(saved, "ffaudio", "use_proxy", "TRUE");
 	read_string(saved, "ffaudio", "proxy_host", "new-proxy");
 	read_string(saved, "ffaudio", "proxy_port", "9999");
@@ -256,12 +265,14 @@ static void test_edit_save_and_preserve_legacy(void)
 	read_string(saved, "ffaudio", "save_http_path", "/tmp/streams");
 	read_string(saved, "ffaudio", "tag_override", "TRUE");
 	read_string(saved, "ffaudio", "tag_format", "%f (%t)");
+	read_string(saved, "ffaudio", "disable_id3v2", "TRUE");
 	read_string(saved, "vorbis", "use_replaygain", "TRUE");
 	read_string(saved, "vorbis", "http_buffer_size", "256");
 	read_string(saved, "vorbis", "proxy_host", "old-proxy");
 	read_string(saved, "vorbis", "tag_format", "%a / %t");
 	read_string(saved, "MPG123", "title_override", "FALSE");
 	read_string(saved, "MPG123", "id3_format", "%f");
+	read_string(saved, "MPG123", "cast_title_streaming", "FALSE");
 	xmms_cfg_free(saved);
 
 	plugin->configure();

@@ -44,10 +44,40 @@ build against main and measures Preferences open and window toggling
 with the tracer off. [Raw pairs](2026-12-26-disabled-overhead.txt)
 include a partial earlier run.
 
+[ffaudio package validation](2026-12-31-ffaudio-packages.md) records the
+native, Debian, AppImage and Snap builds, staged shared-library licensing,
+codec availability, footprint, equalizer and legacy-plugin checks.
+
+[WAV input retirement](2026-12-31-ffaudio-wav-retirement.md) records the
+legacy/ffaudio 12-bit, extensible, float, companded and malformed-header
+comparison, rollback revision, equalizer change and staged native checks.
+
 [Equalizer decibel migration](2026-12-29-equalizer-db.md) compares mpg123
 with and without equalization against the historical input benchmark after
-the native dB migration; its seek workload is recorded as missing coverage
-because the shared input harness asserts during seek warm-up.
+the native dB migration; its seek workload was recorded as missing coverage
+because the shared input harness asserted during seek warm-up.
+[Current decoder and equalizer performance](2026-12-31-ffaudio-performance.md)
+records the integrated legacy/ffaudio/Vorbis runs, loopback radio, package
+footprint, equalizer legacy/native curves, the stereo channel-isolation fix
+and proposed retirement budgets. Raw evidence is in
+`ffaudio-bench-current.json`, `ffaudio-bench-eq.json`,
+`ffaudio-bench-stereo-before.json`, `ffaudio-bench-stereo-fixed.json` and
+`ffaudio-bench-footprint.json`; the 96-trial
+`ffaudio-bench-legacy.json` remains unchanged.
+[Vorbis retirement](2026-12-31-vorbis-retirement.md) records the reversible
+removal, comment editor and File Info coverage, ReplayGain/booster parity,
+equalizer coverage change, the Ogg HTTP startup fix, rollback revision and
+remaining sign-off blockers.
+
+[MPEG equalizer migration comparison](2026-12-31-mpg123-eq-parity.md) records
+the pre-retirement mpg123/ffaudio responses at matching physical frequencies
+and several sample rates, individual bands, preamp, combined curves, migrated
+presets, stereo isolation and legacy callback parity. The raw measurements
+are in `2026-12-31-mpg123-eq-parity.json`; explicit approval of the changed
+preset responses and signed-off benchmark budgets remain open.
+[mpg123 retirement verification](2026-12-31-mpg123-retirement.md) records
+the merged implementation checks, rollback revision and remaining release
+blockers.
 
 ## Running a trace
 

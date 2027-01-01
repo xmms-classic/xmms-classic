@@ -147,9 +147,7 @@ launch_and_verify_maps()
 		usr/lib/libgtk-4.so.1
 		usr/lib/libglib-2.0.so.0
 		usr/lib/xmms/Output/libALSA.so
-		usr/lib/xmms/Input/libwav.so
-		usr/lib/xmms/Input/libmpg123.so
-		usr/lib/xmms/Input/libvorbis.so
+		usr/lib/xmms/Input/libffaudio.so
 		usr/lib/xmms/General/libcoverviewerxp.so
 		usr/lib/xmms/Visualization/libsanalyzer.so
 	)
@@ -186,6 +184,12 @@ launch_and_verify_maps()
 		stop_player
 		fail "$label loaded libxmms outside the relocated AppDir: $foreign"
 	fi
+	foreign_ffmpeg=$(grep -E 'lib(avformat|avcodec|avutil|swresample)\.so' "$maps" |
+		grep -Fv -- "$appdir/" || :)
+	if [ -n "$foreign_ffmpeg" ]; then
+		stop_player
+		fail "$label loaded FFmpeg outside the relocated AppDir: $foreign_ffmpeg"
+	fi
 	stop_player
 	echo "check-appimage: $label loaded bundled libraries and plugins from the relocated path"
 }
@@ -216,6 +220,16 @@ mv "$extract_subdir/squashfs-root" "$relocated_root/XMMS Classic.AppDir"
 appdir="$relocated_root/XMMS Classic.AppDir"
 [ -d "$appdir" ] || fail "could not relocate the extracted AppImage"
 
+if [ -e "$appdir/usr/lib/xmms/Input/libaac.so" ]; then
+	fail "retired AAC input plugin is present in the AppImage payload"
+fi
+if [ -e "$appdir/usr/lib/xmms/Input/libwav.so" ]; then
+	fail "retired WAV input plugin is present in the AppImage payload"
+fi
+if [ -e "$appdir/usr/lib/xmms/Input/libmpg123.so" ]; then
+	fail "retired MPEG input plugin is present in the AppImage payload"
+fi
+
 for entry in \
 	AppRun \
 	xmms-classic.desktop \
@@ -229,10 +243,8 @@ for entry in \
 	usr/lib/x86_64-linux-gnu/alsa-lib/libasound_module_pcm_pulse.so \
 	usr/lib/x86_64-linux-gnu/alsa-lib/libasound_module_ctl_pulse.so \
 	usr/lib/xmms/Output/libALSA.so \
-	usr/lib/xmms/Input/libmpg123.so \
-	usr/lib/xmms/Input/libvorbis.so \
+	usr/lib/xmms/Input/libffaudio.so \
 	usr/lib/xmms/Input/libmikmod.so \
-	usr/lib/xmms/Input/libwav.so \
 	usr/lib/xmms/General/libcoverviewerxp.so \
 	usr/share/xmms/coverviewerxp/empty_cover.jpg \
 	usr/share/xmms/coverviewerxp/lyrics_yes.png \
@@ -246,6 +258,8 @@ for entry in \
 	usr/share/applications/santa-dj-visualization.desktop \
 	usr/share/icons/hicolor/512x512/apps/santa-dj-visualization.png \
 	usr/share/fonts/X11/misc/fonts.dir \
+	usr/share/doc/xmms-classic/copyright \
+	usr/share/doc/xmms-classic/COPYING \
 	usr/share/fonts/X11/misc/fonts.alias \
 	usr/share/fonts/truetype/dejavu/DejaVuSans.ttf \
 	usr/share/glib-2.0/schemas/gschemas.compiled \
@@ -256,6 +270,9 @@ done
 
 [ -x "$appdir/usr/bin/unzip" ] ||
 	fail "the staged unzip binary is not executable"
+if [ -e "$appdir/usr/lib/xmms/Input/libvorbis.so" ]; then
+	fail "retired Vorbis input plugin is present in the payload"
+fi
 compgen -G "$appdir/usr/lib/libxmms.so.1*" >/dev/null ||
 	fail "libxmms.so.1 is missing from the payload"
 compgen -G "$appdir/usr/share/locale/*/LC_MESSAGES/xmms.mo" >/dev/null ||
@@ -267,6 +284,12 @@ for lib in libgtk-4.so.1 libglib-2.0.so.0 libgdk_pixbuf-2.0.so.0 libasound.so.2;
 	[ -e "$appdir/usr/lib/$lib" ] ||
 		fail "bundled runtime library missing: $lib"
 done
+for lib in libavformat libavcodec libavutil libswresample; do
+	compgen -G "$appdir/usr/lib/$lib.so.*" >/dev/null ||
+		fail "bundled FFmpeg library missing: $lib"
+done
+compgen -G "$appdir/usr/lib/xmms/libxmms-audio-tags.so" >/dev/null ||
+	fail "bundled audio tags provider missing from the payload"
 compgen -G "$appdir/usr/lib/libpulse.so.*" >/dev/null ||
 	fail "bundled PulseAudio client library missing"
 compgen -G "$appdir/usr/lib/libpulsecommon-*.so" >/dev/null ||
@@ -357,6 +380,8 @@ grep -Fq 'pulse_socket=' "$apprun" ||
 	fail "AppRun has no host PulseAudio socket detection"
 grep -Fq '[ -S "$pulse_socket" ]' "$apprun" ||
 	fail "AppRun does not test for the host PulseAudio socket"
+grep -Fq 'if [ -z "${ALSA_CONFIG_PATH:-}" ]; then' "$apprun" ||
+	fail "AppRun does not preserve a caller ALSA_CONFIG_PATH override"
 for snap_only in \
 	'XMMS_SOCKET_ABSTRACT=' \
 	'GTK_A11Y=none' \
@@ -418,7 +443,8 @@ version_output="$(
 
 smoke_output="$(
 	"$root/tools/package-smoke.sh" --version "$declared_version" \
-		--checks playback,discovery,helpers,skin,cvr-default "$appdir" 2>&1
+		--checks playback,discovery,helpers,skin,cvr-default,ffaudio,eq,legacy-plugin \
+		"$appdir" 2>&1
 )" || {
 	printf '%s\n' "$smoke_output" >&2
 	fail "package smoke checks failed"

@@ -31,7 +31,7 @@ usage()
 	cat >&2 <<'EOF'
 usage:
   tools/package-smoke.sh [--launcher PATH] [--version VERSION]
-                          [--checks playback,discovery,helpers,skin,cvr-default] STAGE
+                          [--checks playback,discovery,helpers,skin,cvr-default,ffaudio,eq,legacy-plugin] STAGE
   tools/package-smoke.sh removal [--keep PATH] STAGE -- COMMAND [ARG...]
 
 STAGE is a staged package root (for example an extracted DEB, AppImage or
@@ -83,7 +83,8 @@ write_wav_fixture()
 	write_le16 8 "$_wav"
 	printf 'data' >> "$_wav"
 	write_le32 "$_data_bytes" "$_wav"
-	dd if=/dev/zero bs="$_data_bytes" count=1 >> "$_wav" 2>/dev/null
+	dd if=/dev/zero bs="$_data_bytes" count=1 2>/dev/null |
+		LC_ALL=C tr '\000' '\177' >> "$_wav"
 }
 
 write_wsz_fixture()
@@ -137,6 +138,36 @@ ctl.!default {
 EOF
 }
 
+write_alsa_capture_config()
+{
+	_alsa=$1
+	_pcm_file=$2
+	cat > "$_alsa" <<EOF
+pcm.!default {
+	type file
+	file "$_pcm_file"
+	format "raw"
+	slave.pcm {
+		type null
+	}
+}
+ctl.!default {
+	type null
+}
+EOF
+}
+
+pcm_ready()
+{
+	_pcm_file=$1
+	_pcm_min=$2
+	[ -s "$_pcm_file" ] || return 1
+	_pcm_size=$(wc -c < "$_pcm_file" | tr -d ' ')
+	[ "$_pcm_size" -ge "$_pcm_min" ] || return 1
+	LC_ALL=C od -v -An -tx1 "$_pcm_file" |
+		tr -d ' 0\n' | grep -q .
+}
+
 check_requested()
 {
 	case ",$checks," in
@@ -163,8 +194,9 @@ EOF
 			;;
 	esac
 	[ "$_secs" -gt 0 ] || _secs=1
+	_pcm=$tmp/playback-pcm.raw
 	_alsa_config=$tmp/alsa-null.conf
-	write_alsa_null_config "$_alsa_config"
+	write_alsa_capture_config "$_alsa_config" "$_pcm"
 	_rc=0
 	if command -v xvfb-run >/dev/null 2>&1; then
 		(
@@ -186,7 +218,14 @@ EOF
 		return
 	fi
 	if [ "$_rc" -eq 124 ]; then
-		ok "playback: staged launcher accepted the WAV fixture and stayed alive"
+		if pcm_ready "$_pcm" 64; then
+			ok "playback: staged launcher decoded the WAV fixture and wrote PCM"
+		else
+			not_ok "playback: launcher stayed alive but wrote no decoded PCM output"
+			if [ -s "$_log" ]; then
+				sed -n '1,20p' "$_log" >&2
+			fi
+		fi
 	else
 		not_ok "playback: staged launcher exited $_rc before the smoke window"
 		if [ -s "$_log" ]; then
@@ -265,7 +304,7 @@ check_discovery()
 {
 	_missing=
 	if [ -n "$plugin_dir" ] && [ -d "$plugin_dir" ]; then
-		for _rel in Input/libwav.so Input/libmpg123.so Output/libALSA.so \
+		for _rel in Input/libffaudio.so Output/libALSA.so \
 			Effect/libecho.so General/libcoverviewerxp.so \
 			Visualization/libsanalyzer.so \
 			VisClient/libopengl_spectrum_vis.so; do
@@ -546,6 +585,281 @@ EOF
 	fi
 }
 
+dynamic_symbols()
+{
+	readelf --dyn-syms --wide "$1" 2>/dev/null |
+		awk '$7 != "UND" && ($4 == "FUNC" || $4 == "OBJECT" || $4 == "NOTYPE") &&
+			($5 == "GLOBAL" || $5 == "WEAK") {
+			n = $8;
+			sub(/@.*/, "", n);
+			if (n != "") print n
+		}' | LC_ALL=C sort -u
+}
+
+check_ffaudio()
+{
+	_ff_fail=0
+	if [ -z "$plugin_dir" ] || [ ! -d "$plugin_dir" ]; then
+		not_ok "ffaudio: staged plugin directory is missing"
+		return
+	fi
+	if [ -e "$plugin_dir/Input/libaac.so" ]; then
+		not_ok "ffaudio: retired Input/libaac.so is present"
+		_ff_fail=1
+	fi
+	if [ -e "$plugin_dir/Input/libwav.so" ]; then
+		not_ok "ffaudio: retired Input/libwav.so is present"
+		_ff_fail=1
+	fi
+	for _spec in \
+		"Input/libffaudio.so:get_iplugin_info,get_iplugin_eq_db_v1"; do
+		_rel=${_spec%%:*}
+		_expected=${_spec#*:}
+		_path=$plugin_dir/$_rel
+		if [ ! -f "$_path" ]; then
+			not_ok "ffaudio: staged $_rel is missing"
+			_ff_fail=1
+			continue
+		fi
+		_exports=$(dynamic_symbols "$_path")
+		for _symbol in $(printf '%s\n' "$_expected" | tr ',' ' '); do
+			if ! printf '%s\n' "$_exports" | grep -Fxq "$_symbol"; then
+				not_ok "ffaudio: $_rel does not export $_symbol"
+				_ff_fail=1
+			fi
+		done
+	done
+	if [ -e "$plugin_dir/Input/libvorbis.so" ]; then
+		not_ok "ffaudio: retired Input/libvorbis.so is present"
+		_ff_fail=1
+	fi
+	if [ -e "$plugin_dir/Input/libmpg123.so" ]; then
+		not_ok "ffaudio: retired Input/libmpg123.so is present"
+		_ff_fail=1
+	fi
+	if [ -f "$plugin_dir/Input/libffaudio.so" ]; then
+		_dynamic=$(readelf -d "$plugin_dir/Input/libffaudio.so" 2>/dev/null || :)
+		for _lib in libavformat libavcodec libavutil libswresample; do
+			if ! printf '%s\n' "$_dynamic" |
+				grep -Eq "NEEDED.*${_lib}\.so"; then
+				not_ok "ffaudio: libffaudio.so does not link $_lib"
+				_ff_fail=1
+			fi
+		done
+		if ldd "$plugin_dir/Input/libffaudio.so" 2>&1 |
+			grep -q 'not found'; then
+			not_ok "ffaudio: staged libffaudio.so has unresolved shared libraries"
+			_ff_fail=1
+		fi
+	fi
+	if [ "$_ff_fail" -eq 0 ]; then
+		ok "ffaudio: staged modules retain input and EQ exports with FFmpeg linked"
+	fi
+}
+
+check_equalizer()
+{
+	_eq_inner=$tmp/eq-session.sh
+	cat > "$_eq_inner" <<'EOF'
+#!/bin/sh
+mode=$1
+base=$2
+launcher=$3
+alsa_cfg=$4
+wav=$5
+secs=$6
+
+mkdir -p "$base/home/.xmms" "$base/tmp" "$base/runtime" \
+	"$base/config" "$base/snap-common" "$base/snap-data" "$base/snap-real"
+export SNAP_USER_COMMON="$base/snap-common" \
+	SNAP_USER_DATA="$base/snap-data" SNAP_REAL_HOME="$base/snap-real"
+if [ "$mode" = enabled ]; then
+	active=TRUE
+	preamp=6.0
+else
+	active=FALSE
+	preamp=0.0
+fi
+cat > "$base/home/.xmms/config" <<CONFIG
+[xmms]
+player_visible=TRUE
+playlist_visible=FALSE
+equalizer_visible=FALSE
+skin_autoscale=FALSE
+equalizer_active=$active
+equalizer_gain_format=db-v1
+equalizer_preamp=$preamp
+equalizer_band0=6.0
+equalizer_band1=-3.0
+equalizer_band2=3.0
+equalizer_band3=0.0
+equalizer_band4=0.0
+equalizer_band5=0.0
+equalizer_band6=0.0
+equalizer_band7=0.0
+equalizer_band8=0.0
+equalizer_band9=3.0
+[coverviewerxp]
+coverviewerxp_default_applied=TRUE
+CONFIG
+rc=0
+if command -v xvfb-run >/dev/null 2>&1; then
+	unset WAYLAND_DISPLAY
+	ALSA_CONFIG_PATH="$alsa_cfg" timeout -k 2 "$((secs + 10))" \
+		xvfb-run -a timeout -k 2 "$secs" env \
+		HOME="$base/home" TMPDIR="$base/tmp" \
+		XDG_RUNTIME_DIR="$base/runtime" \
+		XDG_CONFIG_HOME="$base/config" \
+		XMMS_USER_DIR="$base/home/.xmms" \
+		"$launcher" "$wav" >"$base/player.log" 2>&1 || rc=$?
+elif [ -n "${DISPLAY:-}" ]; then
+	unset WAYLAND_DISPLAY
+	ALSA_CONFIG_PATH="$alsa_cfg" timeout -k 2 "$secs" env \
+		HOME="$base/home" TMPDIR="$base/tmp" \
+		XDG_RUNTIME_DIR="$base/runtime" \
+		XDG_CONFIG_HOME="$base/config" \
+		XMMS_USER_DIR="$base/home/.xmms" \
+		"$launcher" "$wav" >"$base/player.log" 2>&1 || rc=$?
+else
+	exit 125
+fi
+if [ "$rc" -eq 124 ]; then
+	exit 0
+fi
+echo "eq-session: player exited $rc before the smoke window" >&2
+exit 1
+EOF
+
+	_wav=$tmp/eq-fixture.wav
+	write_wav_fixture "$_wav"
+	_secs=${XMMS_SMOKE_PLAYBACK_SECS:-2}
+	_eq_fail=0
+	for _mode in bypassed enabled; do
+		_base=$tmp/eq-$_mode
+		mkdir -p "$_base"
+		_alsa_cfg=$_base/alsa.conf
+		_pcm=$_base/pcm.raw
+		write_alsa_capture_config "$_alsa_cfg" "$_pcm"
+		_rc=0
+		/bin/sh "$_eq_inner" "$_mode" "$_base" "$launcher" \
+			"$_alsa_cfg" "$_wav" "$_secs" \
+			>"$tmp/eq-$_mode.out" 2>&1 || _rc=$?
+		if [ "$_rc" -ne 0 ]; then
+			not_ok "eq: $_mode playback did not stay alive (exit $_rc)"
+			sed -n '1,20p' "$_base/player.log" 2>/dev/null >&2 || :
+			_eq_fail=1
+		elif ! pcm_ready "$_pcm" 64; then
+			not_ok "eq: $_mode playback wrote no decoded PCM output"
+			sed -n '1,20p' "$_base/player.log" 2>/dev/null >&2 || :
+			_eq_fail=1
+		fi
+	done
+	if [ "$_eq_fail" -eq 0 ]; then
+		if cmp -s "$tmp/eq-bypassed/pcm.raw" "$tmp/eq-enabled/pcm.raw"; then
+			not_ok "eq: enabled and bypassed modes produced identical PCM output"
+		else
+			ok "eq: staged launcher decoded WAV and changed PCM with the equalizer"
+		fi
+	fi
+}
+
+check_legacy_plugin()
+{
+	_fixture=$repo_root/docs/inventory/legacy-plugin/libtonegen.zip
+	if [ ! -f "$_fixture" ]; then
+		not_ok "legacy-plugin: repository legacy fixture is missing"
+		return
+	fi
+	if [ -z "$plugin_dir" ] || [ ! -d "$plugin_dir" ]; then
+		not_ok "legacy-plugin: staged plugin directory is missing"
+		return
+	fi
+	_unzip=
+	if [ -x "$stage/usr/bin/unzip" ]; then
+		_unzip=$stage/usr/bin/unzip
+	elif command -v unzip >/dev/null 2>&1; then
+		_unzip=$(command -v unzip)
+	else
+		not_ok "legacy-plugin: unzip is unavailable to extract the legacy fixture"
+		return
+	fi
+	_legacy_home=$tmp/legacy-home
+	_legacy_plugins=$_legacy_home/plugins
+	_legacy_tmp=$tmp/legacy-tmp
+	_legacy_runtime=$_legacy_home/runtime
+	_legacy_log=$tmp/legacy-player.log
+	mkdir -p -m 700 "$_legacy_home" "$_legacy_tmp" "$_legacy_runtime" \
+		"$_legacy_home/common" "$_legacy_home/data" \
+		"$_legacy_home/real" "$_legacy_home/config"
+	cp -aL "$plugin_dir" "$_legacy_plugins" ||
+		{ not_ok "legacy-plugin: could not copy staged plugins"; return; }
+	if ! "$_unzip" -p "$_fixture" libtonegen.so \
+		> "$_legacy_plugins/Input/libtonegen.so"; then
+		not_ok "legacy-plugin: could not extract libtonegen.so fixture"
+		return
+	fi
+	if [ ! -s "$_legacy_plugins/Input/libtonegen.so" ]; then
+		not_ok "legacy-plugin: extracted legacy fixture is empty"
+		return
+	fi
+	if ! dynamic_symbols "$_legacy_plugins/Input/libtonegen.so" |
+		grep -Fxq get_iplugin_info; then
+		not_ok "legacy-plugin: legacy fixture does not export get_iplugin_info"
+		return
+	fi
+	_legacy_pcm=$tmp/legacy-pcm.raw
+	_alsa_cfg=$tmp/legacy-alsa.conf
+	write_alsa_capture_config "$_alsa_cfg" "$_legacy_pcm"
+	_secs=${XMMS_SMOKE_PLAYBACK_SECS:-2}
+	_rc=0
+	if command -v xvfb-run >/dev/null 2>&1; then
+		(
+			unset WAYLAND_DISPLAY
+			ALSA_CONFIG_PATH=$_alsa_cfg \
+				timeout -k 2 "$((_secs + 10))" xvfb-run -a \
+				timeout -k 2 "$_secs" env \
+				HOME="$_legacy_home" TMPDIR="$_legacy_tmp" \
+				XDG_RUNTIME_DIR="$_legacy_runtime" \
+				XDG_CONFIG_HOME="$_legacy_home/config" \
+				SNAP_USER_COMMON="$_legacy_home/common" \
+				SNAP_USER_DATA="$_legacy_home/data" \
+				SNAP_REAL_HOME="$_legacy_home/real" \
+				XMMS_USER_DIR="$_legacy_home/.xmms" \
+				XMMS_PLUGIN_DIR="$_legacy_plugins" \
+				"$launcher" "tone://440" >"$_legacy_log" 2>&1
+		) || _rc=$?
+	elif [ -n "${DISPLAY:-}" ]; then
+		(
+			unset WAYLAND_DISPLAY
+			ALSA_CONFIG_PATH=$_alsa_cfg \
+				timeout -k 2 "$_secs" env \
+				HOME="$_legacy_home" TMPDIR="$_legacy_tmp" \
+				XDG_RUNTIME_DIR="$_legacy_runtime" \
+				XDG_CONFIG_HOME="$_legacy_home/config" \
+				SNAP_USER_COMMON="$_legacy_home/common" \
+				SNAP_USER_DATA="$_legacy_home/data" \
+				SNAP_REAL_HOME="$_legacy_home/real" \
+				XMMS_USER_DIR="$_legacy_home/.xmms" \
+				XMMS_PLUGIN_DIR="$_legacy_plugins" \
+				"$launcher" "tone://440" >"$_legacy_log" 2>&1
+		) || _rc=$?
+	else
+		not_ok "legacy-plugin: xvfb-run is unavailable and DISPLAY is unset"
+		return
+	fi
+	if [ "$_rc" -eq 124 ]; then
+		if pcm_ready "$_legacy_pcm" 1024; then
+			ok "legacy-plugin: tonegen initialized and wrote decoded tone PCM"
+		else
+			not_ok "legacy-plugin: launcher stayed alive but tonegen wrote no PCM output"
+			sed -n '1,20p' "$_legacy_log" >&2
+		fi
+	else
+		not_ok "legacy-plugin: staged launcher exited $_rc with the legacy plugin"
+		sed -n '1,20p' "$_legacy_log" >&2
+	fi
+}
+
 run_smoke()
 {
 	stage=$1
@@ -562,7 +876,7 @@ run_smoke()
 	IFS=,
 	for _check in $checks; do
 		case $_check in
-			playback|discovery|helpers|skin|cvr-default) ;;
+			playback|discovery|helpers|skin|cvr-default|ffaudio|eq|legacy-plugin) ;;
 			*) IFS=$_old_ifs; die "unknown check '$_check'" ;;
 		esac
 	done
@@ -648,6 +962,15 @@ run_smoke()
 	if check_requested cvr-default; then
 		check_cvr_default
 	fi
+	if check_requested ffaudio; then
+		check_ffaudio
+	fi
+	if check_requested eq; then
+		check_equalizer
+	fi
+	if check_requested legacy-plugin; then
+		check_legacy_plugin
+	fi
 }
 
 run_removal()
@@ -708,7 +1031,7 @@ fi
 
 launcher=
 version=
-checks=playback,discovery,helpers,skin,cvr-default
+checks=playback,discovery,helpers,skin,cvr-default,ffaudio,eq,legacy-plugin
 keep=
 stage=
 

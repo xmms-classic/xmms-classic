@@ -9,26 +9,7 @@
 #include "xmms/util_dialog.h"
 #include "xmms/widget.h"
 #include "Input/ffaudio/equalizer.h"
-#include "../Input/mpg123/mpg123.h"
 
-#ifndef HAVE_VORBIS_PLUGIN
-gboolean util_dialog_keypress_cb(GtkWidget *w, WidgetEvent *event,
-				 gpointer data)
-{
-	(void)w;
-	(void)event;
-	(void)data;
-	return FALSE;
-}
-
-void widget_connect_key(GtkWidget *widget, WidgetEventReturnCb cb,
-			gpointer data)
-{
-	(void)widget;
-	(void)cb;
-	(void)data;
-}
-#endif
 
 #define BAND_RATE 48000
 #define BAND_FRAMES (BAND_RATE)
@@ -134,7 +115,7 @@ static void check_bands(const char *label, const char *module, gboolean mp3,
 		g_autofree gchar *name = g_strdup_printf(
 			"%s-band%d.%s", mp3 ? "mp3" : "wav", band,
 			mp3 ? "mp3" : "wav");
-		gchar *path = encode_tone(ctx, name, hz[band], mp3);
+		g_autofree gchar *path = encode_tone(ctx, name, hz[band], mp3);
 		g_autoptr(GByteArray) plain = render_pcm(module, path, -1, 0);
 		double base = tail_rms(plain);
 
@@ -161,18 +142,7 @@ static void test_ffaudio_band_output(void)
 		    ffaudio_eq_band_hz, 0.25);
 }
 
-static void test_mpg123_band_output(void)
-{
-	double hz[10];
-
-	mpg123_eq_set_rate(BAND_RATE);
-	mpg123_eq_get_band_hz(hz);
-	check_bands("mpg123", MPG123_MODULE, TRUE, hz, 2.0);
-	mpg123_eq_set_rate(0);
-}
-
 void ffaudio_register_eq_band_tests(void)
 {
 	g_test_add_func("/ffaudio/eq/band-output", test_ffaudio_band_output);
-	g_test_add_func("/mpg123/eq/band-output", test_mpg123_band_output);
 }

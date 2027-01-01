@@ -93,9 +93,9 @@ those targets and runs them instead; shell-backed tests are rejected with a
 hint to use `just test <name>`. Runtime options stop on the first finding so
 an unsuppressed ASan, LSan, UBSan, or TSan error fails the command.
 
-The bounded set avoids three legacy partial-link test targets
-(`test-alsa-volume`, `test-mpg123-file-duration`, and `test-mpg123-fileinfo`)
-whose Meson definitions rely on linker garbage collection to drop unused
+The bounded set avoids legacy partial-link test targets such as
+`test-alsa-volume` whose Meson definitions rely on linker garbage collection
+to drop unused
 plugin slices; ASan's global instrumentation keeps those slices alive, so the
 full test graph does not link under sanitizers yet. Extended non-smoke runs
 also exposed leak-check findings in test fixtures that need separate triage.
@@ -151,5 +151,9 @@ never an entire runtime or suite.
 | `tools/tsan-suppressions.txt` | `TSAN_OPTIONS` in `just tsan` | TSan race/thread-check rules |
 | `tools/valgrind-suppressions.supp` | `--suppressions` in `just valgrind` | Valgrind suppression blocks |
 
-No baseline suppression entries are active for the smoke suite. Review and
-justify any addition in its pull request.
+No baseline suppression entries are active for the bounded smoke suite.
+Reviewed LSan entries cover the documented process-lifetime config filename
+cache and concrete fontconfig, pango, GTK layout/init and Mesa EGL allocation
+symbols from headless GUI process caches. Library-wide module patterns are
+not accepted because they can hide project allocations; `test-diagnostics`
+rejects them, and review must justify any addition in its pull request.

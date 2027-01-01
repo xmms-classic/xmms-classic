@@ -150,6 +150,11 @@ require_text tools/asan-suppressions.txt 'No baseline suppressions are active' \
 	'documents the ASan suppression baseline'
 require_text tools/lsan-suppressions.txt 'leak:<symbol>' \
 	'documents narrow LSan suppression syntax'
+if grep -Eq '^leak:lib' "$tools/lsan-suppressions.txt"; then
+	not_ok 'keeps LSan suppressions off module-wide library patterns'
+else
+	ok 'keeps LSan suppressions off module-wide library patterns'
+fi
 require_text tools/ubsan-suppressions.txt 'halt_on_error=1' \
 	'documents UBSan failure behavior'
 require_text tools/tsan-suppressions.txt 'halt_on_error=1' \

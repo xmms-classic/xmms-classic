@@ -305,7 +305,7 @@ static void test_all_invalid_terminates(void)
 	setup_host(&plugin);
 	add_entry(first);
 	add_entry(second);
-	input_set_info_text(g_strdup("stale metadata"));
+	input_set_info_text("stale metadata");
 	playlist_play();
 	g_assert_true(pump_until(-1, 0, TRUE));
 	g_assert_cmpint(clears, ==, 1);
@@ -439,29 +439,33 @@ static void test_vis_feed_pause_and_decode_ahead(void)
 	g_autofree gchar *track = encode_track(ctx, "feed.wav",
 					      48000, 440, "Feed",
 					      &expected_pcm);
-	plugin = input_harness_open(FFAUDIO_MODULE, &audio);
-	input_harness_set_capacity(&audio, 0);
-	input_harness_set_output_clock(&audio, 100);
-	input_harness_set_written_clock(&audio, 500);
-	plugin->play_file(track);
-	input_harness_wait_for(&audio.polls, 1, "decoder blocked on output");
-	plugin->pause(TRUE);
-	g_assert_true(audio.paused);
-	input_harness_set_capacity(&audio, 1 << 20);
-	g_assert_false(wait_for_paused_feed(&audio));
-	paused_len = audio.vis->len;
-	g_assert_cmpuint(paused_len, ==, 0);
-	g_assert_cmpuint(audio.pcm->len, ==, 0);
+	for (guint i = 0; i < 3; i++)
+	{
+		plugin = input_harness_open(FFAUDIO_MODULE, &audio);
+		input_harness_set_capacity(&audio, 0);
+		input_harness_set_output_clock(&audio, 100);
+		input_harness_set_written_clock(&audio, 500);
+		plugin->play_file(track);
+		input_harness_wait_for(&audio.polls, 1,
+				       "decoder blocked on output");
+		plugin->pause(TRUE);
+		g_assert_true(audio.paused);
+		input_harness_set_capacity(&audio, 1 << 20);
+		g_assert_false(wait_for_paused_feed(&audio));
+		paused_len = audio.vis->len;
+		g_assert_cmpuint(paused_len, ==, 0);
+		g_assert_cmpuint(audio.pcm->len, ==, 0);
 
-	plugin->pause(FALSE);
-	g_assert_false(audio.paused);
-	input_harness_wait_for(&audio.writes, 1, "resume feed");
-	g_assert_cmpint(audio.vis_time, ==, 500);
-	g_assert_cmpint(audio.vis_time, >, 100);
-	g_assert_cmpuint(audio.vis->len, ==, audio.pcm->len);
-	g_assert_cmpuint(audio.vis->len, >, 0);
-	plugin->stop();
-	input_harness_close();
+		plugin->pause(FALSE);
+		g_assert_false(audio.paused);
+		input_harness_wait_for(&audio.writes, 1, "resume feed");
+		plugin->stop();
+		g_assert_cmpint(audio.vis_time, ==, 500);
+		g_assert_cmpint(audio.vis_time, >, 100);
+		g_assert_cmpuint(audio.vis->len, ==, audio.pcm->len);
+		g_assert_cmpuint(audio.vis->len, >, 0);
+		input_harness_close();
+	}
 	g_byte_array_unref(expected_pcm);
 }
 

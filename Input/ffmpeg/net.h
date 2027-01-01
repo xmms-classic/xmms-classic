@@ -4,6 +4,8 @@
 #include "input.h"
 #include <glib.h>
 
+typedef void (*FfHttpMetadataCallback)(gpointer user_data, const gchar *title);
+
 typedef struct
 {
 	gint buffer_kb;
@@ -12,11 +14,15 @@ typedef struct
 	const char *proxy_host;
 	gint proxy_port;
 	gboolean proxy_use_auth;
+	gboolean disable_icy_metadata;
 	const char *proxy_user;
 	const char *proxy_pass;
 	guint timeout_ms;
 	const char *ca_file;
 	const char *dns_server;
+	FfHttpMetadataCallback metadata_callback;
+	gpointer metadata_userdata;
+	const char *save_dir;
 } FfHttpOptions;
 
 typedef struct FfNetConn FfNetConn;

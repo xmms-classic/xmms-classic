@@ -115,7 +115,9 @@ shadowing.
 | --- | --- |
 | GTK4 / GLib2 | Required UI toolkit |
 | ALSA (`-Dalsa=...`) | `Output/alsa` (default preference on modern Linux) |
-| Vorbis / MikMod / OpenGL | Optional Input / Vis plugins |
+| FFmpeg (`-Dffaudio=...`) | `ffaudio` Input plugin (default enabled; `disabled` builds the minimal tree without FFmpeg) |
+| Vorbis / MikMod / OpenGL | Optional Vorbis comment editor / Input / Vis plugins |
+| `-Daac=...` | Deprecated compatibility no-op; AAC/ALAC uses ffaudio |
 | IPv6 (`-Dipv6=true`) | Optional code path |
 | `-Dgtk-mcp=enabled` | [gtk-mcp](https://github.com/alex-oleshkevich/gtk-mcp) debug agent (default off) |
 | `-Dportable=true` | Executable-relative resources for packaged builds |
@@ -208,8 +210,9 @@ needs them at **run** time.
 
 Tests are registered in [`tests/meson.build`](../../tests/meson.build) and run
 with `meson test` or `just test`. Suites are `unit`, `integration`, `plugins`,
-`audio`, `ui`, `pixel`, `smoke`, `packaging`, and `portability`; feature
-dependencies such as missing OpenGL or ALSA are reported as documented skips.
+`audio`, `audio-stress`, `ui`, `pixel`, `smoke`, `packaging`, and
+`portability`; feature dependencies such as missing OpenGL or ALSA are
+reported as documented skips.
 Most tests are small C programs using GLib's `g_test_*`, plus shell contract
 checks. Several compile a slice of production `.c` files directly.
 
@@ -220,7 +223,7 @@ flowchart LR
     UNIT --> LIBT["libxmms pieces<br/>xentry, …"]
     UNIT --> CORET["xmms pieces<br/>pluginenum, util, outputplugin, …"]
     UNIT --> OUTT["Output/core<br/>ring, pacing, convert"]
-    UNIT --> PLT["plugin pieces<br/>alsa pcm/volume, mpg123, …"]
+    UNIT --> PLT["plugin pieces<br/>alsa pcm/volume, ffaudio, …"]
     SH --> REL[release metadata]
     SH --> PKG[packaging recipes]
     SH --> LINK[plugin linkage smoke]
@@ -239,7 +242,7 @@ flowchart LR
 | `test-outputplugin` | ALSA path discovery helpers in `outputplugin.c` |
 | `test-output-core` / `test-output-pacing` / `test-output-drain` / `test-output-convert` | `Output/core` ring, prebuffer, worker pacing, drain, and format conversion |
 | `test-alsa-mixer-probe` / `test-alsa-volume` | ALSA output internals |
-| `test-mpg123-file-duration` / `test-mpg123-stream-position` | mpg123 duration/position logic |
+| `test-id3-edit` | decoder-independent MP3 tag writing and ID3v1 fallback |
 
 Fixture plugins are built into `build/<profile>/tests/` by Meson so plugin
 discovery can be tested without the full codec stack.
@@ -411,7 +414,8 @@ flowchart LR
 | --- | --- |
 | `packaging/debian/` | `control`, `rules`, `.install` files for `xmms-classic` and `xmms-classic-dev` |
 | `tools/package.sh` | Shared `package`, `package-check`, and `package-clean` backend for `just package`, `just package-check`, and `just package-clean`; creates ignored `dist/{deb,appimage,snap,checksums,reports}/` and checks tools per format |
-| `tools/package-smoke.sh` | Shared staged-package smoke checks for playback, discovery, helpers, and removal |
+| `tools/package-smoke.sh` | Shared staged-package smoke checks for playback, discovery, helpers, ffaudio exports, equalizer, legacy plugin, and removal |
+| `tools/package-audit.py` | Audits staged shared libraries, EQ exports, codec availability, licenses, source/update obligations, and package footprint |
 | `docs/PACKAGING.md` | Packaging commands, artifact layout, prerequisites, and smoke check interface |
 | `tools/source-archive.sh` | Builds and verifies the source archive offline, invoked via `just dist` |
 | `tools/build-deb.sh` | Builds and verifies the runtime and development DEBs from a source archive |
@@ -466,7 +470,7 @@ merge to `main` that touches `site/` it commits the assembled site to
 | `libxmms` linked by `xmms` + `wmxmms` | [external-control.md](external-control.md) |
 | Plugins as `.so` | [plugin-system.md](plugin-system.md) |
 | `xmms-classic` binary contents | [ui-interaction.md](ui-interaction.md), [processing-pipeline.md](processing-pipeline.md) |
-| Tests for pluginenum / ALSA / mpg123 | Guard rails for those subsystems—not a second architecture |
+| Tests for pluginenum / ALSA / ID3 editing | Guard rails for those subsystems—not a second architecture |
 
 When you change glue code (`pluginenum`, `outputplugin`, playlist info,
 control socket), look for a **targeted test** under `tests/` before relying

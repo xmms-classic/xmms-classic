@@ -134,7 +134,9 @@ require_text tools/package.sh 'appimage-report.txt' \
 require_text tools/package-smoke.sh 'xvfb-run -a' \
 	'runs staged smoke checks on a headless Xvfb display'
 require_text tools/package-smoke.sh 'ALSA_CONFIG_PATH' \
-	'uses a silent ALSA null output for playback smoke checks'
+	'uses a file-backed ALSA null output for playback smoke checks'
+require_text tools/package-smoke.sh 'write_alsa_capture_config' \
+	'captures decoded PCM during smoke playback checks'
 require_text tools/package-smoke.sh 'type null' \
 	'configures the null ALSA PCM without a sound card'
 require_text tests/meson.build "'test-package-commands'" \
@@ -195,7 +197,8 @@ deb_missing=$dir/deb-missing
 make_restricted_bin "$deb_missing"
 add_install_stubs "$deb_missing"
 for tool in cc dpkg dpkg-architecture dpkg-buildpackage dpkg-deb \
-	dpkg-query ldd meson ninja pkg-config readelf tar timeout xvfb-run; do
+	dpkg-query ldd meson ninja pkg-config python3 readelf tar timeout unzip \
+	xvfb-run; do
 	stub_tool "$deb_missing" "$tool"
 done
 
@@ -223,7 +226,8 @@ fi
 appimage_missing=$dir/appimage-missing
 make_restricted_bin "$appimage_missing"
 add_install_stubs "$appimage_missing"
-for tool in file ldd meson ninja pkg-config sha256sum tar curl xvfb-run; do
+for tool in file ldd meson ninja pkg-config python3 readelf sha256sum tar curl \
+	xvfb-run; do
 	stub_tool "$appimage_missing" "$tool"
 done
 rc=0
@@ -244,7 +248,8 @@ fi
 appimage_no_display=$dir/appimage-no-display
 make_restricted_bin "$appimage_no_display"
 add_install_stubs "$appimage_no_display"
-for tool in file ldd meson ninja pkg-config sha256sum tar curl unzip; do
+for tool in file ldd meson ninja pkg-config python3 readelf sha256sum tar curl \
+	unzip; do
 	stub_tool "$appimage_no_display" "$tool"
 done
 rc=0
@@ -265,6 +270,9 @@ fi
 snap_missing=$dir/snap-missing
 make_restricted_bin "$snap_missing"
 add_install_stubs "$snap_missing"
+for tool in python3 readelf unzip; do
+	stub_tool "$snap_missing" "$tool"
+done
 stub_tool "$snap_missing" unsquashfs
 rc=0
 out=$(env -u DISPLAY PATH="$snap_missing" XMMS_PACKAGE_ROOT="$fixture_repo" \
@@ -283,9 +291,10 @@ fi
 snap_no_display=$dir/snap-no-display
 make_restricted_bin "$snap_no_display"
 add_install_stubs "$snap_no_display"
-for tool in snapcraft sha256sum unsquashfs; do
+for tool in python3 readelf snapcraft unsquashfs unzip; do
 	stub_tool "$snap_no_display" "$tool"
 done
+stub_tool "$snap_no_display" sha256sum
 rc=0
 out=$(DISPLAY=:fixture PATH="$snap_no_display" XMMS_PACKAGE_ROOT="$fixture_repo" \
 	/bin/sh "$tools/package.sh" check snap 2>&1) || rc=$?
@@ -304,7 +313,8 @@ deb_ready=$dir/deb-ready
 make_restricted_bin "$deb_ready"
 add_install_stubs "$deb_ready"
 for tool in cc dpkg dpkg-architecture dpkg-buildpackage dpkg-deb \
-	dpkg-query ldd lintian meson ninja pkg-config readelf tar timeout xvfb-run; do
+	dpkg-query ldd lintian meson ninja pkg-config python3 readelf tar timeout \
+	unzip xvfb-run; do
 	stub_tool "$deb_ready" "$tool"
 done
 rc=0
@@ -334,7 +344,8 @@ fi
 appimage_ready=$dir/appimage-ready
 make_restricted_bin "$appimage_ready"
 add_install_stubs "$appimage_ready"
-for tool in file ldd meson ninja pkg-config tar unzip curl xvfb-run; do
+for tool in file ldd meson ninja pkg-config python3 readelf tar unzip curl \
+	xvfb-run; do
 	stub_tool "$appimage_ready" "$tool"
 done
 for tool in cat dirname mktemp sed sha256sum tr; do
@@ -401,7 +412,7 @@ fi
 snap_ready=$dir/snap-ready
 make_restricted_bin "$snap_ready"
 add_install_stubs "$snap_ready"
-for tool in snapcraft unsquashfs xvfb-run; do
+for tool in python3 readelf snapcraft unsquashfs unzip xvfb-run; do
 	stub_tool "$snap_ready" "$tool"
 done
 for tool in cat sed sha256sum tr; do
@@ -584,7 +595,7 @@ mkdir -p "$stage/usr/bin" "$stage/usr/lib/x86_64-linux-gnu/xmms/Input" \
 	"$stage/usr/lib/x86_64-linux-gnu/xmms/VisClient" \
 	"$stage/usr/share/xmms/coverviewerxp" \
 	"$stage/usr/share/locale/fi/LC_MESSAGES"
-for plugin in Input/libwav.so Input/libmpg123.so Output/libALSA.so \
+for plugin in Input/libffaudio.so Output/libALSA.so \
 	Effect/libecho.so General/libcoverviewerxp.so \
 	Visualization/libsanalyzer.so VisClient/libopengl_spectrum_vis.so; do
 	: > "$stage/usr/lib/x86_64-linux-gnu/xmms/$plugin"
@@ -604,6 +615,13 @@ case ${1:-} in
 	-h|--help) printf 'usage\n' ;;
 	*)
 		printf 'read_bmp(): Error in BMP file: wrong type\n' >&2
+		if [ -n "${ALSA_CONFIG_PATH:-}" ] && [ -f "$ALSA_CONFIG_PATH" ]; then
+			pcm=$(sed -n 's/^[[:space:]]*file "\(.*\)"/\1/p' "$ALSA_CONFIG_PATH" | head -n 1)
+			if [ -n "$pcm" ]; then
+				dd if=/dev/zero bs=2048 count=1 2>/dev/null |
+					LC_ALL=C tr '\000' '\177' >> "$pcm"
+			fi
+		fi
 		sleep 30
 		;;
 esac
@@ -643,7 +661,7 @@ out=$(DISPLAY=:fixture XMMS_SMOKE_PLAYBACK_SECS=1 \
 	/bin/sh "$tools/package-smoke.sh" --version 0.1.0 \
 	--checks playback,discovery,helpers,skin "$stage" 2>&1) || rc=$?
 if [ "$rc" -eq 0 ] &&
-	printf '%s\n' "$out" | grep -q 'ok - playback: staged launcher accepted the WAV fixture' &&
+	printf '%s\n' "$out" | grep -q 'ok - playback:' &&
 	printf '%s\n' "$out" | grep -q 'ok - skin: zipped .wsz skin extracted and loaded' &&
 	printf '%s\n' "$out" | grep -q 'ok - discovery: staged plugins, library, data, and locale layout resolved' &&
 	printf '%s\n' "$out" | grep -q 'ok - helpers: staged binaries launch and report version 0.1.0'; then

@@ -40,8 +40,7 @@
        - [3.6.1.3 MPEG Layer 1/2/3 player](#3613-mpeg-layer-123-player)
        - [3.6.1.4 Tone Generator](#3614-tone-generator)
        - [3.6.1.5 Ogg Vorbis player](#3615-ogg-vorbis-player)
-       - [3.6.1.6 Wave player](#3616-wave-player)
-       - [3.6.1.7 FFmpeg Audio Player](#3617-ffmpeg-audio-player)
+       - [3.6.1.6 FFmpeg Audio Player](#3616-ffmpeg-audio-player)
      - [3.6.2 Output plugins](#362-output-plugins)
        - [3.6.2.1 Disk Writer](#3621-disk-writer)
        - [3.6.2.2 ALSA Output](#3622-alsa-output)
@@ -108,7 +107,8 @@ For the OpenGL plugin you'll need Mesa 3.0 or better:
 
 - <http://www.mesa3d.org/>
 
-To compile the Ogg Vorbis plugin you'll need libvorbis from:
+Ogg Vorbis playback uses the FFmpeg Audio Player. The retained Vorbis comment
+editor needs libogg and libvorbis from:
 
 - <https://www.xiph.org/> *(the original `vorbis.com` download page has moved to xiph.org)*
 
@@ -266,12 +266,19 @@ When you start up XMMS, you will get a console very similar to that of WinAmp.
   - The repeat button when enabled makes the playlist loop when it reaches the
     end of the playlist.
 
-The read-only File Info dialog used by the shared FFmpeg inputs lists Artist,
+The File Info dialog for most FFmpeg inputs is read-only and lists Artist,
 Album Artist, Title, Album, Disc, Track, Year, Genre, Composer and Comment,
 along with technical information. Missing fields stay blank. Disc shows only
 the leading disc number, not the total. Album artist, disc and composer do not
-add title format placeholders; the fields in section 3.5.7 are unchanged. The
-MP3 File Info editor keeps its existing editable tag fields.
+add title format placeholders; the fields in section 3.5.7 are unchanged.
+Local MP3 files open an editable ID3 tag dialog with Artist, Title, Album,
+Track, Year, Genre and Comment, plus Save and Remove ID3v1 actions; it uses the
+decoder-free ID3v2.3/2.4 writer with ID3v1 fallback. When the **Disable ID3v2
+tags** preference is enabled (including a migrated legacy `MPG123`
+`disable_id3v2` setting), File Info and MP3 metadata reads use ID3v1 only and
+Save writes only ID3v1. Local Ogg Vorbis files
+open the editable Vorbis comment dialog. Other FFmpeg formats and network URLs
+use the read-only view.
 
 #### 3.1.1 Key bindings
 
@@ -883,82 +890,14 @@ In the **Options** tab you have five options:
 
 ##### 3.6.1.3 MPEG Layer 1/2/3 player
 
-The main reason why this player exists today is mp3 files, so what could be
-better than a plugin that plays them?
-
-It's based off the mpg123 engine and handles MPEG Layer 1/2/3 files and VBR
-(variable bit rate) MP3 files. It applies the equalizer to Layer III audio and
-reports sample-rate-dependent frequency references for its spectral bins.
-
-The first configuration tab is just like the MikMod one, and again, if you have
-an older soundcard and the music is going half speed, change the 'Resolution'
-setting.
-
-In the **Options** section you can tell XMMS how to handle the files you feed
-it. You can tell the plugin to detect files by extension, content and both. The
-reason why this option exists is to make XMMS less demanding when you add a lot
-of MP3 files with the extension `.mp3`. If you use both then XMMS will first
-look at the extension and then try to detect by content. This is useful if you
-have CDs with music that aren't correctly named.
-
-In the **streaming** tab you can choose a **Buffer size** in kilobytes which
-XMMS will keep while streaming. This ranges from 4 → 4096 kb (which should be
-sufficient for most people). The **Pre-buffer** value is how much of the buffer
-XMMS should fill before starting to play the stream. (0%–90%)
-
-I'll let Chad Armstrong describe the two following options:
-
-> "As streaming becomes more popular, there is rising demand for better
-> information about the current track being played. This 'Now Playing'
-> information (also known as 'Title Streaming') allows for more information to
-> be passed back to the listener. In the past, there was a method started by the
-> Shoutcast group, which embedded this information in the stream itself. The mp3
-> standard was never designed to allow for text information to be interleaved
-> with audio data, and it is this design which can cause errors in playback. The
-> Icecast Team has taken this data completely out of the mp3 data, and has
-> provided it in a side channel (via UDP)." — Chad Armstrong (icemonk)
-
-You're better off having both these options enabled. :)
-
-In the **Title** tab you can change the way XMMS presents the mp3 files to the
-playlist.
-
-ID3 is data stored in the mp3 file and can include Artist, Album etc. If you
-uncheck **Use ID3 tags** XMMS will display the filename instead of the ID3
-information.
-
-ID3V2 allows for a lot of extra data to be stored in the mp3 file, and doesn't
-suffer from the limitations of ID3V1. XMMS supports the same tag fields that are
-available in ID3V1 but not the extra ID3V2 frames. The 'file info' editor
-displays and saves title, artist, album, comment, year, track and genre for an
-ID3V2.3 or ID3V2.4 tag. XMMS preserves unknown ID3V2 frames and the audio data
-while updating a tag. Files without an ID3V2 tag use an ID3V1 tag when the
-fields fit. Turn on **Disable ID3V2 tags** to view and edit legacy ID3V1
-metadata instead.
-
-**Override generic titles** is used if you do not want to use the generic titles
-defined in the preferences. See section 3.5.7.
-
-The **ID3 format:** box allows you to alter in which order the information about
-the current song is displayed.
-
-Example: `%p - %t (%a) [%y]` will display something like
-`Laibach - Alle Gegen Alle (Nato) [1994]`
-
-Available fields are:
-
-| Field | Meaning | Example |
-| --- | --- | --- |
-| `%p` | Artist | Laibach |
-| `%a` | Album | Nato |
-| `%f` | File name | laibach-allegegenalle |
-| `%F` | File path | /home/thomas/mp3 |
-| `%e` | File extension | mp3 |
-| `%t` | Track name | Alle Gegen Alle |
-| `%n` | Track number | 6 |
-| `%y` | Year | 1994 |
-| `%g` | Genre | Electronic |
-| `%c` | Comment | Cover of D.A.F |
+The legacy `mpg123` input plugin is retired. MPEG Layer I/II/III and MP3-in-WAV
+files are played by the FFmpeg Audio Player described in section 3.6.1.6,
+including the classic equalizer, gapless MP3 trimming, VBR seeking and
+HTTP/HTTPS radio. The legacy `MPG123` configuration section is preserved and
+migrated into `ffaudio` for rollback; existing user settings are not deleted.
+ID3v2.3/2.4 and ID3v1 tag writing remains available through the decoder-free
+ID3 writers used by the editable MP3 File Info dialog; File Info for other
+FFmpeg formats is read-only.
 
 ##### 3.6.1.4 Tone Generator
 
@@ -975,18 +914,17 @@ dog.
 
 ##### 3.6.1.5 Ogg Vorbis Player
 
-Plays OGG Vorbis encoded files. See <https://www.xiph.org/> for more
-information.
+Ogg Vorbis playback is provided by the FFmpeg Audio Player. The legacy Vorbis
+input plugin is retired; its editable File Info dialog remains available for
+local Ogg Vorbis files. See <https://www.xiph.org/> for format information.
 
-##### 3.6.1.6 Wave player
+##### 3.6.1.6 FFmpeg Audio Player
 
-This plugin plays, as suggested, wave files. It supports 16-bit and 8-bit PCM
-wave files.
-
-##### 3.6.1.7 FFmpeg Audio Player
-
-When built with FFmpeg, this input plugin plays supported local audio formats
-and HTTP/HTTPS radio streams through the shared decoder and effects pipeline.
+The ffaudio input plugin plays supported local audio formats, including WAV
+PCM, extensible PCM, float, A-law and μ-law files, and HTTP/HTTPS radio streams
+through the shared decoder and effects pipeline. It replaces the retired Wave
+and MPEG player inputs. WAV and MPEG files now use the plugin's equalizer
+instead of reporting `EQ UNAVAILABLE:`.
 Network playback validates TLS certificates and hostnames, follows bounded
 redirects, honours the configured proxy and optional proxy authentication,
 and uses the configured buffer and pre-buffer sizes. Cancellation stops a
@@ -994,10 +932,18 @@ stalled startup or read promptly. Selection and metadata lookups never open
 the network. Its configuration window has three tabs:
 
 - **Streaming.** Buffer size and pre-buffer, proxy host, port and optional
-  authentication, and stream-to-disk saving settings.
-- **Title.** **Override generic titles** and the **Title format** used for
-  playlist and playback titles. File Info remains a read-only view of the
-  file's tags.
+  authentication, and stream-to-disk saving. When saving is enabled, HTTP and
+  HTTPS audio bytes are written under **Path** after chunk decoding and ICY
+  metadata removal. Saved progress follows the audio body across seeks and
+  reconnects without writing duplicate bytes; a reconnected stream saves its
+  new response from the start. The filename comes from the URL's last path
+  segment, or its host when the path is empty; existing names get a `-1`, `-2`
+  suffix before the extension, and names without an extension get `.stream`.
+- **Title.** **Override generic titles**, **Disable ID3v2 tags** and the
+  **Title format** used for playlist and playback titles. File Info remains a
+  read-only view for most
+  formats; local MP3 files open the editable ID3 tag dialog and local Ogg
+  Vorbis files use the retained editable comment dialog.
 - **ReplayGain.** Clipping prevention, ReplayGain enable and track/album
   mode, and the 6 dB booster with limiting.
 
@@ -1005,11 +951,11 @@ The plugin applies the classic equalizer with independent filter history per
 channel and nominal octave frequency labels. The equalizer sliders and preamp
 stay in the classic Equalizer window; the plugin dialog does not replace them.
 Settings are saved in the `ffaudio` section of `~/.xmms/config`. Existing
-`vorbis` and `MPG123` plugin settings are
-copied into that section when keys are missing and are left untouched, so the
-legacy plugins and their settings remain available for rollback. Disabling
+`vorbis` and `MPG123` plugin settings are copied into that section when keys
+are missing and are left untouched, preserving rollback settings. Disabling
 this plugin in the Audio I/O preferences lets another enabled input plugin
-claim the file.
+claim the file; after AAC, WAV, mpg123 and Vorbis retirement no legacy fallback
+plugin exists for those formats.
 
 #### 3.6.2 Output plugins
 
@@ -1019,7 +965,8 @@ alternative devices.
 ##### 3.6.2.1 Disk Writer
 
 The **Disk Writer** plugin will only output the music into a `.wav` file in the
-**Path** you set in its configuration window.
+**Path** you set in its configuration window. Existing files are not
+overwritten; a numbered suffix is added before the `.wav` extension.
 
 ##### 3.6.2.2 ALSA Output
 

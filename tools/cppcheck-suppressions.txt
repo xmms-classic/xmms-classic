@@ -12,29 +12,8 @@ readdirCalled:Input/cdaudio/cddb.c:468 # legacy portability (Cppcheck 2.13)
 readdirCalled:Input/cdaudio/cddb.c:503 # legacy portability (Cppcheck 2.13)
 resourceLeak:Input/cdaudio/http.c:70 # legacy error
 memleak:Input/cdaudio/http.c:172 # legacy error
-shiftNegativeLHS:Input/mpg123/layer1.c:94 # legacy portability
-shiftNegativeLHS:Input/mpg123/layer1.c:98 # legacy portability
-shiftNegativeLHS:Input/mpg123/layer1.c:106 # legacy portability
-shiftNegativeLHS:Input/mpg123/layer1.c:129 # legacy portability
-shiftNegativeLHS:Input/mpg123/layer3.c:704 # legacy portability
-shiftNegativeLHS:Input/mpg123/layer3.c:720 # legacy portability
-shiftNegativeLHS:Input/mpg123/layer3.c:730 # legacy portability
-shiftNegativeLHS:Input/mpg123/layer3.c:746 # legacy portability
-shiftNegativeLHS:Input/mpg123/layer3.c:756 # legacy portability
-shiftNegativeLHS:Input/mpg123/layer3.c:775 # legacy portability
-shiftNegativeLHS:Input/mpg123/layer3.c:818 # legacy portability
-shiftNegativeLHS:Input/mpg123/layer3.c:896 # legacy portability
-shiftNegativeLHS:Input/mpg123/layer3.c:913 # legacy portability
-shiftNegativeLHS:Input/mpg123/layer3.c:923 # legacy portability
-shiftNegativeLHS:Input/mpg123/layer3.c:939 # legacy portability
-shiftNegativeLHS:Input/mpg123/layer3.c:949 # legacy portability
-shiftNegativeLHS:Input/mpg123/layer3.c:967 # legacy portability
-shiftNegativeLHS:Input/mpg123/layer3.c:999 # legacy portability
-signConversion:Input/mpg123/mpg123.c:498 # legacy warning
-shiftNegativeLHS:Input/mpg123/tabinit.c:99 # legacy portability
 memleak:Input/tonegen/tonegen.c:137 # legacy error
-doubleFree:Input/vorbis/fileinfo.c:360 # legacy error (Cppcheck 2.13)
-shiftNegativeLHS:Input/vorbis/vorbis.c:599 # legacy portability
+doubleFree:Input/vorbis/fileinfo.c:359 # legacy error (Cppcheck 2.13)
 leakReturnValNotUsed:Output/alsa/init.c:66 # legacy error
 ctunullpointer:libxmms/charset.c:112 # legacy error
 nullPointer:libxmms/charset.c:112 # legacy warning

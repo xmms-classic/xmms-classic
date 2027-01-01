@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 TIME = "/usr/bin/time"
 TIME_FORMAT = "%e\t%U\t%S\t%M\t%P\t%x"
 SOURCE_CHANGE = "libxmms/xentry.c"
-PLUGIN_CHANGE = "Input/wav/wav.c"
+PLUGIN_CHANGE = "Input/tonegen/tonegen.c"
 HEADER_CHANGE = "xmms/xmms.h"
 CONFIGS = {
     "default": {

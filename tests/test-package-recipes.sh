@@ -183,8 +183,8 @@ require_text tools/build-deb.sh 'tools/package-smoke.sh' \
 	'runs the shared package smoke checks'
 require_text tools/build-deb.sh 'dpkg-buildpackage --build=binary --no-sign' \
 	'builds unsigned binary Debian packages'
-require_text tools/build-deb.sh "grep 'undefined symbol: .*_ZGV'" \
-	'checks packaged MP3 plugin vector math linkage'
+require_text tools/build-deb.sh 'retired Input/libmpg123.so' \
+	'rejects the retired MPEG input plugin in Debian packages'
 require_text tools/build-deb.sh 'lintian --fail-on error' \
 	'runs Debian package policy checks'
 require_absent_text tools/build-deb.sh 'sudo' \
@@ -672,8 +672,8 @@ require_text snap/snapcraft.yaml \
 require_text snap/snapcraft.yaml 'source-type: deb' \
 	'extracts the Breeze cursor theme package into the snap'
 require_text snap/snapcraft.yaml \
-	'export XDG_CONFIG_HOME="$SNAP_USER_DATA/.config"' \
-	'points XDG_CONFIG_HOME at the snap user config'
+	'export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$SNAP_USER_DATA/.config}"' \
+	'defaults XDG_CONFIG_HOME to the snap user config while preserving overrides'
 require_text snap/snapcraft.yaml \
 	'ln -s "$SNAP_REAL_HOME/.config/dconf/user" "$XDG_CONFIG_HOME/dconf/user"' \
 	'mirrors host GSettings so snaps follow the desktop cursor theme and size'
@@ -688,8 +688,12 @@ require_text snap/snapcraft.yaml '      - network' \
 	'requests network access for internet radio streaming'
 require_text snap/snapcraft.yaml '      - network-bind' \
 	'requests network-bind so seccomp allows listen on the control socket'
-require_text snap/snapcraft.yaml 'XMMS_USER_DIR="$SNAP_USER_COMMON/.xmms"' \
-	'keeps snap settings in the persistent snap common directory'
+require_text snap/snapcraft.yaml \
+	'XMMS_USER_DIR="${XMMS_USER_DIR:-$SNAP_USER_COMMON/.xmms}"' \
+	'keeps snap settings in the persistent commons directory while preserving overrides'
+require_text snap/snapcraft.yaml \
+	'ALSA_CONFIG_PATH="${ALSA_CONFIG_PATH:-$SNAP/usr/share/alsa/alsa.conf}"' \
+	'defaults ALSA to the snap config while preserving smoke overrides'
 require_absent_text snap/snapcraft.yaml 'interface: personal-files' \
 	'does not request the privileged personal-files interface'
 require_absent_text snap/snapcraft.yaml '$HOME/.xmms' \
@@ -828,6 +832,8 @@ require_text .github/workflows/release-linux-packages.yml '            unzip \' 
 	'installs unzip for the release AppImage build'
 require_text tools/build-appimage.sh 'usr/lib/pkgconfig' \
 	'prunes pkg-config metadata from the runtime AppImage'
+require_text tools/build-appimage.sh 'if [ -z "${ALSA_CONFIG_PATH:-}" ]; then' \
+	'preserves caller ALSA configuration overrides in AppRun'
 require_text tools/build-appimage.sh 'XMMS_PLUGIN_DIR:-' \
 	'preserves user plugin directory overrides in AppRun'
 require_text tools/build-appimage.sh 'XMMS_DATA_DIR:-' \

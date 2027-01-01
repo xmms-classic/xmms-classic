@@ -1,11 +1,9 @@
-#include <gtk/gtk.h>
-#include <libavutil/avutil.h>
-#include <libavutil/common.h>
 #include "config.h"
 #include "metadata.h"
 #include "configure.h"
 #include "equalizer.h"
 #include "network.h"
+#include "plugin-utils.h"
 #include "policy.h"
 #include "replaygain.h"
 #include "eq_db.h"
@@ -13,9 +11,7 @@
 #include "../ffmpeg/stream.h"
 #include "xmms/playlist.h"
 #include "xmms/playlist_notify.h"
-
 #define FFAUDIO_DESCRIPTION "FFmpeg Audio Player"
-
 static InputPlugin plugin;
 static GMutex lock;
 static GCond changed;
@@ -24,8 +20,7 @@ static FfCancel cancel;
 static FfInput *source;
 static gboolean opening, open_done, playing, paused, eof, output_error;
 static gchar *current_path;
-static gboolean output_opened;
-static gboolean output_claimed;
+static gboolean output_opened, output_claimed;
 static int seek_ms;
 static GMutex eq_lock;
 static gboolean eq_on;
@@ -36,12 +31,10 @@ static FfEqualizer equalizer;
 static unsigned eq_applied_generation;
 static FfReplayGainParams replaygain;
 static PlaybackIdentity playback_identity;
-
 /* Chunked writes stay within these scratch buffers. */
 static gint16 ffaudio_vis_buffer[512 * 2];
 static gint16 ffaudio_out_buffer[512 * 2];
 static float ffaudio_eq_buffer[512 * 2];
-
 void ffaudio_store_eq(int on, gfloat preamp_db, const gfloat *bands_db)
 {
 	g_mutex_lock(&eq_lock);
@@ -54,56 +47,20 @@ void ffaudio_store_eq(int on, gfloat preamp_db, const gfloat *bands_db)
 	eq_generation++;
 	g_mutex_unlock(&eq_lock);
 }
-
-static void ffaudio_quantize(const float *src, gint16 *dst, int count)
-{
-	for (int i = 0; i < count; i++)
-		dst[i] = av_clip_int16(lrintf(src[i] * 32768.0f));
-}
-
-static void ffaudio_config_init_plugin(void)
-{
-	ff_audio_config_migrate();
-}
-
-static void ffaudio_about(void)
-{
-	g_autofree char *version = g_strdup_printf("FFmpeg %s", av_version_info());
-
-	gtk_show_about_dialog(NULL, "program-name", FFAUDIO_DESCRIPTION,
-			      "version", version, NULL);
-}
-
-static void ffaudio_apply_replaygain(const FfPcm *pcm)
-{
-	int count = pcm->frames * pcm->channels;
-
-	if (!replaygain.active || count < 1)
-		return;
-	/* Applied exactly once per decoded chunk, before EQ and before
-	 * the output quantization, so gain is never doubled. */
-	if (pcm->fsamples)
-		ff_replaygain_apply_float(&replaygain, pcm->fsamples, count);
-	else
-		ff_replaygain_apply(&replaygain, pcm->samples, count);
-}
-
 static void ffaudio_write(const FfPcm *pcm)
 {
 	OutputPlugin *out = plugin.output;
 	int stride = pcm->channels * sizeof(gint16);
 	int bytes = pcm->frames * pcm->channels * (int)sizeof(gint16);
 	int offset = 0;
-
 	if (pcm->frames < 1 || pcm->channels < 1 || pcm->channels > 2)
 		return;
-	ffaudio_apply_replaygain(pcm);
+	ffaudio_apply_replaygain(&replaygain, pcm);
 	g_mutex_lock(&eq_lock);
 	gboolean eq_on_snapshot = eq_on;
 	float eq_preamp_snapshot = eq_preamp;
 	float eq_bands_snapshot[FFAUDIO_EQ_BANDS];
 	unsigned eq_generation_snapshot = eq_generation;
-
 	memcpy(eq_bands_snapshot, eq_bands, sizeof eq_bands_snapshot);
 	g_mutex_unlock(&eq_lock);
 	if (eq_generation_snapshot != eq_applied_generation ||
@@ -130,16 +87,13 @@ static void ffaudio_write(const FfPcm *pcm)
 			continue;
 		}
 		int size = MIN(bytes - offset, MIN(space, 512 * stride));
-
 		size -= size % stride;
 		int frames = size / stride;
 		int count = frames * pcm->channels;
 		const gint16 *out_data, *vis_data;
-
 		if (pcm->fsamples)
 		{
 			const float *src = pcm->fsamples + offset / sizeof(gint16);
-
 			ffaudio_quantize(src, ffaudio_vis_buffer, count);
 			vis_data = ffaudio_vis_buffer;
 			if (equalizer.active)
@@ -180,18 +134,27 @@ static void ffaudio_write(const FfPcm *pcm)
 		offset += size;
 	}
 }
-
+static void ffaudio_apply_stream_title(void)
+{
+	if (!source) return;
+	gchar *title = ffaudio_take_stream_title();
+	if (!title)
+		return;
+	playlist_set_info_identity(playback_identity, title,
+				   ff_metadata_duration_int(source->duration_ms),
+				   ff_metadata_bitrate_int(source->bitrate_bps),
+				   source->sample_rate, source->channels);
+	g_free(title);
+}
 static void ffaudio_decode(FfDecoder *decoder)
 {
 	while (playing)
 	{
 		FfPcm pcm;
 		int ret;
-
 		if (seek_ms >= 0)
 		{
 			int target = seek_ms;
-
 			g_mutex_unlock(&lock);
 			ret = ff_decoder_seek(decoder, target);
 			g_mutex_lock(&lock);
@@ -213,33 +176,70 @@ static void ffaudio_decode(FfDecoder *decoder)
 		g_mutex_unlock(&lock);
 		ret = ff_decoder_read(decoder, &pcm);
 		g_mutex_lock(&lock);
-		if (!playing || seek_ms >= 0)
-			continue;
-		if (ret < 0 || pcm.channels != source->channels ||
-		    pcm.sample_rate != source->sample_rate)
+		if (!playing || seek_ms >= 0) continue;
+		if (ret < 0)
+		{
 			eof = TRUE;
-		else
-			ffaudio_write(&pcm);
+			plugin.output->buffer_free();
+			plugin.output->buffer_free();
+			continue;
+		}
+		if (pcm.channels != source->channels ||
+		    pcm.sample_rate != source->sample_rate)
+		{
+			plugin.output->buffer_free();
+			plugin.output->buffer_free();
+			while (playing && seek_ms < 0 &&
+			       (paused || plugin.output->buffer_playing()))
+			{
+				if (paused)
+				{
+					g_cond_wait(&changed, &lock);
+					continue;
+				}
+				g_mutex_unlock(&lock);
+				g_usleep(10000);
+				g_mutex_lock(&lock);
+			}
+			if (!playing || seek_ms >= 0) continue;
+			int output_time = plugin.output->output_time();
+			if (output_time == -2)
+			{
+				output_error = eof = TRUE;
+				playing = FALSE;
+				g_cond_broadcast(&changed);
+				continue;
+			}
+			int time = MAX(output_time, 0);
+			plugin.output->close_audio();
+			output_opened = plugin.output->open_audio(
+				FMT_S16_NE, pcm.sample_rate, pcm.channels);
+			if (!output_opened)
+			{
+				output_error = eof = TRUE;
+				playing = FALSE;
+				g_cond_broadcast(&changed);
+				continue;
+			}
+			plugin.output->flush(time);
+			source->sample_rate = pcm.sample_rate;
+			source->channels = pcm.channels;
+		}
+		ffaudio_apply_stream_title();
+		ffaudio_write(&pcm);
 	}
 }
-
-typedef struct
-{
-	gchar *path;
-	gboolean network;
-	FfAudioConfig config;
-} FfPlayRequest;
-
+typedef struct { gchar *path; gboolean network; FfAudioConfig config; } FfPlayRequest;
 static gpointer ffaudio_worker(gpointer data)
 {
 	FfPlayRequest *request = data;
 	FfInput *input = NULL;
 	FfDecoder *decoder = NULL;
 	int ret;
-
 	if (request->network)
 		ret = ffaudio_open_network(request->path, &request->config,
-					   &cancel, &input);
+					   &cancel, ffaudio_metadata_handler,
+					   NULL, &input);
 	else
 		ret = ff_input_open(request->path, &ffaudio_policy, &cancel,
 				    &input);
@@ -257,7 +257,6 @@ static gpointer ffaudio_worker(gpointer data)
 		ff_audio_config_clear(&request->config);
 	g_free(request->path);
 	g_free(request);
-
 	if (!decoder)
 	{
 		g_mutex_lock(&lock);
@@ -280,12 +279,10 @@ static gpointer ffaudio_worker(gpointer data)
 	ff_input_close(input);
 	return NULL;
 }
-
 static void ffaudio_stop(void)
 {
 	g_mutex_lock(&lock);
 	gboolean close_output = output_opened;
-
 	opening = playing = FALSE;
 	output_error = FALSE;
 	output_opened = FALSE;
@@ -308,17 +305,16 @@ static void ffaudio_stop(void)
 		source = NULL;
 	}
 	g_clear_pointer(&current_path, g_free);
+	ffaudio_clear_stream_title();
 	if (close_output)
 		plugin.output->close_audio();
 }
-
 static void ffaudio_start_output(void)
 {
 	FfInput *input;
 	FfAudioConfig config;
 	FfReplayGainConfig rg_config;
 	const gchar *path;
-
 	g_mutex_lock(&lock);
 	if (!opening || !open_done || playing || output_claimed)
 	{
@@ -360,7 +356,10 @@ static void ffaudio_start_output(void)
 	rg_config.replaygain_mode = config.replaygain_mode;
 	replaygain = ff_replaygain_setup(&rg_config, input->format,
 					 input->stream_index);
-	g_autofree char *title = ffaudio_title(&input->tags, path, &config);
+	g_autofree char *network_title = ffaudio_take_stream_title();
+	g_autofree char *formatted = ffaudio_input_title(path, input,
+							 &config);
+	const char *title = network_title ? network_title : formatted;
 	ff_audio_config_clear(&config);
 	g_mutex_lock(&lock);
 	gboolean committed = opening;
@@ -368,9 +367,9 @@ static void ffaudio_start_output(void)
 	{
 		output_opened = TRUE;
 		playlist_set_info_identity(playback_identity, title,
-				MIN(input->duration_ms, G_MAXINT),
-				MIN(input->bitrate_bps, G_MAXINT), input->sample_rate,
-				input->channels);
+				ff_metadata_duration_int(input->duration_ms),
+				ff_metadata_bitrate_int(input->bitrate_bps),
+				input->sample_rate, input->channels);
 		playing = TRUE;
 		opening = FALSE;
 	}
@@ -380,14 +379,12 @@ static void ffaudio_start_output(void)
 	if (!committed)
 		plugin.output->close_audio();
 }
-
 static void ffaudio_play(char *path)
 {
 	ffaudio_stop();
 	gboolean network = ffaudio_is_network_url(path);
 	FfPlayRequest *request = g_new0(FfPlayRequest, 1);
 	PlaybackIdentity identity = playlist_notify_playback_identity();
-
 	request->path = g_strdup(path);
 	request->network = network;
 	if (network)
@@ -411,7 +408,6 @@ static void ffaudio_play(char *path)
 		ffaudio_start_output();
 	}
 }
-
 static void ffaudio_pause(short value)
 {
 	g_mutex_lock(&lock);
@@ -423,18 +419,21 @@ static void ffaudio_pause(short value)
 	}
 	g_mutex_unlock(&lock);
 }
-
 static void ffaudio_seek(int seconds)
 {
 	g_mutex_lock(&lock);
-	if (playing || opening)
+	gboolean network = current_path &&
+		ffaudio_is_network_url(current_path);
+	gboolean seekable = playing ? source &&
+		(!network || source->duration_ms >= 0) :
+		opening && !network;
+	if (seekable)
 	{
 		seek_ms = CLAMP((gint64)seconds * 1000, 0, G_MAXINT);
 		g_cond_signal(&changed);
 	}
 	g_mutex_unlock(&lock);
 }
-
 static int ffaudio_time(void)
 {
 	g_mutex_lock(&lock);
@@ -445,10 +444,9 @@ static int ffaudio_time(void)
 		g_mutex_lock(&lock);
 	}
 	int time = output_error ? -2 : -1;
-
 	if (opening)
 		time = seek_ms >= 0 ? seek_ms : 0;
-	else if (playing)
+	else if (playing && !output_error)
 	{
 		if (seek_ms >= 0)
 			time = seek_ms;
@@ -458,16 +456,24 @@ static int ffaudio_time(void)
 		{
 			int output_time = plugin.output->output_time();
 			int written_time = plugin.output->written_time();
-
-			if (output_time <= 0 || written_time <= 0 ||
-			    output_time + 1 < written_time)
+			/* The output still holds audio, so the clocks end
+			   the track only once the position reaches the
+			   written clock: a position held behind it by an
+			   unplayed tail must not converge into EOF. */
+			if (output_time == -2)
+				time = -2;
+			else if (output_time <= 0 || written_time <= 0 ||
+				 output_time < written_time)
 				time = MAX(output_time, 0);
 		}
+		else if (plugin.output->output_time() == -2)
+			time = -2;
+		if (time == -2)
+			output_error = TRUE;
 	}
 	g_mutex_unlock(&lock);
 	return time;
 }
-
 static InputPlugin plugin = {
 	.description = FFAUDIO_DESCRIPTION,
 	.init = ffaudio_config_init_plugin,
@@ -484,12 +490,10 @@ static InputPlugin plugin = {
 	.get_time = ffaudio_time,
 	.set_eq = ffaudio_eq_set_legacy,
 };
-
 InputPlugin *get_iplugin_info(void)
 {
 	return &plugin;
 }
-
 InputPlugin *ffaudio_eq_db_plugin(void)
 {
 	return &plugin;

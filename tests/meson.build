@@ -853,6 +853,18 @@ test(
   timeout: test_timeout_long,
 )
 test(
+  'test-package-ffaudio',
+  test_runner,
+  args: test_timeout_long_args + [
+    tests_source_dir / 'test-package-ffaudio.sh',
+    source_root,
+  ],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['packaging'],
+  timeout: test_timeout_long,
+)
+test(
   'test-package-gate',
   test_runner,
   args: [tests_source_dir / 'test-package-gate.sh', source_root],
@@ -884,7 +896,6 @@ test(
   args: [tests_source_dir / 'test-plugin-linkage.sh', build_root],
   env: test_env, workdir: tests_build_dir,
   suite: audio_fast_suites + ['plugins'],
-  depends: [mpg123_plugin],
   timeout: test_timeout,
 )
 test(
@@ -930,13 +941,12 @@ test(
   args: [
     tests_source_dir / 'test-abi-compat.sh',
     build_root,
-    have_aac ? 'yes' : 'no',
     have_ffaudio ? 'yes' : 'no',
   ],
   env: test_env,
   workdir: tests_build_dir,
   suite: audio_fast_suites + ['plugins', 'portability'],
-  depends: [libxmms, xmms_classic] + (have_aac ? [aac_stage] : []) + (have_ffaudio ? [ffaudio_stage] : []),
+  depends: [libxmms, xmms_classic] + (have_ffaudio ? [ffaudio_stage] : []),
   timeout: test_timeout,
 )
 test(
@@ -1362,6 +1372,33 @@ test(
 )
 
 exe = executable(
+  'test-output-coherence',
+  files(
+    'test-output-coherence.c',
+    '../Output/core/output_core.c',
+    '../Output/core/output_convert.c',
+    '../Output/core/output_pump.c',
+  ),
+  include_directories: test_include_dirs + [
+    include_directories('../Output/core'),
+  ],
+  dependencies: common_deps + [threads_dep],
+  c_args: test_common_c_args + ffs_args,
+  link_args: gc_args,
+  install: false,
+)
+test(
+  'test-output-coherence',
+  test_runner,
+  args: [tests_build_dir / 'test-output-coherence'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: audio_standard_suites + ['audio-output', 'unit'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
   'test-output-drain',
   files(
     'test-output-drain.c',
@@ -1524,8 +1561,6 @@ exe = executable(
     'test-config-sync-input-plugins.c',
     'test-config-sync-conflict.c',
     '../Input/ffaudio/config.c',
-    '../Input/mpg123/config.c',
-    '../Input/vorbis/config.c',
     '../Input/cdaudio/config.c',
     '../Input/mikmod/config.c',
     'eq-store-migration-support.c',
@@ -4643,31 +4678,44 @@ test(
   depends: [exe, xmms_classic], timeout: test_timeout, is_parallel: false,
 )
 
-exe = executable(
-  'test-skin-paint',
-  files(
-    'test-skin-paint.c',
-    'test-x11-capture.c',
-  ),
-  include_directories: test_include_dirs,
-  dependencies: common_deps + [x11_dep, xtst_deps, threads_dep] + m_deps,
-  link_with: [libxmms, test_spawn_objects],
-  c_args: test_common_c_args + have_config + [
-    '-DXMMS_BINARY="' + xmms_binary + '"',
-  ],
-  install: false,
-)
-test(
-  'test-skin-paint',
-  test_runner,
-  args: [tests_build_dir / 'test-skin-paint'],
-  env: test_env,
-  workdir: tests_build_dir,
-  suite: ['ui', 'pixel', 'integration'],
-  depends: [exe, xmms_classic, wav_stage, disk_writer_plugin],
-  timeout: test_timeout,
-  is_parallel: false,
-)
+if have_ffaudio
+  exe = executable(
+    'test-skin-paint',
+    files(
+      'test-skin-paint.c',
+      'test-x11-capture.c',
+    ),
+    include_directories: test_include_dirs,
+    dependencies: common_deps + [x11_dep, xtst_deps, threads_dep] + m_deps,
+    link_with: [libxmms, test_spawn_objects],
+    c_args: test_common_c_args + have_config + [
+      '-DXMMS_BINARY="' + xmms_binary + '"',
+    ],
+    install: false,
+  )
+  test(
+    'test-skin-paint',
+    test_runner,
+    args: [tests_build_dir / 'test-skin-paint'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['ui', 'pixel', 'integration'],
+    depends: [exe, xmms_classic, disk_writer_plugin, ffaudio_stage],
+    timeout: test_timeout,
+    is_parallel: false,
+  )
+else
+  test(
+    'test-skin-paint',
+    test_runner,
+    args: ['--skip', 'test-skin-paint: SKIP (ffaudio plugin omitted)'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['ui', 'pixel', 'integration'],
+    timeout: test_timeout,
+    is_parallel: false,
+  )
+endif
 
 exe = executable(
   'test-jtf-search-ui',
@@ -5119,7 +5167,13 @@ if alsa_dep.found()
   alsa_include = alsa_dep.partial_dependency(compile_args: true, includes: true)
   exe = executable(
     'test-alsa-volume',
-    files('test-alsa-volume.c', '../Output/alsa/mixer.c'),
+    files(
+      'test-alsa-volume.c',
+      '../Output/alsa/mixer.c',
+      '../Output/core/output_core.c',
+      '../Output/core/output_convert.c',
+      '../Output/core/output_pump.c',
+    ),
     include_directories: test_include_dirs + [include_directories('../Output/core')],
     dependencies: common_deps + [alsa_dep, threads_dep] + m_deps,
     c_args: test_common_c_args + ffs_args,
@@ -5200,6 +5254,7 @@ exe = executable(
     '-DAUDIO_LIBRARY_FIXTURE_DIR="' + audio_library_fixture_dir + '"',
     '-DAUDIO_LIBRARY_REAL_PLUGIN_DIR="' + (build_root / 'plugins' / 'Input') + '"',
     '-DAUDIO_LIBRARY_BINARY="' + xmms_audio_library.full_path() + '"',
+    '-DAUDIO_LIBRARY_HAVE_FFAUDIO=' + (have_ffaudio ? '1' : '0'),
   ],
   install: false,
 )
@@ -5210,49 +5265,11 @@ test(
   env: test_env,
   workdir: tests_build_dir,
   suite: audio_standard_suites + ['unit'],
-  depends: [exe, audio_library_fixture_stage, wav_stage],
+  depends: [exe, audio_library_fixture_stage] + (
+    have_ffaudio ? [ffaudio_stage] : []
+  ),
   timeout: test_timeout,
 )
-
-if have_aac
-  exe = executable(
-    'test-aac',
-    files(
-      'test-aac.c',
-      'test-aac-edits.c',
-      'test-aac-fixture.c',
-      'input-harness.c',
-    ) + audio_fixture_sources,
-    include_directories: test_include_dirs,
-    dependencies: common_deps + dl_deps + m_deps,
-    link_with: libxmms,
-    export_dynamic: true,
-    c_args: test_common_c_args + [
-      '-DAAC_MODULE="' + aac_plugin.full_path() + '"',
-    ],
-    install: false,
-  )
-  test(
-    'test-aac',
-    test_runner,
-    args: [tests_build_dir / 'test-aac'],
-    env: test_env,
-    workdir: tests_build_dir,
-    suite: audio_fast_suites + ['audio-corrupt', 'audio-output', 'integration'],
-    depends: [exe, aac_stage],
-    timeout: test_timeout,
-  )
-else
-  test(
-    'test-aac',
-    test_runner,
-    args: ['--skip', 'test-aac: SKIP (AAC plugin omitted)'],
-    env: test_env,
-    workdir: tests_build_dir,
-    suite: audio_fast_suites + ['audio-corrupt', 'audio-output', 'integration'],
-    timeout: test_timeout,
-  )
-endif
 
 if have_ffaudio
   exe = executable(
@@ -5264,20 +5281,36 @@ if have_ffaudio
       'test-ffaudio-fixture.c',
       'test-ffaudio-mp3.c',
       'test-ffaudio-vorbis.c',
+      'test-ffaudio-opus.c',
+      'test-ffaudio-opus-cases.c',
+      'test-ffaudio-opus-effects.c',
+      'test-ffaudio-wma.c',
+      'test-ffaudio-wma-cases.c',
       'test-ffaudio-aac.c',
       'test-ffaudio-aac-cases.c',
+      'test-ffaudio-wav.c',
       'test-ffaudio-replaygain.c',
       'test-ffaudio-replaygain-legacy.c',
       'test-ffaudio-eq.c',
       'test-ffaudio-eq-native.c',
       'test-ffaudio-eq-band.c',
       'test-ffaudio-config.c',
-      '../Input/mpg123/equalizer.c',
       'test-ffaudio-policy.c',
       'test-ffaudio-policy-coverage.c',
+      'test-ffaudio-policy-expected.c',
+      'test-ffaudio-policy-fixtures.c',
+      'test-ffaudio-fixture-writers.c',
+      'test-ffaudio-ape-fixture.c',
+      'test-ffaudio-ape-formats.c',
+      'test-ffaudio-ape.c',
+      'test-ffaudio-formats.c',
+      'test-ffaudio-seek.c',
+      'test-ffaudio-output-eof.c',
       'input-harness.c',
       '../Input/ffaudio/config.c',
       '../Input/ffaudio/policy.c',
+      '../Input/ffaudio/policy-ape.c',
+      '../Input/ffaudio/policy-asf.c',
       '../Input/ffaudio/equalizer.c',
       '../xmms/input_eq_db.c',
       '../xmms/eq_gain.c',
@@ -5288,12 +5321,7 @@ if have_ffaudio
     export_dynamic: true,
     c_args: test_common_c_args + [
       '-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"',
-      '-DMPG123_MODULE="' + mpg123_plugin.full_path() + '"',
-      '-DAAC_MODULE="' + (have_aac ? aac_plugin.full_path() : '') + '"',
-    ] + (have_oggvorbis ? [
-      '-DHAVE_VORBIS_PLUGIN=1',
-      '-DVORBIS_MODULE="' + vorbis_plugin.full_path() + '"',
-    ] : []),
+    ],
     install: false,
   )
   test(
@@ -5303,10 +5331,55 @@ if have_ffaudio
     env: test_env,
     workdir: tests_build_dir,
     suite: audio_fast_suites + ['audio-corrupt', 'audio-output', 'integration'],
-    depends: [exe, ffaudio_stage, mpg123_plugin] + (have_aac ? [aac_stage] : []),
+    depends: [exe, ffaudio_stage],
+    timeout: test_timeout,
+  )
+  exe = executable(
+    'test-ffaudio-format-policy',
+    files(
+      'test-ffaudio-format-policy.c',
+      'test-ffaudio-fixture.c',
+      'test-ffaudio-policy.c',
+      'test-ffaudio-policy-coverage.c',
+      'test-ffaudio-policy-expected.c',
+      'test-ffaudio-policy-fixtures.c',
+      'test-ffaudio-fixture-writers.c',
+      'test-ffaudio-ape-fixture.c',
+      'test-ffaudio-ape-formats.c',
+      'test-ffaudio-formats.c',
+      '../Input/ffaudio/policy.c',
+      '../Input/ffaudio/policy-ape.c',
+      '../Input/ffaudio/policy-asf.c',
+    ) + audio_fixture_sources,
+    include_directories: test_include_dirs,
+    dependencies: common_deps + [ffmpeg_input_dep, gmodule_dep] + dl_deps + m_deps,
+    link_with: libxmms,
+    c_args: test_common_c_args,
+    install: false,
+  )
+  test(
+    'test-ffaudio-format-policy',
+    test_runner,
+    args: [tests_build_dir / 'test-ffaudio-format-policy'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['audio-stress'],
+    depends: [exe],
     timeout: test_timeout,
   )
 else
+  test(
+    'test-ffaudio-format-policy',
+    test_runner,
+    args: [
+      '--skip',
+      'test-ffaudio-format-policy: SKIP (ffaudio plugin omitted)',
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['audio-stress'],
+    timeout: test_timeout,
+  )
   test(
     'test-ffaudio',
     test_runner,
@@ -5361,6 +5434,8 @@ if have_ffaudio
       '-Wl,--export-dynamic-symbol=xmms_get_gentitle_format',
       '-Wl,--export-dynamic-symbol=playlist_notify_playback_identity',
       '-Wl,--export-dynamic-symbol=playlist_set_info_identity',
+      '-Wl,--export-dynamic-symbol=util_dialog_keypress_cb',
+      '-Wl,--export-dynamic-symbol=widget_connect_key',
     ],
     install: false,
   )
@@ -5431,6 +5506,12 @@ if have_ffaudio
     files(
       'test-ffaudio-network.c',
       'test-ffaudio-network-plugin.c',
+      'test-ffaudio-network-save.c',
+      'test-ffaudio-network-radio.c',
+      'test-ffaudio-network-radio-plugin.c',
+      'test-ffaudio-format-transition.c',
+      'test-ffaudio-network-metadata.c',
+      'test-ffaudio-network-reconnect.c',
       'test-ffaudio-network-tls.c',
       'test-ffaudio-network-stall.c',
       'ffaudio-http-fixture.c',
@@ -5439,6 +5520,8 @@ if have_ffaudio
       'ffaudio-dns-fixture.c',
       'input-harness.c',
       '../Input/ffaudio/policy.c',
+      '../Input/ffaudio/policy-ape.c',
+      '../Input/ffaudio/policy-asf.c',
     ) + audio_fixture_sources,
     include_directories: test_include_dirs,
     dependencies: common_deps + [ffmpeg_network_dep] + dl_deps + m_deps,
@@ -5510,44 +5593,42 @@ else
   )
 endif
 
-audio_output_c_args = test_common_c_args + [
-  '-DWAV_MODULE="' + wav_plugin.full_path() + '"',
-]
-if have_aac
-  audio_output_c_args += ['-DAAC_MODULE="' + aac_plugin.full_path() + '"']
-else
-  audio_output_c_args += ['-DAAC_MODULE=""']
-endif
 if have_ffaudio
-  audio_output_c_args += [
+  audio_output_c_args = test_common_c_args + [
     '-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"',
   ]
+  exe = executable(
+    'test-audio-output',
+    files('test-audio-output.c', 'input-harness.c'),
+    include_directories: test_include_dirs,
+    dependencies: common_deps + dl_deps,
+    link_with: libxmms,
+    export_dynamic: true,
+    link_args: ['-Wl,--no-as-needed'],
+    c_args: audio_output_c_args,
+    install: false,
+  )
+  test(
+    'test-audio-output',
+    test_runner,
+    args: [tests_build_dir / 'test-audio-output'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: audio_fast_suites + ['audio-output', 'integration'],
+    depends: [exe, ffaudio_stage],
+    timeout: test_timeout,
+  )
 else
-  audio_output_c_args += ['-DFFAUDIO_MODULE=""']
+  test(
+    'test-audio-output',
+    test_runner,
+    args: ['--skip', 'test-audio-output: SKIP (ffaudio plugin omitted)'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: audio_fast_suites + ['audio-output', 'integration'],
+    timeout: test_timeout,
+  )
 endif
-exe = executable(
-  'test-audio-output',
-  files('test-audio-output.c', 'input-harness.c'),
-  include_directories: test_include_dirs,
-  dependencies: common_deps + dl_deps,
-  link_with: libxmms,
-  export_dynamic: true,
-  link_args: ['-Wl,--no-as-needed'],
-  c_args: audio_output_c_args,
-  install: false,
-)
-test(
-  'test-audio-output',
-  test_runner,
-  args: [tests_build_dir / 'test-audio-output'],
-  env: test_env,
-  workdir: tests_build_dir,
-  suite: audio_fast_suites + ['audio-output', 'integration'],
-  depends: [exe, wav_plugin] + (have_aac ? [aac_stage] : []) + (
-    have_ffaudio ? [ffaudio_stage] : []
-  ),
-  timeout: test_timeout,
-)
 if have_ffmpeg
   exe = executable(
     'test-audio-fixtures',
@@ -5581,7 +5662,7 @@ endif
 
 
 vorbis_fileinfo_suites = audio_standard_suites + ['integration', 'ui']
-if have_oggvorbis and have_ffmpeg
+if have_ffaudio and have_oggvorbis_comments
   exe = executable(
     'test-vorbis-fileinfo-async',
     files(
@@ -5594,7 +5675,7 @@ if have_oggvorbis and have_ffmpeg
     link_with: libxmms,
     export_dynamic: true,
     c_args: test_common_c_args + [
-      '-DVORBIS_MODULE="' + vorbis_plugin.full_path() + '"',
+      '-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"',
     ],
     install: false,
   )
@@ -5605,14 +5686,14 @@ if have_oggvorbis and have_ffmpeg
     env: test_env,
     workdir: tests_build_dir,
     suite: vorbis_fileinfo_suites,
-    depends: [exe, vorbis_plugin],
+    depends: [exe, ffaudio_stage],
     timeout: test_timeout,
   )
 else
-  if have_ffmpeg
-    vorbis_fileinfo_skip = 'test-vorbis-fileinfo-async: SKIP (Vorbis plugin unavailable)'
+  if have_ffaudio
+    vorbis_fileinfo_skip = 'test-vorbis-fileinfo-async: SKIP (Vorbis editor unavailable)'
   else
-    vorbis_fileinfo_skip = 'test-vorbis-fileinfo-async: SKIP (FFmpeg unavailable)'
+    vorbis_fileinfo_skip = 'test-vorbis-fileinfo-async: SKIP (ffaudio plugin omitted)'
   endif
   test(
     'test-vorbis-fileinfo-async',
@@ -5629,12 +5710,13 @@ vorbis_comments_suites = audio_fast_suites + ['audio-corrupt', 'unit']
 if have_oggvorbis_comments and have_ffmpeg
   exe = executable(
     'test-vorbis-comments',
-    files('test-vorbis-comments.c') + audio_fixture_sources,
+    files('test-vorbis-comments.c', 'test-vorbis-probe.c') + audio_fixture_sources,
     include_directories: test_include_dirs,
     dependencies: common_deps + m_deps + [
       vorbis_comments_dep,
       replaygain_tags_dep,
     ],
+    link_with: libxmms,
     c_args: test_common_c_args,
     install: false,
   )
@@ -5665,41 +5747,18 @@ else
   )
 endif
 
-if have_aac
-  exe = executable(
-    'test-codec-file-info',
-    files('test-codec-file-info.c', 'input-harness.c'),
-    include_directories: test_include_dirs,
-    dependencies: common_deps + dl_deps,
-    link_with: libxmms,
-    export_dynamic: true,
-    c_args: test_common_c_args + [
-      '-DAAC_MODULE="' + aac_plugin.full_path() + '"',
-    ],
-    install: false,
-  )
-  test(
-    'test-codec-file-info',
-    test_runner,
-    args: ['--xvfb', tests_build_dir / 'test-codec-file-info'],
-    env: test_env,
-    workdir: tests_build_dir,
-    suite: audio_fast_suites + ['integration', 'ui'],
-    depends: [exe, aac_stage], timeout: test_timeout)
-else
-  test('test-codec-file-info', test_runner, args: ['--skip', 'test-codec-file-info: SKIP (AAC plugin omitted)'],
-    env: test_env,
-    workdir: tests_build_dir,
-    suite: audio_fast_suites + ['integration', 'ui'],
-    timeout: test_timeout)
-endif
-
 if have_ffaudio
   exe = executable(
     'test-ffaudio-file-info',
     files(
       'test-ffaudio-file-info.c',
+      'test-ffaudio-file-info-mp3.c',
+      'test-ffaudio-file-info-ape.c',
+      'test-ffaudio-wma-file-info.c',
       'test-ffaudio-fixture.c',
+      'test-ffaudio-ape-fixture.c',
+      'test-ffaudio-fixture-writers.c',
+      'file-info-dialog-test.c',
       'input-harness.c',
       '../Input/file-info.c',
     ) + audio_fixture_sources,
@@ -5709,7 +5768,7 @@ if have_ffaudio
     export_dynamic: true,
     c_args: test_common_c_args + [
       '-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"',
-    ],
+    ] + (have_oggvorbis_comments ? ['-DHAVE_VORBIS_EDITOR=1'] : []),
     install: false,
   )
   test(
@@ -5792,7 +5851,6 @@ if have_ffaudio
     export_dynamic: true,
     c_args: test_common_c_args + ffs_args + [
       '-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"',
-      '-DWAV_MODULE="' + wav_plugin.full_path() + '"',
       '-DPLUGIN_DIR="/nonexistent"',
       '-DDEV_PLUGIN_DIR="/nonexistent-dev"',
       '-DPLUGINSUBS="Output","Input"',
@@ -5809,7 +5867,7 @@ if have_ffaudio
     env: test_env,
     workdir: tests_build_dir,
     suite: audio_fast_suites + ['integration', 'ui'],
-    depends: [exe, ffaudio_stage, wav_stage],
+    depends: [exe, ffaudio_stage],
     timeout: test_timeout,
   )
 else
@@ -5829,6 +5887,7 @@ if have_ffmpeg
     'test-audio-tags',
     files(
       'test-audio-tags.c',
+      'test-audio-tags-asf.c',
       '../General/coverviewerxp/cvr_metadata.c',
       '../General/coverviewerxp/cvr_id3.c',
       '../General/coverviewerxp/cvr_ogg.c',
@@ -5897,11 +5956,22 @@ endif
 
 foreach name : ['test-ffmpeg-probe', 'test-ffmpeg-decoder']
   probe_test = name == 'test-ffmpeg-probe'
-  if probe_test ? have_aac : have_ffmpeg
-    exe = executable(name, files(name + '.c') + audio_fixture_sources,
+  if have_ffmpeg
+    probe_sources = files(name + '.c')
+    if probe_test
+      probe_sources += files(
+        'test-ffmpeg-probe-bounds.c',
+        '../Input/ffaudio/policy.c',
+        '../Input/ffaudio/policy-ape.c',
+        '../Input/ffaudio/policy-asf.c',
+      )
+    endif
+    exe = executable(
+      name,
+      probe_sources + audio_fixture_sources,
       include_directories: test_include_dirs,
       dependencies: common_deps + [ffmpeg_input_dep] + m_deps,
-      link_with: probe_test ? [aac_policy, libxmms] : [],
+      link_with: probe_test ? [libxmms] : [],
       c_args: test_common_c_args,
       install: false,
     )
@@ -5914,14 +5984,103 @@ foreach name : ['test-ffmpeg-probe', 'test-ffmpeg-decoder']
       suite: audio_fast_suites + ['unit'],
       depends: [exe], timeout: test_timeout)
   else
-    reason = probe_test ? 'AAC policy unavailable' : 'FFmpeg unavailable'
-    test(name, test_runner, args: ['--skip', name + ': SKIP (' + reason + ')'],
+    test(
+      name,
+      test_runner,
+      args: ['--skip', name + ': SKIP (FFmpeg unavailable)'],
       env: test_env,
       workdir: tests_build_dir,
       suite: audio_fast_suites + ['unit'],
-      timeout: test_timeout)
+      timeout: test_timeout,
+    )
   endif
 endforeach
+
+if have_ffmpeg
+  exe = executable(
+    'test-audio-stress',
+    files(
+      'test-audio-stress.c',
+      '../Input/ffaudio/policy.c',
+      '../Input/ffaudio/policy-ape.c',
+      '../Input/ffaudio/policy-asf.c',
+    ) + audio_fixture_sources,
+    include_directories: test_include_dirs,
+    dependencies: common_deps + [ffmpeg_network_dep] + dl_deps + m_deps,
+    link_with: libxmms,
+    c_args: test_common_c_args,
+    install: false,
+  )
+  test(
+    'test-audio-stress',
+    test_runner,
+    args: [tests_build_dir / 'test-audio-stress'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['audio-stress'],
+    depends: [exe],
+    timeout: test_timeout,
+  )
+else
+  test(
+    'test-audio-stress',
+    test_runner,
+    args: ['--skip', 'test-audio-stress: SKIP (FFmpeg unavailable)'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['audio-stress'],
+    timeout: test_timeout,
+  )
+endif
+
+if have_ffmpeg
+  exe = executable(
+    'test-audio-sanitizer',
+    files(
+      'test-audio-sanitizer.c',
+      'ffaudio-http-fixture.c',
+      'ffaudio-http-serve.c',
+      'ffaudio-tls-fixture.c',
+      'input-harness.c',
+      '../Input/ffaudio/policy.c',
+      '../Input/ffaudio/policy-ape.c',
+      '../Input/ffaudio/policy-asf.c',
+    ) + audio_fixture_sources,
+    include_directories: test_include_dirs,
+    dependencies: common_deps + [ffmpeg_network_dep] + dl_deps + m_deps,
+    link_with: libxmms,
+    export_dynamic: true,
+    link_args: [
+      '-Wl,--no-as-needed',
+      '-Wl,--wrap=avio_alloc_context',
+      '-Wl,--wrap=av_free',
+    ],
+    c_args: test_common_c_args + [
+      '-DFFAUDIO_MODULE="' + (have_ffaudio ? ffaudio_plugin.full_path() : '') + '"',
+    ],
+    install: false,
+  )
+  test(
+    'test-audio-sanitizer',
+    test_runner,
+    args: [tests_build_dir / 'test-audio-sanitizer'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['audio-stress'],
+    depends: [exe] + (have_ffaudio ? [ffaudio_stage] : []),
+    timeout: test_timeout,
+  )
+else
+  test(
+    'test-audio-sanitizer',
+    test_runner,
+    args: ['--skip', 'test-audio-sanitizer: SKIP (FFmpeg unavailable)'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['audio-stress'],
+    timeout: test_timeout,
+  )
+endif
 
 exe = executable(
   'test-input-plugin',
@@ -5930,7 +6089,7 @@ exe = executable(
   dependencies: common_deps + dl_deps,
   link_with: libxmms,
   export_dynamic: true,
-  c_args: test_common_c_args + ['-DWAV_MODULE="' + wav_plugin.full_path() + '"'],
+  c_args: test_common_c_args,
   install: false,
 )
 test(
@@ -5939,7 +6098,7 @@ test(
   env: test_env,
   workdir: tests_build_dir,
   suite: audio_fast_suites + ['integration'],
-  depends: [exe, wav_plugin],
+  depends: [exe],
   timeout: test_timeout,
 )
 
@@ -5958,7 +6117,6 @@ exe = executable(
   c_args: test_common_c_args + [
     '-DFIXTURE_EQ_MODULE="' + fixture_eq_plugin.full_path() + '"',
     '-DFIXTURE_EQ_LEGACY_MODULE="' + fixture_eq_legacy_plugin.full_path() + '"',
-    '-DMPG123_MODULE="' + mpg123_plugin.full_path() + '"',
   ],
   install: false,
 )
@@ -5969,31 +6127,7 @@ test(
   env: test_env,
   workdir: tests_build_dir,
   suite: ['unit', 'integration'],
-  depends: [exe, fixture_eq_plugin, fixture_eq_legacy_plugin, mpg123_plugin],
-  timeout: test_timeout,
-)
-
-exe = executable(
-  'test-mpg123-file-duration',
-  files(
-    'test-mpg123-file-duration.c',
-    '../Input/mpg123/mpg123.c',
-    '../Input/mpg123/common.c',
-    '../Input/mpg123/dxhead.c',
-  ),
-  include_directories: test_include_dirs,
-  dependencies: common_deps + [threads_dep] + m_deps,
-  c_args: test_common_c_args + ffs_args,
-  link_args: gc_args,
-  install: false,
-)
-test(
-  'test-mpg123-file-duration', test_runner,
-  args: [tests_build_dir / 'test-mpg123-file-duration'],
-  env: test_env,
-  workdir: tests_build_dir,
-  suite: audio_standard_suites + ['unit'],
-  depends: [exe],
+  depends: [exe, fixture_eq_plugin, fixture_eq_legacy_plugin],
   timeout: test_timeout,
 )
 
@@ -6014,86 +6148,6 @@ test(
   'test-id3-edit',
   test_runner,
   args: [tests_build_dir / 'test-id3-edit'],
-  env: test_env,
-  workdir: tests_build_dir,
-  suite: audio_standard_suites + ['unit'],
-  depends: [exe],
-  timeout: test_timeout,
-)
-
-exe = executable(
-  'test-mpg123-fileinfo',
-  files(
-    'test-mpg123-fileinfo.c',
-    '../Input/id3-edit.c',
-    '../Input/id3v2-write.c',
-    '../Input/mpg123/mpg123.c',
-    '../Input/mpg123/fileinfo_probe.c',
-    '../Input/mpg123/id3.c',
-    '../Input/mpg123/id3_frame.c',
-    '../Input/mpg123/id3_frame_content.c',
-    '../Input/mpg123/id3_frame_text.c',
-    '../Input/mpg123/id3_frame_url.c',
-    '../Input/mpg123/id3_tag.c',
-    '../Input/mpg123/unicode.c',
-    '../libxmms/charset.c',
-    '../xmms/util_dialog.c',
-  ),
-  include_directories: test_include_dirs,
-  dependencies: common_deps + [zlib_dep, x11_dep, threads_dep] + m_deps,
-  link_with: libxmms,
-  c_args: test_common_c_args + ffs_args,
-  link_args: gc_args,
-  install: false,
-)
-test(
-  'test-mpg123-fileinfo', test_runner,
-  args: ['--xvfb', tests_build_dir / 'test-mpg123-fileinfo'],
-  env: test_env,
-  workdir: tests_build_dir,
-  suite: audio_standard_suites + ['unit', 'ui'],
-  depends: [exe],
-  timeout: test_timeout,
-)
-
-exe = executable(
-  'test-mpg123-fileinfo-async',
-  files(
-    'test-mpg123-fileinfo-async.c',
-    'file-info-dialog-test.c',
-    'input-harness.c',
-  ),
-  include_directories: test_include_dirs,
-  dependencies: common_deps + dl_deps + m_deps,
-  link_with: libxmms,
-  export_dynamic: true,
-  c_args: test_common_c_args + [
-    '-DMPG123_MODULE="' + mpg123_plugin.full_path() + '"',
-  ],
-  install: false,
-)
-test(
-  'test-mpg123-fileinfo-async',
-  test_runner,
-  args: ['--xvfb', tests_build_dir / 'test-mpg123-fileinfo-async'],
-  env: test_env,
-  workdir: tests_build_dir,
-  suite: audio_standard_suites + ['unit', 'ui'],
-  depends: [exe, mpg123_plugin],
-  timeout: test_timeout,
-)
-
-exe = executable(
-  'test-mpg123-stream-position',
-  files('test-mpg123-stream-position.c', '../Input/mpg123/stream-position.c'),
-  include_directories: test_include_dirs,
-  dependencies: common_deps,
-  c_args: test_common_c_args,
-  install: false,
-)
-test(
-  'test-mpg123-stream-position', test_runner,
-  args: [tests_build_dir / 'test-mpg123-stream-position'],
   env: test_env,
   workdir: tests_build_dir,
   suite: audio_standard_suites + ['unit'],

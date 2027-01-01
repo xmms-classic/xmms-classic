@@ -3,6 +3,8 @@
 #include "input-harness.h"
 #include "xmms/playlist.h"
 #include "xmms/playlist_notify.h"
+#include "xmms/util_dialog.h"
+#include "xmms/widget.h"
 
 static void *module;
 static InputPlugin *plugin;
@@ -13,6 +15,14 @@ static guint offset;
 
 static void capture_info(char *title, int length, int bitrate, int rate,
 			 int channels);
+
+__attribute__((weak)) gboolean util_dialog_keypress_cb(GtkWidget *w,
+		WidgetEvent *event, gpointer data)
+{ (void) w; (void) event; (void) data; return FALSE; }
+
+__attribute__((weak)) void widget_connect_key(GtkWidget *widget,
+		WidgetEventReturnCb cb, gpointer data)
+{ (void) widget; (void) cb; (void) data; }
 
 /*
  * Plugin tests that do not link the player core resolve the playback
@@ -80,14 +90,13 @@ static int written_time(void)
 static int output_time(void)
 {
 	int fixed = g_atomic_int_get(&audio->fixed_output_ms);
-
+	if (g_atomic_int_get(&audio->output_failed)) return -2;
 	if (g_atomic_int_get(&audio->drain_clock))
 		return g_atomic_int_get(&audio->drain_time_ms);
 	if (fixed >= 0)
 		return fixed;
 	int time = g_atomic_int_get(&position);
 	int lag = g_atomic_int_get(&audio->clock_lag_ms);
-
 	if (lag > 0 && g_atomic_int_get(&audio->draining))
 		time = MAX(time - lag, 0);
 	return time;
@@ -156,6 +165,7 @@ static int buffer_free(void)
 static int buffer_playing(void)
 {
 	g_atomic_int_inc(&audio->playing_calls);
+	if (g_atomic_int_get(&audio->output_failed)) return FALSE;
 	if (g_atomic_int_get(&audio->drain_clock))
 	{
 		gint written = written_time();

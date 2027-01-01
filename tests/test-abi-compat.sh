@@ -159,30 +159,33 @@ check_no_ffmpeg()
 check_libxmms
 check_no_ffmpeg "$top_builddir/xmms/xmms-classic"
 
-if path=$(plugin_path Input libaac.so); then
-	if [ "${2:-auto}" = no ]; then
-		not_ok "libaac.so is discoverable with AAC disabled"
-	fi
-	check_plugin_path "$path" get_iplugin_info "Input/libaac.so"
-elif [ "${2:-auto}" = yes ]; then
-	not_ok "AAC enabled but libaac.so is missing"
-fi
-
 if path=$(plugin_path Input libffaudio.so); then
-	if [ "${3:-auto}" = no ]; then
+	if [ "${2:-auto}" = no ]; then
 		not_ok "libffaudio.so is discoverable with ffaudio disabled"
 	fi
 	check_plugin_path "$path" \
 		"$(symbols_expected get_iplugin_info get_iplugin_eq_db_v1)" \
 		"Input/libffaudio.so"
-elif [ "${3:-auto}" = yes ]; then
+elif [ "${2:-auto}" = yes ]; then
 	not_ok "ffaudio enabled but libffaudio.so is missing"
 fi
 
-check_required_plugin Input libmpg123.so \
-	"$(symbols_expected get_iplugin_info get_iplugin_eq_db_v1)"
+if plugin_path Input libaac.so; then
+	not_ok "retired legacy Input/libaac.so is present"
+else
+	ok "retired legacy Input/libaac.so is absent"
+fi
+if plugin_path Input libmpg123.so; then
+	not_ok "retired legacy Input/libmpg123.so is present"
+else
+	ok "retired legacy Input/libmpg123.so is absent"
+fi
 check_required_plugin Input libtonegen.so get_iplugin_info
-check_required_plugin Input libwav.so get_iplugin_info
+if path=$(plugin_path Input libwav.so); then
+	not_ok "retired WAV input plugin libwav.so is present"
+else
+	ok "retired WAV input plugin libwav.so is absent"
+fi
 check_required_plugin Output libdisk_writer.so get_oplugin_info
 check_required_plugin Effect libecho.so get_eplugin_info
 check_required_plugin Effect libstereo.so get_eplugin_info
@@ -220,8 +223,9 @@ if path=$(plugin_path Input libmikmod.so); then
 	check_plugin_path "$path" get_iplugin_info "Input/libmikmod.so"
 fi
 if path=$(plugin_path Input libvorbis.so); then
-	ok "optional Input plugin libvorbis.so exists"
-	check_plugin_path "$path" get_iplugin_info "Input/libvorbis.so"
+	not_ok "retired Input plugin libvorbis.so is present"
+else
+	ok "retired Input plugin libvorbis.so is absent"
 fi
 
 check_visclient_modules

@@ -153,100 +153,6 @@ static void test_ffaudio_migration_failure_retry(void)
 	end_input_test(dir, path);
 }
 
-static void test_mpg123_save_merge(void)
-{
-	gchar *dir;
-	gchar *path;
-	MPG123Config config = {
-		.resolution = 8,
-		.channels = 1,
-		.downsample = 2,
-		.http_buffer_size = 64,
-		.http_prebuffer = 10,
-		.use_proxy = TRUE,
-		.proxy_host = "saved-mpg-host",
-		.proxy_port = 8888,
-		.proxy_use_auth = TRUE,
-		.proxy_user = NULL,
-		.proxy_pass = NULL,
-		.save_http_stream = TRUE,
-		.save_http_path = "/tmp/mpg",
-		.cast_title_streaming = FALSE,
-		.use_udp_channel = TRUE,
-		.id3_format = "%t",
-		.title_override = TRUE,
-		.disable_id3v2 = TRUE,
-		.detect_by = 2,
-	};
-	gint ack[2];
-	gint release[2];
-
-	begin_input_test("input-mpg123-save", &dir, &path);
-	begin_blocking_save(ack, release);
-	mpg123_config_save(&config);
-	finish_blocking_save(ack, release);
-	assert_value(path, "MPG123", "resolution", "8");
-	assert_value(path, "MPG123", "channels", "1");
-	assert_value(path, "MPG123", "downsample", "2");
-	assert_value(path, "MPG123", "http_buffer_size", "64");
-	assert_value(path, "MPG123", "proxy_host", "saved-mpg-host");
-	assert_value(path, "MPG123", "proxy_port", "8888");
-	assert_value(path, "MPG123", "save_http_path", "/tmp/mpg");
-	assert_value(path, "MPG123", "id3_format", "%t");
-	assert_value(path, "MPG123", "detect_by", "2");
-	assert_value(path, "MPG123", "unknown_key", "keep");
-	assert_missing(path, "MPG123", "proxy_user");
-	assert_missing(path, "MPG123", "proxy_pass");
-	assert_core_edit_preserved(path);
-	end_input_test(dir, path);
-}
-
-static void test_vorbis_save_merge(void)
-{
-	gchar *dir;
-	gchar *path;
-	vorbis_config_t config = {
-		.http_buffer_size = 512,
-		.http_prebuffer = 45,
-		.use_proxy = TRUE,
-		.proxy_host = "saved-vorbis-host",
-		.proxy_port = 3128,
-		.proxy_use_auth = TRUE,
-		.proxy_user = NULL,
-		.proxy_pass = NULL,
-		.save_http_stream = TRUE,
-		.save_http_path = "/tmp/vorbis",
-		.tag_override = TRUE,
-		.tag_format = "%t",
-		.use_anticlip = TRUE,
-		.use_replaygain = TRUE,
-		.replaygain_mode = REPLAYGAIN_MODE_ALBUM,
-		.use_booster = TRUE,
-	};
-	gint ack[2];
-	gint release[2];
-
-	begin_input_test("input-vorbis-save", &dir, &path);
-	begin_blocking_save(ack, release);
-	vorbis_config_save(&config);
-	finish_blocking_save(ack, release);
-	assert_value(path, "vorbis", "http_buffer_size", "512");
-	assert_value(path, "vorbis", "http_prebuffer", "45");
-	assert_value(path, "vorbis", "proxy_host", "saved-vorbis-host");
-	assert_value(path, "vorbis", "proxy_port", "3128");
-	assert_value(path, "vorbis", "save_http_path", "/tmp/vorbis");
-	assert_value(path, "vorbis", "tag_format", "%t");
-	assert_value(path, "vorbis", "use_anticlip", "TRUE");
-	assert_value(path, "vorbis", "use_replaygain", "TRUE");
-	assert_value(path, "vorbis", "replaygain_mode", "1");
-	assert_value(path, "vorbis", "use_booster", "TRUE");
-	assert_value(path, "vorbis", "unknown_key", "keep");
-	assert_missing(path, "vorbis", "proxy_user");
-	assert_missing(path, "vorbis", "proxy_pass");
-	assert_core_edit_preserved(path);
-	end_input_test(dir, path);
-}
-
 static void test_cdaudio_save_merge(void)
 {
 	gchar *dir;
@@ -344,10 +250,6 @@ void register_config_sync_input_plugin_tests(void)
 			test_ffaudio_save_merge_removal_reopen);
 	g_test_add_func("/config-sync/input-ffaudio-retry",
 			test_ffaudio_migration_failure_retry);
-	g_test_add_func("/config-sync/input-mpg123-save",
-			test_mpg123_save_merge);
-	g_test_add_func("/config-sync/input-vorbis-save",
-			test_vorbis_save_merge);
 	g_test_add_func("/config-sync/input-cdaudio-save",
 			test_cdaudio_save_merge);
 	g_test_add_func("/config-sync/input-mikmod-save",

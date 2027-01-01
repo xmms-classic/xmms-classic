@@ -149,6 +149,23 @@ expect_scope()
 }
 
 all_areas='window audio plugins packaging ci build'
+area_counts=$(python3 - "$srcdir/tests/expected-inventory.json" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+inventory = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+areas = inventory["pr"]["areas"]
+core = inventory["pr"]["core"]
+window = set(areas["window"].get("tests", []))
+print(len(window - set(core)))
+print(len(areas["audio"].get("tests", [])))
+print(len(set(core) | window))
+PY
+)
+window_added_count=$(printf '%s\n' "$area_counts" | sed -n '1p')
+audio_area_count=$(printf '%s\n' "$area_counts" | sed -n '2p')
+window_core_count=$(printf '%s\n' "$area_counts" | sed -n '3p')
 
 expect_areas()
 {
@@ -280,8 +297,8 @@ require_text tools/dev-ci.sh 'XMMS_TEST_SELECTION:-full' \
 	'keeps local CI unrestricted by default'
 require_text tools/ci-steps.sh 'meson-test-selection.sh' \
 	'routes PR and full selections through the shared helper'
-require_text tools/ci-steps.sh '-Daac=enabled -Dffaudio=enabled' \
-	'enables AAC and ffaudio in required CI profiles'
+require_text tools/ci-steps.sh '-Dffaudio=enabled' \
+	'enables ffaudio in required CI profiles'
 require_text tools/ci-steps.sh 'pr-audio-fast.json' \
 	'validates strict fast-audio results in combined PR runs'
 require_text tools/ci-steps.sh 'ci-audio-fast.json' \
@@ -566,13 +583,13 @@ expect_explain 'marks unknown paths with a conservative fallback' \
 expect_plan_contains 'plan selects window area tests' window \
 	'meson-test-selection: plan areas (1): window'
 expect_plan_contains 'plan adds targeted window tests' window \
-	'meson-test-selection: added area tests (8 tests):'
+	"meson-test-selection: added area tests ($window_added_count tests):"
 expect_plan_contains 'plan includes the window test in the PR core' window \
 	'test-window-positions'
 expect_plan_contains 'plan lists deferred area tests' window \
 	'meson-test-selection: deferred area tests'
 expect_plan_contains 'plan defers audio area tests for a window change' window \
-	'audio (11 tests):'
+	"audio ($audio_area_count tests):"
 expect_plan_contains 'plan unions mixture areas' 'window audio' \
 	'meson-test-selection: plan areas (2): window audio'
 expect_plan_contains 'plan mixture selects audio tests' 'window audio' \
@@ -838,9 +855,9 @@ out=$(XMMS_CHANGE_AREAS=window sh "$srcdir/tools/meson-test-selection.sh" \
 if [ "$rc" -eq 0 ] &&
 	printf '%s\n' "$out" | grep -Fq 'change areas (selected: window; deferred: audio plugins packaging ci build):' &&
 	printf '%s\n' "$out" | grep -Fq 'reason: window --' &&
-	printf '%s\n' "$out" | grep -Fq 'added area tests (8 tests):' &&
+	printf '%s\n' "$out" | grep -Fq "added area tests ($window_added_count tests):" &&
 	printf '%s\n' "$out" | grep -Fq 'deferred area tests' &&
-	printf '%s\n' "$out" | grep -Fq 'pr core (42 tests):' &&
+	printf '%s\n' "$out" | grep -Fq "pr core ($window_core_count tests):" &&
 	printf '%s\n' "$out" | grep -Fq 'comparison OK' &&
 	printf '%s\n' "$out" | grep -Fq 'test-window-positions' &&
 	printf '%s\n' "$out" | grep -Fq 'test-output-core'; then

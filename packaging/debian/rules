@@ -12,13 +12,19 @@ override_dh_auto_configure:
 		--libdir=/usr/lib/$$(dpkg-architecture -qDEB_HOST_MULTIARCH) \
 		--buildtype=plain \
 		--wrap-mode=nodownload \
-		-Dgtk-mcp=disabled
+		-Dgtk-mcp=disabled \
+		-Dffaudio=enabled
 
 override_dh_auto_build:
 	ninja -C build
 
 override_dh_auto_test:
 ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+	@tls_module=/usr/lib/$$(dpkg-architecture -qDEB_HOST_MULTIARCH)/gio/modules/libgiognutls.so; \
+	if [ ! -e "$$tls_module" ]; then \
+		echo "glib-networking TLS backend is missing; install glib-networking" >&2; \
+		exit 1; \
+	fi
 	LC_ALL=C.UTF-8 meson test -C build --print-errorlogs
 endif
 
@@ -35,6 +41,9 @@ override_dh_auto_install:
 
 override_dh_auto_clean:
 	rm -rf build
+
+override_dh_compress:
+	dh_compress -Xusr/share/doc/xmms-classic/COPYING
 
 override_dh_missing:
 	dh_missing --fail-missing

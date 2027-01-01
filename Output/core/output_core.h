@@ -38,6 +38,11 @@ typedef struct
 	void (*close_device)(void *ctx);
 } OutputCoreOps;
 
+#define OUTPUT_CORE_DEVICE_GONE (-2)
+#define OUTPUT_CORE_WRITE_BUSY (-4096)
+
+int output_core_write_busy(output_core *core, int used);
+
 /* Producer-side effect chain, implemented on top of the xmms effect API.
  * The core never includes plugin.h. */
 typedef struct
@@ -68,11 +73,13 @@ gboolean output_core_drain(output_core *core);
 
 int output_core_is_going(output_core *core);
 gboolean output_core_failed(output_core *core);
+void output_core_fail(output_core *core);
 int output_core_bytes_per_second(OutputSampleKind kind, int rate, int channels);
 
 gboolean output_core_write(output_core *core, const void *data, int len);
 
 void output_core_pause(output_core *core, short p);
+gboolean output_core_unpause_pending(output_core *core);
 void output_core_flush(output_core *core, int time, gboolean defer,
 		       gboolean reset_ring, gboolean reset_prebuffer);
 gboolean output_core_flush_pending(output_core *core);

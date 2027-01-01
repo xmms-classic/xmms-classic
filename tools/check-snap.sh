@@ -51,10 +51,9 @@ for entry in \
 	usr/bin/wmxmms \
 	usr/bin/unzip \
 	usr/lib/xmms/Output/libALSA.so \
-	usr/lib/xmms/Input/libmpg123.so \
-	usr/lib/xmms/Input/libvorbis.so \
+	usr/lib/xmms/Input/libffaudio.so \
+	usr/lib/xmms/libxmms-audio-tags.so \
 	usr/lib/xmms/Input/libmikmod.so \
-	usr/lib/xmms/Input/libwav.so \
 	usr/lib/xmms/General/libcoverviewerxp.so \
 	usr/share/xmms/coverviewerxp/empty_cover.jpg \
 	usr/share/xmms/coverviewerxp/lyrics_yes.png \
@@ -76,6 +75,8 @@ for entry in \
 	usr/share/icons/breeze_cursors/index.theme \
 	usr/share/icons/Breeze_Light/cursors/default \
 	usr/share/icons/Breeze_Light/index.theme \
+	usr/share/doc/xmms-classic/copyright \
+	usr/share/doc/xmms-classic/COPYING \
 	usr/share/fonts/X11/misc/fonts.dir \
 	usr/share/fonts/X11/misc/fonts.alias \
 	meta/gui/xmms-classic.desktop \
@@ -83,8 +84,24 @@ for entry in \
 	grep -q " squashfs-root/$entry\$" <<<"$listing" || fail "expected payload entry missing: $entry"
 done
 
+if grep -Eq ' squashfs-root/usr/lib/xmms/Input/libaac\.so$' <<<"$listing"; then
+	fail "retired AAC input plugin is present in the snap payload"
+fi
+if grep -Eq ' squashfs-root/usr/lib/xmms/Input/libwav\.so$' <<<"$listing"; then
+	fail "retired WAV input plugin is present in the snap payload"
+fi
+if grep -Eq ' squashfs-root/usr/lib/xmms/Input/libmpg123\.so$' <<<"$listing"; then
+	fail "retired MPEG input plugin is present in the snap payload"
+fi
 grep -Eq ' squashfs-root/usr/lib/libxmms\.so\.1(\.|$)' <<<"$listing" ||
 	fail "libxmms.so.1 is missing from the payload"
+if grep -q ' squashfs-root/usr/lib/xmms/Input/libvorbis.so$' <<<"$listing"; then
+	fail "retired Vorbis input plugin is present in the payload"
+fi
+for lib in libavformat libavcodec libavutil libswresample; do
+	grep -Eq " squashfs-root/usr/lib/[^/]+/${lib}\\.so\\.[0-9]+(\\.[0-9]+)*$" \
+		<<<"$listing" || fail "staged FFmpeg shared library missing: $lib"
+done
 grep -Eq ' squashfs-root/usr/share/locale/[^/]+/LC_MESSAGES/xmms\.mo$' <<<"$listing" ||
 	fail "installed translations are missing from the payload"
 
@@ -134,10 +151,12 @@ grep -q 'XMMS_FONT_PATH=' "$launcher" ||
 	fail "the launcher lost the XMMS_FONT_PATH export"
 grep -q 'LD_LIBRARY_PATH=.*pulseaudio' "$launcher" ||
 	fail "the launcher lost the staged PulseAudio library path"
-grep -q 'ALSA_CONFIG_PATH=' "$launcher" ||
-	fail "the launcher lost the staged ALSA configuration path"
-grep -q 'ALSA_PLUGIN_DIR=' "$launcher" ||
-	fail "the launcher lost the staged ALSA plugin directory"
+grep -Fq 'ALSA_CONFIG_PATH="${ALSA_CONFIG_PATH:-$SNAP/usr/share/alsa/alsa.conf}"' \
+	"$launcher" ||
+	fail "the launcher does not default or preserve the staged ALSA configuration path"
+grep -Fq 'ALSA_PLUGIN_DIR="${ALSA_PLUGIN_DIR:-$SNAP/usr/lib/x86_64-linux-gnu/alsa-lib}"' \
+	"$launcher" ||
+	fail "the launcher does not default or preserve the staged ALSA plugin directory"
 grep -q 'PULSE_SERVER=' "$launcher" ||
 	fail "the launcher lost the PulseAudio socket export"
 grep -q 'GDK_PIXBUF_MODULE_FILE=' "$launcher" ||
@@ -146,13 +165,15 @@ grep -Fq 'export GSK_RENDERER=cairo' "$launcher" ||
 	fail "the launcher does not force the Cairo renderer"
 grep -Fq 'export XMMS_VIS_GSK_RENDERER="${XMMS_VIS_GSK_RENDERER:-gl}"' "$launcher" ||
 	fail "the launcher does not default visualization windows to GL"
-grep -Fq 'XMMS_USER_DIR="$SNAP_USER_COMMON/.xmms"' "$launcher" ||
-	fail "the launcher does not point XMMS at the snap common state directory"
+grep -Fq 'XMMS_USER_DIR="${XMMS_USER_DIR:-$SNAP_USER_COMMON/.xmms}"' \
+	"$launcher" ||
+	fail "the launcher does not default or preserve the snap common state directory"
 if grep -Eq 'SNAP_REAL_HOME.*\.xmms|\$HOME/\.xmms' "$launcher"; then
 	fail "the launcher accesses host ~/.xmms"
 fi
-grep -Fq 'export XDG_CONFIG_HOME="$SNAP_USER_DATA/.config"' "$launcher" ||
-	fail "the launcher does not point XDG_CONFIG_HOME at the snap user config"
+grep -Fq 'export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$SNAP_USER_DATA/.config}"' \
+	"$launcher" ||
+	fail "the launcher does not default or preserve the snap user config"
 grep -Fq 'ln -s "$SNAP_REAL_HOME/.config/dconf/user" "$XDG_CONFIG_HOME/dconf/user"' "$launcher" ||
 	fail "the launcher does not mirror host GSettings for cursor settings"
 grep -Fq 'ln -s "$SNAP_REAL_HOME/.config/gtk-4.0/settings.ini" "$XDG_CONFIG_HOME/gtk-4.0/settings.ini"' "$launcher" ||
@@ -251,11 +272,11 @@ portable_out="$(
 [ "$portable_out" = "xmms-classic $declared_version" ] ||
 	fail "extracted snap launcher printed '$portable_out', expected 'xmms-classic $declared_version'"
 
-smoke_checks=discovery,helpers
+smoke_checks=discovery,helpers,ffaudio
 if command -v xvfb-run >/dev/null 2>&1; then
-	smoke_checks=cvr-default,playback,$smoke_checks
+	smoke_checks=cvr-default,playback,eq,legacy-plugin,$smoke_checks
 else
-	echo "check-snap: xvfb-run not installed; skipped playback and cvr-default smoke checks"
+	echo "check-snap: xvfb-run not installed; skipped playback, equalizer, legacy-plugin and cvr-default smoke checks"
 fi
 env -u DISPLAY "$root/tools/package-smoke.sh" --version "$declared_version" \
 	--checks "$smoke_checks" "$extract" ||

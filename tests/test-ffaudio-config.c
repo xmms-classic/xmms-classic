@@ -5,6 +5,8 @@
 #include "test-ffaudio-fixture.h"
 #include "Input/ffaudio/config.h"
 
+static void test_id3v2_key_on_old_marker(void);
+
 static gchar *config_path(void)
 {
 	return g_build_filename(ffaudio_vorbis_config_dir(), "config", NULL);
@@ -47,6 +49,7 @@ static void assert_defaults(const FfAudioConfig *cfg)
 	g_assert_false(cfg->use_booster);
 	g_assert_cmpint(cfg->http_buffer_size, ==, 128);
 	g_assert_cmpint(cfg->http_prebuffer, ==, 25);
+	g_assert_true(cfg->cast_title_streaming);
 	g_assert_false(cfg->use_proxy);
 	g_assert_cmpstr(cfg->proxy_host, ==, "localhost");
 	g_assert_cmpint(cfg->proxy_port, ==, 8080);
@@ -58,6 +61,7 @@ static void assert_defaults(const FfAudioConfig *cfg)
 
 	g_assert_cmpstr(cfg->save_http_path, ==, home);
 	g_assert_false(cfg->tag_override);
+	g_assert_false(cfg->disable_id3v2);
 	g_assert_cmpstr(cfg->tag_format, ==, "%p - %t");
 }
 
@@ -107,6 +111,7 @@ static void seed_legacy_config(void)
 	xmms_cfg_write_string(cfg, "MPG123", "save_http_path", "/tmp/mpg");
 	xmms_cfg_write_boolean(cfg, "MPG123", "title_override", FALSE);
 	xmms_cfg_write_string(cfg, "MPG123", "id3_format", "%f");
+	xmms_cfg_write_boolean(cfg, "MPG123", "disable_id3v2", TRUE);
 	g_assert_true(write_config(cfg));
 }
 
@@ -147,6 +152,7 @@ static void test_upgrade_and_repeated_migration(void)
 	g_assert_true(config.save_http_stream);
 	g_assert_cmpstr(config.save_http_path, ==, "/tmp/ffaudio-streams");
 	g_assert_true(config.tag_override);
+	g_assert_true(config.disable_id3v2);
 	g_assert_cmpstr(config.tag_format, ==, "%a / %t");
 	ff_audio_config_clear(&config);
 
@@ -228,6 +234,7 @@ static void test_upgrade_and_repeated_migration(void)
 	read_legacy(saved, "vorbis", "proxy_host", "vorbis-proxy");
 	xmms_cfg_free(saved);
 	g_unlink(path);
+	test_id3v2_key_on_old_marker();
 }
 
 static void test_mpg123_upgrade_and_save_preserves_legacy(void)
@@ -247,13 +254,14 @@ static void test_mpg123_upgrade_and_save_preserves_legacy(void)
 	xmms_cfg_write_string(cfg, "MPG123", "save_http_path", "/tmp/mpg");
 	xmms_cfg_write_boolean(cfg, "MPG123", "title_override", TRUE);
 	xmms_cfg_write_string(cfg, "MPG123", "id3_format", "%n %t");
-	xmms_cfg_write_boolean(cfg, "MPG123", "cast_title_streaming", TRUE);
+	xmms_cfg_write_boolean(cfg, "MPG123", "cast_title_streaming", FALSE);
 	g_assert_true(write_config(cfg));
 
 	ff_audio_config_migrate();
 	ff_audio_config_load(&config);
 	g_assert_cmpint(config.http_buffer_size, ==, 64);
 	g_assert_cmpint(config.http_prebuffer, ==, 10);
+	g_assert_false(config.cast_title_streaming);
 	g_assert_true(config.use_proxy);
 	g_assert_cmpstr(config.proxy_host, ==, "mpg-proxy");
 	g_assert_cmpint(config.proxy_port, ==, 8888);
@@ -277,7 +285,8 @@ static void test_mpg123_upgrade_and_save_preserves_legacy(void)
 	read_legacy(saved, "MPG123", "proxy_host", "mpg-proxy");
 	read_legacy(saved, "MPG123", "title_override", "TRUE");
 	read_legacy(saved, "MPG123", "id3_format", "%n %t");
-	read_legacy(saved, "MPG123", "cast_title_streaming", "TRUE");
+	read_legacy(saved, "MPG123", "cast_title_streaming", "FALSE");
+	read_legacy(saved, "ffaudio", "cast_title_streaming", "FALSE");
 	read_legacy(saved, "ffaudio", "tag_format", "%t");
 	read_legacy(saved, "ffaudio", "proxy_host", "saved-proxy");
 	xmms_cfg_free(saved);
@@ -285,6 +294,7 @@ static void test_mpg123_upgrade_and_save_preserves_legacy(void)
 	ff_audio_config_load(&config);
 	g_assert_cmpstr(config.tag_format, ==, "%t");
 	g_assert_cmpstr(config.proxy_host, ==, "saved-proxy");
+	g_assert_false(config.cast_title_streaming);
 	ff_audio_config_clear(&config);
 	g_unlink(path);
 }
@@ -321,6 +331,60 @@ static void test_title_preferences(void)
 	g_assert_cmpstr(audio.title, ==, "Weather / Rain");
 	g_assert_cmpint(audio.length, ==, length);
 	input_harness_close();
+	g_unlink(path);
+}
+
+static void test_id3v2_key_on_old_marker(void)
+{
+	g_autofree gchar *path = config_path();
+	FfAudioConfig config;
+	ConfigFile *cfg = xmms_cfg_new();
+
+	g_unlink(path);
+	xmms_cfg_write_boolean(cfg, FFAUDIO_CONFIG_SECTION,
+			       "legacy_migrated", TRUE);
+	xmms_cfg_write_boolean(cfg, FFAUDIO_CONFIG_SECTION,
+			       "use_replaygain", TRUE);
+	xmms_cfg_write_boolean(cfg, "MPG123", "disable_id3v2", TRUE);
+	xmms_cfg_write_boolean(cfg, "MPG123", "cast_title_streaming",
+			       FALSE);
+	g_assert_true(write_config(cfg));
+	ff_audio_config_migrate();
+	ff_audio_config_load(&config);
+	g_assert_true(config.disable_id3v2);
+	g_assert_false(config.cast_title_streaming);
+	g_assert_true(config.use_replaygain);
+	ff_audio_config_clear(&config);
+	ConfigFile *saved = open_config();
+	gboolean value = FALSE;
+
+	g_assert_true(xmms_cfg_read_boolean(
+		saved, FFAUDIO_CONFIG_SECTION, "disable_id3v2", &value));
+	g_assert_true(value);
+	g_assert_true(xmms_cfg_read_boolean(
+		saved, FFAUDIO_CONFIG_SECTION, "cast_title_streaming", &value));
+	g_assert_false(value);
+	xmms_cfg_free(saved);
+
+	cfg = xmms_cfg_new();
+	xmms_cfg_write_boolean(cfg, FFAUDIO_CONFIG_SECTION,
+			       "legacy_migrated", TRUE);
+	xmms_cfg_write_boolean(cfg, FFAUDIO_CONFIG_SECTION,
+			       "disable_id3v2", FALSE);
+	xmms_cfg_write_boolean(cfg, FFAUDIO_CONFIG_SECTION,
+			       "cast_title_streaming", TRUE);
+	g_assert_true(write_config(cfg));
+	cfg = open_config();
+	xmms_cfg_write_boolean(cfg, "MPG123", "disable_id3v2", TRUE);
+	xmms_cfg_write_boolean(cfg, "MPG123", "cast_title_streaming",
+			       FALSE);
+	g_assert_true(xmms_cfg_write_file(cfg, path));
+	xmms_cfg_free(cfg);
+	ff_audio_config_migrate();
+	ff_audio_config_load(&config);
+	g_assert_false(config.disable_id3v2);
+	g_assert_true(config.cast_title_streaming);
+	ff_audio_config_clear(&config);
 	g_unlink(path);
 }
 

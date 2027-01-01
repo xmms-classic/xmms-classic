@@ -9,8 +9,8 @@
 #include "input-harness.h"
 #include "libxmms/work.h"
 
-#ifndef VORBIS_MODULE
-#define VORBIS_MODULE "libvorbis.so"
+#ifndef FFAUDIO_MODULE
+#define FFAUDIO_MODULE "libffaudio.so"
 #endif
 
 static void test_file_info_box_is_async(void)
@@ -34,7 +34,7 @@ static void test_file_info_box_is_async(void)
 		"-metadata comment=AsyncComment", &error);
 	g_assert_no_error(error);
 	g_assert_nonnull(path);
-	plugin = input_harness_open(VORBIS_MODULE, &audio);
+	plugin = input_harness_open(FFAUDIO_MODULE, &audio);
 	g_assert_nonnull(plugin->file_info_box);
 
 	plugin->file_info_box(path);
@@ -77,6 +77,25 @@ static void test_file_info_box_is_async(void)
 	dialog = file_info_test_find_window("vorbis-file-info");
 	g_assert_nonnull(dialog);
 	g_assert_true(file_info_test_wait_idle(dialog));
+	g_assert_cmpstr(file_info_test_entry_text(dialog, "vorbis-artist"),
+			==, "AsyncArtist");
+	GtkWidget *title_entry = file_info_test_find_named(dialog,
+							   "vorbis-title");
+	GtkWidget *save_button = file_info_test_find_named(dialog,
+							  "vorbis-save");
+
+	g_assert_true(GTK_IS_EDITABLE(title_entry));
+	g_assert_true(GTK_IS_BUTTON(save_button));
+	gtk_editable_set_text(GTK_EDITABLE(title_entry), "EditedTitle 雨");
+	g_signal_emit_by_name(save_button, "clicked");
+	g_assert_null(file_info_test_find_window("vorbis-file-info"));
+
+	plugin->file_info_box(path);
+	dialog = file_info_test_find_window("vorbis-file-info");
+	g_assert_nonnull(dialog);
+	g_assert_true(file_info_test_wait_idle(dialog));
+	g_assert_cmpstr(file_info_test_entry_text(dialog, "vorbis-title"),
+			==, "EditedTitle 雨");
 	g_assert_cmpstr(file_info_test_entry_text(dialog, "vorbis-artist"),
 			==, "AsyncArtist");
 	gtk_window_destroy(GTK_WINDOW(dialog));

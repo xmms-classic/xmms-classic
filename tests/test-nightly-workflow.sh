@@ -50,9 +50,14 @@ for file in \
 	.github/workflows/nightly.yml \
 	tests/expected-inventory.json \
 	docs/TESTING.md \
+	docs/measurements/2026-12-31-audio-stress.md \
+	docs/measurements/2026-12-31-sanitizer-failure-injection.md \
 	tools/nightly-report.py \
 	tools/nightly-status.sh \
 	tools/nightly-stress.sh \
+	tools/nightly-audio-stress.py \
+	tests/test-audio-stress.c \
+	tests/test-audio-sanitizer.c \
 	tests/test-nightly-report.sh \
 	tests/test-nightly-workflow.sh; do
 	if test -f "$srcdir/$file"; then
@@ -93,7 +98,61 @@ require_text .github/workflows/nightly.yml 'sh tools/nightly-stress.sh' \
 require_text tools/nightly-stress.sh 'asan' 'runs ASan stress smoke nightly'
 require_text tools/nightly-stress.sh 'ubsan' 'runs UBSan stress smoke nightly'
 require_text tools/nightly-stress.sh 'xmms-classic-tqz.34' \
-	'coordinates extended audio stress with xmms-classic-tqz.34'
+	'keeps extended audio stress tracking visible'
+require_text tools/nightly-stress.sh 'nightly-audio-stress.py' \
+	'runs the extended audio stress suite nightly'
+require_text tools/nightly-audio-stress.py '0x240' \
+	'records the default stress seed'
+require_text tools/nightly-audio-stress.py 'fixture_recipe' \
+	'records the generated fixture recipe'
+require_text tools/nightly-audio-stress.py 'tool_versions' \
+	'records tool versions in the stress manifest'
+require_text tools/nightly-audio-stress.py 'local_repro' \
+	'records a local reproduction command'
+require_text tools/nightly-audio-stress.py 'max_log_bytes' \
+	'bounds stress logs'
+require_text tools/nightly-audio-stress.py 'max_output_bytes' \
+	'bounds stress output storage'
+require_text tools/nightly-audio-stress.py 'shutil.rmtree' \
+	'cleans temporary stress state on exit'
+require_text tools/nightly-audio-stress.py 'os.killpg' \
+	'terminates child process groups on timeout or failure'
+require_text tools/nightly-audio-stress.py 'xmms-audio-stress-' \
+	'creates sanitizer build roots outside the artifact directory'
+require_absent_text tools/nightly-audio-stress.py 'dir=str(out_dir)' \
+	'keeps sanitizer build trees out of the uploaded artifact directory'
+require_absent_text tools/nightly-audio-stress.py 'temp_root not in path.parents' \
+	'accounts for every file under the stress artifact directory'
+require_text tools/nightly-audio-stress.py 'signal.SIGTERM' \
+	'cleans stress state on terminating signals'
+require_text tools/nightly-stress.sh 'XMMS_STRESS_LOG_BYTES' \
+	'bounds nightly stress log output'
+require_text tools/nightly-stress.sh 'tail -c' \
+	'caps oversized stress log sections'
+require_text tools/nightly-stress.sh 'truncated' \
+	'marks truncated stress log sections'
+require_text tests/test-audio-stress.c 'send-eagain' \
+	'exercises send EAGAIN stress deterministically'
+require_text tests/test-audio-stress.c 'injected-io-and-partial-init' \
+	'exercises injected allocation and partial-init failures'
+require_text tests/test-audio-stress.c 'fixture-corruption' \
+	'exercises seeded malformed header, tag and tail corruption'
+require_text tests/test-audio-sanitizer.c 'allocation-failures' \
+	'exercises partial allocation cleanup for decoder and AVIO state'
+require_text tests/test-audio-sanitizer.c 'test_production_avio_partial_init' \
+	'exercises production local and stream AVIO partial-init cleanup'
+require_text tests/test-audio-sanitizer.c 'repeated-lifecycle' \
+	'exercises repeated seek, pause, drain, switching, unload and shutdown'
+require_text tests/test-audio-output.c '/audio-output/ffaudio/prompt-cancellation' \
+	'keeps local prompt cancellation state coverage'
+require_absent_text tests/test-audio-output.c 'G_TIME_SPAN_MILLISECOND' \
+	'avoids wall-clock local stop assertions'
+require_text tests/test-ffaudio-network-plugin.c 'ff_http_server_connections(server), ==, 0' \
+	'checks selection and metadata avoid network connections'
+require_absent_text tests/test-ffaudio-network-plugin.c 'G_TIME_SPAN_MILLISECOND' \
+	'avoids wall-clock network latency assertions'
+require_text .github/workflows/nightly.yml 'timeout-minutes: 60' \
+	'bounds the nightly stress job runtime'
 require_text .github/workflows/nightly.yml 'python3 tools/nightly-report.py' \
 	'generates the nightly coverage report'
 require_text .github/workflows/nightly.yml 'nightly-coverage-report' \
@@ -144,6 +203,10 @@ require_absent_text .github/workflows/nightly.yml 'twine upload' \
 	'never publishes a package from nightly'
 require_text .github/workflows/nightly.yml 'retention-days: 7' \
 	'keeps nightly artifacts short-lived development artifacts'
+require_text .github/workflows/nightly.yml 'short-lived Actions' \
+	'distinguishes Actions artifacts from published release artifacts'
+require_text .github/workflows/nightly.yml 'publishes a release, package or store artifact' \
+	'documents that nightly publishes no release, package or store artifact'
 
 # Nightly metadata assigns every check an owner and tracking path.
 python3 - "$inventory" <<'PY' || failures=$((failures + 1))
@@ -169,10 +232,19 @@ for check in checks:
     seen.add(check["id"])
     assert check.get("local_repro"), f"check {check['id']} lacks local reproduction"
 assert required_ids <= seen, f"missing nightly checks: {sorted(required_ids - seen)}"
-assert any(
-    item.get("tracking_issue") == "xmms-classic-tqz.34"
-    for item in night.get("coordinated", [])
-), "extended audio coordination with xmms-classic-tqz.34 missing"
+stress_checks = [item for item in checks if item.get("id") == "stress"]
+assert stress_checks and stress_checks[0].get("tracking_issue") == "xmms-classic-tqz.34", (
+    "stress check must track xmms-classic-tqz.34")
+assert stress_checks[0].get("local_repro") == "sh tools/nightly-stress.sh", (
+    "stress check local_repro changed")
+extra = night.get("extended_audio_stress")
+assert isinstance(extra, dict), "extended audio stress metadata missing"
+assert extra.get("sanitizer_ticket") == "xmms-classic-tqz.22", (
+    "extended audio stress metadata must track xmms-classic-tqz.22")
+for field in ("tool", "local_repro", "seed", "budget_seconds",
+              "target_window_minutes", "measured_local_seconds"):
+    assert extra.get(field) not in (None, ""), (
+        f"extended audio stress metadata missing {field}")
 assert night.get("restore_pr_coverage"), "restore PR coverage pointer missing"
 for rep, spec in data.get("ui_case_sets", {}).get("sets", {}).items():
     assert spec.get("full_cases"), f"ui case set {rep} lacks full cases"
@@ -199,12 +271,1154 @@ require_text docs/TESTING.md 'moved cases' \
 require_text docs/TESTING.md 'owner' 'documents nightly failure owners'
 require_text docs/TESTING.md 'tracking path' 'documents nightly tracking paths'
 require_text docs/TESTING.md 'xmms-classic-tqz.34' \
-	'documents coordination with extended audio stress'
+	'documents extended audio stress tracking'
+require_text docs/TESTING.md 'Extended audio stress and sanitizers' \
+	'documents the extended audio stress suite'
+require_text docs/TESTING.md 'xmms-classic-tqz.22' \
+	'documents sanitizer failure-injection tracking'
+require_text docs/TESTING.md 'without wall-clock' \
+	'documents completion assertions without wall-clock thresholds'
+require_text docs/TESTING.md 'no GTK-thread network' \
+	'documents the network I/O thread check'
+require_text docs/TESTING.md 'XMMS_AUDIO_STRESS_SEED' \
+	'documents the stress seed override'
+require_text docs/TESTING.md 'tools/nightly-audio-stress.py' \
+	'documents the local stress reproduction command'
+require_text docs/TESTING.md 'tests/audio-fixture.h' \
+	'documents the generated fixture recipe source'
+require_text docs/TESTING.md '30 to 60 minutes' \
+	'documents the nightly target window before enforcing'
+require_text docs/TESTING.md 'upper-bound CI planning' \
+	'documents the nightly window honestly as an upper bound'
+require_text docs/TESTING.md 'XMMS_STRESS_LOG_BYTES' \
+	'documents the bounded stress log override'
+require_text docs/TESTING.md 'test-vorbis-fileinfo-async' \
+	'documents Vorbis File Info sanitizer coverage'
+require_text docs/TESTING.md 'short-lived GitHub Actions artifacts' \
+	'distinguishes Actions artifacts from published release artifacts'
+require_text docs/TESTING.md 'Performance benchmarks stay separate' \
+	'keeps optional performance benchmarks separate'
 require_text docs/TESTING.md 'restore PR coverage' \
 	'documents restoring PR coverage when nightly execution is missing'
 require_text docs/TESTING.md 'regression escapes' \
 	'documents restoring PR coverage after a regression escapes'
 require_text docs/TESTING.md 'Rollback' 'documents nightly rollback'
+
+python3 - "$srcdir/tools/nightly-audio-stress.py" <<'PY' || failures=$((failures + 1))
+import json
+import subprocess
+import sys
+
+out = subprocess.check_output(
+    [sys.executable, sys.argv[1], "--print-plan", "--seed", "0x1234",
+     "--rounds", "2", "--sanitizers", "asan,ubsan"],
+    text=True,
+)
+plan = json.loads(out)
+assert plan["seed"] == "0x1234"
+assert plan["seeds"] == ["0x1234", "0x9e376b8d"], plan["seeds"]
+assert plan["fixture_recipe"]
+assert plan["local_repro"].find("--seed 0x1234") != -1
+for key in ("ffmpeg", "gcc", "meson", "python", "git"):
+    assert plan["tool_versions"].get(key), key
+for key in ("budget_seconds", "per_command_seconds", "max_log_bytes",
+            "max_output_bytes", "cleanup"):
+    assert plan["limits"].get(key) not in (None, ""), key
+assert "send_eagain" in plan["coverage"]
+assert "allocation_and_partial_init" in plan["coverage"]
+assert "late_corrupt_aac_mp4_tails" in plan["coverage"]
+assert "truncated_transport_responses" in plan["coverage"]
+assert "lifecycle_seek_pause_drain_switch_unload_shutdown" in plan["coverage"]
+assert "stop_targets" in plan["coverage"]
+assert "gtk_thread_no_network" in plan["coverage"]
+assert "test-audio-sanitizer" in plan["environment"]["test_matrix"]
+assert "test-ffaudio-variations" in plan["environment"]["test_matrix"]
+assert "test-audio-output" in plan["environment"]["test_matrix"]
+assert "test-ffaudio-ownership" in plan["environment"]["test_matrix"]
+assert "test-vorbis-comments" in plan["environment"]["test_matrix"]
+assert "test-vorbis-fileinfo-async" in plan["environment"]["test_matrix"]
+assert "vorbis-comments-edit" in plan["environment"]["plugin_targets"]
+assert "vorbis" not in plan["environment"]["plugin_targets"]
+assert "wav" not in plan["environment"]["plugin_targets"]
+assert "vorbis_editor_and_probe_cleanup" in plan["coverage"]
+assert "probe-malformed-metadata" in plan["coverage"]["malformed_headers_and_tags"][-1]
+print("ok - stress plan records seed, recipe, versions, bounds and repro")
+PY
+
+stress_dir=$(mktemp -d "${TMPDIR:-/tmp}/xmms-nightly-stress.XXXXXX")
+trap 'rm -rf "$stress_dir"' EXIT HUP INT TERM
+mkdir -p "$stress_dir/tools"
+cp "$srcdir/tools/nightly-stress.sh" "$stress_dir/tools/nightly-stress.sh"
+cat > "$stress_dir/tools/dev-just.sh" <<'STUB'
+#!/bin/sh
+head -c 100000 /dev/zero | tr '\0' x
+exit 0
+STUB
+cat > "$stress_dir/tools/nightly-audio-stress.py" <<'STUB'
+print("y" * 200000)
+STUB
+if XMMS_STRESS_LOG_BYTES=32768 sh "$stress_dir/tools/nightly-stress.sh" "$stress_dir/out" >/dev/null 2>&1 &&
+	log_size=$(wc -c < "$stress_dir/out/stress.log") &&
+	[ "$log_size" -le 32768 ] &&
+	grep -q 'truncated:' "$stress_dir/out/stress.log"; then
+	ok "bounds stress.log sections and marks truncation"
+else
+	not_ok "bounds stress.log sections and marks truncation"
+fi
+
+fake_bin=$stress_dir/fake-bin
+mkdir -p "$fake_bin" "$stress_dir/audio-tmp"
+cat > "$fake_bin/meson" <<'STUB'
+#!/bin/sh
+if [ "$1" = "setup" ]; then
+	mkdir -p "$2" || exit 1
+	: > "$2/build-tree"
+fi
+exit 0
+STUB
+chmod +x "$fake_bin/meson"
+if TMPDIR="$stress_dir/audio-tmp" PATH="$fake_bin:$PATH" \
+	python3 "$srcdir/tools/nightly-audio-stress.py" \
+	--out-dir "$stress_dir/audio-out" --rounds 1 --sanitizers asan \
+	--budget-seconds 60 --per-command-seconds 30 --max-log-bytes 1024 \
+	--max-output-bytes 1048576 >/dev/null 2>&1 &&
+	[ -z "$(find "$stress_dir/audio-out" -name build-tree -print -quit)" ] &&
+	[ -z "$(find "$stress_dir/audio-tmp" -mindepth 1 -print -quit)" ] &&
+	python3 - "$stress_dir/audio-out/manifest.json" <<'PY'
+import json
+import sys
+
+manifest = json.loads(open(sys.argv[1], encoding="utf-8").read())
+assert manifest["result"] == "passed", manifest["result"]
+assert manifest["output_bytes"] > 0, manifest["output_bytes"]
+PY
+then
+	ok "keeps stress build trees outside artifacts and cleans them on exit"
+else
+	not_ok "keeps stress build trees outside artifacts and cleans them on exit"
+fi
+
+if python3 - "$srcdir" <<'PY'
+import argparse
+import contextlib
+import importlib.util
+import io
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+root = Path(sys.argv[1]).resolve()
+spec = importlib.util.spec_from_file_location(
+    "bench_input", root / "tools" / "bench-input.py")
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+root = Path(mod.ROOT)
+home = Path.home()
+module_path = str(root / "build" / "debug" / "plugins" / "Input" /
+                  "libfake.so")
+private_path = str(home / "private" / "note.txt")
+mod.discover_modules = lambda dirs, explicit: {"fake": module_path}
+mod.libxmms_dir = lambda: root / "build" / "libxmms"
+mod.collect_environment = lambda: {
+    "cwd": str(root),
+    "home": private_path,
+    "compiler": f"{home}/bin/cc",
+}
+
+
+def fake_footprint(paths, env, cache, tree=None, snap=None, base_paths=None):
+    return {
+        "modules": {str(root / "build" / "fake.so"): {"bytes": 1}},
+        "base_libraries": [str(root / "build" / "libxmms" /
+                               "libxmms.so")],
+        "dependency_closure": [{"path": private_path}],
+        "tree": {"path": str(tree)} if tree else None,
+        "snap": {"path": str(snap)} if snap else None,
+    }
+
+
+mod.footprint_for_files = fake_footprint
+with tempfile.TemporaryDirectory(
+        prefix="xmms-bench-redaction-", dir="/tmp") as temp:
+    out_dir = Path(temp).resolve()
+    out = out_dir / "footprint.json"
+    args = argparse.Namespace(
+        plugin_dir=[], module=[], modules=None, out=str(out),
+        tree=str(out_dir / "stage"), snap=str(out_dir / "xmms.snap"))
+    assert mod.cmd_footprint(args) == 0
+    text = out.read_text()
+    data = json.loads(text)
+    assert data["environment"]["cwd"] == "<checkout>"
+    assert data["environment"]["home"] == "<home>/private/note.txt"
+    assert data["modules"]["fake"]["modules"] == {
+        "<checkout>/build/fake.so": {"bytes": 1}}
+    assert data["modules"]["fake"]["tree"]["path"] == "<out>/stage"
+    assert data["modules"]["fake"]["snap"]["path"] == "<out>/xmms.snap"
+    for forbidden in (str(root), str(home), "/home/", str(out_dir)):
+        assert forbidden not in text, forbidden
+    for marker in ("<checkout>", "<home>", "<out>"):
+        assert marker in text, marker
+    args.out = None
+    with contextlib.redirect_stdout(io.StringIO()) as stdout:
+        assert mod.cmd_footprint(args) == 0
+    printed = stdout.getvalue()
+    for forbidden in (str(root), str(home), "/home/"):
+        assert forbidden not in printed, forbidden
+    for marker in ("<checkout>", "<home>"):
+        assert marker in printed, marker
+PY
+then
+	ok "redacts footprints, environments and module paths in all outputs"
+else
+	not_ok "redacts footprints, environments and module paths in all outputs"
+fi
+
+if python3 - "$srcdir" <<'PY'
+import contextlib
+import importlib.util
+import io
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+root = Path(sys.argv[1]).resolve()
+spec = importlib.util.spec_from_file_location(
+    "bench_input", root / "tools" / "bench-input.py")
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+root = Path(mod.ROOT)
+home = Path.home()
+module_path = str(root / "build" / "debug" / "plugins" / "Input" /
+                  "libfake.so")
+private_path = str(home / "private" / "note.txt")
+fixture = {
+    "name": "bench.wav",
+    "sha256": "0" * 64,
+    "documented_sha256": "0" * 64,
+    "documented_hash_match": True,
+    "license": "synthetic",
+    "bytes": 1,
+    "path": private_path,
+    "reference_pcm": {"path": private_path},
+}
+
+
+def fake_result():
+    return {
+        "ok": True,
+        "claimed": True,
+        "format_ok": True,
+        "duration_ok": True,
+        "reference_exact": True,
+        "rate": 44100,
+        "frames": 1323000,
+        "first_pcm_ms": 1.0,
+        "eof_ms": 2.0,
+        "pcm_sha256": "abc",
+        "description": private_path,
+        "error": str(root),
+        "eq_band_hz": None,
+    }
+
+
+seen_envs = []
+
+
+def fake_run(command, env=None, stdout=None, stderr=None, timeout=None):
+    metrics = Path(command[command.index("-o") + 1])
+    result_path = Path(command[command.index("--json") + 1])
+    seen_envs.append(dict(env or {}))
+    payload = f"helper log {private_path} {root}\n".encode()
+    result_path.write_text(json.dumps(fake_result()))
+    metrics.write_text("0.1\t0.05\t0.02\t1234\t50%\t0\n")
+
+    class Completed:
+        returncode = 0
+
+    if hasattr(stdout, "write"):
+        stdout.write(payload)
+        Completed.stdout = b""
+    else:
+        Completed.stdout = payload
+    return Completed()
+
+
+mod.ensure_fixtures = lambda directory, force=False, allow_mismatch=False, prefixes=None: {
+    "wav": fixture}
+mod.discover_modules = lambda dirs, explicit: {"wav": module_path}
+mod.build_helper = lambda out_dir, prefixes=None: root / "build" / "bench-input"
+mod.libxmms_dir = lambda: root / "build" / "libxmms"
+mod.collect_environment = lambda: {
+    "cwd": str(root),
+    "home": private_path,
+    "compiler": f"{home}/bin/cc",
+}
+mod.footprint_for_files = lambda paths, env, cache, tree=None, snap=None, base_paths=None: {
+    "modules": {str(root / "build" / "fake.so"): {"bytes": 1}},
+    "tree": {"path": str(tree)} if tree else None,
+}
+mod.sha256_file = lambda path: "0" * 64
+mod.subprocess.run = fake_run
+
+with tempfile.TemporaryDirectory(
+        prefix="xmms-bench-run-redaction-", dir="/tmp") as temp:
+    temp_dir = Path(temp).resolve()
+    initial_out = temp_dir / "initial"
+    (initial_out / "homes").mkdir(parents=True)
+    trial_id = "0001-wav-wav-unpaced-none-measured-1"
+    initial_raw = mod.run_one(
+        root / "build" / "bench-input", initial_out, trial_id, "wav",
+        module_path, "wav", fixture, "unpaced", "none", {}, None, {},
+        timeout=10)
+    initial_text = (initial_out / "raw" / f"{trial_id}.json").read_text()
+    json.loads(initial_text)
+    assert initial_raw["module_path"] == "<checkout>/build/debug/plugins/Input/libfake.so"
+    for forbidden in (str(root), str(home), "/home/", str(initial_out)):
+        assert forbidden not in initial_text, forbidden
+    for marker in ("<checkout>", "<home>", "<out>"):
+        assert marker in initial_text, marker
+    assert not (initial_out / "raw" / f"{trial_id}.result.json").exists()
+    assert seen_envs and "XMMS_BENCH_REDACT" in seen_envs[-1], seen_envs
+
+    interrupt_out = temp_dir / "interrupt"
+    (interrupt_out / "homes").mkdir(parents=True)
+
+    def interrupt_run(command, env=None, stdout=None, stderr=None,
+                      timeout=None):
+        result_path = Path(command[command.index("--json") + 1])
+        result_path.write_text(json.dumps({
+            "error": str(root), "file": private_path}))
+        raise KeyboardInterrupt
+
+    saved_run = mod.subprocess.run
+    mod.subprocess.run = interrupt_run
+    try:
+        mod.run_one(
+            root / "build" / "bench-input", interrupt_out, "0002-interrupt",
+            "wav", module_path, "wav", fixture, "unpaced", "none", {}, None,
+            {}, timeout=10)
+    except KeyboardInterrupt:
+        pass
+    else:
+        raise AssertionError("interrupt did not propagate")
+    finally:
+        mod.subprocess.run = saved_run
+    assert not list((interrupt_out / "raw").glob("*.result.json"))
+    assert not list((interrupt_out / "homes").iterdir())
+
+    run_out = temp_dir / "run"
+    args = mod.build_parser().parse_args([
+        "run", "--fixtures", str(temp_dir / "fixtures"),
+        "--out", str(run_out), "--modes", "unpaced", "--reps", "1",
+        "--no-warmup", "--allow-mismatch"])
+    with contextlib.redirect_stdout(io.StringIO()) as stdout:
+        assert mod.cmd_run(args) == 0
+    printed = stdout.getvalue()
+    assert "to <out>" in printed, printed
+    for forbidden in (str(root), str(home), "/home/", str(run_out)):
+        assert forbidden not in printed, forbidden
+    outputs = {}
+    for path in (run_out / "raw" / f"{trial_id}.json",
+                 run_out / "summary.json",
+                 run_out / "environment.json",
+                 run_out / "combined.json"):
+        text = path.read_text()
+        json.loads(text)
+        outputs[path.name] = text
+        for forbidden in (str(root), str(home), "/home/", str(temp_dir)):
+            assert forbidden not in text, (path, forbidden)
+    for name in (f"{trial_id}.json", "combined.json"):
+        for marker in ("<checkout>", "<home>", "<out>"):
+            assert marker in outputs[name], (name, marker)
+PY
+then
+	ok "redacts initial trial writes and run output paths"
+else
+	not_ok "redacts initial trial writes and run output paths"
+fi
+
+if python3 - "$srcdir" <<'PY'
+import contextlib
+import importlib.util
+import io
+import sys
+import tempfile
+from pathlib import Path
+
+root = Path(sys.argv[1]).resolve()
+spec = importlib.util.spec_from_file_location(
+    "bench_input", root / "tools" / "bench-input.py")
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+with tempfile.TemporaryDirectory(
+        prefix="xmms-bench-plugin-dir-", dir="/tmp") as temp:
+    plugin_dir = Path(temp).resolve() / "private-plugins"
+    old_argv = sys.argv
+    sys.argv = [
+        "bench-input.py", "footprint", "--plugin-dir", str(plugin_dir)]
+    stdout = io.StringIO()
+    stderr = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(stdout), \
+                contextlib.redirect_stderr(stderr):
+            rc = mod.main()
+    finally:
+        sys.argv = old_argv
+    output = stdout.getvalue() + stderr.getvalue()
+    assert rc == 1, (rc, output)
+    assert "plugin directory not found" in output, output
+    assert str(plugin_dir) not in output, output
+    assert "<plugin-dir>" in output, output
+PY
+then
+	ok "redacts plugin directory in failure output"
+else
+	not_ok "redacts plugin directory in failure output"
+fi
+
+if python3 - "$srcdir" <<'PY'
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+root = Path(sys.argv[1]).resolve()
+home = Path.home()
+with tempfile.TemporaryDirectory(
+        prefix="xmms-bench-ffmpeg-redact-", dir="/tmp") as temp:
+    temp_dir = Path(temp).resolve()
+    module_dir = temp_dir / "external-modules"
+    fixture_dir = temp_dir / "external-fixtures"
+    fixture_dir.mkdir(parents=True)
+    module_dir.mkdir(parents=True)
+    module_path = module_dir / "libwav.so"
+    module_path.write_bytes(b"fake")
+    bin_dir = temp_dir / "fake-bin"
+    bin_dir.mkdir()
+    ffmpeg = bin_dir / "ffmpeg"
+    ffmpeg.write_text(
+        "#!/bin/sh\n"
+        "if [ \"$1\" = \"-version\" ]; then\n"
+        "  echo 'ffmpeg version test'\n"
+        "  exit 0\n"
+        "fi\n"
+        f"echo 'cannot open {fixture_dir}/bench.wav' >&2\n"
+        f"echo 'module {module_path} checkout {root} home {home}' >&2\n"
+        "exit 1\n")
+    ffmpeg.chmod(0o755)
+    out_dir = temp_dir / "bench-out"
+    child = (
+        "import importlib.util, sys\n"
+        "from pathlib import Path\n"
+        "root = Path(sys.argv[1])\n"
+        "spec = importlib.util.spec_from_file_location(\n"
+        "    'bench_input', root / 'tools' / 'bench-input.py')\n"
+        "mod = importlib.util.module_from_spec(spec)\n"
+        "spec.loader.exec_module(mod)\n"
+        "sys.argv = [\n"
+        "    'bench-input.py', 'run', '--fixtures', sys.argv[2],\n"
+        "    '--out', sys.argv[3], '--module', 'wav=' + sys.argv[4],\n"
+        "    '--modes', 'unpaced', '--reps', '1', '--no-warmup',\n"
+        "    '--allow-mismatch',\n"
+        "]\n"
+        "raise SystemExit(mod.main())\n")
+    env = os.environ.copy()
+    env["PATH"] = str(bin_dir) + os.pathsep + env.get("PATH", "")
+    proc = subprocess.run(
+        [sys.executable, "-c", child, str(root), str(fixture_dir),
+         str(out_dir), str(module_path)],
+        env=env, capture_output=True, text=True)
+    output = proc.stdout + proc.stderr
+    assert proc.returncode == 1, (proc.returncode, output)
+    assert "cannot open" in output, output
+    for forbidden in (str(fixture_dir), "external-fixtures",
+                      str(module_dir), "external-modules", str(root),
+                      str(home), str(temp_dir)):
+        assert forbidden not in output, (forbidden, output)
+    for marker in ("<fixtures>/bench.wav", "<plugin-dir>/libwav.so",
+                   "<checkout>", "<home>"):
+        assert marker in output, (marker, output)
+PY
+then
+	ok "redacts FFmpeg failure diagnostics before display"
+else
+	not_ok "redacts FFmpeg failure diagnostics before display"
+fi
+
+if python3 - "$srcdir" <<'PY'
+import importlib.util
+import sys
+import tempfile
+from pathlib import Path
+
+root = Path(sys.argv[1]).resolve()
+spec = importlib.util.spec_from_file_location(
+    "bench_input", root / "tools" / "bench-input.py")
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+with tempfile.TemporaryDirectory(
+        prefix="xmms-bench-shell-redact-", dir="/tmp") as temp:
+    temp_dir = Path(temp).resolve()
+    fixtures = temp_dir / "O'Brien-private-fixtures"
+    fixtures.mkdir()
+    fixture = fixtures / "bench.wav"
+    fixture.write_text("fake")
+    prefixes = sorted(
+        [(str(fixtures), "<fixtures>"), (str(temp_dir), "<out>")],
+        key=lambda item: len(item[0]), reverse=True)
+    try:
+        mod.run_checked(
+            [
+                sys.executable,
+                "-c",
+                "import sys; print(sys.argv[1]); raise SystemExit(1)",
+                str(fixture),
+            ],
+            prefixes,
+            "shell redaction fixture",
+        )
+    except RuntimeError as exc:
+        message = str(exc)
+    else:
+        raise AssertionError("run_checked did not fail")
+    assert "shell redaction fixture failed" in message, message
+    for forbidden in (str(fixtures), "O'Brien", "private-fixtures",
+                      str(temp_dir)):
+        assert forbidden not in message, (forbidden, message)
+    assert "<fixtures>/bench.wav" in message, message
+PY
+then
+	ok "redacts failing shell command diagnostics with apostrophe directories"
+else
+	not_ok "redacts failing shell command diagnostics with apostrophe directories"
+fi
+
+if python3 - "$srcdir" <<'PY'
+import base64
+import contextlib
+import importlib.util
+import io
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+root = Path(sys.argv[1]).resolve()
+spec = importlib.util.spec_from_file_location(
+    "bench_input", root / "tools" / "bench-input.py")
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+home = Path.home()
+with tempfile.TemporaryDirectory(
+        prefix="xmms-bench-explicit-module-", dir="/tmp") as temp:
+    temp_dir = Path(temp).resolve()
+    private_dir = temp_dir / "private-name" / "external-plugins"
+    fixture_dir = temp_dir / "private-fixtures" / "external-fixtures"
+    private_dir.mkdir(parents=True)
+    fixture_dir.mkdir(parents=True)
+    module_path = private_dir / "libffaudio.so"
+    module_path.write_bytes(b"fake")
+    fixture_path = fixture_dir / "bench.wav"
+    reference_path = fixture_dir / "bench.reference.pcm"
+    fixture_path.write_bytes(b"fake")
+    reference_path.write_bytes(b"fake")
+    out = temp_dir / "out.json"
+
+    mod.libxmms_dir = lambda: temp_dir / "libxmms"
+    mod.collect_environment = lambda: {
+        "cwd": str(root), "home": str(home / "private")}
+
+    def fake_footprint(paths, env, cache, tree=None, snap=None,
+                       base_paths=None):
+        resolved = str(Path(paths[0]).resolve())
+        return {
+            "modules": {resolved: {"bytes": 1}},
+            "dependency_closure": [{"path": str(private_dir / "dep.so")}],
+            "tree": {"path": str(tree)} if tree else None,
+            "snap": {"path": str(snap)} if snap else None,
+        }
+
+    mod.footprint_for_files = fake_footprint
+    old_argv = sys.argv
+    try:
+        sys.argv = ["bench-input.py", "footprint",
+                    "--module", f"ffaudio={module_path}",
+                    "--out", str(out)]
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        with contextlib.redirect_stdout(stdout), \
+                contextlib.redirect_stderr(stderr):
+            rc = mod.main()
+        assert rc == 0, (rc, stdout.getvalue(), stderr.getvalue())
+        text = out.read_text()
+        data = json.loads(text)
+        assert data["modules"]["ffaudio"]["modules"] == {
+            "<plugin-dir>/libffaudio.so": {"bytes": 1}}, data
+        assert data["modules"]["ffaudio"]["dependency_closure"] == [
+            {"path": "<plugin-dir>/dep.so"}], data
+        for forbidden in (str(private_dir), "private-name", str(temp_dir),
+                          str(home)):
+            assert forbidden not in text, (forbidden, text)
+        assert "<plugin-dir>/libffaudio.so" in text, text
+
+        sys.argv = ["bench-input.py", "footprint",
+                    "--module", f"ffaudio={module_path}"]
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        with contextlib.redirect_stdout(stdout), \
+                contextlib.redirect_stderr(stderr):
+            rc = mod.main()
+        printed = stdout.getvalue() + stderr.getvalue()
+        assert rc == 0, (rc, printed)
+        for forbidden in (str(private_dir), "private-name", str(temp_dir),
+                          str(home)):
+            assert forbidden not in printed, (forbidden, printed)
+        assert "<plugin-dir>/libffaudio.so" in printed, printed
+
+        def failing_footprint(paths, env, cache, tree=None, snap=None,
+                              base_paths=None):
+            raise RuntimeError(f"cannot inspect {paths[0]}")
+
+        mod.footprint_for_files = failing_footprint
+        sys.argv = ["bench-input.py", "footprint",
+                    "--module", f"ffaudio={module_path}"]
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        with contextlib.redirect_stdout(stdout), \
+                contextlib.redirect_stderr(stderr):
+            rc = mod.main()
+        failure = stdout.getvalue() + stderr.getvalue()
+        assert rc == 1, (rc, failure)
+        for forbidden in (str(private_dir), "private-name", str(temp_dir),
+                          str(home)):
+            assert forbidden not in failure, (forbidden, failure)
+        assert "<plugin-dir>/libffaudio.so" in failure, failure
+
+        fixture = {
+            "name": "bench.wav",
+            "sha256": "0" * 64,
+            "documented_sha256": "0" * 64,
+            "documented_hash_match": True,
+            "license": "synthetic",
+            "bytes": 1,
+            "path": str(fixture_path),
+            "reference_pcm": {"path": str(reference_path)},
+        }
+        mod.ensure_fixtures = lambda directory, force=False, allow_mismatch=False, prefixes=None: {
+            "wav": fixture}
+        mod.build_helper = lambda out_dir, prefixes=None: root / "build" / "bench-input"
+        mod.collect_environment = lambda: {
+            "cwd": str(root), "home": str(home / "private")}
+
+        def helper_text():
+            return json.dumps({
+                "ok": False,
+                "module": str(module_path),
+                "file": str(fixture_path),
+                "error": f"cannot load {module_path} from {fixture_path}",
+            })
+
+        def redact_with_env(text, env):
+            for line in env.get("XMMS_BENCH_REDACT", "").splitlines():
+                old, new = line.split("\t")
+                text = text.replace(
+                    base64.b64decode(old).decode(),
+                    base64.b64decode(new).decode())
+            return text
+
+        seen_envs = []
+        intermediate_results = []
+
+        def fake_run(command, env=None, stdout=None, stderr=None,
+                     timeout=None):
+            seen_envs.append(dict(env or {}))
+            result_path = Path(command[command.index("--json") + 1])
+            unredacted = helper_text()
+            intermediate_results.append(
+                redact_with_env(unredacted, env or {}))
+            result_path.write_text(unredacted)
+            payload = (
+                f"log {module_path} {fixture_path} {fixture_dir}\n".encode())
+
+            class Completed:
+                returncode = 1
+
+            if hasattr(stdout, "write"):
+                stdout.write(payload)
+                Completed.stdout = b""
+            else:
+                Completed.stdout = payload
+            return Completed()
+
+        mod.subprocess.run = fake_run
+        run_out = temp_dir / "run-out"
+        (run_out / "homes").mkdir(parents=True)
+        prefixes = mod.redaction_prefixes(
+            run_out, [], [f"wav={module_path}"], fixtures_dir=fixture_dir)
+        trial_id = "0001-wav-wav-unpaced-none-measured-1"
+        raw = mod.run_one(
+            root / "build" / "bench-input", run_out, trial_id,
+            "wav", str(module_path), "wav", fixture, "unpaced", "none",
+            {}, None, {}, prefixes=prefixes, timeout=10)
+        initial_text = (run_out / "raw" / f"{trial_id}.json").read_text()
+        initial_log = (run_out / "logs" / f"{trial_id}.log").read_text()
+        assert "log " in initial_log, initial_log
+        for text in (intermediate_results[-1], initial_text, json.dumps(raw),
+                     initial_log):
+            for forbidden in (str(private_dir), "private-name",
+                              str(fixture_dir), "private-fixtures",
+                              str(temp_dir), str(home)):
+                assert forbidden not in text, (forbidden, text)
+            assert "<plugin-dir>/libffaudio.so" in text, text
+            assert "<fixtures>/bench.wav" in text, text
+        assert "<out>" in initial_text, initial_text
+
+        sys.argv = [
+            "bench-input.py", "run",
+            "--fixtures", str(fixture_dir),
+            "--out", str(run_out),
+            "--module", f"wav={module_path}",
+            "--modes", "unpaced", "--reps", "1", "--no-warmup",
+        ]
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        with contextlib.redirect_stdout(stdout), \
+                contextlib.redirect_stderr(stderr):
+            rc = mod.main()
+        failure = stdout.getvalue() + stderr.getvalue()
+        assert rc == 1, (rc, failure)
+        decoded = {}
+        for line in seen_envs[-1].get("XMMS_BENCH_REDACT", "").splitlines():
+            old, new = line.split("\t")
+            decoded[base64.b64decode(old).decode()] = \
+                base64.b64decode(new).decode()
+        assert decoded.get(str(private_dir)) == "<plugin-dir>", decoded
+        assert decoded.get(str(fixture_dir)) == "<fixtures>", decoded
+        assert decoded.get(str(run_out.resolve())) == "<out>", decoded
+        raw_files = list((run_out / "raw").glob("*.json"))
+        assert raw_files, list(run_out.rglob("*"))
+        final_text = raw_files[0].read_text()
+        final_log_path = run_out / "logs" / f"{trial_id}.log"
+        assert final_log_path.exists(), list(run_out.rglob("*"))
+        final_log = final_log_path.read_text()
+        for text in (intermediate_results[-1], final_text, failure, final_log):
+            for forbidden in (str(private_dir), "private-name",
+                              str(fixture_dir), "private-fixtures",
+                              str(temp_dir), str(home)):
+                assert forbidden not in text, (forbidden, text)
+            assert "<plugin-dir>/libffaudio.so" in text, text
+            assert "<fixtures>/bench.wav" in text, text
+    finally:
+        sys.argv = old_argv
+PY
+then
+	ok "redacts explicit module paths in footprint and run failures"
+else
+	not_ok "redacts explicit module paths in footprint and run failures"
+fi
+
+if python3 - "$srcdir" <<'PY'
+import base64
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+root = Path(sys.argv[1]).resolve()
+cc = shutil.which("cc")
+pkg_config = shutil.which("pkg-config")
+if not cc or not pkg_config or subprocess.run(
+        [pkg_config, "--exists", "gtk4"]).returncode != 0:
+    raise SystemExit(0)
+with tempfile.TemporaryDirectory(
+        prefix="xmms-bench-report-redact-", dir="/tmp") as temp:
+    temp_dir = Path(temp).resolve()
+    source = temp_dir / "main.c"
+    source.write_text(
+        '#include <glib.h>\n'
+        '#include "bench-input-report.h"\n'
+        'int main(int argc, char **argv)\n'
+        '{\n'
+        '\t(void) argc;\n'
+        '\tInputCapture capture = { 0 };\n'
+        '\tGByteArray pcm = { 0 };\n'
+        '\tcapture.pcm = &pcm;\n'
+        '\tcapture.format = FMT_S16_NE;\n'
+        '\tBenchReport report = {\n'
+        '\t\t.module = argv[1], .file = argv[2], .mode = "unpaced",\n'
+        '\t\t.description = argv[3], .title = (gchar *) argv[3],\n'
+        '\t\t.error = argv[4], .json_path = argv[5],\n'
+        '\t\t.capture = &capture, .ok = TRUE,\n'
+        '\t};\n'
+        '\treturn bench_report_write(&report) ? 0 : 1;\n'
+        '}\n')
+    exe = temp_dir / "report"
+    cflags = subprocess.run(
+        [pkg_config, "--cflags", "gtk4"], capture_output=True, text=True,
+        check=True).stdout.split()
+    libs = subprocess.run(
+        [pkg_config, "--libs", "gtk4"], capture_output=True, text=True,
+        check=True).stdout.split()
+    subprocess.run([
+        cc, "-O0", f"-I{root}", f"-I{root / 'xmms'}",
+        f"-I{root / 'libxmms'}", f"-I{root / 'tests'}",
+        f"-I{root / 'tools'}", *cflags, str(source),
+        str(root / "tools" / "bench-input-report.c"), "-o", str(exe),
+        *libs, "-lm",
+    ], check=True)
+    plugin_dir = temp_dir / "private-plugins"
+    out_dir = temp_dir / "out"
+    out_dir.mkdir()
+    home = Path.home()
+    module_path = str(plugin_dir / "libfake.so")
+    input_path = str(home / "private" / "input.wav")
+    description = str(home / "description")
+    error = str(root / "error")
+    result_path = out_dir / "trial.result.json"
+    prefixes = [
+        (str(root), "<checkout>"),
+        (str(home), "<home>"),
+        (str(out_dir), "<out>"),
+        (str(plugin_dir), "<plugin-dir>"),
+    ]
+
+    def encode(text):
+        return base64.b64encode(text.encode()).decode("ascii")
+
+    env = os.environ.copy()
+    env["XMMS_BENCH_REDACT"] = "\n".join(
+        f"{encode(old)}\t{encode(new)}" for old, new in prefixes)
+    subprocess.run([
+        str(exe), module_path, input_path, description, error,
+        str(result_path),
+    ], env=env, check=True)
+    text = result_path.read_text()
+    data = json.loads(text)
+    assert data["module"] == "<plugin-dir>/libfake.so", data
+    assert data["file"] == "<home>/private/input.wav", data
+    assert data["description"] == "<home>/description", data
+    assert data["error"] == "<checkout>/error", data
+    for forbidden in (str(root), str(home), "/home/", str(out_dir),
+                      str(plugin_dir)):
+        assert forbidden not in text, forbidden
+PY
+then
+	ok "redacts intermediate helper result files"
+else
+	not_ok "redacts intermediate helper result files"
+fi
+
+python3 - "$srcdir/tools/nightly-audio-stress.py" "$stress_dir" <<'PY' || failures=$((failures + 1))
+import importlib.util
+import os
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+tool = Path(sys.argv[1])
+stress_dir = Path(sys.argv[2])
+spec = importlib.util.spec_from_file_location("nightly_audio_stress", tool)
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+
+in_memory = stress_dir / "interrupt-in-memory"
+in_memory.mkdir()
+pidfile = in_memory / "child.pid"
+logfile = in_memory / "command.log"
+active = []
+original_select = module.select.select
+
+
+def interrupt_select(*args, **kwargs):
+    deadline = time.monotonic() + 5
+    while not pidfile.exists():
+        if time.monotonic() >= deadline:
+            raise AssertionError("child did not start before interruption")
+        time.sleep(0.01)
+    raise SystemExit(143)
+
+
+module.select.select = interrupt_select
+try:
+    try:
+        module.run_command(
+            [
+                sys.executable,
+                "-c",
+                "import os, sys, time; "
+                "tmp = sys.argv[1] + '.tmp'; "
+                "open(tmp, 'w').write(str(os.getpid())); "
+                "os.replace(tmp, sys.argv[1]); "
+                "time.sleep(60)",
+                str(pidfile),
+            ],
+            os.environ.copy(),
+            logfile,
+            1024,
+            30,
+            active,
+        )
+    except SystemExit as exc:
+        assert exc.code == 143, exc.code
+    else:
+        raise AssertionError("interruption did not propagate")
+finally:
+    module.select.select = original_select
+
+assert active == [], active
+child_pid = int(pidfile.read_text(encoding="ascii"))
+try:
+    os.kill(child_pid, 0)
+except ProcessLookupError:
+    pass
+else:
+    try:
+        os.kill(child_pid, signal.SIGKILL)
+    finally:
+        raise AssertionError(f"child {child_pid} survived interruption")
+
+integration = stress_dir / "interrupt-integration"
+fake_bin = integration / "fake-bin"
+integration_tmp = integration / "tmp"
+integration_out = integration / "out"
+fake_bin.mkdir(parents=True)
+integration_tmp.mkdir()
+setup_pidfile = integration / "meson.pid"
+meson = fake_bin / "meson"
+meson.write_text(
+    "#!/bin/sh\n"
+    "if [ \"$1\" = \"setup\" ]; then\n"
+    "  mkdir -p \"$2\" || exit 1\n"
+    "  printf '%s\\n' $$ > \"$XMMS_INTERRUPT_PIDFILE.tmp\"\n"
+    "  mv \"$XMMS_INTERRUPT_PIDFILE.tmp\" \"$XMMS_INTERRUPT_PIDFILE\"\n"
+    "  sleep 60\n"
+    "fi\n"
+    "exit 0\n",
+    encoding="utf-8",
+)
+meson.chmod(0o755)
+env = os.environ.copy()
+env["PATH"] = f"{fake_bin}:{env.get('PATH', '')}"
+env["TMPDIR"] = str(integration_tmp)
+env["XMMS_INTERRUPT_PIDFILE"] = str(setup_pidfile)
+proc = subprocess.Popen(
+    [
+        sys.executable,
+        str(tool),
+        "--out-dir",
+        str(integration_out),
+        "--rounds",
+        "1",
+        "--sanitizers",
+        "asan",
+        "--budget-seconds",
+        "60",
+        "--per-command-seconds",
+        "30",
+        "--max-log-bytes",
+        "1024",
+        "--max-output-bytes",
+        "1048576",
+    ],
+    env=env,
+    stdout=subprocess.DEVNULL,
+    stderr=subprocess.DEVNULL,
+)
+try:
+    deadline = time.monotonic() + 10
+    while not setup_pidfile.exists():
+        if proc.poll() is not None:
+            raise AssertionError(
+                f"stress exited early with {proc.returncode} before setup started"
+            )
+        if time.monotonic() >= deadline:
+            raise AssertionError("stress setup child did not start")
+        time.sleep(0.01)
+    proc.send_signal(signal.SIGTERM)
+    returncode = proc.wait(timeout=10)
+    assert returncode == 128 + signal.SIGTERM, returncode
+finally:
+    if proc.poll() is None:
+        proc.kill()
+        proc.wait(timeout=5)
+setup_pid = int(setup_pidfile.read_text(encoding="ascii"))
+deadline = time.monotonic() + 3
+while True:
+    try:
+        os.killpg(setup_pid, 0)
+    except ProcessLookupError:
+        break
+    if time.monotonic() >= deadline:
+        try:
+            os.killpg(setup_pid, signal.SIGKILL)
+        finally:
+            raise AssertionError(
+                f"process group {setup_pid} survived interruption"
+            )
+    time.sleep(0.01)
+assert not any(integration_tmp.iterdir()), list(integration_tmp.iterdir())
+print("ok - interruption terminates active child process group and cleans temp state")
+
+leader_exit = stress_dir / "leader-exit-interrupt"
+leader_exit.mkdir()
+descendant_pidfile = leader_exit / "descendant.pid"
+leader_log = leader_exit / "command.log"
+leader_active = []
+original_select = module.select.select
+
+
+def interrupt_after_leader_exit(*args, **kwargs):
+    deadline = time.monotonic() + 5
+    while not descendant_pidfile.exists():
+        if time.monotonic() >= deadline:
+            raise AssertionError("descendant did not start before interruption")
+        time.sleep(0.01)
+    time.sleep(0.2)
+    raise SystemExit(143)
+
+
+module.select.select = interrupt_after_leader_exit
+try:
+    try:
+        module.run_command(
+            [
+                sys.executable,
+                "-c",
+                "import os, subprocess, sys; "
+                "child = subprocess.Popen([sys.executable, '-c', "
+                "'import time; time.sleep(60)']); "
+                "tmp = sys.argv[1] + '.tmp'; "
+                "open(tmp, 'w').write(str(child.pid)); "
+                "os.replace(tmp, sys.argv[1]); "
+                "os._exit(0)",
+                str(descendant_pidfile),
+            ],
+            os.environ.copy(),
+            leader_log,
+            1024,
+            30,
+            leader_active,
+        )
+    except SystemExit as exc:
+        assert exc.code == 143, exc.code
+    else:
+        raise AssertionError("interruption did not propagate")
+finally:
+    module.select.select = original_select
+
+assert leader_active == [], leader_active
+descendant_pid = int(descendant_pidfile.read_text(encoding="ascii"))
+deadline = time.monotonic() + 3
+while True:
+    try:
+        os.kill(descendant_pid, 0)
+    except ProcessLookupError:
+        break
+    if time.monotonic() >= deadline:
+        try:
+            os.kill(descendant_pid, signal.SIGKILL)
+        finally:
+            raise AssertionError(
+                f"descendant {descendant_pid} survived leader-exit interruption"
+            )
+    time.sleep(0.01)
+print("ok - interruption cleans descendants after the leader already exited")
+
+term_ignoring = stress_dir / "term-ignoring"
+term_ignoring.mkdir()
+ignoring_pidfile = term_ignoring / "descendant.pid"
+ignoring_ready = term_ignoring / "descendant.ready"
+child_code = (
+    "import os, signal, sys, time\n"
+    "signal.signal(signal.SIGTERM, signal.SIG_IGN)\n"
+    "tmp = sys.argv[1] + '.tmp'\n"
+    "open(tmp, 'w').write(str(os.getpid()))\n"
+    "os.replace(tmp, sys.argv[1])\n"
+    "open(sys.argv[2], 'w').write('ready')\n"
+    "time.sleep(60)\n")
+leader_code = (
+    "import subprocess, sys, time\n"
+    "subprocess.Popen([sys.executable, '-c', sys.argv[1], "
+    "sys.argv[2], sys.argv[3]])\n"
+    "time.sleep(60)\n")
+term_leader = subprocess.Popen(
+    [
+        sys.executable,
+        "-c",
+        leader_code,
+        child_code,
+        str(ignoring_pidfile),
+        str(ignoring_ready),
+    ],
+    start_new_session=True,
+    stdout=subprocess.DEVNULL,
+    stderr=subprocess.DEVNULL,
+)
+original_term_grace = module.TERM_GRACE_SECONDS
+original_os = module.os
+try:
+    deadline = time.monotonic() + 5
+    while not ignoring_ready.exists():
+        if term_leader.poll() is not None:
+            raise AssertionError(
+                f"leader exited early with {term_leader.returncode}"
+            )
+        if time.monotonic() >= deadline:
+            raise AssertionError("term-ignoring descendant did not start")
+        time.sleep(0.01)
+    ignoring_pid = int(ignoring_pidfile.read_text(encoding="ascii"))
+    sent_signals = []
+
+    class OsProxy:
+        def __getattr__(self, name):
+            return getattr(os, name)
+
+        def killpg(self, pgid, sig):
+            sent_signals.append(sig)
+            return os.killpg(pgid, sig)
+
+    module.os = OsProxy()
+    try:
+        module.TERM_GRACE_SECONDS = 0.5
+        module.terminate_group(term_leader)
+    finally:
+        module.os = original_os
+    assert signal.SIGTERM in sent_signals, sent_signals
+    assert signal.SIGKILL in sent_signals, sent_signals
+    assert term_leader.returncode is not None, term_leader.returncode
+    assert not module.process_group_exists(term_leader.pid), term_leader.pid
+    try:
+        os.kill(ignoring_pid, 0)
+    except ProcessLookupError:
+        pass
+    else:
+        try:
+            os.kill(ignoring_pid, signal.SIGKILL)
+        finally:
+            raise AssertionError(
+                f"term-ignoring descendant {ignoring_pid} survived cleanup"
+            )
+finally:
+    module.os = original_os
+    module.TERM_GRACE_SECONDS = original_term_grace
+    if module.process_group_exists(term_leader.pid):
+        try:
+            os.killpg(term_leader.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    if term_leader.poll() is None:
+        term_leader.wait(timeout=5)
+print("ok - process group cleanup escalates to SIGKILL for term-ignoring descendants")
+PY
 
 if [ "$failures" -ne 0 ]; then
 	echo "$failures nightly workflow checks failed" >&2

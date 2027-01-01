@@ -50,6 +50,15 @@ ok "includes tools/nightly-report.py"
 
 dir=$(mktemp -d "${TMPDIR:-/tmp}/xmms-nightly-report.XXXXXX")
 trap 'rm -rf "$dir"' EXIT HUP INT TERM
+expected_tests=$(python3 - "$inventory" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+inventory = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+print(len(inventory["tests"]))
+PY
+)
 
 write_fixture()
 {
@@ -112,10 +121,10 @@ if effect == "missing-test":
     full_log = [entry for entry in full_log if entry["name"] != "test-ctrlproto"]
 if effect == "fail-test":
     for entry in full_log:
-        if entry["name"] == "test-aac":
+        if entry["name"] == "test-ffaudio":
             entry["result"] = "FAIL"
-            entry["stdout"] = "not ok 1 /aac/disabled\n"
-            entry["stderr"] = "ERROR: simulated AAC regression\n"
+            entry["stdout"] = "not ok 1 /ffaudio/mono\n"
+            entry["stderr"] = "ERROR: simulated ffaudio regression\n"
             break
 if effect == "missing-case":
     for entry in full_log:
@@ -188,8 +197,8 @@ if [ "$rc" -eq 0 ] &&
 	require_out "$out" 'status: PASS' 'reports a green nightly run' &&
 	require_out "$out" 'revision: 1111111111111111111111111111111111111111' 'shows tested revision' &&
 	require_out "$out" 'last good revision: 2222222222222222222222222222222222222222' 'shows last good revision' &&
-	require_out "$out" 'selected tests: 225' 'shows selected test count' &&
-	require_out "$out" 'executed tests: 225' 'shows executed test count' &&
+	require_out "$out" "selected tests: $expected_tests" 'shows selected test count' &&
+	require_out "$out" "executed tests: $expected_tests" 'shows executed test count' &&
 	require_out "$out" 'selected cases:' 'shows selected case count' &&
 	require_out "$out" 'executed cases:' 'shows executed case count' &&
 	require_out "$out" 'moved cases verified:' 'shows moved case verification' &&
@@ -215,7 +224,7 @@ if [ "$rc" -ne 0 ] &&
 	require_out "$out" 'status: MISSING' 'marks the check missing' &&
 	require_out "$out" 'evidence:' 'shows evidence for the missing check' &&
 	require_out "$out" 'owner: Tuomo Tuunanen' 'shows a failure owner' &&
-	require_out "$out" 'tracking: beads:xmms-classic-9fbp.6' 'shows a tracking path' &&
+	require_out "$out" 'tracking: beads:xmms-classic-tqz.34' 'shows a tracking path' &&
 	require_out "$out" 'local reproduction: sh tools/nightly-stress.sh' \
 		'shows the local reproduction command'; then
 	ok "reports a simulated missing check visibly"
@@ -254,7 +263,7 @@ out=$(python3 "$report" --inventory "$inventory" \
 	--last-good-revision 2222222222222222222222222222222222222222 2>&1) || rc=$?
 if [ "$rc" -ne 0 ] &&
 	require_out "$out" 'kind: test-failure' 'reports a failed full-suite test' &&
-	require_out "$out" 'test: test-aac' 'names the failed test' &&
+	require_out "$out" 'test: test-ffaudio' 'names the failed test' &&
 	require_out "$out" 'evidence:' 'shows testlog evidence' &&
 	require_out "$out" 'owner:' 'shows an owner for the test failure' &&
 	require_out "$out" 'tracking:' 'shows a tracking path for the test failure'; then

@@ -40,27 +40,46 @@ control over deadlines, buffering, redirects, proxy and cleanup.
   names resolve instead of stalling to the deadline. TLS reads and
   handshakes use a local `GMainContext`; stop or deadline expiry cancels
   the operation and shuts down the socket so the worker joins promptly.
-- `Input/ffmpeg/http.c`, `http_body.c` and `http_request.c` implement finite
-  HTTP/HTTPS GET requests, relative and absolute redirects (limit 5), HTTP
-  proxy absolute-form requests and CONNECT tunnels with optional Basic
-  authentication, bounded whole-body buffering, configurable prebuffer,
-  Content-Length and chunked framing, and a single retry for failures before
-  response headers. Schemes are restricted to `http` and `https`.
+- `Input/ffmpeg/http.c`, `http_body.c`, `http_icy.c` and `http_request.c`
+  implement HTTP/HTTPS GET requests, relative and absolute redirects
+  (limit 5), HTTP proxy absolute-form requests and CONNECT tunnels with
+  optional Basic authentication, bounded whole-body buffering, configurable
+  prebuffer, Content-Length and chunked framing, and a single retry for
+  failures before response headers. Schemes are restricted to `http` and
+  `https`, and legacy `ICY 200 OK` status lines are accepted alongside HTTP.
+  GET requests ask for `Icy-MetaData: 1` unless the migrated
+  `cast_title_streaming` preference is disabled. `icy-metaint` is bounded to
+  1 MiB, metadata blocks to 4080 bytes, and station names and titles to 1024
+  valid UTF-8 bytes after repair. Quoted `StreamTitle` values stop at the
+  ICY closing quote/semicolon delimiter and unescape backslash-quoted
+  apostrophes and backslashes. Metadata bytes are stripped before AVIO reads,
+  and `icy-name` and `StreamTitle` update playback titles through the plugin
+  metadata callback. Nonzero forward seeks are disabled for unknown-length
+  streams, including cached buffered targets; internal restart and backward
+  rewinds remain for probes, and the plugin ignores seeks while duration is
+  unknown. Unknown-length ICY streams report size `-1`. When a server ignores
+  a range request, the discarded prefix stays reflected in the buffer origin
+  so later buffered seeks read the requested audio bytes.
 - `Input/ffmpeg/stream.c` maps custom AVIO reads to `AVERROR_EOF` at clean end
   of stream; it never returns zero from a read callback. Negative network and
-  framing errors propagate to FFmpeg.
+  framing errors propagate to FFmpeg. ICY streams reconnect at most twice
+  per stream after a disconnect or framing error; non-ICY streams do not
+  reconnect on read failures.
 - `ff_input_close` frees the custom AVIO context and buffer, closes the
   network stream and frees partial state on every exit, including failed
   probes, redirects, framing errors and cancellation.
-- `FfAudioConfig` buffering and proxy settings drive the transport. The
-  plugin opens network sources in the worker, returns during opening, finishes
-  output opening on the caller thread, cancels on stop/pause/unload, and joins
-  its worker before unloading.
+- `FfAudioConfig` buffering, proxy and title-streaming settings drive the
+  transport. The plugin opens network sources in the worker, returns during
+  opening, finishes output opening on the caller thread, cancels on
+  stop/pause/unload, and joins its worker before unloading. Decoded MPEG
+  frames may change sample rate or channel count; the decoder reports the new
+  frame format and the plugin drains and reopens the output instead of
+  treating the change as end of stream.
 
-## Tested limits and evidence (2026-12-25)
+## Tested limits and evidence (2026-12-31)
 
 `test-ffaudio-network` uses only loopback servers and fake loopback DNS, with
-no audio hardware or external network. All 39 cases pass on FFmpeg 8.1.2,
+no audio hardware or external network. All registered cases pass on FFmpeg 8.1.2,
 GLib 2.90 and glib-networking 2.90. Tested limits:
 
 - TLS verification accepts the test CA and rejects an untrusted certificate
@@ -82,6 +101,16 @@ GLib 2.90 and glib-networking 2.90. Tested limits:
   disconnects, chunked bodies and close-delimited bodies reach EOF/errors
   promptly; EOF decoding does not hang. A failed pre-header connection retries
   once and succeeds on the second attempt.
+- Offline Icecast/Shoutcast-style stations over loopback HTTP and HTTPS
+  exercise `Icy-MetaData` requests and the `cast_title_streaming` opt-out,
+  legacy `ICY 200 OK` status lines, station names, apostrophe and escaped
+  `StreamTitle` values, bounded and invalid metadata, close-delimited and
+  chunked bodies, unknown duration (`-1`), disabled forward seeks including
+  buffered targets, reconnect success and the two-attempt reconnect limit,
+  stalled reads, pause/resume, error reporting, file switches between
+  stations, MPEG format changes and stopped/unloaded cleanup with no leaked
+  worker and idle server connections. Loopback range tests cover ignored
+  range requests followed by buffered backward and forward seeks.
 - Plugin selection and `get_song_info` perform zero loopback connections;
   `ff_input_open` still rejects URLs. Plugin playback returns from `play_file`
   before delayed headers, stops from stalled startup and paused stalled reads
@@ -89,6 +118,5 @@ GLib 2.90 and glib-networking 2.90. Tested limits:
   `dlclose`.
 
 The runtime needs the GIO TLS backend (`glib-networking`) and CA
-certificates. ICY metadata updates and automatic mid-stream reconnect are
-not part of this transport decision; no `Icy-MetaData` request is sent, and
-radio/Icecast/Shoutcast verification remains with `xmms-classic-tqz.14`.
+certificates. Metadata-only lookups and File Info stay local-only; live
+station titles arrive only during playback.

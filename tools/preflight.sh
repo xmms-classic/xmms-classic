@@ -19,7 +19,7 @@ if [ "${1:-}" = --build-profile ]; then
 	_bp_dir=$1
 	_bp_root=$2
 	_bp_jobs=$3
-	_bp_setup_args='-Dgtk-mcp=disabled --buildtype=debugoptimized --wrap-mode=nodownload -Daac=enabled -Dffaudio=enabled'
+	_bp_setup_args='-Dgtk-mcp=disabled --buildtype=debugoptimized --wrap-mode=nodownload -Dffaudio=enabled'
 	export CCACHE_DISABLE=1
 	_bp_rc=0
 	if [ -f "$_bp_dir/build.ninja" ] ||
@@ -377,22 +377,6 @@ def skip_reason(entry):
     return lines[-1].strip() if lines else ""
 
 
-feature_gated_required_cases = {
-    (
-        "test-ffaudio",
-        "/ffaudio/vorbis/replaygain-legacy-parity",
-    ): (
-        "Vorbis plugin",
-        ("Input/libvorbis.so", "plugins/Input/libvorbis.so"),
-    ),
-}
-feature_gated_omissions = []
-
-
-def feature_enabled(artifacts):
-    return any((build_dir / relative).exists() for relative in artifacts)
-
-
 def check_ok(name, entry, baseline):
     cases, failures, duplicates = parse_tap(entry)
     for case in duplicates:
@@ -415,12 +399,6 @@ def check_ok(name, entry, baseline):
             )
     for case in baseline.get("required_cases", []):
         if case not in cases:
-            gate = feature_gated_required_cases.get((name, case))
-            if gate and not feature_enabled(gate[1]):
-                feature_gated_omissions.append(
-                    f"{name} {case} ({gate[0]} not built)"
-                )
-                continue
             fail(f"{name}: omitted required TAP case {case}")
         elif cases[case][0] == "skip":
             fail(f"{name}: required TAP case skipped {case}")
@@ -511,7 +489,6 @@ for label, names, path in groups:
             fail(f"{name}: test result is {status or 'missing'}")
 
 for feature, candidates in (
-    ("AAC", ("Input/libaac.so", "plugins/Input/libaac.so")),
     ("ffaudio", ("Input/libffaudio.so", "plugins/Input/libffaudio.so")),
 ):
     if not any((build_dir / relative).exists() for relative in candidates):
@@ -526,10 +503,6 @@ if durations:
 if documented_skips:
     print("preflight: documented optional feature skips:")
     for item in documented_skips:
-        print(f"  {item}")
-if feature_gated_omissions:
-    print("preflight: required cases gated by absent optional features:")
-    for item in feature_gated_omissions:
         print(f"  {item}")
 print(
     f"preflight: selected {sum(len(names) for _, names, _ in groups)} tests "

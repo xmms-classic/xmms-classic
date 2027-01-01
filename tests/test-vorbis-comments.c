@@ -5,6 +5,8 @@
 #include "Input/replaygain-tags.h"
 #include "Input/vorbis/vcedit.h"
 
+void vorbis_register_probe_tests(void);
+
 static gchar *encode_vorbis(AudioFixtureContext *ctx, const char *name,
 			    const char *tags, GError **error)
 {
@@ -319,5 +321,6 @@ int main(int argc, char **argv)
 			test_preserve_audio);
 	g_test_add_func("/vorbis-comments/replaygain-validation",
 			test_replaygain_validation);
+	vorbis_register_probe_tests();
 	return g_test_run();
 }

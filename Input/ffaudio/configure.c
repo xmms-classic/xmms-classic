@@ -11,9 +11,11 @@
 static GtkWidget *configurewin;
 static GtkWidget *proxy_fields, *proxy_auth_use, *proxy_auth_fields;
 static GtkWidget *save_fields, *title_box, *title_desc, *rg_mode_frame;
-static GtkWidget *buffer_spin, *prebuffer_spin, *proxy_use, *proxy_host;
+static GtkWidget *buffer_spin, *prebuffer_spin, *stream_title;
+static GtkWidget *proxy_use, *proxy_host;
 static GtkWidget *proxy_port, *proxy_user, *proxy_pass, *save_use, *save_path;
-static GtkWidget *title_override, *title_format, *rg_use, *rg_track, *rg_album;
+static GtkWidget *title_override, *title_format, *disable_id3v2;
+static GtkWidget *rg_use, *rg_track, *rg_album;
 static GtkWidget *rg_clip, *rg_boost, *save_dirbrowser;
 
 static const gchar *text_or_empty(const gchar *text)
@@ -168,6 +170,8 @@ static void configurewin_ok(GtkWidget *widget, gpointer data)
 		GTK_SPIN_BUTTON(buffer_spin));
 	config.http_prebuffer = gtk_spin_button_get_value_as_int(
 		GTK_SPIN_BUTTON(prebuffer_spin));
+	config.cast_title_streaming = gtk_check_button_get_active(
+		GTK_CHECK_BUTTON(stream_title));
 	config.use_proxy = gtk_check_button_get_active(
 		GTK_CHECK_BUTTON(proxy_use));
 	set_string(&config.proxy_host,
@@ -186,6 +190,8 @@ static void configurewin_ok(GtkWidget *widget, gpointer data)
 		   gtk_editable_get_text(GTK_EDITABLE(save_path)), FALSE);
 	config.tag_override = gtk_check_button_get_active(
 		GTK_CHECK_BUTTON(title_override));
+	config.disable_id3v2 = gtk_check_button_get_active(
+		GTK_CHECK_BUTTON(disable_id3v2));
 	set_string(&config.tag_format,
 		   gtk_editable_get_text(GTK_EDITABLE(title_format)), FALSE);
 	ff_audio_config_save(&config);
@@ -228,6 +234,11 @@ static GtkWidget *streaming_page(const FfAudioConfig *config)
 	gtk_widget_set_name(prebuffer_spin, "ffaudio-http-prebuffer");
 	gtk_widget_set_size_request(prebuffer_spin, 60, -1);
 	xmms_box_pack_start(GTK_BOX(row), prebuffer_spin, FALSE, 0);
+
+	stream_title = named_check(_("Enable SHOUT/Icecast title streaming"),
+				   "ffaudio-cast-title-streaming",
+				   config->cast_title_streaming);
+	xmms_box_pack_start(GTK_BOX(page), stream_title, FALSE, 0);
 
 	frame = gtk_frame_new(_("Proxy:"));
 	xmms_box_pack_start(GTK_BOX(page), frame, FALSE, 0);
@@ -327,6 +338,10 @@ static GtkWidget *title_page(const FfAudioConfig *config)
 	xmms_box_pack_start(GTK_BOX(box), title_desc, FALSE, 0);
 	gtk_widget_set_sensitive(title_box, config->tag_override);
 	gtk_widget_set_sensitive(title_desc, config->tag_override);
+	disable_id3v2 = named_check(_("Disable ID3v2 tags"),
+				    "ffaudio-disable-id3v2",
+				    config->disable_id3v2);
+	xmms_box_pack_start(GTK_BOX(box), disable_id3v2, FALSE, 0);
 	return page;
 }
 

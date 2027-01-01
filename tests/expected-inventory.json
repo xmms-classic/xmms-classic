@@ -79,7 +79,6 @@
           "test-ffmpeg-probe",
           "test-ffmpeg-decoder",
           "test-audio-fixtures",
-          "test-aac",
           "test-ffaudio",
           "test-ffaudio-playlist",
           "test-ffaudio-variations",
@@ -106,9 +105,9 @@
         "id": "stress",
         "job": "Nightly stress and sanitizers (ubuntu-24.04)",
         "coverage": "stress",
-        "description": "Bounded ASan and UBSan smoke stress checks; extended audio corruption, repetition and leak matrices stay coordinated with xmms-classic-tqz.34",
+        "description": "Extended audio stress and ASan/LSan/UBSan matrix: seeded fixture corruption, late AAC/MP4 tails, malformed headers/tags, Vorbis editor and probe cleanup/overflow/large-file regressions, truncated transport responses, injected allocation/partial-init failures, repeated seek/pause/drain/switch/unload/shutdown lifecycles, local and network stop completion checks without wall-clock thresholds, no-GTK-thread network checks and send EAGAIN stress; bounded runtime, storage and logs",
         "owner": "Tuomo Tuunanen",
-        "tracking_issue": "xmms-classic-9fbp.6",
+        "tracking_issue": "xmms-classic-tqz.34",
         "artifact": "nightly-stress-logs",
         "local_repro": "sh tools/nightly-stress.sh"
       }
@@ -125,14 +124,18 @@
         "tracking_issue": "xmms-classic-9fbp.6"
       }
     },
-    "coordinated": [
-      {
-        "id": "extended-audio",
-        "description": "Extended audio stress, corruption, repetition and sanitizer matrices",
-        "owner": "Tuomo Tuunanen",
-        "tracking_issue": "xmms-classic-tqz.34"
-      }
-    ]
+    "extended_audio_stress": {
+      "description": "Extended audio stress, corruption, repetition and sanitizer matrices",
+      "owner": "Tuomo Tuunanen",
+      "tracking_issue": "xmms-classic-tqz.34",
+      "sanitizer_ticket": "xmms-classic-tqz.22",
+      "tool": "tools/nightly-audio-stress.py",
+      "local_repro": "sh tools/nightly-stress.sh",
+      "seed": "0x240",
+      "budget_seconds": 2700,
+      "target_window_minutes": "30-60",
+      "measured_local_seconds": 200
+    }
   },
   "pr": {
     "core": [
@@ -219,7 +222,6 @@
           "test-ffaudio",
           "test-ffaudio-variations",
           "test-ffaudio-network",
-          "test-aac",
           "test-audio-output",
           "test-plugin-linkage",
           "test-abi-compat"
@@ -344,6 +346,7 @@
       "audio": {
         "description": "Audio decoding, probing, metadata and simulated output",
         "tests": [
+          "test-output-coherence",
           "test-output-core",
           "test-output-drain",
           "test-output-convert",
@@ -351,9 +354,6 @@
           "test-alsa-mixer-probe",
           "test-audio-library",
           "test-id3-edit",
-          "test-mpg123-file-duration",
-          "test-mpg123-fileinfo",
-          "test-mpg123-stream-position",
           "test-disk-writer-naming"
         ]
       },
@@ -593,50 +593,6 @@
     }
   },
   "tests": {
-    "test-aac": {
-      "suites": [
-        "audio",
-        "audio-corrupt",
-        "audio-fast",
-        "audio-full",
-        "audio-output",
-        "audio-standard",
-        "integration"
-      ],
-      "policy": "optional",
-      "skip_policies": [
-        {
-          "reason": "test-aac: SKIP (AAC plugin omitted)",
-          "absent_artifacts": [
-            "Input/libaac.so",
-            "plugins/Input/libaac.so"
-          ]
-        }
-      ],
-      "required_cases": [
-        "/aac/playback",
-        "/aac/alac",
-        "/aac/output-error",
-        "/aac/cancel",
-        "/aac/eof-with-stuck-output",
-        "/aac/drain-311ms-500ms-buffer",
-        "/aac/mp4",
-        "/aac/mp4-trailing-data",
-        "/aac/mp4-broken-optional-tag",
-        "/aac/mp4-damaged-required",
-        "/aac/adts",
-        "/aac/reject/malformed",
-        "/aac/reject/video",
-        "/aac/reject/drm",
-        "/aac/reject/codec",
-        "/aac/reject/container",
-        "/aac/reject/multichannel",
-        "/aac/reject/multichannel-adts",
-        "/aac/adts-late-corrupt",
-        "/aac/late-corrupt",
-        "/aac/mp4-box-rejections"
-      ]
-    },
     "test-abi-compat": {
       "suites": [
         "audio",
@@ -687,6 +643,7 @@
         "unit"
       ],
       "policy": "optional",
+      "exact_cases": true,
       "skip_policies": [
         {
           "reason": "test-alsa-volume: SKIP (ALSA development files not available)",
@@ -697,8 +654,40 @@
         }
       ],
       "required_cases": [
+        "/alsa-volume/disconnected-final-drain-reports-failure",
+        "/alsa-volume/drain-start-clears-gone-latch",
+        "/alsa-volume/dropped-device-holds-position",
+        "/alsa-volume/dropped-empty-ring-reports-failure",
+        "/alsa-volume/fail-publication-reports-failure",
+        "/alsa-volume/failure-spanning-query-reports-failure",
+        "/alsa-volume/fallback-resume-keeps-queued-audio",
         "/alsa-volume/falls-back-without-mixer",
-        "/alsa-volume/soft-volume-at-device-write"
+        "/alsa-volume/negative-delay-stays-unknown",
+        "/alsa-volume/paused-drain-reports-playing",
+        "/alsa-volume/paused-output-time-freezes",
+        "/alsa-volume/paused-tail-holds-position",
+        "/alsa-volume/pending-resume-keeps-queued-audio",
+        "/alsa-volume/pending-resume-snapshot-race",
+        "/alsa-volume/recovered-device-resumes-polling",
+        "/alsa-volume/short-tail-holds-position",
+        "/alsa-volume/soft-volume-at-device-write",
+        "/alsa-volume/stale-fallback-holds-position",
+        "/alsa-volume/stale-gone-unknown-recheck",
+        "/alsa-volume/busy-recheck-progress",
+        "/alsa-volume/busy-pause-recovery",
+        "/alsa-volume/stale-gone-write-reports-busy",
+        "/alsa-volume/stale-gone-write-reports-busy-ebadfd",
+        "/alsa-volume/temporary-unavailable-still-freezes",
+        "/alsa-volume/terminal-error-writes-fail-promptly",
+        "/alsa-volume/threaded-playing-pause-snapshot",
+        "/alsa-volume/threshold-concurrent-flush-failure",
+        "/alsa-volume/threshold-final-transfer-output-time",
+        "/alsa-volume/threshold-final-transfer-playing",
+        "/alsa-volume/threshold-short-track-eof",
+        "/alsa-volume/threshold-start-failure",
+        "/alsa-volume/threshold-transfer-mid-query-time",
+        "/alsa-volume/threshold-transient-delay-start",
+        "/alsa-volume/threshold-transition"
       ]
     },
     "test-app-icon": {
@@ -778,13 +767,22 @@
         "audio-standard",
         "integration"
       ],
-      "policy": "required",
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-audio-output: SKIP (ffaudio plugin omitted)",
+          "absent_artifacts": [
+            "Input/libffaudio.so"
+          ]
+        }
+      ],
       "required_cases": [
-        "/audio-output/wav/short-clip",
-        "/audio-output/wav/permanently-busy",
-        "/audio-output/wav/backpressure-seek",
-        "/audio-output/wav/output-failure",
-        "/audio-output/wav/prompt-cancellation"
+        "/audio-output/ffaudio/permanently-busy",
+        "/audio-output/ffaudio/lagging-clock",
+        "/audio-output/ffaudio/seek-during-drain",
+        "/audio-output/ffaudio/short-clip",
+        "/audio-output/ffaudio/output-failure",
+        "/audio-output/ffaudio/prompt-cancellation"
       ]
     },
     "test-audio-tags": {
@@ -811,7 +809,45 @@
         "/audio-tags/missing-tags",
         "/audio-tags/malformed",
         "/audio-tags/unavailable-coverviewerxp",
-        "/audio-tags/metadata-fields-edges"
+        "/audio-tags/metadata-fields-edges",
+        "/audio-tags/asf-native-keys"
+      ]
+    },
+    "test-audio-sanitizer": {
+      "suites": [
+        "audio-stress"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-audio-sanitizer: SKIP (FFmpeg unavailable)",
+          "absent_artifacts": [
+            "Input/libinput-ffmpeg.a"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/audio-sanitizer/allocation-failures"
+      ]
+    },
+    "test-audio-stress": {
+      "suites": [
+        "audio-stress"
+      ],
+      "policy": "optional",
+      "exact_cases": true,
+      "skip_policies": [
+        {
+          "reason": "test-audio-stress: SKIP (FFmpeg unavailable)",
+          "absent_artifacts": [
+            "Input/libinput-ffmpeg.a"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/audio-stress/fixture-corruption",
+        "/audio-stress/injected-io-and-partial-init",
+        "/audio-stress/send-eagain"
       ]
     },
     "test-audio-library": {
@@ -1197,35 +1233,6 @@
         "/cvr-default-layout/workarea-offset-centering"
       ]
     },
-    "test-codec-file-info": {
-      "suites": [
-        "audio",
-        "audio-fast",
-        "audio-full",
-        "audio-standard",
-        "integration",
-        "ui"
-      ],
-      "policy": "optional",
-      "skip_policies": [
-        {
-          "reason": "test-codec-file-info: SKIP (AAC plugin omitted)",
-          "absent_artifacts": [
-            "Input/libaac.so",
-            "plugins/Input/libaac.so"
-          ]
-        },
-        {
-          "reason": "SKIP: Xvfb is not available",
-          "missing_command": "Xvfb"
-        }
-      ],
-      "required_cases": [
-        "/codec-file-info/m4a",
-        "/codec-file-info/alac",
-        "/codec-file-info/adts"
-      ]
-    },
     "test-config-persist": {
       "suites": [
         "unit"
@@ -1287,8 +1294,6 @@
         "/config-sync/input-ffaudio-retry",
         "/config-sync/input-ffaudio-save",
         "/config-sync/input-mikmod-save",
-        "/config-sync/input-mpg123-save",
-        "/config-sync/input-vorbis-save",
         "/config-sync/journal-write-failure",
         "/config-sync/legacy-scale-restart-save",
         "/config-sync/order-auto-scale-no-priority",
@@ -1794,6 +1799,9 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/disk-writer/exclusive-collision",
+        "/disk-writer/exclusive-race",
+        "/disk-writer/indexed-paths",
         "/disk-writer/naming-absent-title",
         "/disk-writer/naming-basename",
         "/disk-writer/naming-empty-title",
@@ -2051,13 +2059,23 @@
         "/ffaudio/stereo",
         "/ffaudio/formats",
         "/ffaudio/wrong-extension",
+        "/ffaudio/wav/pcm12-samples",
+        "/ffaudio/wav/extensible",
+        "/ffaudio/wav/float",
+        "/ffaudio/wav/companded",
+        "/ffaudio/wav/malformed-header",
+        "/ffaudio/wav/eq-bypass-migrated-curve",
         "/ffaudio/output-error",
+        "/ffaudio/output-failure-after-eof",
+        "/ffaudio/frozen-tail-no-eof",
+        "/ffaudio/paused-drain-no-eof",
         "/ffaudio/cancel",
         "/ffaudio/drain-311ms-500ms-buffer",
         "/ffaudio/trailing-data",
         "/ffaudio/broken-optional-tag",
         "/ffaudio/damaged-required",
         "/ffaudio/stuck-output-eof",
+        "/ffaudio/prebuffer-release-eof",
         "/ffaudio/drain-controls",
         "/ffaudio/reject",
         "/ffaudio/config/defaults",
@@ -2143,7 +2161,7 @@
         "/ffaudio/mp3/vbr-duration",
         "/ffaudio/vorbis/equalizer-with-replaygain",
         "/ffaudio/vorbis/four-formats",
-        "/ffaudio/vorbis/opus-rejected",
+        "/ffaudio/vorbis/ogg-flac-rejected",
         "/ffaudio/vorbis/replaygain-album-fallback",
         "/ffaudio/vorbis/replaygain-album-gain",
         "/ffaudio/vorbis/replaygain-aliases",
@@ -2164,10 +2182,7 @@
         "/ffaudio/eq/native-bounds-rates",
         "/ffaudio/eq/native-channel-isolation",
         "/ffaudio/eq/legacy-callback-parity",
-        "/mpg123/eq/native-response",
-        "/mpg123/eq/legacy-frequency",
         "/ffaudio/eq/band-output",
-        "/mpg123/eq/band-output",
         "/ffaudio/vorbis/equalizer-mono-bypass",
         "/ffaudio/vorbis/variations",
         "/ffaudio/vorbis/replaygain-fields-validation",
@@ -2176,8 +2191,9 @@
         "/ffaudio/aac/adts",
         "/ffaudio/aac/broken-optional-tag",
         "/ffaudio/aac/damaged-required",
-        "/ffaudio/aac/failures-both",
-        "/ffaudio/aac/harness-both",
+        "/ffaudio/aac/equalizer",
+        "/ffaudio/aac/failures",
+        "/ffaudio/aac/harness",
         "/ffaudio/aac/late-corrupt-adts",
         "/ffaudio/aac/reject",
         "/ffaudio/aac/streams-m4v",
@@ -2201,7 +2217,392 @@
         "/ffaudio/mp3/untagged",
         "/ffaudio/mp3/malformed-header",
         "/ffaudio/vorbis/malformed-stream",
-        "/ffaudio/mp3/eq-presets-all"
+        "/ffaudio/mp3/eq-presets-all",
+        "/ffaudio/policy/wav/mp2/clean",
+        "/ffaudio/policy/wav/mp2/seek",
+        "/ffaudio/policy/wav/mp2/metadata",
+        "/ffaudio/policy/wav/mp2/variation",
+        "/ffaudio/policy/wav/mp2/rejection",
+        "/ffaudio/policy/wav/mp2/stereo",
+        "/ffaudio/policy/wav/mp3/clean",
+        "/ffaudio/policy/wav/mp3/seek",
+        "/ffaudio/policy/wav/mp3/metadata",
+        "/ffaudio/policy/wav/mp3/variation",
+        "/ffaudio/policy/wav/mp3/rejection",
+        "/ffaudio/policy/wav/mp3/stereo",
+        "/ffaudio/policy/mp3/mp2/clean",
+        "/ffaudio/policy/mp3/mp2/seek",
+        "/ffaudio/policy/mp3/mp2/metadata",
+        "/ffaudio/policy/mp3/mp2/variation",
+        "/ffaudio/policy/mp3/mp2/rejection",
+        "/ffaudio/policy/mp3/mp2/stereo",
+        "/ffaudio/policy/mp3/mp1/clean",
+        "/ffaudio/policy/mp3/mp1/seek",
+        "/ffaudio/policy/mp3/mp1/metadata",
+        "/ffaudio/policy/mp3/mp1/variation",
+        "/ffaudio/policy/mp3/mp1/rejection",
+        "/ffaudio/policy/aiff/pcm_s8/clean",
+        "/ffaudio/policy/aiff/pcm_s8/seek",
+        "/ffaudio/policy/aiff/pcm_s8/metadata",
+        "/ffaudio/policy/aiff/pcm_s8/variation",
+        "/ffaudio/policy/aiff/pcm_s8/rejection",
+        "/ffaudio/policy/aiff/pcm_s8/stereo",
+        "/ffaudio/policy/aiff/pcm_s16be/clean",
+        "/ffaudio/policy/aiff/pcm_s16be/seek",
+        "/ffaudio/policy/aiff/pcm_s16be/metadata",
+        "/ffaudio/policy/aiff/pcm_s16be/variation",
+        "/ffaudio/policy/aiff/pcm_s16be/rejection",
+        "/ffaudio/policy/aiff/pcm_s16be/stereo",
+        "/ffaudio/policy/aiff/pcm_s24be/clean",
+        "/ffaudio/policy/aiff/pcm_s24be/seek",
+        "/ffaudio/policy/aiff/pcm_s24be/metadata",
+        "/ffaudio/policy/aiff/pcm_s24be/variation",
+        "/ffaudio/policy/aiff/pcm_s24be/rejection",
+        "/ffaudio/policy/aiff/pcm_s24be/stereo",
+        "/ffaudio/policy/aiff/pcm_s32be/clean",
+        "/ffaudio/policy/aiff/pcm_s32be/seek",
+        "/ffaudio/policy/aiff/pcm_s32be/metadata",
+        "/ffaudio/policy/aiff/pcm_s32be/variation",
+        "/ffaudio/policy/aiff/pcm_s32be/rejection",
+        "/ffaudio/policy/aiff/pcm_s32be/stereo",
+        "/ffaudio/policy/aiff/pcm_f32be/clean",
+        "/ffaudio/policy/aiff/pcm_f32be/seek",
+        "/ffaudio/policy/aiff/pcm_f32be/metadata",
+        "/ffaudio/policy/aiff/pcm_f32be/variation",
+        "/ffaudio/policy/aiff/pcm_f32be/rejection",
+        "/ffaudio/policy/aiff/pcm_f32be/stereo",
+        "/ffaudio/policy/aiff/pcm_f64be/clean",
+        "/ffaudio/policy/aiff/pcm_f64be/seek",
+        "/ffaudio/policy/aiff/pcm_f64be/metadata",
+        "/ffaudio/policy/aiff/pcm_f64be/variation",
+        "/ffaudio/policy/aiff/pcm_f64be/rejection",
+        "/ffaudio/policy/aiff/pcm_f64be/stereo",
+        "/ffaudio/policy/aiff/pcm_alaw/clean",
+        "/ffaudio/policy/aiff/pcm_alaw/seek",
+        "/ffaudio/policy/aiff/pcm_alaw/metadata",
+        "/ffaudio/policy/aiff/pcm_alaw/variation",
+        "/ffaudio/policy/aiff/pcm_alaw/rejection",
+        "/ffaudio/policy/aiff/pcm_alaw/stereo",
+        "/ffaudio/policy/aiff/pcm_mulaw/clean",
+        "/ffaudio/policy/aiff/pcm_mulaw/seek",
+        "/ffaudio/policy/aiff/pcm_mulaw/metadata",
+        "/ffaudio/policy/aiff/pcm_mulaw/variation",
+        "/ffaudio/policy/aiff/pcm_mulaw/rejection",
+        "/ffaudio/policy/aiff/pcm_mulaw/stereo",
+        "/ffaudio/policy/wv/wavpack/clean",
+        "/ffaudio/policy/wv/wavpack/seek",
+        "/ffaudio/policy/wv/wavpack/metadata",
+        "/ffaudio/policy/wv/wavpack/variation",
+        "/ffaudio/policy/wv/wavpack/rejection",
+        "/ffaudio/policy/wv/wavpack/stereo",
+        "/ffaudio/policy/mpc/musepack7/clean",
+        "/ffaudio/policy/mpc/musepack7/seek",
+        "/ffaudio/policy/mpc/musepack7/metadata",
+        "/ffaudio/policy/mpc/musepack7/variation",
+        "/ffaudio/policy/mpc/musepack7/rejection",
+        "/ffaudio/policy/mpc8/musepack8/clean",
+        "/ffaudio/policy/mpc8/musepack8/seek",
+        "/ffaudio/policy/mpc8/musepack8/metadata",
+        "/ffaudio/policy/mpc8/musepack8/variation",
+        "/ffaudio/policy/mpc8/musepack8/rejection",
+        "/ffaudio/policy/ac3/ac3/clean",
+        "/ffaudio/policy/ac3/ac3/seek",
+        "/ffaudio/policy/ac3/ac3/metadata",
+        "/ffaudio/policy/ac3/ac3/variation",
+        "/ffaudio/policy/ac3/ac3/rejection",
+        "/ffaudio/policy/ac3/ac3/stereo",
+        "/ffaudio/policy/eac3/eac3/clean",
+        "/ffaudio/policy/eac3/eac3/seek",
+        "/ffaudio/policy/eac3/eac3/metadata",
+        "/ffaudio/policy/eac3/eac3/variation",
+        "/ffaudio/policy/eac3/eac3/rejection",
+        "/ffaudio/policy/eac3/eac3/stereo",
+        "/ffaudio/wma/mono",
+        "/ffaudio/wma/stereo",
+        "/ffaudio/wma/transport",
+        "/ffaudio/wma/drain",
+        "/ffaudio/wma/output-error",
+        "/ffaudio/wma/title-fallback",
+        "/ffaudio/wma/metadata",
+        "/ffaudio/wma/reject",
+        "/ffaudio/policy/asf/wmav1/clean",
+        "/ffaudio/policy/asf/wmav1/seek",
+        "/ffaudio/policy/asf/wmav1/metadata",
+        "/ffaudio/policy/asf/wmav1/variation",
+        "/ffaudio/policy/asf/wmav1/rejection",
+        "/ffaudio/policy/asf/wmav1/stereo",
+        "/ffaudio/policy/asf/wmav2/clean",
+        "/ffaudio/policy/asf/wmav2/seek",
+        "/ffaudio/policy/asf/wmav2/metadata",
+        "/ffaudio/policy/asf/wmav2/variation",
+        "/ffaudio/policy/asf/wmav2/rejection",
+        "/ffaudio/policy/asf/wmav2/stereo",
+        "/ffaudio/musepack/sv7-malformed",
+        "/ffaudio/musepack/sv7-truncated",
+        "/ffaudio/musepack/sv8-malformed",
+        "/ffaudio/musepack/sv8-truncated",
+        "/ffaudio/musepack/sv8-single-frame",
+        "/ffaudio/opus/extensions-vorbis",
+        "/ffaudio/opus/mono",
+        "/ffaudio/opus/stereo",
+        "/ffaudio/opus/transport",
+        "/ffaudio/opus/title-fallback",
+        "/ffaudio/opus/preskip-gain-endtrim",
+        "/ffaudio/opus/chained-streams",
+        "/ffaudio/opus/variations-reject",
+        "/ffaudio/opus/unknown-duration",
+        "/ffaudio/opus/header-gain-replaygain",
+        "/ffaudio/opus/eq-preamp-bypass",
+        "/ffaudio/opus/drain",
+        "/ffaudio/opus/output-error",
+        "/ffaudio/policy/ogg/opus/clean",
+        "/ffaudio/policy/ogg/opus/seek",
+        "/ffaudio/policy/ogg/opus/metadata",
+        "/ffaudio/policy/ogg/opus/variation",
+        "/ffaudio/policy/ogg/opus/rejection",
+        "/ffaudio/policy/ogg/opus/stereo",
+        "/ffaudio/ape/mono",
+        "/ffaudio/ape/stereo",
+        "/ffaudio/ape/title-fallback",
+        "/ffaudio/ape/drain",
+        "/ffaudio/ape/output-error",
+        "/ffaudio/ape/controls",
+        "/ffaudio/ape/local-only",
+        "/ffaudio/policy/ape-format/versions",
+        "/ffaudio/policy/ape-format/bit-depths",
+        "/ffaudio/policy/ape-format/malformed",
+        "/ffaudio/policy/ape/ape/clean",
+        "/ffaudio/policy/ape/ape/seek",
+        "/ffaudio/policy/ape/ape/metadata",
+        "/ffaudio/policy/ape/ape/variation",
+        "/ffaudio/policy/ape/ape/rejection",
+        "/ffaudio/vorbis/equalizer-preamp-distinct",
+        "/ffaudio/seek/adts",
+        "/ffaudio/seek/ac3",
+        "/ffaudio/seek/eac3"
+      ]
+    },
+    "test-ffaudio-format-policy": {
+      "suites": [
+        "audio-stress"
+      ],
+      "policy": "optional",
+      "exact_cases": true,
+      "skip_policies": [
+        {
+          "reason": "test-ffaudio-format-policy: SKIP (ffaudio plugin omitted)",
+          "absent_artifacts": [
+            "Input/libffaudio.so",
+            "plugins/Input/libffaudio.so"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/ffaudio/policy/coverage",
+        "/ffaudio/policy/negative-unmatched",
+        "/ffaudio/policy/pair-channel-expectation",
+        "/ffaudio/policy/identity",
+        "/ffaudio/policy/late-error-policy",
+        "/ffaudio/policy/wav/pcm_u8/clean",
+        "/ffaudio/policy/wav/pcm_u8/seek",
+        "/ffaudio/policy/wav/pcm_u8/metadata",
+        "/ffaudio/policy/wav/pcm_u8/variation",
+        "/ffaudio/policy/wav/pcm_u8/rejection",
+        "/ffaudio/policy/wav/pcm_s16le/clean",
+        "/ffaudio/policy/wav/pcm_s16le/seek",
+        "/ffaudio/policy/wav/pcm_s16le/metadata",
+        "/ffaudio/policy/wav/pcm_s16le/variation",
+        "/ffaudio/policy/wav/pcm_s16le/rejection",
+        "/ffaudio/policy/wav/pcm_s24le/clean",
+        "/ffaudio/policy/wav/pcm_s24le/seek",
+        "/ffaudio/policy/wav/pcm_s24le/metadata",
+        "/ffaudio/policy/wav/pcm_s24le/variation",
+        "/ffaudio/policy/wav/pcm_s24le/rejection",
+        "/ffaudio/policy/wav/pcm_s32le/clean",
+        "/ffaudio/policy/wav/pcm_s32le/seek",
+        "/ffaudio/policy/wav/pcm_s32le/metadata",
+        "/ffaudio/policy/wav/pcm_s32le/variation",
+        "/ffaudio/policy/wav/pcm_s32le/rejection",
+        "/ffaudio/policy/wav/pcm_f32le/clean",
+        "/ffaudio/policy/wav/pcm_f32le/seek",
+        "/ffaudio/policy/wav/pcm_f32le/metadata",
+        "/ffaudio/policy/wav/pcm_f32le/variation",
+        "/ffaudio/policy/wav/pcm_f32le/rejection",
+        "/ffaudio/policy/wav/pcm_f64le/clean",
+        "/ffaudio/policy/wav/pcm_f64le/seek",
+        "/ffaudio/policy/wav/pcm_f64le/metadata",
+        "/ffaudio/policy/wav/pcm_f64le/variation",
+        "/ffaudio/policy/wav/pcm_f64le/rejection",
+        "/ffaudio/policy/wav/pcm_alaw/clean",
+        "/ffaudio/policy/wav/pcm_alaw/seek",
+        "/ffaudio/policy/wav/pcm_alaw/metadata",
+        "/ffaudio/policy/wav/pcm_alaw/variation",
+        "/ffaudio/policy/wav/pcm_alaw/rejection",
+        "/ffaudio/policy/wav/pcm_mulaw/clean",
+        "/ffaudio/policy/wav/pcm_mulaw/seek",
+        "/ffaudio/policy/wav/pcm_mulaw/metadata",
+        "/ffaudio/policy/wav/pcm_mulaw/variation",
+        "/ffaudio/policy/wav/pcm_mulaw/rejection",
+        "/ffaudio/policy/wav/mp2/clean",
+        "/ffaudio/policy/wav/mp2/seek",
+        "/ffaudio/policy/wav/mp2/metadata",
+        "/ffaudio/policy/wav/mp2/variation",
+        "/ffaudio/policy/wav/mp2/rejection",
+        "/ffaudio/policy/wav/mp2/stereo",
+        "/ffaudio/policy/wav/mp3/clean",
+        "/ffaudio/policy/wav/mp3/seek",
+        "/ffaudio/policy/wav/mp3/metadata",
+        "/ffaudio/policy/wav/mp3/variation",
+        "/ffaudio/policy/wav/mp3/rejection",
+        "/ffaudio/policy/wav/mp3/stereo",
+        "/ffaudio/policy/flac/flac/clean",
+        "/ffaudio/policy/flac/flac/seek",
+        "/ffaudio/policy/flac/flac/metadata",
+        "/ffaudio/policy/flac/flac/variation",
+        "/ffaudio/policy/flac/flac/rejection",
+        "/ffaudio/policy/mp3/mp3/clean",
+        "/ffaudio/policy/mp3/mp3/seek",
+        "/ffaudio/policy/mp3/mp3/metadata",
+        "/ffaudio/policy/mp3/mp3/variation",
+        "/ffaudio/policy/mp3/mp3/rejection",
+        "/ffaudio/policy/mp3/mp2/clean",
+        "/ffaudio/policy/mp3/mp2/seek",
+        "/ffaudio/policy/mp3/mp2/metadata",
+        "/ffaudio/policy/mp3/mp2/variation",
+        "/ffaudio/policy/mp3/mp2/rejection",
+        "/ffaudio/policy/mp3/mp2/stereo",
+        "/ffaudio/policy/mp3/mp1/clean",
+        "/ffaudio/policy/mp3/mp1/seek",
+        "/ffaudio/policy/mp3/mp1/metadata",
+        "/ffaudio/policy/mp3/mp1/variation",
+        "/ffaudio/policy/mp3/mp1/rejection",
+        "/ffaudio/policy/ogg/vorbis/clean",
+        "/ffaudio/policy/ogg/vorbis/seek",
+        "/ffaudio/policy/ogg/vorbis/metadata",
+        "/ffaudio/policy/ogg/vorbis/variation",
+        "/ffaudio/policy/ogg/vorbis/rejection",
+        "/ffaudio/policy/mov/aac/clean",
+        "/ffaudio/policy/mov/aac/seek",
+        "/ffaudio/policy/mov/aac/metadata",
+        "/ffaudio/policy/mov/aac/variation",
+        "/ffaudio/policy/mov/aac/rejection",
+        "/ffaudio/policy/mov/alac/clean",
+        "/ffaudio/policy/mov/alac/seek",
+        "/ffaudio/policy/mov/alac/metadata",
+        "/ffaudio/policy/mov/alac/variation",
+        "/ffaudio/policy/mov/alac/rejection",
+        "/ffaudio/policy/aac/aac/clean",
+        "/ffaudio/policy/aac/aac/seek",
+        "/ffaudio/policy/aac/aac/metadata",
+        "/ffaudio/policy/aac/aac/variation",
+        "/ffaudio/policy/aac/aac/rejection",
+        "/ffaudio/policy/aiff/pcm_s8/clean",
+        "/ffaudio/policy/aiff/pcm_s8/seek",
+        "/ffaudio/policy/aiff/pcm_s8/metadata",
+        "/ffaudio/policy/aiff/pcm_s8/variation",
+        "/ffaudio/policy/aiff/pcm_s8/rejection",
+        "/ffaudio/policy/aiff/pcm_s8/stereo",
+        "/ffaudio/policy/aiff/pcm_s16be/clean",
+        "/ffaudio/policy/aiff/pcm_s16be/seek",
+        "/ffaudio/policy/aiff/pcm_s16be/metadata",
+        "/ffaudio/policy/aiff/pcm_s16be/variation",
+        "/ffaudio/policy/aiff/pcm_s16be/rejection",
+        "/ffaudio/policy/aiff/pcm_s16be/stereo",
+        "/ffaudio/policy/aiff/pcm_s24be/clean",
+        "/ffaudio/policy/aiff/pcm_s24be/seek",
+        "/ffaudio/policy/aiff/pcm_s24be/metadata",
+        "/ffaudio/policy/aiff/pcm_s24be/variation",
+        "/ffaudio/policy/aiff/pcm_s24be/rejection",
+        "/ffaudio/policy/aiff/pcm_s24be/stereo",
+        "/ffaudio/policy/aiff/pcm_s32be/clean",
+        "/ffaudio/policy/aiff/pcm_s32be/seek",
+        "/ffaudio/policy/aiff/pcm_s32be/metadata",
+        "/ffaudio/policy/aiff/pcm_s32be/variation",
+        "/ffaudio/policy/aiff/pcm_s32be/rejection",
+        "/ffaudio/policy/aiff/pcm_s32be/stereo",
+        "/ffaudio/policy/aiff/pcm_f32be/clean",
+        "/ffaudio/policy/aiff/pcm_f32be/seek",
+        "/ffaudio/policy/aiff/pcm_f32be/metadata",
+        "/ffaudio/policy/aiff/pcm_f32be/variation",
+        "/ffaudio/policy/aiff/pcm_f32be/rejection",
+        "/ffaudio/policy/aiff/pcm_f32be/stereo",
+        "/ffaudio/policy/aiff/pcm_f64be/clean",
+        "/ffaudio/policy/aiff/pcm_f64be/seek",
+        "/ffaudio/policy/aiff/pcm_f64be/metadata",
+        "/ffaudio/policy/aiff/pcm_f64be/variation",
+        "/ffaudio/policy/aiff/pcm_f64be/rejection",
+        "/ffaudio/policy/aiff/pcm_f64be/stereo",
+        "/ffaudio/policy/aiff/pcm_alaw/clean",
+        "/ffaudio/policy/aiff/pcm_alaw/seek",
+        "/ffaudio/policy/aiff/pcm_alaw/metadata",
+        "/ffaudio/policy/aiff/pcm_alaw/variation",
+        "/ffaudio/policy/aiff/pcm_alaw/rejection",
+        "/ffaudio/policy/aiff/pcm_alaw/stereo",
+        "/ffaudio/policy/aiff/pcm_mulaw/clean",
+        "/ffaudio/policy/aiff/pcm_mulaw/seek",
+        "/ffaudio/policy/aiff/pcm_mulaw/metadata",
+        "/ffaudio/policy/aiff/pcm_mulaw/variation",
+        "/ffaudio/policy/aiff/pcm_mulaw/rejection",
+        "/ffaudio/policy/aiff/pcm_mulaw/stereo",
+        "/ffaudio/policy/wv/wavpack/clean",
+        "/ffaudio/policy/wv/wavpack/seek",
+        "/ffaudio/policy/wv/wavpack/metadata",
+        "/ffaudio/policy/wv/wavpack/variation",
+        "/ffaudio/policy/wv/wavpack/rejection",
+        "/ffaudio/policy/wv/wavpack/stereo",
+        "/ffaudio/policy/mpc/musepack7/clean",
+        "/ffaudio/policy/mpc/musepack7/seek",
+        "/ffaudio/policy/mpc/musepack7/metadata",
+        "/ffaudio/policy/mpc/musepack7/variation",
+        "/ffaudio/policy/mpc/musepack7/rejection",
+        "/ffaudio/policy/mpc8/musepack8/clean",
+        "/ffaudio/policy/mpc8/musepack8/seek",
+        "/ffaudio/policy/mpc8/musepack8/metadata",
+        "/ffaudio/policy/mpc8/musepack8/variation",
+        "/ffaudio/policy/mpc8/musepack8/rejection",
+        "/ffaudio/policy/ac3/ac3/clean",
+        "/ffaudio/policy/ac3/ac3/seek",
+        "/ffaudio/policy/ac3/ac3/metadata",
+        "/ffaudio/policy/ac3/ac3/variation",
+        "/ffaudio/policy/ac3/ac3/rejection",
+        "/ffaudio/policy/ac3/ac3/stereo",
+        "/ffaudio/policy/eac3/eac3/clean",
+        "/ffaudio/policy/eac3/eac3/seek",
+        "/ffaudio/policy/eac3/eac3/metadata",
+        "/ffaudio/policy/eac3/eac3/variation",
+        "/ffaudio/policy/eac3/eac3/rejection",
+        "/ffaudio/policy/eac3/eac3/stereo",
+        "/ffaudio/policy/asf/wmav1/clean",
+        "/ffaudio/policy/asf/wmav1/seek",
+        "/ffaudio/policy/asf/wmav1/metadata",
+        "/ffaudio/policy/asf/wmav1/variation",
+        "/ffaudio/policy/asf/wmav1/rejection",
+        "/ffaudio/policy/asf/wmav1/stereo",
+        "/ffaudio/policy/asf/wmav2/clean",
+        "/ffaudio/policy/asf/wmav2/seek",
+        "/ffaudio/policy/asf/wmav2/metadata",
+        "/ffaudio/policy/asf/wmav2/variation",
+        "/ffaudio/policy/asf/wmav2/rejection",
+        "/ffaudio/policy/asf/wmav2/stereo",
+        "/ffaudio/musepack/sv7-malformed",
+        "/ffaudio/musepack/sv7-truncated",
+        "/ffaudio/musepack/sv8-malformed",
+        "/ffaudio/musepack/sv8-truncated",
+        "/ffaudio/musepack/sv8-single-frame",
+        "/ffaudio/policy/ogg/opus/clean",
+        "/ffaudio/policy/ogg/opus/seek",
+        "/ffaudio/policy/ogg/opus/metadata",
+        "/ffaudio/policy/ogg/opus/variation",
+        "/ffaudio/policy/ogg/opus/rejection",
+        "/ffaudio/policy/ogg/opus/stereo",
+        "/ffaudio/policy/ape-format/versions",
+        "/ffaudio/policy/ape-format/bit-depths",
+        "/ffaudio/policy/ape-format/malformed",
+        "/ffaudio/policy/ape/ape/clean",
+        "/ffaudio/policy/ape/ape/seek",
+        "/ffaudio/policy/ape/ape/metadata",
+        "/ffaudio/policy/ape/ape/variation",
+        "/ffaudio/policy/ape/ape/rejection"
       ]
     },
     "test-ffaudio-network": {
@@ -2236,12 +2637,22 @@
         "/ffaudio/network/headers/stalled-cancel",
         "/ffaudio/network/headers/stalled-timeout",
         "/ffaudio/network/local-only",
+        "/ffaudio/network/ogg-single-request",
+        "/ffaudio/network/plugin/format-transition-pause",
+        "/ffaudio/network/plugin/format-transition-prebuffer",
         "/ffaudio/network/plugin/http-playback",
         "/ffaudio/network/plugin/https-bad-cert",
         "/ffaudio/network/plugin/https-bad-hostname",
         "/ffaudio/network/plugin/https-valid",
         "/ffaudio/network/plugin/pause-stalled-read-stop",
         "/ffaudio/network/plugin/proxy-config",
+        "/ffaudio/network/plugin/radio-error-reporting",
+        "/ffaudio/network/plugin/radio-file-switch",
+        "/ffaudio/network/plugin/radio-https",
+        "/ffaudio/network/plugin/radio-icy-playback",
+        "/ffaudio/network/plugin/radio-pause-seek-shutdown",
+        "/ffaudio/network/plugin/radio-reopen-failure",
+        "/ffaudio/network/plugin/save-stream",
         "/ffaudio/network/plugin/startup-stop",
         "/ffaudio/network/plugin/unload-cleanup",
         "/ffaudio/network/prebuffer/stalled-cancel",
@@ -2249,6 +2660,19 @@
         "/ffaudio/network/proxy/auth-failure",
         "/ffaudio/network/proxy/http",
         "/ffaudio/network/proxy/https-connect",
+        "/ffaudio/network/radio/icy-invalid-metaint",
+        "/ffaudio/network/radio/icy-malformed-metadata",
+        "/ffaudio/network/radio/icy-redirect",
+        "/ffaudio/network/radio/icy-stream-save",
+        "/ffaudio/network/radio/icy-title-bounds",
+        "/ffaudio/network/radio/icy-titles",
+        "/ffaudio/network/radio/reconnect",
+        "/ffaudio/network/radio/reconnect-continue",
+        "/ffaudio/network/radio/reconnect-limit",
+        "/ffaudio/network/radio/reconnect-retry",
+        "/ffaudio/network/radio/reconnect-timeout",
+        "/ffaudio/network/radio/stalled-cleanup",
+        "/ffaudio/network/radio/unknown-duration-seek",
         "/ffaudio/network/read/chunked",
         "/ffaudio/network/read/chunked-truncated",
         "/ffaudio/network/read/close-delimited",
@@ -2260,6 +2684,11 @@
         "/ffaudio/network/redirect/reject",
         "/ffaudio/network/redirect/relative",
         "/ffaudio/network/retry",
+        "/ffaudio/network/save-stream",
+        "/ffaudio/network/save-stream-backward-seek",
+        "/ffaudio/network/save-stream-buffered-seek",
+        "/ffaudio/network/save-stream-range-seek",
+        "/ffaudio/network/save-stream-reconnect",
         "/ffaudio/network/tls/bad-cert",
         "/ffaudio/network/tls/bad-hostname",
         "/ffaudio/network/tls/verify"
@@ -2375,7 +2804,12 @@
         "/ffaudio-file-info/flac",
         "/ffaudio-file-info/aac",
         "/ffaudio-file-info/malformed",
-        "/ffaudio-file-info/mp3-vorbis"
+        "/ffaudio-file-info/mp3-vorbis",
+        "/ffaudio-file-info/mp3-editor",
+        "/ffaudio-file-info/mp3-editor-disable-id3v2",
+        "/ffaudio-file-info/mp3-probe-readiness",
+        "/ffaudio-file-info/ape",
+        "/ffaudio-file-info/wma"
       ]
     },
     "test-ffaudio-bounded": {
@@ -2489,9 +2923,9 @@
       "policy": "optional",
       "skip_policies": [
         {
-          "reason": "test-ffmpeg-probe: SKIP (AAC policy unavailable)",
+          "reason": "test-ffmpeg-probe: SKIP (FFmpeg unavailable)",
           "absent_artifacts": [
-            "Input/libaac-policy.a"
+            "Input/libinput-ffmpeg.a"
           ]
         }
       ],
@@ -2499,7 +2933,11 @@
         "/ffmpeg/probe/policy",
         "/ffmpeg/probe/extra-policy",
         "/ffmpeg/probe/timescale",
-        "/ffmpeg/probe/log-routing"
+        "/ffmpeg/probe/log-routing",
+        "/ffmpeg/probe/bounds",
+        "/ffmpeg/probe/bounds/malformed",
+        "/ffmpeg/probe/bounds/live",
+        "/ffmpeg/probe/bounds/opus-timing"
       ]
     },
     "test-file-length-guard": {
@@ -2710,7 +3148,6 @@
       ],
       "policy": "required",
       "required_cases": [
-        "/input-eq-db/bundled-mpg123",
         "/input-eq-db/installed-layout",
         "/input-eq-db/mismatch-fallback",
         "/input-eq-db/native-host",
@@ -2730,8 +3167,7 @@
       "policy": "required",
       "required_cases": [
         "/input/titles",
-        "/input/fallback",
-        "/input/wav"
+        "/input/fallback"
       ]
     },
     "test-intl-generated-sources": {
@@ -2882,81 +3318,6 @@
         "/menu-popup/switching-submenu-keeps-parent-flyouts"
       ]
     },
-    "test-mpg123-file-duration": {
-      "suites": [
-        "audio",
-        "audio-full",
-        "audio-standard",
-        "unit"
-      ],
-      "policy": "required",
-      "required_cases": [
-        "/mpg123-file-duration/headerless-vbr"
-      ]
-    },
-    "test-mpg123-fileinfo-async": {
-      "suites": [
-        "audio",
-        "audio-full",
-        "audio-standard",
-        "ui",
-        "unit"
-      ],
-      "policy": "optional",
-      "skip_policies": [
-        {
-          "reason": "SKIP: Xvfb is not available",
-          "missing_command": "Xvfb"
-        }
-      ],
-      "required_cases": [
-        "/mpg123-fileinfo/async-dialog"
-      ]
-    },
-    "test-mpg123-fileinfo": {
-      "suites": [
-        "audio",
-        "audio-full",
-        "audio-standard",
-        "ui",
-        "unit"
-      ],
-      "policy": "optional",
-      "skip_policies": [
-        {
-          "reason": "SKIP: Xvfb is not available",
-          "missing_command": "Xvfb"
-        }
-      ],
-      "required_cases": [
-        "/mpg123-fileinfo/id3v1-byte-limits",
-        "/mpg123-fileinfo/id3v23-all-fields-write",
-        "/mpg123-fileinfo/id3v23-flagged-title",
-        "/mpg123-fileinfo/id3v23-title-write",
-        "/mpg123-fileinfo/id3v24-all-fields-write",
-        "/mpg123-fileinfo/id3v24-syncsafe-frame-sizes",
-        "/mpg123-fileinfo/id3v24-title-write",
-        "/mpg123-fileinfo/keypress-handling",
-        "/mpg123-fileinfo/long-id3v2-title"
-      ]
-    },
-    "test-mpg123-stream-position": {
-      "suites": [
-        "audio",
-        "audio-full",
-        "audio-standard",
-        "unit"
-      ],
-      "policy": "required",
-      "required_cases": [
-        "/mpg123-stream-position/fractional-xing-percentage",
-        "/mpg123-stream-position/known-length-eof",
-        "/mpg123-stream-position/preserves-first-frame",
-        "/mpg123-stream-position/tagged-stream",
-        "/mpg123-stream-position/unknown-length-eof",
-        "/mpg123-stream-position/untagged-stream"
-      ]
-    },
     "test-opengl-quit": {
       "suites": [
         "integration",
@@ -3005,6 +3366,31 @@
         "/opengl/resize"
       ]
     },
+    "test-output-coherence": {
+      "suites": [
+        "audio",
+        "audio-full",
+        "audio-output",
+        "audio-standard",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/output-core/device-gone-publishes-failure",
+        "/output-core/fail-publication-visible",
+        "/output-core/output-time-blocked-device-write-bounded",
+        "/output-core/output-time-blocked-write-snapshot",
+        "/output-core/output-time-entry-failure",
+        "/output-core/output-time-exhausted-retry-failure",
+        "/output-core/output-time-failure-during-query",
+        "/output-core/output-time-stored-fallback-holds-position",
+        "/output-core/output-time-transfer-coherence",
+        "/output-core/output-time-unknown-delay-freezes",
+        "/output-core/playing-requires-consumed-audio",
+        "/output-core/stop-preserves-published-failure"
+      ],
+      "exact_cases": true
+    },
     "test-output-convert": {
       "suites": [
         "audio",
@@ -3034,6 +3420,8 @@
         "/output-core/output-time",
         "/output-core/pause-and-unpause",
         "/output-core/prebuffer-gates-writes",
+        "/output-core/prebuffer-release-eof",
+        "/output-core/prebuffer-release-transition",
         "/output-core/realtime-write",
         "/output-core/remove-pre-buffer",
         "/output-core/reopen-before-process",
@@ -3041,6 +3429,7 @@
         "/output-core/ring-reserve",
         "/output-core/ring-used-free-and-wrap",
         "/output-core/start-stop-contract",
+        "/output-core/threaded-pause-transition",
         "/output-core/write-and-drain",
         "/output-core/written-time"
       ]
@@ -3055,8 +3444,11 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/output-drain/busy-limit",
+        "/output-drain/busy-write-retries",
         "/output-drain/reports-success",
-        "/output-drain/returns-on-failed-write"
+        "/output-drain/returns-on-failed-write",
+        "/output-drain/stale-final-sample-clamps"
       ]
     },
     "test-output-pacing": {
@@ -3092,6 +3484,12 @@
       ]
     },
     "test-package-commands": {
+      "suites": [
+        "packaging"
+      ],
+      "policy": "required"
+    },
+    "test-package-ffaudio": {
       "suites": [
         "packaging"
       ],
@@ -3954,6 +4352,13 @@
       "policy": "optional",
       "skip_policies": [
         {
+          "reason": "test-skin-paint: SKIP (ffaudio plugin omitted)",
+          "absent_artifacts": [
+            "Input/libffaudio.so",
+            "plugins/Input/libffaudio.so"
+          ]
+        },
+        {
           "reason": "SKIP: Xvfb is not available",
           "missing_command": "Xvfb"
         }
@@ -4508,16 +4913,16 @@
       "policy": "optional",
       "skip_policies": [
         {
-          "reason": "test-vorbis-fileinfo-async: SKIP (FFmpeg unavailable)",
+          "reason": "test-vorbis-fileinfo-async: SKIP (ffaudio plugin omitted)",
           "absent_artifacts": [
-            "Input/libinput-ffmpeg.a"
+            "Input/libffaudio.so",
+            "plugins/Input/libffaudio.so"
           ]
         },
         {
-          "reason": "test-vorbis-fileinfo-async: SKIP (Vorbis plugin unavailable)",
+          "reason": "test-vorbis-fileinfo-async: SKIP (Vorbis editor unavailable)",
           "absent_artifacts": [
-            "Input/libvorbis.so",
-            "plugins/Input/libvorbis.so"
+            "Input/libvorbis-comments-edit.a"
           ]
         },
         {
@@ -4549,8 +4954,7 @@
         {
           "reason": "test-vorbis-comments: SKIP (Vorbis comments unavailable)",
           "absent_artifacts": [
-            "Input/libvorbis.so",
-            "plugins/Input/libvorbis.so"
+            "Input/libvorbis-comments-edit.a"
           ]
         }
       ],
@@ -4559,7 +4963,12 @@
         "/vorbis-comments/remove-fields",
         "/vorbis-comments/remove-all",
         "/vorbis-comments/preserve-audio",
-        "/vorbis-comments/replaygain-validation"
+        "/vorbis-comments/replaygain-validation",
+        "/vorbis-comments/editor-open-failure-cleanup",
+        "/vorbis-comments/comment-header-invalid-cleanup",
+        "/vorbis-comments/probe-malformed-metadata",
+        "/vorbis-comments/probe-logical-stream-serial",
+        "/vorbis-comments/probe-large-sparse-and-cancel"
       ]
     },
     "test-window-geometry": {

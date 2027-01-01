@@ -18,12 +18,16 @@ typedef struct
 	gboolean tls;
 	FfHttpServerMode mode;
 	gboolean proxy_auth;
+	gboolean ignore_range;
+	gboolean icy_status;
 	const char *proxy_user;
 	const char *proxy_pass;
 	const char *tunnel_host;
 	guint tunnel_port;
 	gsize stall_after;
 	guint delay_ms;
+	guint icy_metaint;
+	const char *icy_name;
 } FfHttpServerOptions;
 
 FfHttpServer *ff_http_server_start(const FfHttpServerOptions *options,
@@ -36,6 +40,7 @@ gchar *ff_http_server_last_request(FfHttpServer *server);
 void ff_http_server_reset(FfHttpServer *server);
 gboolean ff_http_server_wait_requests(FfHttpServer *server, guint count,
 				      guint timeout_ms);
+gboolean ff_http_server_wait_idle(FfHttpServer *server, guint timeout_ms);
 
 gchar *ff_test_write_tls_file(const char *contents, GError **error);
 const char *ff_test_ca_pem(void);

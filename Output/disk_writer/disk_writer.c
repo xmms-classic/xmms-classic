@@ -225,7 +225,7 @@ static gint disk_open(AFormat fmt, gint rate, gint nch)
 	g_free(filename);
 	g_free(title);
 
-	disk_state.file = fopen(path, "wb");
+	disk_state.file = disk_writer_naming_open_exclusive(path, NULL);
 	g_free(path);
 
 	if (!disk_state.file)

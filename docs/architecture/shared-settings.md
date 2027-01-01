@@ -172,8 +172,8 @@ their desired settings with the profile they loaded and submit only changed
 keys or explicit removals. A delayed save with an unchanged stale profile
 therefore leaves newer shared values in place, while per-session cover
 placement still writes independently of shared CoverViewerXP preferences.
-Bundled Input writers (ffaudio save and legacy migration, CD audio, MikMod,
-mpg123 and Vorbis), Output writers (ALSA and Disk Writer), Effect writers
+Bundled Input writers (ffaudio save and legacy migration, CD audio and
+MikMod), Output writers (ALSA and Disk Writer), Effect writers
 (Echo and Extra Stereo) and Visualization writers (Blur Scope and OpenGL
 Spectrum) submit only the keys they write or remove. Shared Preferences keys
 continue to use `CMD_CONFIG_APPLY`.

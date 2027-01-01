@@ -15,6 +15,7 @@ typedef struct
 	gboolean use_booster;
 	gint http_buffer_size;
 	gint http_prebuffer;
+	gboolean cast_title_streaming;
 	gboolean use_proxy;
 	gchar *proxy_host;
 	gint proxy_port;
@@ -24,6 +25,7 @@ typedef struct
 	gboolean save_http_stream;
 	gchar *save_http_path;
 	gboolean tag_override;
+	gboolean disable_id3v2;
 	gchar *tag_format;
 } FfAudioConfig;
 

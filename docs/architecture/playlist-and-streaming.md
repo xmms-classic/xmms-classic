@@ -3,7 +3,7 @@
 Two important paths sit *beside* the main decode → output pipeline:
 
 1. **Playlist get-info thread** — fills titles/durations without blocking the UI  
-2. **HTTP/Icecast-style streaming** — inside Input plugins (mpg123, vorbis), not in the core
+2. **HTTP/Icecast-style streaming** — inside Input plugins (`ffaudio` in the shipped tree; legacy Vorbis retired), not in the core
 
 Together they explain why playlist rows populate asynchronously and why a
 network URL still looks like a normal `play_file` to the rest of XMMS.
@@ -16,8 +16,7 @@ Primary sources:
 | Model to view updates | [`xmms/playlist_notify.c`](../../xmms/playlist_notify.c), [`xmms/playback_notify.c`](../../xmms/playback_notify.c), [`xmms/playlist_transition.c`](../../xmms/playlist_transition.c) |
 | Song info probe API | [`xmms/input.c`](../../xmms/input.c) (`input_get_song_info`) |
 | Config knobs | `cfg.get_info_on_load`, `cfg.get_info_on_demand` in [`xmms/main.h`](../../xmms/main.h) |
-| MP3 HTTP | [`Input/mpg123/http.c`](../../Input/mpg123/http.c), `mpg123.c` |
-| Vorbis HTTP | [`Input/vorbis/http.c`](../../Input/vorbis/http.c), `vorbis.c` |
+| ffaudio HTTP | [`Input/ffaudio/network.c`](../../Input/ffaudio/network.c), `Input/ffmpeg/` |
 
 For the PCM write path after decode starts, see
 [processing-pipeline.md](processing-pipeline.md).
@@ -234,15 +233,13 @@ starts with `http://` (and similar). **No core HTTP stack** sits under
 
 | Plugin | HTTP pieces | Notes |
 | --- | --- | --- |
-| **mpg123** | `Input/mpg123/http.c` | MP3 streams, ICY metadata, optional save-to-disk |
-| **vorbis** | `Input/vorbis/http.c` | Ogg over HTTP; seek disabled while streaming |
-| **ffaudio** | `Input/ffaudio/network.c` | HTTP(S) through a cancellable AVIO reader; ICY titles and automatic reconnect are still planned |
+| **ffaudio** | `Input/ffaudio/network.c` | HTTP(S) through a cancellable AVIO reader for all approved formats including Ogg Vorbis; ICY titles, bounded reconnect, disabled unknown-length seeks and buffered seek reuse |
 
 ```mermaid
 flowchart TB
     PL[playlist_play filename]
     PL --> IN[input_play]
-    IN --> IP[mpg123, vorbis or ffaudio is_our_file]
+    IN --> IP[ffaudio is_our_file]
     IP --> PF[play_file]
 
     subgraph Local["Local path"]
@@ -265,7 +262,11 @@ flowchart TB
     META -->|set_info_text / set_info| UI[main title]
 ```
 
-### Shared patterns (mpg123 & vorbis)
+### Historical legacy Input pattern (retired Vorbis; ffaudio uses its bounded transport)
+
+The retired legacy Vorbis Input followed these streaming steps; third-party
+Input plugins may still use the same approach, while ffaudio uses its
+cancellable AVIO reader:
 
 1. **`play_file`**: if URL scheme is HTTP → `*_http_open`, else filesystem open  
 2. **Prebuffer**: wait until `http_prebuffer` / buffer fill before starting

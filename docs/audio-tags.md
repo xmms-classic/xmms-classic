@@ -48,6 +48,12 @@ keys for `album_artist` are `ALBUMARTIST`/`ALBUM_ARTIST` in Vorbis and FLAC,
 The full field and key table is in
 [ADR 0014](adr/0014-shared-metadata-fields.md).
 
+ASF native keys feed the same fields: `title`, `artist`, `author`, `album`,
+`WM/AlbumTitle`, `track`, `WM/PartOfSet`, `genre`, `WM/Year`, `comment` and
+`composer`. FFmpeg usually exposes canonical names for them; the reader also
+accepts the native alias fallbacks, including `WM/Year` for the date and year
+fields.
+
 The tag provider never writes files, extracts artwork, starts playback or
 opens a network resource; it restricts FFmpeg reads to the caller's local file
 descriptor and denies secondary opens.
@@ -110,7 +116,7 @@ and embedded artwork with FFmpeg. It recognizes those containers and codecs:
 | FLAC | FLAC |
 | MOV/MP4/M4A | AAC, ALAC |
 | ADTS AAC (including leading ID3) | AAC |
-| ASF | WMA v1/v2/Pro/Lossless/Voice |
+| ASF | WMA v1/v2/Pro/Lossless/Voice (metadata only) |
 | Monkey's Audio | APE |
 
 `Input/audio-tags.c` loads the provider lazily with `GModule` and keeps the
@@ -128,8 +134,9 @@ logging instead of stderr. Probing malformed or incomplete MOV/MP4 headers
 stays quiet on the console, while genuine FFmpeg errors remain visible when
 debug logging is enabled.
 
-Monkey's Audio fixture bytes are assembled by the test because FFmpeg decodes
-APE but has no encoder; the fixture carries a valid APE v3.99 header and
-APEv2 tag. FLAC fixtures for duplicate, empty and invalid UTF-8 comments are
+WMA playback through ffaudio is limited to WMA v1/v2; WMA Pro, Lossless
+and Voice still read tags through this metadata-only provider. Monkey's
+Audio fixture bytes are assembled by the test because FFmpeg decodes APE but
+has no encoder; the fixture carries a valid APE v3.99 header and APEv2 tag. FLAC fixtures for duplicate, empty and invalid UTF-8 comments are
 generated offline with the FFmpeg CLI and edited deterministically by the
 test. The other fixtures are also generated offline with the FFmpeg CLI.

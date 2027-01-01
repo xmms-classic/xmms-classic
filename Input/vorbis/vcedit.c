@@ -40,6 +40,21 @@ vorbis_comment *vcedit_comments(vcedit_state *state)
 
 static void vcedit_clear_internals(vcedit_state *state)
 {
+	if(state->vi_initialized)
+	{
+		vorbis_info_clear(&state->vi);
+		state->vi_initialized=0;
+	}
+	if(state->mainbuf)
+	{
+		g_free(state->mainbuf);
+		state->mainbuf=NULL;
+	}
+	if(state->bookbuf)
+	{
+		g_free(state->bookbuf);
+		state->bookbuf=NULL;
+	}
 	if(state->vc)
 	{
 		vorbis_comment_clear(state->vc);
@@ -109,10 +124,12 @@ static int _commentheader_out(vorbis_comment *vc, char *vendor, ogg_packet *op)
 	}
 	oggpack_write(&opb,1,1);
 
-	op->packet = _ogg_malloc(oggpack_bytes(&opb));
-	memcpy(op->packet, opb.buffer, oggpack_bytes(&opb));
+	long bytes = oggpack_bytes(&opb);
+	op->packet = _ogg_malloc(bytes);
+	memcpy(op->packet, opb.buffer, bytes);
+	oggpack_writeclear(&opb);
 
-	op->bytes=oggpack_bytes(&opb);
+	op->bytes=bytes;
 	op->b_o_s=0;
 	op->e_o_s=0;
 	op->granulepos=0;
@@ -217,6 +234,7 @@ int vcedit_open_callbacks(vcedit_state *state, void *in,
 	ogg_stream_init(state->os, state->serial);
 
 	vorbis_info_init(&state->vi);
+	state->vi_initialized=1;
 
 	state->vc = g_malloc(sizeof(vorbis_comment));
 	vorbis_comment_init(state->vc);
@@ -249,29 +267,39 @@ int vcedit_open_callbacks(vcedit_state *state, void *in,
 		while(i<2) {
 			int result = ogg_sync_pageout(state->oy, &og);
 			if(result == 0) break;
-			else if(result == 1)
+			if(result < 0)
 			{
-				ogg_stream_pagein(state->os, &og);
-				while(i<2)
+				state->lasterror = "Corrupt secondary header.";
+				goto err;
+			}
+			if(ogg_stream_pagein(state->os, &og) < 0)
+			{
+				state->lasterror = "Corrupt secondary header.";
+				goto err;
+			}
+			while(i<2)
+			{
+				result = ogg_stream_packetout(state->os, header);
+				if(result == 0) break;
+				if(result == -1)
 				{
-					result = ogg_stream_packetout(state->os, header);
-					if(result == 0) break;
-					if(result == -1)
-					{
-						state->lasterror = "Corrupt secondary header.";
-						goto err;
-					}
-					vorbis_synthesis_headerin(&state->vi, state->vc, header);
-					if(i==1)
-					{
-						state->booklen = header->bytes;
-						state->bookbuf = g_malloc(state->booklen);
-						memcpy(state->bookbuf, header->packet,
-								header->bytes);
-					}
-					i++;
-					header = &header_codebooks;
+					state->lasterror = "Corrupt secondary header.";
+					goto err;
 				}
+				if(vorbis_synthesis_headerin(&state->vi, state->vc, header) < 0)
+				{
+					state->lasterror = "Corrupt secondary header.";
+					goto err;
+				}
+				if(i==1)
+				{
+					state->booklen = header->bytes;
+					state->bookbuf = g_malloc(state->booklen);
+					memcpy(state->bookbuf, header->packet,
+							header->bytes);
+				}
+				i++;
+				header = &header_codebooks;
 			}
 		}
 
@@ -283,6 +311,12 @@ int vcedit_open_callbacks(vcedit_state *state, void *in,
 			goto err;
 		}
 		ogg_sync_wrote(state->oy, bytes);
+	}
+
+	if(!state->vc || !state->vc->vendor)
+	{
+		state->lasterror = "Missing vendor string in comment header.";
+		goto err;
 	}
 
 	state->vendor = g_malloc(strlen(state->vc->vendor) +1);
@@ -408,8 +442,6 @@ int vcedit_write(vcedit_state *state, void *out)
 			goto cleanup;
 	}
 
-	vorbis_info_clear(&state->vi);
-
 	if (state->extrapage)
 	{
 		if(state->write(ogin.header,1,ogin.header_len,
@@ -453,9 +485,6 @@ int vcedit_write(vcedit_state *state, void *out)
 cleanup:
 	ogg_stream_clear(&streamout);
 	ogg_packet_clear(&header_comments);
-
-	g_free(state->mainbuf);
-	g_free(state->bookbuf);
 
 	vcedit_clear_internals(state);
 	if(!state->eosin)

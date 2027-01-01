@@ -7,15 +7,19 @@ name: Nightly development build
 #   - the Clang full suite with the shared compiler cache;
 #   - FFmpeg 6.1 and 8 enabled compatibility checks and a minimal-dependency
 #     build without optional plugins;
-#   - bounded ASan/UBSan smoke stress checks (extended audio stress remains
-#     coordinated with xmms-classic-tqz.34).
+#   - bounded ASan/UBSan smoke stress checks and the extended audio stress
+#     matrix (seeded corruption, injected allocation/partial-init failures,
+#     malformed headers/tags, Vorbis editor/probe cleanup, late-corrupt
+#     AAC/MP4 tails, truncated transport responses and send EAGAIN stress from
+#     xmms-classic-tqz.34 and xmms-classic-tqz.22).
 # Only a green GCC build with a passing full test suite uploads its staged
-# install tree as one short-lived Actions artifact named
+# install tree as one short-lived GitHub Actions artifact named
 # `xmms-classic-nightly-<version>-<YYYYMMDD>-g<shortsha>-meson`,
 # which expires after 7 days. Nightly output therefore stays outside
 # official channels (docs/BUILD-MIGRATION.md) and cannot be mistaken for
-# a release. The workflow token is read-only, and no step creates a
-# release, pushes a package, or touches a store. The BUILD-INFO.txt in
+# a release. The workflow token is read-only: it uploads short-lived Actions
+# logs, status, coverage report and staged-build artifacts, and no step
+# publishes a release, package or store artifact. The BUILD-INFO.txt in
 # every artifact records the version, commit, UTC date and run URL.
 # packages: read is read-only too, only for the ci-noble image pull,
 # exactly as release-gates.yml grants it; actions: read only fetches the
@@ -217,7 +221,8 @@ jobs:
           set -eu
           sh tools/ci-apt.sh install \
             binutils build-essential ca-certificates cppcheck ffmpeg gettext \
-            libasound2-dev libavcodec-dev libavformat-dev libavutil-dev \
+            glib-networking libasound2-dev libavcodec-dev libavformat-dev \
+            libavutil-dev \
             libegl-dev libgl-dev libgtk-4-dev libmikmod-dev libsm-dev \
             libswresample-dev libvorbis-dev libwayland-dev libx11-dev \
             libxext-dev libxtst-dev libxxf86vm-dev meson ninja-build \
@@ -524,7 +529,7 @@ jobs:
   stress:
     name: Nightly stress and sanitizers (ubuntu-24.04)
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       LC_ALL: C.UTF-8
     steps:
@@ -572,6 +577,7 @@ jobs:
             zlib1g-dev
 
       - name: Run bounded stress and sanitizer checks
+        timeout-minutes: 55
         shell: bash
         run: sh tools/nightly-stress.sh nightly-stress
 

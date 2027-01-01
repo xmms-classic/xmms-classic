@@ -14,6 +14,8 @@ struct FfDecoder
 	AVFrame *frame;
 	SwrContext *swr;
 	enum AVSampleFormat input_format;
+	AVChannelLayout swr_layout;
+	int swr_rate, swr_channels;
 	gint16 *samples;
 	float *fsamples;
 	unsigned int capacity, fcapacity;
@@ -39,6 +41,7 @@ void ff_decoder_close(FfDecoder *decoder)
 		return;
 	av_free(decoder->samples);
 	av_free(decoder->fsamples);
+	av_channel_layout_uninit(&decoder->swr_layout);
 	swr_free(&decoder->swr);
 	av_frame_free(&decoder->frame);
 	av_packet_free(&decoder->packet);
@@ -81,6 +84,20 @@ int ff_decoder_open(AVFormatContext *format, int stream_index, FfCancel *cancel,
 	 * other codecs stay on the S16 path their exactness tests expect. */
 	decoder->float_output = params->codec_id == AV_CODEC_ID_MP3;
 	decoder->origin = stream->start_time == AV_NOPTS_VALUE ? 0 : stream->start_time;
+	/* WebM Opus reports the pre-skip as a negative start time in FFmpeg 6.1,
+	 * but the decoder already trims it from the first frame. */
+	if (params->codec_id == AV_CODEC_ID_OPUS && decoder->origin < 0 &&
+	    params->initial_padding > 0 && stream->time_base.num > 0 &&
+	    stream->time_base.den > 0)
+	{
+		gint64 pre_skip = av_rescale_q(
+			params->initial_padding,
+			(AVRational){ 1, decoder->rate }, stream->time_base);
+		gint64 limit = av_sat_add64(pre_skip, 1);
+
+		if (limit > 0 && decoder->origin >= -limit)
+			decoder->origin = 0;
+	}
 	decoder->end_sample = -1;
 	if (params->codec_id == AV_CODEC_ID_AAC &&
 	    format->iformat == av_find_input_format("mov") &&
@@ -219,9 +236,18 @@ static int ff_decoder_convert(FfDecoder *decoder, FfPcm *pcm)
 		return 0;
 	}
 
-	if (!decoder->swr || decoder->input_format != frame->format)
+	if (!decoder->swr || decoder->input_format != frame->format ||
+	    decoder->swr_rate != frame->sample_rate ||
+	    decoder->swr_channels != frame->ch_layout.nb_channels ||
+	    av_channel_layout_compare(&decoder->swr_layout,
+				      &frame->ch_layout) != 0)
 	{
 		swr_free(&decoder->swr);
+		av_channel_layout_uninit(&decoder->swr_layout);
+		ret = av_channel_layout_copy(&decoder->swr_layout,
+					     &frame->ch_layout);
+		if (ret < 0)
+			return ret;
 		ret = swr_alloc_set_opts2(&decoder->swr, &frame->ch_layout,
 					  AV_SAMPLE_FMT_S16, pcm->sample_rate,
 					  &frame->ch_layout, frame->format,
@@ -235,6 +261,8 @@ static int ff_decoder_convert(FfDecoder *decoder, FfPcm *pcm)
 			return ret;
 		}
 		decoder->input_format = frame->format;
+		decoder->swr_rate = frame->sample_rate;
+		decoder->swr_channels = frame->ch_layout.nb_channels;
 	}
 	output = (uint8_t *)decoder->samples;
 	ret = swr_convert(decoder->swr, &output, pcm->frames, input, pcm->frames);
@@ -249,8 +277,8 @@ int ff_decoder_read(FfDecoder *decoder, FfPcm *pcm)
 	AVFrame *frame = decoder->frame;
 	AVStream *stream = decoder->stream;
 	AVRational samples = { 1, decoder->rate };
-	gint64 start;
-	int skip, trailing, tail, ret;
+	gint64 start, skip64, trailing, tail;
+	int skip, ret;
 
 	*pcm = (FfPcm){ 0 };
 	for (;;)
@@ -270,9 +298,28 @@ int ff_decoder_read(FfDecoder *decoder, FfPcm *pcm)
 		}
 		if (ret < 0)
 			return ret;
-		if (frame->ch_layout.nb_channels != decoder->channels ||
-		    frame->sample_rate != decoder->rate || frame->nb_samples <= 0)
+		int channels = frame->ch_layout.nb_channels;
+		int rate = frame->sample_rate;
+
+		if (channels < 1 || channels > 2 || rate <= 0 ||
+		    frame->nb_samples <= 0)
 			return AVERROR_INVALIDDATA;
+		if (rate != decoder->rate)
+		{
+			decoder->next_sample = av_rescale(decoder->next_sample,
+							  rate, decoder->rate);
+			decoder->target = av_rescale(decoder->target, rate,
+						     decoder->rate);
+			if (decoder->end_sample >= 0)
+				decoder->end_sample = av_rescale(
+					decoder->end_sample, rate, decoder->rate);
+			decoder->rate = rate;
+		}
+		decoder->channels = channels;
+		samples = (AVRational){ 1, rate };
+
+		gboolean at_start = decoder->target == 0 &&
+			decoder->next_sample == 0;
 
 		start = decoder->next_sample;
 		if (frame->best_effort_timestamp != AV_NOPTS_VALUE)
@@ -290,9 +337,13 @@ int ff_decoder_read(FfDecoder *decoder, FfPcm *pcm)
 		if (decoder->next_sample <= decoder->target)
 			continue;
 		if (decoder->end_sample >= 0 && frame_end > decoder->end_sample)
-			tail = (int) MIN(frame_end - decoder->end_sample,
-					 (gint64) frame->nb_samples);
-		skip = start < decoder->target ? decoder->target - start : 0;
+			tail = MIN(frame_end - decoder->end_sample,
+				   (gint64) frame->nb_samples);
+		skip64 = start < decoder->target ?
+			av_sat_sub64(decoder->target, start) : 0;
+		/* A seek drops packet skip side data in some containers. */
+		if (at_start && start < 0 && stream->codecpar->initial_padding > 0)
+			skip64 = stream->codecpar->initial_padding;
 		/* MP3 gapless framing: the demuxer places pts before priming and
 		 * reports the padding that trails the stream duration. */
 		AVFrameSideData *gapless =
@@ -300,11 +351,15 @@ int ff_decoder_read(FfDecoder *decoder, FfPcm *pcm)
 
 		if (gapless && gapless->size >= 8)
 			trailing = AV_RL32(gapless->data + 4);
-		if (skip + trailing + tail >= (int)frame->nb_samples)
+		gint64 total = frame->nb_samples;
+
+		if (skip64 >= total || trailing > total - skip64 ||
+		    tail > total - skip64 - trailing)
 		{
 			av_frame_unref(frame);
 			continue;
 		}
+		skip = (int) skip64;
 		break;
 	}
 
@@ -315,15 +370,19 @@ int ff_decoder_read(FfDecoder *decoder, FfPcm *pcm)
 	if (ret < 0)
 		return ret;
 	if (pcm->samples)
-		pcm->samples += skip * pcm->channels;
+		pcm->samples += (gsize) skip * pcm->channels;
 	else
-		pcm->fsamples += skip * pcm->channels;
+		pcm->fsamples += (gsize) skip * pcm->channels;
 	pcm->frames -= skip;
 	if (trailing)
-		pcm->frames -= MIN(trailing, pcm->frames);
+		pcm->frames -= (int) MIN(trailing, (gint64) pcm->frames);
 	if (tail)
-		pcm->frames -= MIN(tail, pcm->frames);
-	pcm->position_ms = av_rescale_q(start + skip, samples, milliseconds);
+		pcm->frames -= (int) MIN(tail, (gint64) pcm->frames);
+	gint64 position_sample = av_sat_add64(start, skip);
+
+	if (position_sample < decoder->target)
+		position_sample = decoder->target;
+	pcm->position_ms = av_rescale_q(position_sample, samples, milliseconds);
 	return 0;
 }
 

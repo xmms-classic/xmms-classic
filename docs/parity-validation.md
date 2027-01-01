@@ -85,7 +85,7 @@ removed.
 | minimal | 111 | 125 | 31 | 17 |
 | release | 119 | 130 | 31 | 20 |
 
-The approved differences are explicit entries in
+The approved manifest differences are the nine explicit exception IDs in
 `parity-exceptions.json`:
 
 - `libtool-metadata-removed` removes 19 `.la` files in default and release
@@ -101,13 +101,25 @@ The approved differences are explicit entries in
 - `pkg-config-metadata-added` adds `xmms-classic.pc` in the configured
   libdir. This is the SDK addition required by the migration plan and is
   installed by both builds.
-- `aac-plugin-added-after-phase-zero` adds `Input/libaac.so`. The optional
-  AAC/ALAC input plugin landed after the phase 0 inventory and builds
-  here because FFmpeg is available.
+- `mpg123-plugin-retired` removes `Input/libmpg123.so` after ticket
+  `xmms-classic-tqz.27`; the rollback revision
+  `669e4b298ad1d0599a8e0f7c76f03fe2ff3a94d9` still contains it.
+- `wav-plugin-retired` removes `Input/libwav.so` after ticket
+  `xmms-classic-tqz.25`; the same rollback revision still contains it.
+- `vorbis-plugin-retired` removes `Input/libvorbis.so` after ticket
+  `xmms-classic-tqz.26`; the same rollback revision still contains it.
 - `desktop-icon-assets-installed` adds the two desktop entries and 26
   hicolor PNG renditions. Meson installs `packaging/` resources directly;
   Autotools leaves those files to the Debian recipe, so the captured
   phase 0 release manifest stops before packaging adds them.
+- `project-notices-installed` adds `share/doc/xmms-classic/COPYING` and
+  `share/doc/xmms-classic/copyright` so every staged install carries the
+  project and Audacious license notices.
+
+The three retirement entries are integrated on the current branch, not
+recorded as release approval: human sign-off for the proposed benchmark
+budgets, the changed mpg123 preset equalizer response and post-retirement
+Debian/AppImage/Snap package validation remains open.
 
 ## Performance against phase 0
 
@@ -206,9 +218,10 @@ printed `xmms-classic 0.1.10` with exit status 0. Normal profiles keep
 
 ## Approved exceptions
 
-Manifest: the six exception IDs in `parity-exceptions.json` cover all
+Manifest: the nine exception IDs in `parity-exceptions.json` cover all
 staged path differences; any new unlisted addition or removal fails the
-comparison.
+comparison. The retirement entries record integrated branch changes and do
+not approve the open retirement gates listed above.
 
 Benchmark: `shared-header-graph` allows up to 1.25x the phase 0 median
 for the shared-header rebuild because Meson compiles tests in the same

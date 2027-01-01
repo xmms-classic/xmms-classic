@@ -50,17 +50,45 @@ if [ "${XMMS_DEB_IN_CONTAINER:-}" != 1 ] &&
 		exit 1
 	fi
 	image=${XMMS_DEB_IMAGE:-ghcr.io/xmms-classic/xmms-classic/ci-noble@sha256:7dc77834c54234b00e33c7ae78ce3d486748527ca25d9c6e8023c8526a96ad15}
-	if ! "$engine" run --rm --network=none "$image" \
-		sh -c 'command -v meson >/dev/null 2>&1 && command -v ninja >/dev/null 2>&1' \
-		>/dev/null 2>&1; then
+	image_ready=0
+	if "$engine" run --rm --network=none "$image" sh -c '
+		command -v meson >/dev/null 2>&1 &&
+		command -v ninja >/dev/null 2>&1 &&
+		command -v ffmpeg >/dev/null 2>&1 &&
+		command -v ffprobe >/dev/null 2>&1 &&
+		pkg-config --exists libavformat &&
+		pkg-config --exists libavcodec &&
+		pkg-config --exists libavutil &&
+		pkg-config --exists libswresample &&
+		test -f /usr/lib/x86_64-linux-gnu/gio/modules/libgiognutls.so
+	' >/dev/null 2>&1; then
+		image_ready=1
+	fi
+	if [ "$image_ready" -ne 1 ]; then
 		base_image=$image
-		image=xmms-classic-deb:24.04-meson
-		if ! "$engine" image inspect "$image" >/dev/null 2>&1; then
+		image=xmms-classic-deb:24.04-ffmpeg
+		image_ready=0
+		if "$engine" image inspect "$image" >/dev/null 2>&1 &&
+			"$engine" run --rm --network=none "$image" sh -c '
+				command -v meson >/dev/null 2>&1 &&
+				command -v ninja >/dev/null 2>&1 &&
+				command -v ffmpeg >/dev/null 2>&1 &&
+				command -v ffprobe >/dev/null 2>&1 &&
+				pkg-config --exists libavformat &&
+				pkg-config --exists libavcodec &&
+				pkg-config --exists libavutil &&
+				pkg-config --exists libswresample &&
+				test -f /usr/lib/x86_64-linux-gnu/gio/modules/libgiognutls.so
+			' >/dev/null 2>&1; then
+			image_ready=1
+		fi
+		if [ "$image_ready" -ne 1 ]; then
 			printf '%s\n' \
 				"FROM $base_image" \
 				'ENV DEBIAN_FRONTEND=noninteractive' \
 				'RUN apt-get update \' \
-				' && apt-get install -y --no-install-recommends meson ninja-build \' \
+				' && apt-get install -y --no-install-recommends meson ninja-build ffmpeg glib-networking \' \
+				'    libavcodec-dev libavformat-dev libavutil-dev libswresample-dev \' \
 				' && rm -rf /var/lib/apt/lists/*' |
 				"$engine" build -q -t "$image" -
 		fi
@@ -85,6 +113,9 @@ if [ "${XMMS_DEB_IN_CONTAINER:-}" != 1 ] &&
 	fi
 	if [ -n "${XMMS_SMOKE_PLAYBACK_SECS:-}" ]; then
 		set -- "$@" -e "XMMS_SMOKE_PLAYBACK_SECS=$XMMS_SMOKE_PLAYBACK_SECS"
+	fi
+	if [ -n "${DEB_BUILD_OPTIONS:-}" ]; then
+		set -- "$@" -e "DEB_BUILD_OPTIONS=$DEB_BUILD_OPTIONS"
 	fi
 	case $source_archive in
 		"$project_root"/*)
@@ -120,7 +151,8 @@ if [ "${XMMS_DEB_IN_CONTAINER:-}" != 1 ] &&
 fi
 
 for command in cc dpkg dpkg-architecture dpkg-buildpackage dpkg-deb \
-	dpkg-query ldd lintian meson ninja pkg-config readelf tar timeout xvfb-run; do
+	dpkg-query ldd lintian meson ninja pkg-config readelf tar timeout unzip \
+	xvfb-run; do
 	if ! command -v "$command" >/dev/null 2>&1; then
 		echo "error: just package deb requires $command" >&2
 		exit 1
@@ -182,18 +214,26 @@ for entry in \
 	"usr/bin/xmms-vis" \
 	"usr/bin/wmxmms" \
 	"usr/lib/$multiarch/libxmms.so.1" \
-	"usr/lib/$multiarch/xmms/Input/libmpg123.so" \
-	"usr/lib/$multiarch/xmms/Input/libwav.so" \
+	"usr/lib/$multiarch/xmms/Input/libffaudio.so" \
+	"usr/lib/$multiarch/xmms/libxmms-audio-tags.so" \
 	"usr/lib/$multiarch/xmms/Output/libALSA.so" \
 	"usr/lib/$multiarch/xmms/Effect/libecho.so" \
 	"usr/lib/$multiarch/xmms/General/libcoverviewerxp.so" \
 	"usr/lib/$multiarch/xmms/Visualization/libsanalyzer.so" \
-	"usr/share/xmms/coverviewerxp/empty_cover.jpg"; do
-	if ! printf '%s\n' "$runtime_listing" | grep -F -- "./$entry" >/dev/null; then
+	"usr/share/xmms/coverviewerxp/empty_cover.jpg" \
+	"usr/share/doc/xmms-classic/copyright" \
+	"usr/share/doc/xmms-classic/COPYING"; do
+	if ! printf '%s\n' "$runtime_listing" |
+		awk -v path="./$entry" '$6 == path { found = 1 } END { exit !found }'; then
 		echo "error: runtime package is missing $entry" >&2
 		exit 1
 	fi
 done
+if printf '%s\n' "$runtime_listing" |
+	grep -Eq ' \./usr/lib/[^/]+/xmms/Input/lib(aac|wav|vorbis)\.so$'; then
+	echo "error: runtime package contains a retired input plugin (libaac.so, libwav.so or libvorbis.so)" >&2
+	exit 1
+fi
 if printf '%s\n' "$runtime_listing" |
 	grep -Eq ' \./usr/(include(/|$)|bin/xmms-config$)| \./usr/lib/xmms(/|$)|\.(a|la)$|/pkgconfig(/|$)'; then
 	echo "error: runtime package contains development or non-multiarch paths" >&2
@@ -206,7 +246,8 @@ for entry in \
 	"usr/lib/$multiarch/libxmms.so" \
 	"usr/lib/$multiarch/pkgconfig/xmms-classic.pc" \
 	"usr/share/aclocal/xmms.m4"; do
-	if ! printf '%s\n' "$dev_listing" | grep -F -- "./$entry" >/dev/null; then
+	if ! printf '%s\n' "$dev_listing" |
+		awk -v path="./$entry" '$6 == path { found = 1 } END { exit !found }'; then
 		echo "error: development package is missing $entry" >&2
 		exit 1
 	fi
@@ -219,9 +260,32 @@ fi
 
 mkdir -p "$build_root/check"
 dpkg-deb -x "$runtime" "$build_root/check"
-plugin=$build_root/check/usr/lib/$multiarch/xmms/Input/libmpg123.so
+ffaudio=$build_root/check/usr/lib/$multiarch/xmms/Input/libffaudio.so
 if test ! -x "$build_root/check/usr/bin/xmms-classic"; then
 	echo "error: runtime package does not contain usr/bin/xmms-classic" >&2
+	exit 1
+fi
+if test ! -f "$ffaudio"; then
+	echo "error: runtime package does not contain Input/libffaudio.so" >&2
+	exit 1
+fi
+if test -e "$build_root/check/usr/lib/$multiarch/xmms/Input/libmpg123.so"; then
+	echo "error: runtime package contains retired Input/libmpg123.so" >&2
+	exit 1
+fi
+for lib in libavformat libavcodec libavutil libswresample; do
+	if ! readelf -d "$ffaudio" | grep -Eq "NEEDED.*${lib}\.so"; then
+		echo "error: packaged libffaudio.so does not link $lib" >&2
+		exit 1
+	fi
+	if ! dpkg-deb --field "$runtime" Depends | grep -q "$lib"; then
+		echo "error: runtime package Depends does not include $lib" >&2
+		exit 1
+	fi
+done
+if LD_LIBRARY_PATH="$build_root/check/usr/lib/$multiarch" \
+	ldd "$ffaudio" 2>&1 | grep -q 'not found'; then
+	echo "error: packaged libffaudio.so has unresolved shared libraries" >&2
 	exit 1
 fi
 for checked in \
@@ -234,16 +298,6 @@ for checked in \
 		exit 1
 	fi
 done
-if test ! -f "$plugin"; then
-	echo "error: runtime package does not contain libmpg123.so" >&2
-	exit 1
-fi
-readelf -d "$plugin" | grep -F 'libm.so' >/dev/null
-if ldd -r "$plugin" 2>&1 | grep 'undefined symbol: .*_ZGV'; then
-	echo "error: packaged MP3 plugin has unresolved vector math symbols" >&2
-	exit 1
-fi
-
 install_root=$build_root/isolated
 mkdir -p "$install_root/var/lib/dpkg/updates" \
 	"$install_root/var/lib/dpkg/info" "$install_root/var/log" \
@@ -273,8 +327,10 @@ for entry in \
 	"usr/bin/xmms-vis" \
 	"usr/bin/wmxmms" \
 	"usr/lib/$multiarch/libxmms.so.1" \
-	"usr/lib/$multiarch/xmms/Input/libmpg123.so" \
-	"usr/share/xmms/coverviewerxp/empty_cover.jpg"; do
+	"usr/lib/$multiarch/xmms/Input/libffaudio.so" \
+	"usr/share/xmms/coverviewerxp/empty_cover.jpg" \
+	"usr/share/doc/xmms-classic/copyright" \
+	"usr/share/doc/xmms-classic/COPYING"; do
 	if test ! -e "$install_root/$entry"; then
 		echo "error: isolated install is missing $entry" >&2
 		exit 1
@@ -301,7 +357,8 @@ fi
 (
 	unset DISPLAY WAYLAND_DISPLAY XAUTHORITY
 	sh "$smoke_helper" --version "$version" \
-		--checks playback,discovery,helpers,cvr-default "$install_root"
+		--checks playback,discovery,helpers,cvr-default,ffaudio,eq,legacy-plugin \
+		"$install_root"
 )
 
 fixture_source=$build_root/sdk-fixture.c

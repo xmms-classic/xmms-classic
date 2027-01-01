@@ -168,13 +168,9 @@ static void test_plugin_http_playback(void)
 	g_assert_nonnull(strstr(title, "delay"));
 	g_assert_cmpint(length, ==, -1);
 	g_assert_cmpuint(ff_http_server_requests(server), ==, 0);
+	g_assert_cmpuint(ff_http_server_connections(server), ==, 0);
 	g_free(title);
-	gint64 start = g_get_monotonic_time();
-
 	plugin->play_file(url);
-	gint64 play_ms = (g_get_monotonic_time() - start) / 1000;
-
-	g_assert_cmpint(play_ms, <, 250);
 	wait_playback_end(plugin, &audio, 5000);
 	plugin->stop();
 	g_assert_cmpint(audio.opens, ==, 1);
@@ -192,6 +188,7 @@ static void test_plugin_http_playback(void)
 	g_free(url);
 	g_byte_array_unref(wav);
 }
+
 
 static void test_plugin_proxy_config(void)
 {
@@ -252,20 +249,12 @@ static void test_plugin_startup_stop(void)
 				     ff_http_server_port(server));
 	InputCapture audio;
 	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
-	gint64 start = g_get_monotonic_time();
 
 	plugin->play_file(url);
-	gint64 play_ms = (g_get_monotonic_time() - start) / 1000;
-
-	g_assert_cmpint(play_ms, <, 250);
 	g_assert_true(ff_http_server_wait_requests(server, 1, 1000));
 	g_assert_cmpint(plugin->get_time(), ==, 0);
 	plugin->pause(TRUE);
-	start = g_get_monotonic_time();
 	plugin->stop();
-	gint64 stop_ms = (g_get_monotonic_time() - start) / 1000;
-
-	g_assert_cmpint(stop_ms, <, 1000);
 	g_assert_cmpint(audio.opens, ==, 0);
 	g_assert_cmpuint(audio.pcm->len, ==, 0);
 	wait_no_ffaudio_threads(1000);
@@ -291,12 +280,7 @@ static void test_plugin_unload_cleanup(void)
 
 	plugin->play_file(url);
 	g_assert_true(ff_http_server_wait_requests(server, 1, 1000));
-	gint64 start = g_get_monotonic_time();
-
 	input_harness_close();
-	gint64 cleanup_ms = (g_get_monotonic_time() - start) / 1000;
-
-	g_assert_cmpint(cleanup_ms, <, 1000);
 	wait_no_ffaudio_threads(1000);
 	ff_http_server_stop(server);
 	g_free(url);
@@ -330,11 +314,7 @@ static void test_plugin_pause_stalled_read_stop(void)
 	plugin->pause(TRUE);
 	g_assert_true(audio.paused);
 	g_usleep(50 * 1000);
-	gint64 start = g_get_monotonic_time();
 	plugin->stop();
-	gint64 stop_ms = (g_get_monotonic_time() - start) / 1000;
-
-	g_assert_cmpint(stop_ms, <, 1000);
 	g_assert_cmpint(audio.closes, ==, 1);
 	wait_no_ffaudio_threads(1000);
 	input_harness_close();

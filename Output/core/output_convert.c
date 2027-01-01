@@ -29,6 +29,16 @@ void output_core_bswap16(void *data, int len)
 		*ptr = GUINT16_SWAP_LE_BE(*ptr);
 }
 
+int output_core_bytes_per_second(OutputSampleKind kind, int rate, int channels)
+{
+	int bytes = 1;
+
+	if (kind == OUTPUT_SAMPLE_S16 || kind == OUTPUT_SAMPLE_U16)
+		bytes = 2;
+
+	return rate * channels * bytes;
+}
+
 void output_core_swap_sign(void *data, int len, int bits)
 {
 	int i;

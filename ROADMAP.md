@@ -16,10 +16,13 @@ Snap packages, embedded cover art support and the opt-in FFmpeg input plugin
 **On `main`, awaiting release:**
 
 - **Equalizer.** The preamp and ten bands now use −12 to +12 dB throughout
-  the player, `mpg123` and `ffaudio`. The default skin shows the corrected
-  scale. Importing and exporting Winamp EQF files preserves all 64 gain
-  levels. FFmpeg filters the two stereo channels independently. Older
-  plugins and remote controls keep their historical units.
+  the player and `ffaudio`; the legacy AAC and `mpg123` decoder removal
+  changes are integrated on the current integration branch. The default skin
+  shows the corrected scale. Importing and exporting Winamp EQF files
+  preserves all 64 gain levels. FFmpeg filters the two stereo channels
+  independently. Older plugins and remote controls keep their historical
+  units. Human approval of the changed mpg123 preset equalizer response
+  remains open.
 - **Preferences and cover art.** The player saves preference changes in
   the background and offers a retry on failure. CoverViewerXP loads
   artwork and lyrics without blocking the player.
@@ -54,37 +57,46 @@ move past the usual limits.
 
 ### Expand playback through `ffaudio`
 
-`ffaudio` remains **opt-in**. The AAC, WAV, Vorbis and `mpg123` plugins
-are still available. MikMod, CD audio and tone generation will keep their
-own plugins.
+`ffaudio` is enabled by default in standard builds, which require FFmpeg.
+The legacy AAC, WAV, mpg123 and Vorbis plugin removal changes are integrated
+on the current integration branch with rollback revision `669e4b29`; release
+approval is still pending the open budget, equalizer-response and
+post-retirement package gates listed below. MikMod, CD audio and tone
+generation keep their own plugins.
 
 | Status in `ffaudio` | Audio formats |
 | --- | --- |
-| [Verified local playback](docs/ffaudio-migration.md#current-ffaudio-format-limits) (mono or stereo) | Selected WAV variants, native FLAC, MP3, Ogg Vorbis, AAC and ALAC in MP4/M4A, and ADTS AAC. |
-| Planned additions | Ogg Opus, WMA in ASF and Monkey's Audio (APE). |
-| Under evaluation | AIFF, WavPack, Musepack SV7 and SV8, AC-3 and E-AC-3. |
-| Compatibility checks before retiring `mpg123` | MPEG audio Layers I and II, and MPEG audio in WAV. |
+| [Verified local playback](docs/ffaudio-migration.md#current-ffaudio-format-limits) (mono or stereo) | Selected WAV variants, native FLAC, MP3/MP2/Layer I, Ogg Vorbis, Ogg Opus, AAC and ALAC in MP4/M4A, ADTS AAC, AIFF/AIFC, WavPack, Musepack SV7/SV8, AC-3, E-AC-3, Monkey's Audio (APE) and ASF/WMA v1/v2. |
 
 Each [container and codec combination](docs/adr/0013-ffaudio-format-support.md)
 needs its own playback tests. Reading tags or artwork alone does not
 establish playback support.
 
-#### Before switching to `ffaudio` by default
+#### Decoder retirement reviews
 
 Each [decoder replacement](docs/adr/0012-unified-ffaudio-input.md) needs a
-separate review and a way to switch back. The remaining checks include:
+separate review and a way to switch back. The AAC, WAV, mpg123 and Vorbis
+retirement changes are integrated on the current branch with rollback revision
+`669e4b29`; they are not yet approved for release. Open gates remain explicit:
 
 1. Compare sound quality, seeking, controls, saved settings and tag editing
-   with each existing plugin. For MP3, compare the equalizers at the same
-   frequencies and sample rates. The two decoders still use different filters.
+   with each existing plugin. For MP3, the decoders use different filters;
+   the recorded mpg123 equalizer response and preset changes still require
+   explicit human approval.
 2. Complete the [decoder benchmarks](docs/ffaudio-benchmarks.md) and agree
-   on limits for startup, seeking, CPU, memory and radio latency.
+   on limits for startup, seeking, CPU, memory and radio latency. The
+   proposed retirement budgets are not signed off, and the `xmms-classic-tqz.26`
+   Ogg HTTP startup fix needs review against the proposed radio budget.
 3. Verify Icecast and Shoutcast over HTTP and HTTPS, including title
-   changes, reconnects and stopping a stalled stream.
+   changes, reconnects and stopping a stalled stream; live station validation
+   remains `xmms-classic-tqz.14`.
 4. Test malformed files and interrupted playback. Check codec availability,
    licensing and playback in native builds, Debian packages, Snap and AppImage.
+   The recorded package evidence in `xmms-classic-tqz.23` predates these
+   retirements, so post-retirement package validation is still open.
 
-Standard builds will require system FFmpeg once primary playback depends on it.
+Standard builds now require system FFmpeg because ffaudio provides primary
+playback; explicit FFmpeg-minimal builds remain covered.
 
 ## Other planned work
 

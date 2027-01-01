@@ -55,8 +55,20 @@ replaygain_tags_dep = declare_dependency(
 if have_oggvorbis_comments
   vorbis_comments_edit = static_library(
     'vorbis-comments-edit',
-    files('vorbis/vcedit.c', 'vorbis/comments.c'),
-    dependencies: [glib_dep, ogg_dep, vorbis_dep, replaygain_tags_dep],
+    files(
+      'vorbis/vcedit.c',
+      'vorbis/comments.c',
+      'vorbis/fileinfo.c',
+      'vorbis/fileinfo_probe.c',
+    ),
+    dependencies: [
+      gtk_dep,
+      threads_dep,
+      glib_dep,
+      ogg_dep,
+      vorbis_dep,
+      replaygain_tags_dep,
+    ],
     c_args: input_c_args,
     include_directories: input_include_dirs,
     pic: true,
@@ -64,7 +76,14 @@ if have_oggvorbis_comments
   )
   vorbis_comments_dep = declare_dependency(
     link_with: vorbis_comments_edit,
-    dependencies: [glib_dep, ogg_dep, vorbis_dep, replaygain_tags_dep],
+    dependencies: [
+      gtk_dep,
+      threads_dep,
+      glib_dep,
+      ogg_dep,
+      vorbis_dep,
+      replaygain_tags_dep,
+    ],
   )
 endif
 
@@ -72,30 +91,38 @@ endif
 # libavcodec 60.31.102, libavutil 58.29.100 and libswresample 4.12.100.
 ffmpeg_deps = []
 have_ffmpeg = false
-if not get_option('aac').disabled() or not get_option('ffaudio').disabled()
+if not get_option('ffaudio').disabled()
   have_ffmpeg = true
-  foreach name, minimum : {'libavformat': '60.16.100', 'libavcodec': '60.31.102', 'libavutil': '58.29.100', 'libswresample': '4.12.100'}
-    dep = dependency(name, version: '>=' + minimum, method: 'pkg-config',
-                     required: get_option('aac').enabled() or get_option('ffaudio').enabled())
+  foreach name, minimum : {
+    'libavformat': '60.16.100',
+    'libavcodec': '60.31.102',
+    'libavutil': '58.29.100',
+    'libswresample': '4.12.100',
+  }
+    dep = dependency(
+      name,
+      version: '>=' + minimum,
+      method: 'pkg-config',
+      required: get_option('ffaudio').enabled(),
+    )
     have_ffmpeg = have_ffmpeg and dep.found()
     ffmpeg_deps += [dep]
   endforeach
-endif
-have_aac = have_ffmpeg and not get_option('aac').disabled()
-if get_option('aac').enabled() and not have_ffmpeg
-  error('aac requires FFmpeg 6.1 or newer')
 endif
 if get_option('ffaudio').enabled() and not have_ffmpeg
   error('ffaudio requires FFmpeg 6.1 or newer')
 endif
 have_ffaudio = have_ffmpeg and not get_option('ffaudio').disabled()
 # Ninja leaves outputs behind when reconfiguration drops a target.
-if not have_aac
-  run_command('rm', '-f', dev_plugin_dirs['Input'] / 'libaac.so',
-              meson.current_build_dir() / 'stage-libaac.stamp',
-              meson.current_build_dir() / 'libaac.so',
-              meson.current_build_dir() / 'libaac-policy.a', check: true)
-endif
+run_command(
+  'rm',
+  '-f',
+  dev_plugin_dirs['Input'] / 'libaac.so',
+  meson.current_build_dir() / 'stage-libaac.stamp',
+  meson.current_build_dir() / 'libaac.so',
+  meson.current_build_dir() / 'libaac-policy.a',
+  check: true,
+)
 if not have_ffaudio
   run_command('rm', '-f', dev_plugin_dirs['Input'] / 'libffaudio.so',
               meson.current_build_dir() / 'stage-libffaudio.stamp',
@@ -132,7 +159,9 @@ if have_ffmpeg
       'ffmpeg/dns.c',
       'ffmpeg/tls.c',
       'ffmpeg/http.c',
+      'ffmpeg/save.c',
       'ffmpeg/http_body.c',
+      'ffmpeg/http_icy.c',
       'ffmpeg/http_request.c',
       'ffmpeg/stream.c',
     ),
@@ -158,40 +187,24 @@ if have_ffmpeg
     install: true,
     install_dir: plugindir,
   )
-  if have_aac
-    aac_policy = static_library(
-      'aac-policy', files('aac/policy.c'),
-      dependencies: [ffmpeg_input_dep, gtk_compile_only],
-      include_directories: input_include_dirs, pic: true, install: false,
-    )
-    aac_plugin = shared_module(
-      'aac', files('aac/plugin.c', 'file-info.c'),
-      include_directories: input_include_dirs,
-      dependencies: [gtk_dep, ffmpeg_input_dep],
-      link_with: [aac_policy, libxmms],
-      c_args: input_c_args,
-      link_args: input_plugin_link_args + (
-        input_plugin_elf ? ['-Wl,-soname,libaac.so'] : []),
-      install: true, install_dir: input_plugin_install_dir,
-    )
-    aac_stage = custom_target(
-      'stage-libaac', input: aac_plugin, output: 'stage-libaac.stamp',
-      command: ['sh', '-c', stage_input_plugin, 'stage',
-                '@INPUT@', dev_plugin_dirs['Input'] / 'libaac.so', '@OUTPUT@'],
-      build_by_default: true,
-    )
-  endif
   if have_ffaudio
     ffaudio_plugin = shared_module(
       'ffaudio',
       files(
         'ffaudio/plugin.c',
+        'ffaudio/plugin-utils.c',
         'ffaudio/eq_db.c',
         'ffaudio/network.c',
         'ffaudio/metadata.c',
+        'ffaudio/id3-fileinfo.c',
+        'ffaudio/id3-preference.c',
+        'id3-edit.c',
+        'id3v2-write.c',
         'ffaudio/config.c',
         'ffaudio/configure.c',
         'ffaudio/policy.c',
+        'ffaudio/policy-ape.c',
+        'ffaudio/policy-asf.c',
         'ffaudio/equalizer.c',
         'ffaudio/replaygain.c',
         'file-info.c',
@@ -203,9 +216,11 @@ if have_ffmpeg
         ffmpeg_network_dep,
         m_dep,
         replaygain_tags_dep,
-      ],
+      ] + (have_oggvorbis_comments ? [vorbis_comments_dep] : []),
       link_with: libxmms,
-      c_args: input_c_args,
+      c_args: input_c_args + (
+        have_oggvorbis_comments ? ['-DHAVE_VORBIS_EDITOR=1'] : []
+      ),
       link_args: input_plugin_link_args + (
         input_plugin_elf ? ['-Wl,-soname,libffaudio.so'] : []),
       install: true, install_dir: input_plugin_install_dir,
@@ -219,27 +234,15 @@ if have_ffmpeg
   endif
 endif
 
-# WAV input plugin.
-wav_plugin = shared_module(
-  'wav',
-  files('wav/wav.c'),
-  include_directories: input_include_dirs,
-  dependencies: [gtk_compile_only],
-  c_args: input_c_args,
-  link_args: input_plugin_link_args + (
-    input_plugin_elf ? ['-Wl,-soname,libwav.so'] : []),
-  install: true,
-  install_dir: input_plugin_install_dir,
-)
-wav_stage = custom_target(
-  'stage-libwav',
-  input: wav_plugin,
-  output: 'stage-libwav.stamp',
-  command: [
-    'sh', '-c', stage_input_plugin, 'stage',
-    '@INPUT@', dev_plugin_dirs['Input'] / 'libwav.so', '@OUTPUT@',
-  ],
-  build_by_default: true,
+# The legacy WAV input is retired; remove stale build outputs left behind
+# when an existing build directory reconfigures without that target.
+run_command(
+  'rm',
+  '-f',
+  dev_plugin_dirs['Input'] / 'libwav.so',
+  meson.current_build_dir() / 'stage-libwav.stamp',
+  meson.current_build_dir() / 'libwav.so',
+  check: true,
 )
 
 # Tone generator input plugin.
@@ -265,62 +268,15 @@ custom_target(
   build_by_default: true,
 )
 
-# MPEG layer 1/2/3 input plugin.
-mpg123_deps = [gtk_dep, threads_dep, m_dep]
-if have_zlib
-  mpg123_deps += zlib_dep
-endif
-mpg123_plugin = shared_module(
-  'mpg123',
-  files(
-    'mpg123/mpg123.c',
-    'mpg123/config.c',
-    'mpg123/common.c',
-    'mpg123/stream-position.c',
-    'mpg123/tabinit.c',
-    'mpg123/configure.c',
-    'mpg123/fileinfo.c',
-    'mpg123/fileinfo_probe.c',
-    'id3-edit.c',
-    'id3v2-write.c',
-    'mpg123/decode_2to1.c',
-    'mpg123/decode_4to1.c',
-    'mpg123/layer1.c',
-    'mpg123/layer2.c',
-    'mpg123/layer3.c',
-    'mpg123/equalizer.c',
-    'mpg123/eq_db.c',
-    '../xmms/eq_gain.c',
-    'mpg123/http.c',
-    'mpg123/dxhead.c',
-    'mpg123/id3.c',
-    'mpg123/id3_frame.c',
-    'mpg123/id3_frame_content.c',
-    'mpg123/id3_frame_text.c',
-    'mpg123/id3_frame_url.c',
-    'mpg123/id3_tag.c',
-    'mpg123/unicode.c',
-    'mpg123/decode.c',
-    'mpg123/dct64.c',
-  ),
-  include_directories: input_include_dirs,
-  dependencies: mpg123_deps,
-  link_with: libxmms,
-  c_args: input_c_args,
-  link_args: input_plugin_link_args + (
-    input_plugin_elf ? ['-Wl,-soname,libmpg123.so'] : []),
-  install: true,
-  install_dir: input_plugin_install_dir,
-)
-custom_target(
-  'stage-libmpg123',
-  input: mpg123_plugin,
-  output: 'stage-libmpg123.stamp',
-  command: [
-    'sh', '-c', stage_input_plugin, 'stage',
-    '@INPUT@', dev_plugin_dirs['Input'] / 'libmpg123.so', '@OUTPUT@',
-  ],
-  build_by_default: true,
+# The legacy mpg123 input is retired; remove stale staged copies from old
+# build directories after reconfiguration.
+run_command(
+  'rm',
+  '-f',
+  dev_plugin_dirs['Input'] / 'libmpg123.so',
+  meson.current_build_dir() / 'stage-libmpg123.stamp',
+  meson.current_build_dir() / 'libmpg123.so',
+  check: true,
 )
 
 # CD audio input plugin; HAVE_CDROM guards it.
@@ -357,45 +313,16 @@ if have_headers.get('linux/cdrom.h', false)
   )
 endif
 
-# Ogg Vorbis input plugin.
-if have_oggvorbis
-  vorbis_plugin = shared_module(
-    'vorbis',
-    files(
-      'vorbis/vorbis.c',
-      'vorbis/config.c',
-      'vorbis/configure.c',
-      'vorbis/http.c',
-      'vorbis/fileinfo.c',
-      'vorbis/fileinfo_probe.c',
-    ),
-    include_directories: input_include_dirs,
-    dependencies: [
-      gtk_dep,
-      threads_dep,
-      ogg_dep,
-      vorbis_dep,
-      vorbisfile_dep,
-      vorbis_comments_dep,
-    ],
-    link_with: libxmms,
-    c_args: input_c_args,
-    link_args: input_plugin_link_args + (
-      input_plugin_elf ? ['-Wl,-soname,libvorbis.so'] : []),
-    install: true,
-    install_dir: input_plugin_install_dir,
-  )
-  custom_target(
-    'stage-libvorbis',
-    input: vorbis_plugin,
-    output: 'stage-libvorbis.stamp',
-    command: [
-      'sh', '-c', stage_input_plugin, 'stage',
-      '@INPUT@', dev_plugin_dirs['Input'] / 'libvorbis.so', '@OUTPUT@',
-    ],
-    build_by_default: true,
-  )
-endif
+# Stale outputs from the retired Vorbis input plugin do not survive
+# reconfiguration even though the comment editor library remains.
+run_command(
+  'rm',
+  '-f',
+  dev_plugin_dirs['Input'] / 'libvorbis.so',
+  meson.current_build_dir() / 'stage-libvorbis.stamp',
+  meson.current_build_dir() / 'libvorbis.so',
+  check: true,
+)
 
 # MikMod input plugin.
 if have_mikmod

@@ -126,7 +126,7 @@ require_text tools/dev-just.sh 'meson test -C' \
 	'runs tests through the Meson test runner'
 require_text tools/dev-just.sh '--no-rebuild' \
 	'keeps Meson test runs from rebuilding outside the bounded build'
-require_text tools/dev-just.sh 'unit|integration|plugins|audio|audio-fast|audio-standard|audio-full|audio-corrupt|audio-output|ui|pixel|smoke|packaging|portability' \
+require_text tools/dev-just.sh 'unit|integration|plugins|audio|audio-stress|audio-fast|audio-standard|audio-full|audio-corrupt|audio-output|ui|pixel|smoke|packaging|portability' \
 	'validates canonical and audio-selection test suites'
 require_text tools/dev-just.sh 'pr|full)' \
 	'accepts the shared PR and unrestricted selections'
@@ -165,7 +165,7 @@ require_text docs/dev-profiles.md 'XMMS_VERBOSE=1' \
 require_text tools/test-skip-hints.py 'meson configure' \
 	'formats the exact re-enable command'
 require_text tools/test-skip-hints.py 'ffaudio' \
-	'handles the opt-in ffaudio feature'
+	'handles the ffaudio feature option'
 require_text tools/dev-pinned.sh 'ghcr.io/xmms-classic/xmms-classic/ci-noble@sha256:7dc77834c54234b00e33c7ae78ce3d486748527ca25d9c6e8023c8526a96ad15' \
 	'pins the CI image digest'
 require_text tools/dev-pinned.sh 'sudo apt install podman' \
@@ -187,6 +187,8 @@ require_text tools/dev-doctor.sh 'libvorbis-dev' \
 	'reports missing Vorbis dev packages with an install hint'
 require_text tools/dev-doctor.sh 'libmikmod-dev' \
 	'reports missing MikMod dev packages with an install hint'
+require_text tools/dev-doctor.sh 'libavformat-dev' \
+	'requires the FFmpeg development packages for standard builds'
 require_text docs/BUILDING.md 'just pinned' 'documents the pinned-image recipe'
 require_text docs/BUILDING.md 'libvorbis-dev' \
 	'documents optional plugin dev packages'
@@ -258,18 +260,22 @@ case ${1:-} in
 			x11) printf '1.8.13\n' ;;
 			xext) printf '1.3.4\n' ;;
 			zlib) printf '1.3.2\n' ;;
+			libavformat) printf '62.12.102\n' ;;
+			libavcodec) printf '62.28.102\n' ;;
+			libavutil) printf '60.26.102\n' ;;
+			libswresample) printf '6.3.102\n' ;;
 			*) exit 1 ;;
 		esac
 		;;
 	--atleast-version=*)
 		case ${2:-} in
-			gtk4|glib-2.0) exit 0 ;;
+			gtk4|glib-2.0|libavformat|libavcodec|libavutil|libswresample) exit 0 ;;
 			*) exit 1 ;;
 		esac
 		;;
 	--exists)
 		case ${2:-} in
-			gtk4|glib-2.0|gmodule-2.0|epoxy|x11|xext|zlib) exit 0 ;;
+			gtk4|glib-2.0|gmodule-2.0|epoxy|x11|xext|zlib|libavformat|libavcodec|libavutil|libswresample) exit 0 ;;
 			*) exit 1 ;;
 		esac
 		;;
@@ -285,7 +291,7 @@ if [ "$rc" -eq 0 ] &&
 	printf '%s\n' "$out" | grep -q 'gtk4 4.24.1 (>= 4.10)' &&
 	printf '%s\n' "$out" | grep -q 'missing optional: ccache' &&
 	printf '%s\n' "$out" | grep -q 'missing optional: clangd' &&
-	printf '%s\n' "$out" | grep -q 'missing optional: Ogg Vorbis input plugin dev files' &&
+	printf '%s\n' "$out" | grep -q 'missing optional: Vorbis comment editor dev files' &&
 	printf '%s\n' "$out" | grep -q 'Ubuntu: sudo apt install libvorbis-dev' &&
 	printf '%s\n' "$out" | grep -q 'missing optional: MikMod input plugin dev files' &&
 	printf '%s\n' "$out" | grep -q 'Ubuntu: sudo apt install libmikmod-dev' &&
@@ -312,18 +318,22 @@ case ${1:-} in
 			vorbis) printf '1.3.7\n' ;;
 			vorbisfile) printf '1.3.7\n' ;;
 			libmikmod) printf '3.3.8\n' ;;
+			libavformat) printf '62.12.102\n' ;;
+			libavcodec) printf '62.28.102\n' ;;
+			libavutil) printf '60.26.102\n' ;;
+			libswresample) printf '6.3.102\n' ;;
 			*) exit 1 ;;
 		esac
 		;;
 	--atleast-version=*)
 		case ${2:-} in
-			gtk4|glib-2.0|vorbis|vorbisfile|libmikmod) exit 0 ;;
+			gtk4|glib-2.0|vorbis|vorbisfile|libmikmod|libavformat|libavcodec|libavutil|libswresample) exit 0 ;;
 			*) exit 1 ;;
 		esac
 		;;
 	--exists)
 		case ${2:-} in
-			gtk4|glib-2.0|gmodule-2.0|epoxy|x11|xext|zlib|ogg) exit 0 ;;
+			gtk4|glib-2.0|gmodule-2.0|epoxy|x11|xext|zlib|ogg|libavformat|libavcodec|libavutil|libswresample) exit 0 ;;
 			*) exit 1 ;;
 		esac
 		;;
@@ -334,7 +344,7 @@ chmod +x "$plugin_bin/pkg-config"
 rc=0
 out=$(PATH="$plugin_bin" /bin/sh "$tools/dev-just.sh" doctor 2>&1) || rc=$?
 if [ "$rc" -eq 0 ] &&
-	printf '%s\n' "$out" | grep -q 'ok: Ogg Vorbis input plugin: vorbis 1.3.7 (>= 1.0)' &&
+	printf '%s\n' "$out" | grep -q 'ok: Vorbis comment editor: vorbis 1.3.7 (>= 1.0)' &&
 	printf '%s\n' "$out" | grep -q 'ok: MikMod input plugin: libmikmod 3.3.8 (>= 3.1.5)'; then
 	ok "doctor reports optional plugin dev packages when present"
 else
@@ -354,18 +364,22 @@ case ${1:-} in
 			x11) printf '1.8.13\n' ;;
 			xext) printf '1.3.4\n' ;;
 			zlib) printf '1.3.2\n' ;;
+			libavformat) printf '62.12.102\n' ;;
+			libavcodec) printf '62.28.102\n' ;;
+			libavutil) printf '60.26.102\n' ;;
+			libswresample) printf '6.3.102\n' ;;
 			*) exit 1 ;;
 		esac
 		;;
 	--atleast-version=*)
 		case ${2:-} in
-			gtk4|glib-2.0) exit 0 ;;
+			gtk4|glib-2.0|libavformat|libavcodec|libavutil|libswresample) exit 0 ;;
 			*) exit 1 ;;
 		esac
 		;;
 	--exists)
 		case ${2:-} in
-			gtk4|glib-2.0|gmodule-2.0|epoxy|x11|xext|zlib) exit 0 ;;
+			gtk4|glib-2.0|gmodule-2.0|epoxy|x11|xext|zlib|libavformat|libavcodec|libavutil|libswresample) exit 0 ;;
 			*) exit 1 ;;
 		esac
 		;;
@@ -677,7 +691,7 @@ LOG
 		fi
 		if [ -n "${STUB_TEST_SKIP_FFAUDIO:-}" ]; then
 			mkdir -p "$bdir/meson-info"
-			printf '[{"name": "ffaudio", "value": "disabled"}, {"name": "aac", "value": "auto"}]\n' \
+			printf '[{"name": "ffaudio", "value": "disabled"}]\n' \
 				> "$bdir/meson-info/intro-buildoptions.json"
 			printf '{"name": "test-ffaudio", "result": "SKIP", "stderr": "test-ffaudio: SKIP (ffaudio plugin omitted)\\n"}\n' \
 				> "$bdir/meson-logs/$logbase.json"

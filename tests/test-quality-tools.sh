@@ -1225,7 +1225,7 @@ executable(
   files('test-multi-branch.c'),
   install: false,
 )
-if get_option('aac').enabled()
+if get_option('ffaudio').enabled()
   test(
     'test-multi', test_runner,
     args: ['--', tests_build_dir / 'test-multi'],

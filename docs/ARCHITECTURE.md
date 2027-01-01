@@ -66,7 +66,7 @@ flowchart LR
 | X11 server | Owns the windows, input events, and the screen; XMMS uses Xlib for docking, raising, and iconifying |
 | ALSA | The only shipped device backend; on modern desktops it usually reaches PipeWire or PulseAudio through their ALSA plugins |
 | Filesystem | Music, skin archives, plugin `.so` files, and the `~/.xmms` state directory |
-| Network | Only Input plugins that implement streaming (mpg123, Vorbis); there is no HTTP stack in the core |
+| Network | Only Input plugins that implement streaming (`ffaudio`; legacy Vorbis is retired); there is no HTTP stack in the core |
 
 ---
 
@@ -201,7 +201,7 @@ flowchart TB
    main thread. The documented exceptions (skin reload, plugin info dialog) are
    listed in [playlist-and-streaming.md](architecture/playlist-and-streaming.md#1-playlist-entries-vs-playback).
 2. **Core never links a codec or a device library.** `xmms/` knows the vtable
-   layouts, not libmpg123, libvorbis, or libasound. All of those are resolved
+   layouts, not libavcodec, libvorbis, or libasound. All of those are resolved
    inside plugin modules at run time.
 3. **Plugins do not depend on `xmms/*.c` internals.** They include the public
    `xmms/plugin.h` and, when needed, the public `libxmms` headers, and receive
@@ -597,7 +597,7 @@ flowchart LR
     GTK["GTK4 + GLib"]
     X11["X11 + Xext"]
     Z["zlib"]
-    CODEC["codec / device libraries<br/>mpg123 · vorbis · mikmod · asound"]
+    CODEC["codec / device libraries<br/>ffmpeg · vorbis · mikmod · asound"]
     PTH["pthread"]
 
     BIN --> LIB

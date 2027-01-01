@@ -18,7 +18,10 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 
+#include <errno.h>
+#include <fcntl.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "disk_writer_naming.h"
 
@@ -92,4 +95,56 @@ gchar *disk_writer_naming_build_path(const gchar *output_dir,
 	g_free(name);
 
 	return path;
+}
+
+gchar *disk_writer_naming_indexed_path(const gchar *path, guint index)
+{
+	gsize length = path ? strlen(path) : 0;
+	const gchar *suffix = ".wav";
+	gsize suffix_length = strlen(suffix);
+
+	if (!path || index == 0)
+		return g_strdup(path);
+	if (length >= suffix_length &&
+	    g_ascii_strcasecmp(path + length - suffix_length, suffix) == 0)
+		return g_strdup_printf("%.*s-%u%s", (int) (length - suffix_length),
+				       path, index, suffix);
+	return g_strdup_printf("%s-%u", path, index);
+}
+
+FILE *disk_writer_naming_open_exclusive(const gchar *path,
+					gchar **opened_path)
+{
+	guint index = 0;
+
+	for (;;)
+	{
+		gchar *candidate = disk_writer_naming_indexed_path(path,
+								   index);
+		int fd = open(candidate, O_WRONLY | O_CREAT | O_EXCL, 0666);
+
+		if (fd >= 0)
+		{
+			FILE *file = fdopen(fd, "wb");
+
+			if (!file)
+			{
+				close(fd);
+				unlink(candidate);
+				g_free(candidate);
+				return NULL;
+			}
+			if (opened_path)
+				*opened_path = candidate;
+			else
+				g_free(candidate);
+			return file;
+		}
+		int error = errno;
+
+		g_free(candidate);
+		if (error != EEXIST)
+			return NULL;
+		index++;
+	}
 }

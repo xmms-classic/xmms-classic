@@ -260,6 +260,7 @@ static void test_malformed_and_unsupported(void)
 	g_assert_true(ok);
 	ok = g_file_set_contents(truncated, contents, MIN(length, 24), NULL);
 	g_assert_true(ok);
+	g_clear_pointer(&contents, g_free);
 	ok = g_file_get_contents(flac, &contents, &length, NULL);
 	g_assert_true(ok);
 	ok = g_file_set_contents(trunc_flac, contents, MIN(length, 24), NULL);
@@ -474,6 +475,8 @@ static void test_metadata_fields_edges(void)
 	g_free(dir);
 }
 
+void audio_tags_register_asf_tests(void);
+
 int main(int argc, char **argv)
 {
 	setlocale(LC_ALL, "C");
@@ -487,5 +490,6 @@ int main(int argc, char **argv)
 			test_unavailable_and_coverviewerxp);
 	g_test_add_func("/audio-tags/metadata-fields-edges",
 			test_metadata_fields_edges);
+	audio_tags_register_asf_tests();
 	return g_test_run();
 }

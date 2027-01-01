@@ -32,6 +32,7 @@ on:
       - 'tools/check-snap.sh'
       - 'tools/ci-apt.sh'
       - 'tools/package.sh'
+      - 'tools/package-audit.py'
       - 'tools/package-smoke.sh'
       - 'tools/source-archive.sh'
   push:
@@ -115,15 +116,22 @@ jobs:
           tools/check-release-version.sh "${version}"
           echo "VERSION=${version}" >> "$GITHUB_ENV"
 
-      - name: Ensure Meson is available in the pinned image
+      - name: Ensure Meson and FFmpeg build dependencies are available in the pinned image
         timeout-minutes: 5
         shell: bash
         run: |
           set -euo pipefail
-          if ! command -v meson >/dev/null 2>&1 || ! command -v ninja >/dev/null 2>&1; then
+          if ! command -v meson >/dev/null 2>&1 || ! command -v ninja >/dev/null 2>&1 ||
+            ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1 ||
+            ! pkg-config --exists libavformat ||
+            ! pkg-config --exists libavcodec ||
+            ! pkg-config --exists libavutil ||
+            ! pkg-config --exists libswresample ||
+            ! test -f "/usr/lib/$(dpkg-architecture -qDEB_HOST_MULTIARCH)/gio/modules/libgiognutls.so"; then
             # Pinned-image job runs as root in a container: ci-apt.sh
             # skips sudo there and still sets Acquire timeouts.
-            sh tools/ci-apt.sh install meson ninja-build
+            sh tools/ci-apt.sh install meson ninja-build ffmpeg glib-networking \
+              libavcodec-dev libavformat-dev libavutil-dev libswresample-dev
           fi
 
       - name: Build the source archive and both DEBs

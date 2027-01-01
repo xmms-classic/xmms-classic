@@ -108,28 +108,11 @@ static void check_module_pair(const char *path, const char *name,
 	g_assert_cmpuint(audio.pcm->len, ==,
 			 expected_frames * channels * sizeof(gint16));
 	g_assert_cmpuint(audio.vis->len, ==, audio.pcm->len);
-	GByteArray *ff = g_byte_array_sized_new(audio.pcm->len);
-
-	g_byte_array_append(ff, audio.pcm->data, audio.pcm->len);
 	input_harness_close();
-	if (AAC_MODULE[0])
-	{
-		g_autofree gchar *legacy_title = NULL;
-		int legacy_length = -1;
-		GByteArray *legacy = ffaudio_aac_capture(
-			AAC_MODULE, path, &legacy_title, &legacy_length,
-			channels, 48000);
-
-		g_assert_cmpstr(legacy_title, ==, "Trio - Rain");
-		g_assert_cmpint(legacy_length, ==, expected_length);
-		assert_pcm_equal(ff, legacy);
-		g_byte_array_unref(legacy);
-	}
-	g_byte_array_unref(ff);
 	g_test_message("aac harness: %s ok", name);
 }
 
-static void test_harness_both(void)
+static void test_harness(void)
 {
 	g_autoptr(AudioFixtureContext) ctx =
 		audio_fixture_context_new("ffaudio-aac-harness");
@@ -200,7 +183,7 @@ static void check_failures(const char *module, const char *path)
 	input_harness_close();
 }
 
-static void test_failures_both(void)
+static void test_failures(void)
 {
 	g_autoptr(AudioFixtureContext) ctx =
 		audio_fixture_context_new("ffaudio-aac-failures");
@@ -212,8 +195,6 @@ static void test_failures_both(void)
 					    &error);
 	g_assert_no_error(error);
 	check_failures(FFAUDIO_MODULE, path);
-	if (AAC_MODULE[0])
-		check_failures(AAC_MODULE, path);
 }
 
 static void test_transport(void)
@@ -469,8 +450,8 @@ static void test_broken_optional_tag(void)
 
 void ffaudio_register_aac_tests(void)
 {
-	g_test_add_func("/ffaudio/aac/harness-both", test_harness_both);
-	g_test_add_func("/ffaudio/aac/failures-both", test_failures_both);
+	g_test_add_func("/ffaudio/aac/harness", test_harness);
+	g_test_add_func("/ffaudio/aac/failures", test_failures);
 	g_test_add_func("/ffaudio/aac/transport", test_transport);
 	g_test_add_func("/ffaudio/aac/adts", test_adts);
 	g_test_add_func("/ffaudio/aac/trailing", test_trailing);

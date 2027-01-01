@@ -161,6 +161,10 @@ if command -v pkg-config >/dev/null 2>&1; then
 	check_pkg x11 '' libx11-dev
 	check_pkg xext '' libxext-dev
 	check_pkg zlib '' zlib1g-dev
+	check_pkg libavformat 60.16.100 libavformat-dev
+	check_pkg libavcodec 60.31.102 libavcodec-dev
+	check_pkg libavutil 58.29.100 libavutil-dev
+	check_pkg libswresample 4.12.100 libswresample-dev
 else
 	report_missing_required "pkg-config"
 	apt_required="$apt_required pkg-config"
@@ -170,13 +174,12 @@ fi
 check_optional_plugins()
 {
 	if pkg-config --exists ogg 2>/dev/null &&
-		pkg-config --atleast-version=1.0 vorbis 2>/dev/null &&
-		pkg-config --atleast-version=1.0 vorbisfile 2>/dev/null; then
+		pkg-config --atleast-version=1.0 vorbis 2>/dev/null; then
 		_vorbis_ver=$(pkg-config --modversion vorbis 2>/dev/null) || _vorbis_ver=?
-		report_ok "Ogg Vorbis input plugin: vorbis $_vorbis_ver (>= 1.0)"
+		report_ok "Vorbis comment editor: vorbis $_vorbis_ver (>= 1.0)"
 	else
 		report_missing_optional \
-			"Ogg Vorbis input plugin dev files (Ubuntu: sudo apt install libvorbis-dev)" \
+			"Vorbis comment editor dev files (Ubuntu: sudo apt install libvorbis-dev)" \
 			libvorbis-dev
 	fi
 	if pkg-config --atleast-version=3.1.5 libmikmod 2>/dev/null; then

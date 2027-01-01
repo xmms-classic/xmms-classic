@@ -45,12 +45,14 @@ void http_reset_connection(FfHttpStream *stream)
 	stream->body_remaining = -1;
 	stream->response_done = FALSE;
 	stream->clean_eof = FALSE;
+	http_icy_reset(stream);
 }
 
 void http_reset_response(FfHttpStream *stream)
 {
 	http_reset_connection(stream);
 	stream->begin = stream->end = 0;
+	stream->buffer_offset = 0;
 }
 
 gsize http_available(const FfHttpStream *stream)
@@ -60,17 +62,13 @@ gsize http_available(const FfHttpStream *stream)
 
 static void compact_buffer(FfHttpStream *stream)
 {
-	if (stream->begin == 0)
+	if (stream->begin == 0 || stream->end < stream->capacity)
 		return;
-	if (stream->begin == stream->end)
-		stream->begin = stream->end = 0;
-	else if (stream->end == stream->capacity)
-	{
-		memmove(stream->buffer, stream->buffer + stream->begin,
-			stream->end - stream->begin);
-		stream->end -= stream->begin;
-		stream->begin = 0;
-	}
+	stream->buffer_offset += stream->begin;
+	memmove(stream->buffer, stream->buffer + stream->begin,
+		stream->end - stream->begin);
+	stream->end -= stream->begin;
+	stream->begin = 0;
 }
 
 gsize http_buffer_space(FfHttpStream *stream)
@@ -187,6 +185,35 @@ static int open_response(FfHttpStream *stream, gint64 deadline,
 	}
 }
 
+static int stream_reconnect(FfHttpStream *stream)
+{
+	int ret = AVERROR(EIO);
+
+	if (!stream->icy_seen)
+		return ret;
+	while (stream->reconnect_attempts < HTTP_RECONNECT_LIMIT)
+	{
+		if (ff_interrupted(stream->base.cancel))
+			return AVERROR_EXIT;
+		stream->reconnect_attempts++;
+		http_reset_response(stream);
+		stream->error = 0;
+		gint64 deadline = g_get_monotonic_time() +
+			http_timeout_us(stream);
+
+		ret = open_response(stream, deadline, 0, FALSE);
+		if (ret == 0)
+		{
+			/* A reconnected stream starts a new body at position 0. */
+			stream->save_offset = stream->position;
+			return ret;
+		}
+		if (ret == AVERROR_EXIT)
+			return ret;
+	}
+	return ret;
+}
+
 int ff_http_stream_open(const char *url, const FfHttpOptions *options,
 			FfCancel *cancel, FfHttpStream **out)
 {
@@ -215,6 +242,7 @@ int ff_http_stream_open(const char *url, const FfHttpOptions *options,
 
 	stream->base.cancel = cancel;
 	stream->base.remaining = FF_DEFAULT_PROBE_LIMIT;
+	stream->save_fd = -1;
 	copy_options(stream, options);
 	stream->url = g_strdup(url);
 	gint buffer_kb = options->buffer_kb > 0 ? options->buffer_kb : 128;
@@ -225,11 +253,14 @@ int ff_http_stream_open(const char *url, const FfHttpOptions *options,
 	gint percent = CLAMP(options->prebuffer_percent, 0, 100);
 
 	stream->prebuffer = (stream->capacity * (gsize) percent) / 100;
+	if (options->save_dir && *options->save_dir)
+		http_save_open(stream, options->save_dir);
 	gint64 deadline = g_get_monotonic_time() + http_timeout_us(stream);
 	int ret = open_response(stream, deadline, 0, TRUE);
 
 	if (ret < 0)
 	{
+		http_save_close(stream, TRUE);
 		stream->error = ret;
 		ff_http_stream_destroy(stream);
 		return ret;
@@ -242,55 +273,100 @@ int ff_http_stream_read(FfHttpStream *stream, guint8 *buffer, int size)
 {
 	if (!stream || !buffer || size <= 0)
 		return AVERROR(EINVAL);
-	if (ff_interrupted(stream->base.cancel))
-		return AVERROR_EXIT;
-	if (stream->error < 0)
-		return stream->error;
-	if (stream->base.remaining == 0)
-		return 0;
-	if (stream->base.remaining > 0 && (gint64) size > stream->base.remaining)
-		size = (int) stream->base.remaining;
-	if (http_available(stream) == 0 && !stream->response_done &&
-	    !stream->clean_eof)
+	for (;;)
 	{
-		gint64 deadline = g_get_monotonic_time() + http_timeout_us(stream);
-
-		while (http_available(stream) == 0 && !stream->response_done &&
-		       !stream->clean_eof)
+		if (ff_interrupted(stream->base.cancel))
+			return AVERROR_EXIT;
+		if (stream->error < 0)
+			return stream->error;
+		if (stream->base.remaining == 0)
+			return 0;
+		if (stream->base.remaining > 0 &&
+		    (gint64) size > stream->base.remaining)
+			size = (int) stream->base.remaining;
+		if (http_available(stream) == 0 && !stream->response_done &&
+		    !stream->clean_eof)
 		{
-			gsize before = http_available(stream);
-			int ret = http_pump_body(stream, deadline);
+			gint64 deadline = g_get_monotonic_time() +
+				http_timeout_us(stream);
 
-			if (ret < 0)
+			while (http_available(stream) == 0 &&
+			       !stream->response_done && !stream->clean_eof)
 			{
+				gsize before = http_available(stream);
+				int ret = http_pump_body(stream, deadline);
+
+				if (ret < 0)
+				{
+					if (stream->icy_seen &&
+					    stream->reconnect_attempts <
+						HTTP_RECONNECT_LIMIT)
+					{
+						ret = stream_reconnect(stream);
+						if (ret == 0)
+						{
+							deadline = g_get_monotonic_time() +
+								http_timeout_us(stream);
+							continue;
+						}
+					}
+					stream->error = ret;
+					return ret;
+				}
+				if (http_available(stream) == before &&
+				    http_buffer_space(stream) == 0)
+					break;
+			}
+		}
+		if (http_available(stream) == 0)
+		{
+			if (stream->icy_seen && stream->clean_eof &&
+			    stream->reconnect_attempts < HTTP_RECONNECT_LIMIT)
+			{
+				int ret = stream_reconnect(stream);
+
+				if (ret == 0)
+					continue;
 				stream->error = ret;
 				return ret;
 			}
-			if (http_available(stream) == before &&
-			    http_buffer_space(stream) == 0)
-				break;
+			if (stream->error < 0)
+				return stream->error;
+			return stream->response_done || stream->clean_eof ?
+				0 : AVERROR(EIO);
 		}
-	}
-	if (http_available(stream) == 0)
-	{
-		if (stream->error < 0)
-			return stream->error;
-		return stream->response_done || stream->clean_eof ? 0 :
-			AVERROR(EIO);
-	}
-	int count = (int) MIN((gsize) size, http_available(stream));
+		int count = (int) MIN((gsize) size,
+				      http_available(stream));
 
-	memcpy(buffer, stream->buffer + stream->begin, (gsize) count);
-	stream->begin += (gsize) count;
-	stream->position += count;
-	if (stream->base.remaining > 0)
-		stream->base.remaining -= count;
-	return count;
+		gint64 position = stream->position;
+
+		memcpy(buffer, stream->buffer + stream->begin, (gsize) count);
+		stream->begin += (gsize) count;
+		stream->position += count;
+		if (stream->base.remaining > 0)
+			stream->base.remaining -= count;
+		if (stream->save_fd >= 0)
+		{
+			gint64 end = position + count;
+
+			if (position > stream->save_offset)
+				stream->save_offset = position;
+			if (end > stream->save_offset)
+			{
+				gint64 skip = stream->save_offset - position;
+
+				http_save_audio(stream, buffer + skip,
+						(gsize)(count - skip));
+				stream->save_offset = end;
+			}
+		}
+		return count;
+	}
 }
 
 gint64 ff_http_stream_size(FfHttpStream *stream)
 {
-	if (!stream)
+	if (!stream || stream->icy_seen)
 		return -1;
 	return stream->total_length >= 0 ? stream->total_length : -1;
 }
@@ -334,6 +410,17 @@ int64_t ff_http_stream_seek(FfHttpStream *stream, int64_t offset, int whence)
 		return AVERROR(EINVAL);
 	if (target == stream->position)
 		return target;
+	if ((stream->icy_seen || stream->total_length < 0) &&
+	    target != 0 && target >= stream->position)
+		return AVERROR(ENOSYS);
+	if (target >= stream->buffer_offset &&
+	    target <= stream->buffer_offset + (gint64) stream->end)
+	{
+		stream->begin = (gsize) (target - stream->buffer_offset);
+		stream->position = target;
+		stream->error = 0;
+		return target;
+	}
 	gint64 deadline = g_get_monotonic_time() + http_timeout_us(stream);
 
 	http_reset_response(stream);
@@ -358,7 +445,9 @@ void ff_http_stream_destroy(FfHttpStream *stream)
 	if (!stream)
 		return;
 	http_reset_connection(stream);
+	http_save_close(stream, FALSE);
 	free_options(stream);
+	g_free(stream->icy_title);
 	g_free(stream->url);
 	g_free(stream->buffer);
 	g_free(stream->header);

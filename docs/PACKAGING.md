@@ -26,18 +26,27 @@ project root for isolated tests.
 amd64 it builds directly. On other hosts it runs in the digest-pinned
 `ci-noble` Ubuntu 24.04 amd64 image through `podman` or `docker`; override the
 image with `XMMS_DEB_IMAGE`, and set `XMMS_DEB_IN_CONTAINER=1` when the caller
-is already inside that environment. If a pinned image predates the Meson
-build dependency, the local recipe derives and caches a local image with
-Meson and Ninja before the offline container run.
+is already inside that environment. If a pinned image predates Meson, Ninja or
+the FFmpeg development packages, the local recipe derives and caches a local
+image with those build dependencies before the offline container run.
 
 `packaging/debian/rules` configures with Meson (`--buildtype=plain`,
-`--wrap-mode=nodownload`, `-Dgtk-mcp=disabled`) so Debian's compiler flags and
-multiarch library paths apply. The package build keeps the Debian multiarch
-library paths (`/usr/lib/x86_64-linux-gnu` on amd64), runs `lintian`, and checks
-the package payload with `dpkg-deb -c`. It installs both packages into an
-isolated `dpkg` root, runs `tools/package-smoke.sh` checks for playback,
-discovery, helpers, and `cvr-default` headless under `xvfb-run` with a null ALSA
-default output, builds a small external plugin against the installed headers,
+`--wrap-mode=nodownload`, `-Dgtk-mcp=disabled`, `-Dffaudio=enabled`; standard
+builds require FFmpeg by default) so Debian's compiler flags and multiarch
+library paths apply. The package links the distribution FFmpeg shared libraries from
+`libavformat`, `libavcodec`, `libavutil` and `libswresample` (declared in
+`Build-Depends`, recorded in the runtime `Depends` through `dpkg-shlibdeps`);
+the player and CoverViewerXP still do not link FFmpeg directly. Debian builds
+declare and check `glib-networking` so the full `dh_auto_test` run has the GIO
+TLS backend required by the loopback HTTPS tests instead of failing with
+`GDummyTlsBackend`. The package build keeps the Debian multiarch library paths
+(`/usr/lib/x86_64-linux-gnu` on amd64), runs `lintian`, and checks the package
+payload with `dpkg-deb -c`. It
+installs both packages into an isolated `dpkg` root, runs
+`tools/package-smoke.sh` checks for playback, discovery, helpers, `cvr-default`,
+`ffaudio`, `eq` and `legacy-plugin` headless under `xvfb-run` with a
+file-backed ALSA output and null slave, builds a small external plugin against
+the installed headers,
 `xmms-config`, `xmms-classic.pc`, and `libxmms`, then verifies removal while
 preserving an unrelated file.
 
@@ -63,9 +72,15 @@ patterns only, so a local note or another unrelated file in `dist/` survives
 `just package-clean`.
 
 `just package appimage` creates a clean source archive, builds the portable
-AppImage with `-Dportable=true` into `dist/appimage/`, writes
-`dist/checksums/appimage-SHA256SUMS`, runs `tools/check-appimage.sh` against the
-artifact, and saves the checker output in `dist/reports/appimage-report.txt`.
+AppImage with `-Dportable=true -Dffaudio=enabled` into
+`dist/appimage/`, writes `dist/checksums/appimage-SHA256SUMS`, runs
+`tools/check-appimage.sh` against the artifact, and saves the checker output in
+`dist/reports/appimage-report.txt`. The build image installs the Ubuntu 24.04
+FFmpeg development libraries and the AppImage bundles the resulting
+distribution shared libraries (`libavformat.so.60`, `libavcodec.so.60`,
+`libavutil.so.58` and `libswresample.so.4`) plus their runtime dependencies.
+It stages the project copyright and the distro copyright notices for the
+bundled packages under `usr/share/doc/`.
 AppRun keeps explicit `XMMS_PLUGIN_DIR`, `XMMS_DATA_DIR`, and `XMMS_LOCALE_DIR`
 overrides and relocates the ALSA configuration when the image path contains
 spaces. The build runs on Ubuntu 24.04 or inside an Ubuntu 24.04 podman or
@@ -76,12 +91,16 @@ docker container elsewhere.
 `tools/check-snap.sh` against the artifact, and saves the checker output in
 `dist/reports/snap-report.txt`. `tools/check-snap.sh` defaults to
 `dist/snap/`. The Snap recipe configures a staged `/usr` portable Meson build
-(`--libdir=lib -Dportable=true`) and installs it directly into
-`$CRAFT_PART_INSTALL`, with no compiled snap mount prefix. The checker verifies
-the squashfs metadata, strict confinement, plugins, assets, helpers, portable
-paths, playback, and staged removal, and it cleans its temporary extraction.
-Installing and removing the snap itself requires root and remains a user-run
-sideload check.
+(`--libdir=lib -Dportable=true -Dffaudio=enabled`), stages the
+Ubuntu 24.04 `libavformat60`, `libavcodec60`, `libavutil58` and
+`libswresample4` shared-library packages plus `libogg0` and `libvorbis0a`
+for the Vorbis comment editor (not `libvorbisfile3`), stages the project and
+staged-package copyright notices under `usr/share/doc/`, and installs directly
+into `$CRAFT_PART_INSTALL`, with no compiled snap mount prefix. The checker verifies
+the squashfs metadata, strict confinement, plugins, staged FFmpeg libraries,
+assets, helpers, portable paths, playback, equalizer and legacy-plugin smoke
+checks, and staged removal; it cleans its temporary extraction. Installing and
+removing the snap itself requires root and remains a user-run sideload check.
 
 ## Real audio hardware validation
 
@@ -98,9 +117,9 @@ is never part of CI and never plays sound automatically. See
 
 | Format | Required commands |
 | --- | --- |
-| `deb` | `cc`, `dpkg`, `dpkg-architecture`, `dpkg-buildpackage`, `dpkg-deb`, `dpkg-query`, `ldd`, `lintian`, `meson`, `ninja`, `pkg-config`, `readelf`, `tar`, `timeout`, `xvfb-run`; `podman` or `docker` outside Ubuntu 24.04 amd64 unless `XMMS_DEB_IN_CONTAINER=1` |
-| `appimage` | `file`, `ldd`, `meson`, `ninja`, `pkg-config`, `sha256sum`, `tar`, `unzip`; `curl` or `wget` unless `APPIMAGETOOL` is set; `podman` or `docker` outside Ubuntu 24.04 unless `XMMS_APPIMAGE_IN_CONTAINER=1`; `xvfb-run` unless `DISPLAY` is set |
-| `snap` | `snapcraft`, `sha256sum`, `unsquashfs`, `xvfb-run` |
+| `deb` | `cc`, `dpkg`, `dpkg-architecture`, `dpkg-buildpackage`, `dpkg-deb`, `dpkg-query`, `ldd`, `lintian`, `meson`, `ninja`, `pkg-config`, `python3`, `readelf`, `tar`, `timeout`, `unzip`, `xvfb-run`; `podman` or `docker` outside Ubuntu 24.04 amd64 unless `XMMS_DEB_IN_CONTAINER=1` |
+| `appimage` | `file`, `ldd`, `meson`, `ninja`, `pkg-config`, `python3`, `readelf`, `sha256sum`, `tar`, `unzip`; `curl` or `wget` unless `APPIMAGETOOL` is set; `podman` or `docker` outside Ubuntu 24.04 unless `XMMS_APPIMAGE_IN_CONTAINER=1`; `xvfb-run` unless `DISPLAY` is set |
+| `snap` | `snapcraft`, `python3`, `readelf`, `sha256sum`, `unsquashfs`, `unzip`, `xvfb-run` |
 
 Missing tools are reported together with apt or Snap install commands, and the
 command exits nonzero without installing anything.
@@ -132,7 +151,7 @@ a staged or extracted package root:
 
 ```sh
 tools/package-smoke.sh --version "$VERSION" STAGE
-tools/package-smoke.sh --checks playback,discovery,helpers,skin,cvr-default STAGE
+tools/package-smoke.sh --checks playback,discovery,helpers,skin,cvr-default,ffaudio,eq,legacy-plugin STAGE
 tools/package-smoke.sh removal --keep PATH STAGE -- COMMAND [ARG...]
 ```
 
@@ -142,13 +161,14 @@ with isolated `HOME`, `TMPDIR`, `XDG_RUNTIME_DIR`, and `XMMS_USER_DIR`, and
 points `XMMS_PLUGIN_DIR`, `XMMS_DATA_DIR`, and `XMMS_LOCALE_DIR` at the staged
 paths when present. GUI checks prefer `xvfb-run -a` over an ambient display.
 
-- `playback` generates a small WAV fixture and starts the staged launcher with
-  it on a fresh `xvfb-run -a` display and a null ALSA default output, for a
-  bounded window. It never uses the caller's display or sound card. The
-  launcher must stay alive for that window. Set `XMMS_SMOKE_PLAYBACK_SECS` to
-  change the default two-second window.
+- `playback` generates a small non-silent WAV fixture and starts the staged
+  launcher with it on a fresh `xvfb-run -a` display and a file-backed ALSA
+  default output with a null slave, for a bounded window. It never uses the
+  caller's display or sound card. The launcher must stay alive for that window
+  and write non-empty decoded PCM to the capture file. Set
+  `XMMS_SMOKE_PLAYBACK_SECS` to change the default two-second window.
 - `discovery` checks the staged `libxmms.so.1`, plugin categories (including
-  `General/libcoverviewerxp.so`), CoverViewerXP data (`empty_cover.jpg`,
+  `Input/libffaudio.so` and `General/libcoverviewerxp.so`), CoverViewerXP data (`empty_cover.jpg`,
   `lyrics_yes.png`, and `lyrics_no.png`), and translation catalog layout.
 - `cvr-default` launches the staged package with an isolated user directory on
   a headless display and checks that a fresh launch enables CoverViewerXP and
@@ -158,6 +178,23 @@ paths when present. GUI checks prefer `xvfb-run -a` over an ambient display.
   and `coverviewerxp_default_applied=TRUE` in the config file and checks that
   a CoverViewerXP X11 window title exists when `xwininfo` is installed. It
   does not check window positions or seams.
+- `ffaudio` checks the staged `Input/libffaudio.so` retains both
+  `get_iplugin_info` and `get_iplugin_eq_db_v1` exports, the retired
+  `Input/libaac.so`, `Input/libwav.so`, `Input/libmpg123.so` and
+  `Input/libvorbis.so` plugins are absent, `libffaudio.so` links all four
+  FFmpeg shared libraries, and its dynamic dependencies resolve in the stage
+  environment.
+- `eq` runs the staged launcher offline against a generated WAV fixture with
+  `equalizer_active=FALSE` (bypassed) and `equalizer_active=TRUE` with a
+  nonzero preamp and bands (`equalizer_gain_format=db-v1`). Each mode gets a
+  separate `XMMS_USER_DIR`, `XDG_CONFIG_HOME`, and Snap profile tree and its
+  own PCM capture; playback must stay alive, write decoded PCM, and produce
+  different bypassed and enabled output.
+- `legacy-plugin` extracts the preserved `docs/inventory/legacy-plugin/`
+  `libtonegen.so` into a temporary plugin tree, verifies its
+  `get_iplugin_info` export, and launches the staged player with `tone://440`
+  against a file-backed ALSA output so the legacy input plugin must initialize
+  and write decoded tone PCM beside the current modules.
 - `helpers` checks `xmms-classic --version`, `wmxmms --version`, the
   `xmms-prefs` and `xmms-vis` help exits, and `xmms-config --version` when that
   development helper is present.
@@ -170,16 +207,68 @@ paths when present. GUI checks prefer `xvfb-run -a` over an ambient display.
   gone while the path passed to `--keep` survives.
 
 The Debian package build uses the playback, discovery, helper, default
-CoverViewerXP (`cvr-default`), and removal checks against its isolated
-installation. The AppImage checker extracts the
+CoverViewerXP (`cvr-default`), `ffaudio`, `eq`, `legacy-plugin`, and removal
+checks against its isolated installation. The AppImage checker extracts the
 artifact into a relocated path with spaces, runs these smoke checks, and
-verifies through `/proc` maps that the relocated `AppRun` and the portable
-binary load bundled libraries and plugins from the AppImage rather than the
-host. The Snap checker extracts the packed squashfs, rewrites its staged caches
-and drops staged glibc only in the throwaway extraction, runs the smoke checks
-(including `cvr-default` when `xvfb-run` is available) under `xvfb-run` with
-the host display unset, and verifies staged removal. The
-smoke helper prints `ok -`/`not ok -` lines and exits nonzero on failures.
+verifies through `/proc` maps that the relocated `AppRun`, the portable binary
+and the FFmpeg shared libraries load from the AppImage rather than the host.
+The Snap checker extracts the packed squashfs, rewrites its staged caches and
+drops staged glibc only in the throwaway extraction, runs the smoke checks
+(including `cvr-default`, `eq`, and `legacy-plugin` when `xvfb-run` is
+available) under `xvfb-run` with the host display unset, and verifies staged
+removal. The smoke helper prints `ok -`/`not ok -` lines and exits nonzero on
+failures. The Snap launcher defaults `ALSA_CONFIG_PATH`, `XMMS_USER_DIR`, and
+`XDG_CONFIG_HOME` to its confined paths but preserves caller overrides, so the
+staged smoke checks keep their isolated profile and PCM capture instead of
+sharing Snap state. `tools/verify-staged-radio.py` likewise requires loopback
+stations to return decoded non-empty PCM through its file-backed ALSA output,
+not only request count and process survival.
+
+## ffaudio package audit
+
+`tools/package-audit.py` inspects the actual built or staged payload and writes
+a JSON report to `dist/reports/<format>-report.json` from `just package`.
+It records the staged `Input/libffaudio.so` exports and checks that the
+retired `Input/libaac.so`, `Input/libwav.so`, `Input/libmpg123.so` and
+`Input/libvorbis.so` are absent, along with the four direct FFmpeg
+shared-library dependencies, the embedded Ubuntu package note versions,
+installed size and artifact size, runtime package `Depends` for DEBs,
+compressed Snap size, actual demuxer and decoder availability loaded through
+the staged `libavformat`/`libavcodec` (not inferred from the source policy),
+and the license, source and update obligations for the project, the imported
+Audacious ffaudio core, GPL-2.0-or-later FFmpeg shared libraries and the
+bundled runtime packages. The audit resolves license files from the staged or
+extracted root by default; `--copyright-root` explicitly overrides that for
+special audits. It requires the staged `usr/share/doc/xmms-classic/copyright`
+notice and a staged copyright file for each bundled package with staged
+metadata, and requires every linked FFmpeg SONAME (`libavcodec`,
+`libavformat`, `libavutil`, `libswresample`) to resolve to an inspected
+library. Additional FFmpeg libraries resolved transitively through those
+direct dependencies are inspected too.
+Unresolved or unavailable dependencies stay in the JSON report and fail the
+audit, as do incomplete discovery, license gaps, missing staged notices,
+a missing or unparseable embedded FFmpeg configure configuration in
+any resolved FFmpeg library, or an FFmpeg build with `--enable-nonfree`
+anywhere in that full configure configuration regardless of option order. It
+never reports a pass with a null codec matrix: an unresolved codec probe fails
+the audit, or with `--allow-unavailable-codec-probe` records a top-level
+`partial` status with the reason and exits nonzero; incomplete dependency or
+configuration evidence still fails rather than becoming partial or passed. `just package deb` runs the DEB audit in the
+matching Ubuntu 24.04 amd64 environment (and fails with an actionable message
+when that environment is unavailable) rather than allowing an unavailable
+host probe.
+
+Package updates follow the artifact channel: DEBs update through the
+Ubuntu/Debian repository and FFmpeg receives distro security updates as a
+shared library dependency; the AppImage is replaced from a new GitHub Release
+and rebuilt against Ubuntu 24.04 FFmpeg packages; the strict snap refreshes
+through the Snap Store channel with a new revision staging Ubuntu 24.04
+libraries. The source obligations stay GPL-2.0-or-later for XMMS Classic,
+GPL-2.0-or-later for the unmodified Audacious `ffaudio-core.c`/header, and
+GPL-2.0-or-later for the Ubuntu/Debian FFmpeg libraries (upstream LGPL-2.1+
+parts included). `tests/test-package-ffaudio.sh` pins the recipe surfaces,
+smoke checks and audit behavior with a synthetic stage; the measured package
+evidence lives in `docs/measurements/2026-12-31-ffaudio-packages.md`.
 
 ## Pre-tag rehearsal and recipe contracts
 

@@ -5,6 +5,7 @@
 #include <string.h>
 #include "input-harness.h"
 #include "bench-input-report.h"
+#include "bench-input-eq.h"
 
 typedef enum
 {
@@ -197,11 +198,6 @@ static gboolean wait_flag(gboolean *flag, int timeout_ms)
 	return ok;
 }
 
-static void bench_info_text(char *text)
-{
-	(void) text;
-}
-
 static void install_output(InputPlugin *plugin, InputCapture *capture, Mode mode)
 {
 	run.capture = capture;
@@ -222,7 +218,8 @@ int main(int argc, char **argv)
 	int paced_ms = 2000, seek_sec = 10, stall_ms = 250;
 	int timeout_ms = 5000, wait_end_ms = 30000;
 	int expected_rate = 0, expected_channels = 0, expected_ms = 0;
-	int duration_tol_ms = 0, require_exact = 0, eq = 0;
+	int duration_tol_ms = 0, require_exact = 0;
+	BenchEq eq;
 	InputCapture capture = { 0 };
 	InputPlugin *plugin;
 	gchar *ref_data = NULL;
@@ -233,13 +230,16 @@ int main(int argc, char **argv)
 	gdouble stop_ms = 0, seek_call_ms = 0, seek_first_ms = -1;
 	double first_pcm_ms = 0, eof_ms = 0, total_ms, claim_ms = 0;
 	double play_call_ms, paced_deadline;
-	int eof_status = -99, claimed = FALSE, eq_applied = FALSE;
+	int eof_status = -99, claimed = FALSE;
 	int seek_position = 0, status_ok = 1;
 	gboolean first_ok = TRUE, seek_ok = FALSE;
 	GByteArray *seek_data = NULL;
 
+	bench_eq_init(&eq);
 	for (int i = 1; i < argc; i++)
 	{
+		if (bench_eq_option(&eq, argc, argv, &i))
+			continue;
 		const char *a = argv[i];
 		if (!strcmp(a, "--module") && i + 1 < argc)
 			module = argv[++i];
@@ -287,8 +287,6 @@ int main(int argc, char **argv)
 			duration_tol_ms = atoi(argv[++i]);
 		else if (!strcmp(a, "--require-exact"))
 			require_exact = 1;
-		else if (!strcmp(a, "--eq"))
-			eq = 1;
 		else
 			g_error("Unknown argument: %s", a);
 	}
@@ -302,6 +300,7 @@ int main(int argc, char **argv)
 	run.sink_capacity = 65536;
 	run.seek_first_data = NULL;
 	plugin = input_harness_open(module, &capture);
+	input_harness_set_check_vis(&capture, FALSE);
 	plugin->set_info_text = bench_info_text;
 	install_output(plugin, &capture, mode);
 
@@ -309,20 +308,32 @@ int main(int argc, char **argv)
 	claimed = plugin->is_our_file ? plugin->is_our_file((char *) file) : FALSE;
 	claim_ms = elapsed_ms(claim_start);
 
+	if (eq.enabled && eq.before_play)
+		bench_eq_apply(plugin, module, &eq);
 	play_start = g_get_monotonic_time();
 	plugin->play_file((char *) file);
 	play_call_ms = elapsed_ms(play_start);
-	if (eq && plugin->set_eq)
+	if (eq.enabled && !bench_eq_apply(plugin, module, &eq))
 	{
-		float bands[10] = { 6, 4, 2, 0, -2, -2, 0, 2, 4, 6 };
-		plugin->set_eq(TRUE, 0.0f, bands);
-		eq_applied = TRUE;
+		error = g_strdup("Equalizer interface unavailable");
+		status_ok = 0;
 	}
 
 	if (mode == MODE_NET_STARTUP || mode == MODE_NET_STALL)
 	{
 		if (mode == MODE_NET_STARTUP)
-			first_ok = wait_flag(&run.first_seen, timeout_ms);
+		{
+			gint64 deadline = g_get_monotonic_time() +
+				(gint64) timeout_ms * 1000;
+			while (!wait_flag(&run.first_seen, 0) &&
+			       g_get_monotonic_time() < deadline)
+			{
+				if (plugin->get_time)
+					plugin->get_time();
+				g_usleep(1000);
+			}
+			first_ok = wait_flag(&run.first_seen, 0);
+		}
 		else
 			g_usleep((gulong) stall_ms * 1000);
 		if (!first_ok)
@@ -415,6 +426,7 @@ int main(int argc, char **argv)
 	run.stopping = TRUE;
 	g_cond_broadcast(&run.cond);
 	g_mutex_unlock(&run.lock);
+	bench_eq_finish(plugin, module, &eq);
 	stop_start = g_get_monotonic_time();
 	if (plugin->stop)
 		plugin->stop();
@@ -460,7 +472,11 @@ int main(int argc, char **argv)
 		.title = capture.title, .error = error, .json_path = json_out,
 		.capture = &capture, .ref_data = (const guchar *) ref_data,
 		.ref_len = ref_len, .seek_data = seek_data,
-		.processing_enabled = eq, .eq_applied = eq_applied,
+		.eq_interface = eq.interface, .eq_curve = eq.curve,
+		.eq_units = eq.units, .eq_preamp = eq.preamp,
+		.eq_bands = eq.bands, .eq_band_hz = eq.band_hz,
+		.eq_enabled = eq.enabled, .eq_band_hz_valid = eq.band_hz_valid,
+		.processing_enabled = eq.enabled, .eq_applied = eq.applied,
 		.claimed = claimed, .ok = status_ok, .seek_first_pcm_seen = seek_ok,
 		.require_exact = require_exact, .expected_rate = expected_rate,
 		.expected_channels = expected_channels, .expected_ms = expected_ms,

@@ -2,6 +2,7 @@
 #include <unistd.h>
 #include "audio-fixture.h"
 #include "input-harness.h"
+#include "input-prebuffer-fixture.h"
 #include "test-ffaudio-fixture.h"
 
 static void check_playback(guint channels)
@@ -155,7 +156,8 @@ static void test_formats(void)
 	{
 		const FfAudioFixtureFormat *format = &ffaudio_fixture_formats[i];
 
-		if (!g_strcmp0(format->demuxer, "wav"))
+		if (!g_strcmp0(format->demuxer, "wav") &&
+		    g_str_has_prefix(format->codec, "pcm_"))
 			check_format(format);
 	}
 }
@@ -363,6 +365,37 @@ static void test_drain_controls(void)
 	input_harness_close();
 }
 
+static void check_prebuffer_eof(guint frames)
+{
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffaudio-prebuffer-eof");
+	GError *error = NULL;
+
+	audio_fixture_begin_case(ctx, "short");
+	g_autofree gchar *path = ffaudio_fixture_encode_clip(
+		ctx, frames, 1, "short.wav", NULL, &error);
+	InputCapture audio;
+	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
+	InputPrebuffer prebuffer;
+
+	g_assert_no_error(error);
+	input_harness_set_output_clock(&audio, 0);
+	input_harness_set_written_clock(&audio, 100);
+	input_prebuffer_install(&prebuffer, plugin->output, 32768);
+	plugin->play_file(path);
+	g_assert_cmpint(input_harness_wait_end(), ==, -1);
+	g_assert_cmpuint(audio.pcm->len, ==, frames * 2);
+	input_prebuffer_restore(&prebuffer);
+	plugin->stop();
+	input_harness_close();
+}
+
+static void test_prebuffer_release_eof(void)
+{
+	check_prebuffer_eof(8192);
+	check_prebuffer_eof(16384);
+}
+
 static void test_reject(void)
 {
 	g_autoptr(AudioFixtureContext) ctx =
@@ -428,6 +461,8 @@ int main(int argc, char **argv)
 	g_test_add_func("/ffaudio/formats", test_formats);
 	g_test_add_func("/ffaudio/wrong-extension", test_wrong_extension);
 	g_test_add_func("/ffaudio/stuck-output-eof", test_stuck_output_eof);
+	g_test_add_func("/ffaudio/prebuffer-release-eof",
+			test_prebuffer_release_eof);
 	g_test_add_func("/ffaudio/drain-controls", test_drain_controls);
 	g_test_add_func("/ffaudio/output-error", test_output_error);
 	g_test_add_func("/ffaudio/cancel", test_cancel);
@@ -436,15 +471,24 @@ int main(int argc, char **argv)
 	g_test_add_func("/ffaudio/reject", test_reject);
 	ffaudio_register_edit_tests();
 	ffaudio_register_aac_tests();
+	ffaudio_register_wav_tests();
 	ffaudio_register_flac_tests();
 	ffaudio_register_mp3_tests();
 	ffaudio_register_vorbis_tests();
+	ffaudio_register_opus_tests();
+	ffaudio_register_opus_case_tests();
+	ffaudio_register_opus_effect_tests();
 	ffaudio_register_replaygain_tests();
 	ffaudio_register_replaygain_legacy_tests();
 	ffaudio_register_eq_tests();
 	ffaudio_register_eq_native_tests();
 	ffaudio_register_eq_band_tests();
+	ffaudio_register_wma_tests();
 	ffaudio_register_policy_tests();
+	ffaudio_register_format_tests();
+	ffaudio_register_seek_tests();
+	ffaudio_register_ape_tests();
 	ffaudio_register_config_tests();
+	ffaudio_register_output_tests();
 	return g_test_run();
 }

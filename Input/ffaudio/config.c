@@ -20,6 +20,7 @@ static const MigrationSource migration_sources[] = {
 	{ "http_buffer_size", "MPG123", "http_buffer_size" },
 	{ "http_prebuffer", "vorbis", "http_prebuffer" },
 	{ "http_prebuffer", "MPG123", "http_prebuffer" },
+	{ "cast_title_streaming", "MPG123", "cast_title_streaming" },
 	{ "use_proxy", "vorbis", "use_proxy" },
 	{ "use_proxy", "MPG123", "use_proxy" },
 	{ "proxy_host", "vorbis", "proxy_host" },
@@ -40,6 +41,7 @@ static const MigrationSource migration_sources[] = {
 	{ "tag_override", "MPG123", "title_override" },
 	{ "tag_format", "vorbis", "tag_format" },
 	{ "tag_format", "MPG123", "id3_format" },
+	{ "disable_id3v2", "MPG123", "disable_id3v2" },
 };
 
 void ff_audio_config_init(FfAudioConfig *config)
@@ -48,6 +50,7 @@ void ff_audio_config_init(FfAudioConfig *config)
 	config->replaygain_mode = FFAUDIO_REPLAYGAIN_TRACK;
 	config->http_buffer_size = 128;
 	config->http_prebuffer = 25;
+	config->cast_title_streaming = TRUE;
 	config->proxy_host = g_strdup("localhost");
 	config->proxy_port = 8080;
 	config->save_http_path = g_strdup(g_get_home_dir());
@@ -82,9 +85,8 @@ static void migrate_sources(ConfigFile *cfg)
 	InputConfigUpdate update;
 	GHashTable *pending;
 	gboolean saw_legacy = FALSE;
+	gboolean migrated = has_key(cfg, migration_marker_key);
 
-	if (has_key(cfg, migration_marker_key))
-		return;
 	pending = g_hash_table_new(g_str_hash, g_str_equal);
 	input_config_update_init(&update);
 	for (gsize i = 0; i < G_N_ELEMENTS(migration_sources); i++)
@@ -92,6 +94,10 @@ static void migrate_sources(ConfigFile *cfg)
 		const MigrationSource *source = &migration_sources[i];
 		gchar *value = NULL;
 
+		if (migrated &&
+		    g_strcmp0(source->key, "disable_id3v2") != 0 &&
+		    g_strcmp0(source->key, "cast_title_streaming") != 0)
+			continue;
 		if (!xmms_cfg_read_string(cfg, (gchar *) source->section,
 					  (gchar *) source->legacy_key, &value))
 			continue;
@@ -108,7 +114,7 @@ static void migrate_sources(ConfigFile *cfg)
 		g_hash_table_add(pending, (gpointer) source->key);
 		g_free(value);
 	}
-	if (saw_legacy)
+	if (saw_legacy && !migrated)
 		input_config_update_set_bool(&update, FFAUDIO_CONFIG_SECTION,
 					     migration_marker_key, TRUE);
 	input_config_update_apply(&update);
@@ -151,6 +157,9 @@ void ff_audio_config_load(FfAudioConfig *config)
 			  &config->http_buffer_size);
 	xmms_cfg_read_int(cfg, FFAUDIO_CONFIG_SECTION, "http_prebuffer",
 			  &config->http_prebuffer);
+	xmms_cfg_read_boolean(cfg, FFAUDIO_CONFIG_SECTION,
+			      "cast_title_streaming",
+			      &config->cast_title_streaming);
 	xmms_cfg_read_boolean(cfg, FFAUDIO_CONFIG_SECTION, "use_proxy",
 			      &config->use_proxy);
 	read_string(cfg, "proxy_host", &config->proxy_host, FALSE);
@@ -166,6 +175,8 @@ void ff_audio_config_load(FfAudioConfig *config)
 	xmms_cfg_read_boolean(cfg, FFAUDIO_CONFIG_SECTION, "tag_override",
 			      &config->tag_override);
 	read_string(cfg, "tag_format", &config->tag_format, FALSE);
+	xmms_cfg_read_boolean(cfg, FFAUDIO_CONFIG_SECTION, "disable_id3v2",
+			      &config->disable_id3v2);
 	xmms_cfg_free(cfg);
 }
 
@@ -210,6 +221,9 @@ void ff_audio_config_save(const FfAudioConfig *config)
 	input_config_update_set_int(&update, FFAUDIO_CONFIG_SECTION,
 				    "http_prebuffer", config->http_prebuffer);
 	input_config_update_set_bool(&update, FFAUDIO_CONFIG_SECTION,
+				     "cast_title_streaming",
+				     config->cast_title_streaming);
+	input_config_update_set_bool(&update, FFAUDIO_CONFIG_SECTION,
 				     "use_proxy", config->use_proxy);
 	input_config_update_set_string(&update, FFAUDIO_CONFIG_SECTION,
 				       "proxy_host",
@@ -241,6 +255,8 @@ void ff_audio_config_save(const FfAudioConfig *config)
 				       config->save_http_path : g_get_home_dir());
 	input_config_update_set_bool(&update, FFAUDIO_CONFIG_SECTION,
 				     "tag_override", config->tag_override);
+	input_config_update_set_bool(&update, FFAUDIO_CONFIG_SECTION,
+				     "disable_id3v2", config->disable_id3v2);
 	input_config_update_set_string(&update, FFAUDIO_CONFIG_SECTION,
 				       "tag_format",
 				       config->tag_format ? config->tag_format :

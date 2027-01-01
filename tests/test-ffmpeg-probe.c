@@ -1,4 +1,4 @@
-#include "Input/aac/policy.h"
+#include "Input/ffaudio/policy.h"
 #include "Input/ffmpeg/decoder.h"
 
 #include <glib/gstdio.h>
@@ -7,12 +7,12 @@
 #include <unistd.h>
 #include "audio-fixture-internal.h"
 #include "tag-fixture.h"
+void register_ffmpeg_probe_bounds_tests(void);
 
 static void reject(const char *path)
 {
 	FfInput *input = NULL;
-
-	g_assert_cmpint(ff_input_open(path, &aac_policy, NULL, &input), <, 0);
+	g_assert_cmpint(ff_input_open(path, &ffaudio_policy, NULL, &input), <, 0);
 	g_assert_null(input);
 }
 
@@ -57,7 +57,7 @@ static void check_playback(const char *path)
 	FfDecoder *decoder = NULL;
 	FfPcm pcm;
 
-	g_assert_cmpint(ff_input_open(path, &aac_policy, NULL, &input), ==, 0);
+	g_assert_cmpint(ff_input_open(path, &ffaudio_policy, NULL, &input), ==, 0);
 	AVStream *stream = input->format->streams[input->stream_index];
 
 	g_assert_cmpint(stream->codecpar->ch_layout.nb_channels, ==, 1);
@@ -75,7 +75,7 @@ static void check_playback(const char *path)
 static void check_input(const char *path, enum AVCodecID codec, gboolean adts)
 {
 	FfInput *input = NULL;
-	int ret = ff_input_open(path, &aac_policy, NULL, &input);
+	int ret = ff_input_open(path, &ffaudio_policy, NULL, &input);
 
 	if (ret < 0)
 		g_test_message("probe: %s", av_err2str(ret));
@@ -210,7 +210,7 @@ static int open_capturing_stderr(const char *path, FfInput **out,
 	int result = dup2(fd, STDERR_FILENO);
 	g_assert_cmpint(result, >=, 0);
 	close(fd);
-	int ret = ff_input_open(path, &aac_policy, NULL, out);
+	int ret = ff_input_open(path, &ffaudio_policy, NULL, out);
 	fflush(stderr);
 	result = dup2(saved, STDERR_FILENO);
 	g_assert_cmpint(result, >=, 0);
@@ -240,12 +240,12 @@ static void test_log_routing(void)
 	ff_input_close(input);
 	check_playback(missing);
 	g_test_expect_message(NULL, G_LOG_LEVEL_DEBUG, "*timescale not set*");
-	g_assert_cmpint(ff_input_open(missing, &aac_policy, NULL, &input), ==, 0);
+	g_assert_cmpint(ff_input_open(missing, &ffaudio_policy, NULL, &input), ==, 0);
 	g_test_assert_expected_messages();
 	ff_input_close(input);
 	g_test_expect_message(NULL, G_LOG_LEVEL_DEBUG,
 			      "*Invalid mdhd time scale 0*");
-	ret = ff_input_open(zero, &aac_policy, NULL, &input);
+	ret = ff_input_open(zero, &ffaudio_policy, NULL, &input);
 	g_test_assert_expected_messages();
 	g_assert_cmpint(ret, ==, 0);
 	/* missing.m4a has no mdhd and no resolvable duration; zero.m4a
@@ -268,7 +268,7 @@ static void test_timescale(void)
 	FfDecoder *decoder = NULL;
 	FfPcm pcm;
 
-	g_assert_cmpint(ff_input_open(path, &aac_policy, NULL, &input), ==, 0);
+	g_assert_cmpint(ff_input_open(path, &ffaudio_policy, NULL, &input), ==, 0);
 	AVStream *audio = input->format->streams[input->stream_index];
 
 	g_assert_cmpint(audio->time_base.num, ==, 1);
@@ -342,7 +342,7 @@ static void test_extra_policy(void)
 	audio_fixture_begin_case(ctx, "attached");
 	g_autofree gchar *art = generate_attached(ctx, "art.m4a");
 
-	g_assert_cmpint(ff_input_open(art, &aac_policy, NULL, &input), ==, 0);
+	g_assert_cmpint(ff_input_open(art, &ffaudio_policy, NULL, &input), ==, 0);
 	AVStream *selected =
 		input->format->streams[input->stream_index];
 
@@ -363,7 +363,7 @@ static void test_extra_policy(void)
 	};
 	g_assert_true(audio_fixture_run_command(mixed_argv, NULL, NULL, &error));
 	g_assert_no_error(error);
-	g_assert_cmpint(ff_input_open(mixed, &aac_policy, NULL, &input), ==, 0);
+	g_assert_cmpint(ff_input_open(mixed, &ffaudio_policy, NULL, &input), ==, 0);
 	g_assert_cmpint(input->stream_index, ==, 1);
 	g_assert_cmpint(input->format->streams[input->stream_index]->codecpar->
 			codec_id, ==, AV_CODEC_ID_AAC);
@@ -377,7 +377,6 @@ static void test_files(void)
 		audio_fixture_context_new("ffmpeg-probe");
 	FfCancel cancel = { 0 };
 	FfInput *input = NULL;
-
 	audio_fixture_begin_case(ctx, "local-only");
 	g_autofree char *dir = g_strdup(audio_fixture_case_dir(ctx));
 	g_autofree char *fifo = g_build_filename(dir, "pipe.aac", NULL);
@@ -394,7 +393,7 @@ static void test_files(void)
 	g_assert_true(ok);
 	reject(malformed);
 	ff_cancel_request(&cancel);
-	g_assert_cmpint(ff_input_open(malformed, &aac_policy, &cancel, &input), ==, AVERROR_EXIT);
+	g_assert_cmpint(ff_input_open(malformed, &ffaudio_policy, &cancel, &input), ==, AVERROR_EXIT);
 	g_assert_null(input);
 	ff_input_close(NULL);
 
@@ -403,29 +402,36 @@ static void test_files(void)
 	corrupt_audio(path);
 
 	/* With a program config element, the demuxer may report zero channels. */
+	g_clear_pointer(&path, g_free);
 	path = generate(ctx, "pce.m4a", "-c:a aac -aac_pce 1 -f ipod", "aac");
 	check_playback(path);
 
+	g_clear_pointer(&path, g_free);
 	path = generate(ctx, "song.m4a", "-c:a alac -f mp4", "alac");
 	check_input(path, AV_CODEC_ID_ALAC, FALSE);
 	corrupt_audio(path);
 
+	g_clear_pointer(&path, g_free);
 	path = generate(ctx, "tagged.aac", "-c:a aac -write_id3v2 1 -f adts", "aac");
 	int truncated = truncate(path, 64 * 1024 * 1024);
 	g_assert_cmpint(truncated, ==, 0);
 	check_input(path, AV_CODEC_ID_AAC, TRUE);
 
+	g_clear_pointer(&path, g_free);
 	path = generate(ctx, "plain.aac", "-c:a aac -f adts", "aac");
-	g_assert_cmpint(ff_input_open(path, &aac_policy, NULL, &input), ==, 0);
+	g_assert_cmpint(ff_input_open(path, &ffaudio_policy, NULL, &input), ==, 0);
 	g_assert_null(input->tags.title);
 	ff_input_close(input);
 
+	g_clear_pointer(&path, g_free);
 	path = generate(ctx, "song.mov", "-c:a aac -f mov", "aac");
 	reject(path);
 
+	g_clear_pointer(&path, g_free);
 	path = generate(ctx, "song.mkv", "-c:a aac -f matroska", "aac");
 	reject(path);
 
+	g_clear_pointer(&path, g_free);
 	path = generate(ctx, "ac3.m4a", "-c:a ac3 -f mp4", "ac3");
 	reject(path);
 
@@ -434,7 +440,7 @@ static void test_files(void)
 		AudioFixturePcm stereo = audio_fixture_tone_clip(44100, 44100, 2, 440.0);
 		GError *error = NULL;
 
-		gchar *multi = audio_fixture_encode_custom(
+		g_autofree gchar *multi = audio_fixture_encode_custom(
 			ctx, &stereo, "multi.m4a", "aac",
 			"-ac 6 -c:a aac -f mp4", NULL, &error);
 		g_assert_no_error(error);
@@ -447,7 +453,7 @@ static void test_files(void)
 		AudioFixturePcm stereo = audio_fixture_tone_clip(44100, 44100, 2, 440.0);
 		GError *error = NULL;
 
-		gchar *multi = audio_fixture_encode_custom(
+		g_autofree gchar *multi = audio_fixture_encode_custom(
 			ctx, &stereo, "multi.aac", "aac",
 			"-ac 6 -c:a aac -f adts", NULL, &error);
 		g_assert_no_error(error);
@@ -456,9 +462,11 @@ static void test_files(void)
 	}
 
 	audio_fixture_begin_case(ctx, "video");
+	g_clear_pointer(&path, g_free);
 	path = generate_video(ctx, "video.mp4");
 	reject(path);
 
+	g_clear_pointer(&path, g_free);
 	path = generate(ctx, "drm.m4a", "-c:a aac -encryption_scheme cenc-aes-ctr "
 		"-encryption_key 00112233445566778899aabbccddeeff "
 		"-encryption_kid 00112233445566778899aabbccddeeff -f mp4", "aac");
@@ -470,12 +478,12 @@ static void test_policy(void)
 	const AVInputFormat *mov = av_find_input_format("mov");
 	const AVInputFormat *adts = av_find_input_format("aac");
 
-	g_assert_true(ff_policy_accepts(&aac_policy, mov, AV_CODEC_ID_ALAC));
-	g_assert_true(ff_policy_accepts(&aac_policy, mov, AV_CODEC_ID_AAC));
-	g_assert_true(ff_policy_accepts(&aac_policy, adts, AV_CODEC_ID_AAC));
-	g_assert_false(ff_policy_accepts(&aac_policy, adts, AV_CODEC_ID_ALAC));
-	g_assert_false(ff_policy_accepts(&aac_policy, mov, AV_CODEC_ID_MP3));
-	g_assert_false(ff_policy_accepts(&aac_policy, av_find_input_format("wav"),
+	g_assert_true(ff_policy_accepts(&ffaudio_policy, mov, AV_CODEC_ID_ALAC));
+	g_assert_true(ff_policy_accepts(&ffaudio_policy, mov, AV_CODEC_ID_AAC));
+	g_assert_true(ff_policy_accepts(&ffaudio_policy, adts, AV_CODEC_ID_AAC));
+	g_assert_false(ff_policy_accepts(&ffaudio_policy, adts, AV_CODEC_ID_ALAC));
+	g_assert_false(ff_policy_accepts(&ffaudio_policy, mov, AV_CODEC_ID_MP3));
+	g_assert_false(ff_policy_accepts(&ffaudio_policy, av_find_input_format("wav"),
 					 AV_CODEC_ID_AAC));
 	test_files();
 }
@@ -487,5 +495,6 @@ int main(int argc, char **argv)
 	g_test_add_func("/ffmpeg/probe/timescale", test_timescale);
 	g_test_add_func("/ffmpeg/probe/log-routing", test_log_routing);
 	g_test_add_func("/ffmpeg/probe/extra-policy", test_extra_policy);
+	register_ffmpeg_probe_bounds_tests();
 	return g_test_run();
 }
