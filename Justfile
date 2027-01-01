@@ -32,7 +32,7 @@ clean profile="debug":
 distclean:
     @sh tools/dev-just.sh distclean
 
-# Run focused Meson tests (XMMS_PROFILE, default debug); builds on-demand artifacts and provisions the uv pytest env; no names run smoke.
+# Run focused Meson tests (XMMS_PROFILE, default debug); builds on-demand artifacts and requires the uv pytest env; no names run smoke.
 test *tests:
     @sh tools/dev-just.sh test "$@"
 
@@ -44,7 +44,7 @@ test-suite suite *args:
 test-audio-library root *args:
     @sh tools/dev-just.sh test-audio-library "$@"
 
-# Run the canonical 11-test smoke suite through the Meson build (builds on-demand artifacts; provisions uv pytest env when needed).
+# Run the canonical 11-test smoke suite through the Meson build (builds on-demand artifacts; requires the uv pytest env).
 smoke *args:
     @sh tools/dev-just.sh smoke "$@"
 

@@ -269,8 +269,9 @@ just lint                               # Cppcheck when C changed and optional c
 the bounded `--no-rebuild` run; `just build` and `just run` stay
 player-and-runtime-only. Python scenarios use the committed uv lockfile:
 `tools/provision-pytest-env.sh` creates the worktree `.venv` (use `--offline`
-once warm or `--check` to validate), and `tests/meson/run-test.sh` provisions it
-on first use. Never call a global `pytest`. `just preflight` builds
+once warm or `--check` to validate), and `tests/meson/run-test.sh` requires
+it and fails with an actionable message when missing. Never call a global
+`pytest`. `just preflight` builds
 `build/preflight/` incrementally with ffaudio enabled, runs the static guards,
 lint, the shared PR selection (36 core plus 18 fast-audio tests, including the
 pytest CLI cases), and the 10-test offline packaging contract suite, and

@@ -57,8 +57,8 @@ multiple sources apply. See `docs/RESEARCH.md`.
   test-only targets `build_by_default: false`.
 - Python scenarios are pytest cases under `tests/pytest/` run through the
   locked uv environment (`pyproject.toml`, `uv.lock`). `tools/provision-pytest-env.sh`
-  creates the worktree `.venv` (or `--offline`/`--check`); `just test` provisions
-  it on first use. Never call global `pytest` or edit `uv.lock` by hand; update
+  creates the worktree `.venv` (or `--offline`/`--check`); `just test` requires
+  the provisioned environment. Never call global `pytest` or edit `uv.lock` by hand; update
   the lock with `uv lock`. Layout, case paths, CI/nightly provisioning and
   fixtures: `docs/TESTING.md`. Native versus pytest retention and how to replace
   a native test: `docs/test-classification.md`.

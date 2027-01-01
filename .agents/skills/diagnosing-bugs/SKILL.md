@@ -38,8 +38,9 @@ theory. Prefer the cheapest XMMS Classic seam that exercises the real bug:
 
 1. Focused C/GLib test through an existing harness (`tests/input-harness.*`,
    plugin or model seam) or a black-box pytest scenario under `tests/pytest/`,
-   run with `just test <name>` (it freshens on-demand targets and provisions the
-   locked uv environment; see `docs/TESTING.md` and `docs/test-classification.md`).
+   run with `just test <name>` (it freshens on-demand targets and requires the
+   provisioned locked uv environment; see `docs/TESTING.md` and
+   `docs/test-classification.md`).
 2. A bounded reproduction using `just test-audio-output` or a fake
    `OutputPlugin` clock/backpressure/error path instead of a live sound server.
 3. Generated audio fixture test using `tests/audio-fixture.h` or the existing

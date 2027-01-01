@@ -55,8 +55,9 @@ Python scenarios live in `tests/pytest/` and run through the locked uv
 environment (`pyproject.toml`, `uv.lock`). Provision it with
 `tools/provision-pytest-env.sh` (first run may download; later
 `tools/provision-pytest-env.sh --offline` runs use the warm cache, and
-`--check` validates). `just test <name>` provisions `.venv` automatically on
-first use; never call a global `pytest` or edit `uv.lock` by hand (use
+`--check` validates). `just test <name>` requires the provisioned `.venv` and
+fails with the provision command when it is missing; never call a global
+`pytest` or edit `uv.lock` by hand (use
 `uv lock` after changing dependencies). See
 [docs/TESTING.md](docs/TESTING.md) for the pytest layout, fixtures, case paths,
 inventory entry and failure diagnostics, and

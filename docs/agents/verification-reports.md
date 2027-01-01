@@ -6,10 +6,10 @@ Keep three kinds of evidence separate in every verification report and PR body:
    For pytest scenarios record the locked uv environment and whether it was
    already provisioned, synced offline, or freshly provisioned; name `uv` and
    the test/case results. Never report a global `pytest` run as verification.
-   `just test <name>` freshens on-demand test targets and provisions `.venv`
-   through `tools/provision-pytest-env.sh`; `tools/provision-pytest-env.sh
-   --check` proves the environment is fresh. A provisioning failure is a
-   failed check, not a skip.
+   `just test <name>` freshens on-demand test targets and requires the
+   provisioned `.venv` (`tools/provision-pytest-env.sh`); `--check` proves the
+   environment is fresh. A missing or stale environment is a failed check,
+   not a skip.
 2. Skipped local tools: each tool, why it did not run, and what coverage is
    missing. A local pass with skipped tools is not complete CI coverage.
 3. Pinned CI evidence: image digest, workflow run, tested revision, job IDs and
