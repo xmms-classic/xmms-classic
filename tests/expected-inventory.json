@@ -396,6 +396,8 @@
           "test-quality-tools",
           "test-dev-just",
           "test-dev-scheduler",
+          "test-fresh-callers",
+          "test-fresh-artifacts",
           "test-runner-timeout"
         ]
       },
@@ -3127,6 +3129,19 @@
         "/font/scale-wildcard-is-null",
         "/font/scaled-playlist-font-loads-smaller"
       ]
+    },
+    "test-fresh-artifacts": {
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required"
+    },
+    "test-fresh-callers": {
+      "suites": [
+        "integration"
+      ],
+      "policy": "required"
     },
     "test-general-config": {
       "suites": [
