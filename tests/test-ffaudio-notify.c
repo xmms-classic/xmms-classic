@@ -64,9 +64,11 @@ static gchar *make_wav(const char *name, guint frames)
 		put_le16(bytes, (gint16) ((i % 97) * 100));
 		g_byte_array_append(wav, bytes, 2);
 	}
-	g_assert_cmpint(g_mkdir_with_parents(g_get_home_dir(), 0700), ==, 0);
-	g_assert_true(g_file_set_contents(path, (const gchar *) wav->data,
-					  wav->len, NULL));
+	gint mkdir_rc = g_mkdir_with_parents(g_get_home_dir(), 0700);
+	gboolean wrote = g_file_set_contents(path, (const gchar *) wav->data,
+					     wav->len, NULL);
+	g_assert_cmpint(mkdir_rc, ==, 0);
+	g_assert_true(wrote);
 	g_byte_array_unref(wav);
 	return path;
 }

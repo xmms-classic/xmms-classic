@@ -5852,13 +5852,11 @@ endif
 if have_ffaudio
   audio_output_c_args = test_common_c_args + [
     '-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"',
-    '-DFIXTURE_NOTIFY_OUTPUT="' +
-      fixture_notify_output_plugin.full_path() + '"',
+    '-DFIXTURE_NOTIFY_OUTPUT="' + fixture_notify_output_plugin.full_path() + '"',
   ]
   exe = executable(
     'test-audio-output',
-    files('test-audio-output.c', 'test-ffaudio-notify.c',
-      'input-harness.c'),
+    files('test-audio-output.c', 'test-ffaudio-notify.c', 'input-harness.c'),
     include_directories: test_include_dirs + [
       include_directories('../Output/core'),
     ],
