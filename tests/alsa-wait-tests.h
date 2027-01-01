@@ -63,8 +63,30 @@ static void test_poll_aggregate_revents_initialized(void)
 	alsa_poll_revents[1] = POLLOUT;
 	alsa_poll_revents[2] = POLLOUT;
 	output_core_wake(core);
-	g_assert_false(alsa_wait_writable(NULL, -1));
+	{
+		gboolean ready = alsa_wait_writable(NULL, -1);
+
+		g_assert_false(ready);
+	}
 	poll_fd_count = 1;
+	threshold_core_stop(&device);
+}
+
+static void test_control_wake_wins_over_device_readiness(void)
+{
+	AlsaThresholdDevice device;
+	gboolean ready;
+
+	threshold_device_init(&device, 44100, 2);
+	threshold_core_start(&device);
+	device.state = SND_PCM_STATE_RUNNING;
+	output_core_wake(core);
+	ready = alsa_wait_writable(NULL, -1);
+	g_assert_false(ready);
+	poll_revents_error_once = TRUE;
+	ready = alsa_wait_writable(NULL, -1);
+	g_assert_false(ready);
+	poll_revents_error_once = FALSE;
 	threshold_core_stop(&device);
 }
 

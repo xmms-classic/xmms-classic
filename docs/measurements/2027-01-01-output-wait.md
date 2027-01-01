@@ -19,9 +19,16 @@ pacing. For this slice `tools/measure-playback.py` accepts `--output-plugin`
 (and optional `--alsa-device`) and `tools/core-sink.c` provides a paced
 discard Output plugin linked against `Output/core`: it accepts 50 ms periods
 and retains 200 ms of simulated device buffer, paced from the monotonic clock,
-without opening an audio device. The before build compiled the same
-`core-sink.c` against the base `Output/core`; the after build linked the
-branch `Output/core`. The sink is a measurement helper, not a CI timing gate.
+without opening an audio device. Both runs used the `core-sink.c` from
+`6fb275a4`. That version declares the optional `output_core_wake_fd()`
+weakly, so it builds against the base `Output/core`, where the symbol is
+absent and the sink falls back to sleeping for the wait period. Later commits
+add output notification callbacks (`output_core_set_notify()` from
+`140515f5`) to the sink, which the base tree lacks. The base tree also has no
+`core_sink` Meson target, so the base extraction added the target below to
+`tools/meson.build`, compiling the measurement sink against the base
+`output_core.c`, `output_convert.c` and `output_pump.c`. The sink is a
+measurement helper, not a CI timing gate.
 
 ## Environment and commands
 
@@ -32,16 +39,46 @@ The host is shared and used no CPU pinning. Recorded load averages were
 after run (`4.53, 2.64, 2.02` to `2.40, 2.39, 1.98` for the before run).
 
 ```sh
-just setup debugoptimized
-just build debugoptimized
-meson compile -C build/debugoptimized core_sink
-python3 tools/measure-playback.py fixtures \
-  --dir build/playback-measure/fixtures --duration 30
+# Clean before extraction, with the measurement-time sink and a base target.
 git archive 62a1901f0d63c0cc1aa11cb1b243c216ddd266c4 |
   tar -x -C /tmp/opencode/base-4q1l2
-# configure build/debugoptimized in that tree, copy tools/core-sink.c there,
-# build the player and libxmms, then compile core_sink on demand:
-meson compile -C /tmp/opencode/base-4q1l2/build/debugoptimized core_sink
+git show 6fb275a4c6624c1639a1b88786e92c655467be95:tools/core-sink.c \
+  > /tmp/opencode/base-4q1l2/tools/core-sink.c
+cat >> /tmp/opencode/base-4q1l2/tools/meson.build <<'EOF'
+shared_module(
+  'core_sink',
+  files(
+    'core-sink.c',
+    '../Output/core/output_core.c',
+    '../Output/core/output_convert.c',
+    '../Output/core/output_pump.c',
+  ),
+  include_directories: [
+    include_directories('..'),
+    include_directories('../Output/core'),
+  ],
+  dependencies: [glib_dep, threads_dep],
+  c_args: ['-DHAVE_CONFIG_H'],
+  install: false,
+)
+EOF
+meson setup /tmp/opencode/base-4q1l2/build/debugoptimized \
+  /tmp/opencode/base-4q1l2 -Dbuildtype=debugoptimized -Dgtk-mcp=disabled
+meson compile -C /tmp/opencode/base-4q1l2/build/debugoptimized
+
+# Clean after extraction at the implementation commit.
+git archive 6fb275a4c6624c1639a1b88786e92c655467be95 |
+  tar -x -C /tmp/opencode/after-4q1l2
+meson setup /tmp/opencode/after-4q1l2/build/debugoptimized \
+  /tmp/opencode/after-4q1l2 -Dbuildtype=debugoptimized -Dgtk-mcp=disabled
+meson compile -C /tmp/opencode/after-4q1l2/build/debugoptimized
+meson compile -C /tmp/opencode/after-4q1l2/build/debugoptimized core_sink
+
+# The base tree predates --output-plugin in measure-playback.py, so run the
+# 6fb275a4 driver from the after extraction for both measurements.
+cd /tmp/opencode/after-4q1l2
+python3 tools/measure-playback.py fixtures \
+  --dir build/playback-measure/fixtures --duration 30
 python3 tools/measure-playback.py run \
   --build /tmp/opencode/base-4q1l2/build/debugoptimized \
   --fixtures build/playback-measure/fixtures \
@@ -61,12 +98,16 @@ python3 tools/measure-playback.py run \
   --trace-duration 2 --trace-reps 3
 ```
 
-The before summary records revision `62a1901f` and `dirty: true` because the
-tool ran from the feature worktree while the executed build tree was the clean
-base extraction. The after summary records `6fb275a4` with `dirty: false`.
-Each trial used the tool's private temporary home, TMPDIR, XDG directories,
-`XMMS_USER_DIR`, control socket and Xvfb display (`1440x900x24`). Tracing ran
-in separate 2-second trials.
+The before summary records revision `62a1901f` and `dirty: true`: its
+revision fields came from the base checkout where the driver ran, with the
+`6fb275a4` `tools/measure-playback.py` supplied there, while `--build` pointed
+at the clean base extraction. Both summaries record the same `driver_sha256`
+from `6fb275a4`. Running the before command from the after extraction records
+that extraction's revision instead of the base checkout's; the executed build
+and sink are unchanged. The after summary records `6fb275a4` with
+`dirty: false`. Each trial used the tool's private temporary home, TMPDIR, XDG
+directories, `XMMS_USER_DIR`, control socket and Xvfb display
+(`1440x900x24`). Tracing ran in separate 2-second trials.
 
 ## Steady-state output worker
 

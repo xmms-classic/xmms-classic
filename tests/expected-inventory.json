@@ -719,6 +719,7 @@
       "required_cases": [
         "/alsa-volume/busy-pause-recovery",
         "/alsa-volume/busy-recheck-progress",
+        "/alsa-volume/control-wake-wins-over-device-readiness",
         "/alsa-volume/disconnected-final-drain-reports-failure",
         "/alsa-volume/drain-start-clears-gone-latch",
         "/alsa-volume/dropped-device-holds-position",
