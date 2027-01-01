@@ -2,6 +2,7 @@
   "version": 1,
   "smoke": [
     "test-charset-repair",
+    "test-pytest-cli-cases",
     "test-ctrlproto",
     "test-ctrlsocket-address",
     "test-eq-state",
@@ -140,6 +141,7 @@
   "pr": {
     "core": [
       "test-charset-repair",
+      "test-pytest-cli-cases",
       "test-ctrlproto",
       "test-ctrlsocket-address",
       "test-eq-state",
@@ -630,6 +632,20 @@
         "/sample/cases/parametrized/long",
         "/sample/cases/parametrized/short",
         "/sample/cases/writes/wav"
+      ]
+    },
+    "test-pytest-cli-cases": {
+      "suites": [
+        "smoke",
+        "unit"
+      ],
+      "policy": "required",
+      "exact_cases": true,
+      "required_cases": [
+        "/cli/help/long",
+        "/cli/help/short",
+        "/cli/version/long",
+        "/cli/version/short"
       ]
     },
     "test-pytest-wiring": {
