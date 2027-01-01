@@ -38,6 +38,7 @@ void xmms_usleep(gint usec)
 #include "alsa-final-transfer-tests.h"
 #include "alsa-eof-tests.h"
 #include "alsa-loss-tests.h"
+#include "alsa-recovery-tests.h"
 
 snd_pcm_sframes_t snd_pcm_bytes_to_frames(snd_pcm_t *pcm, ssize_t bytes)
 {
@@ -419,12 +420,18 @@ int main(int argc, char **argv)
 			test_paused_drain_reports_playing);
 	g_test_add_func("/alsa-volume/stale-fallback-holds-position",
 			test_stale_fallback_holds_position);
+	g_test_add_func("/alsa-volume/stale-gone-write-reports-busy",
+			test_stale_gone_write_reports_busy);
+	g_test_add_func("/alsa-volume/stale-gone-write-reports-busy-ebadfd",
+			test_stale_gone_write_reports_busy_ebadfd);
 	g_test_add_func("/alsa-volume/paused-tail-holds-position",
 			test_paused_tail_holds_position);
 	g_test_add_func("/alsa-volume/dropped-empty-ring-reports-failure",
 			test_dropped_empty_ring_reports_failure);
 	g_test_add_func("/alsa-volume/disconnected-final-drain-reports-failure",
 			test_disconnected_final_drain_reports_failure);
+	g_test_add_func("/alsa-volume/drain-start-clears-gone-latch",
+			test_drain_start_clears_gone_latch);
 	g_test_add_func("/alsa-volume/temporary-unavailable-still-freezes",
 			test_temporary_unavailable_still_freezes);
 	g_test_add_func("/alsa-volume/terminal-error-writes-fail-promptly",

@@ -130,9 +130,56 @@ static void test_stale_final_sample_clamps(void)
 	output_core_destroy(sr.core);
 }
 
+/* A write that reports backpressure is not a failure: the pump keeps
+   the bytes queued and retries through wait_writable. */
+typedef struct
+{
+	int calls;
+} BusySink;
+
+static int busy_sink_write(void *ctx, const char *buf, int len)
+{
+	(void) buf;
+	return ((BusySink *) ctx)->calls++ ? len : OUTPUT_CORE_WRITE_BUSY;
+}
+
+static const OutputCoreOps busy_ops = {
+	.write_chunk = busy_sink_write,
+};
+
+static void test_busy_write_retries_without_failure(void)
+{
+	BusySink bs = { 0 };
+	output_core *core;
+	OutputCoreFormat fmt;
+	char data[64];
+	int guard = 0;
+
+	memset(data, 0, sizeof(data));
+	output_core_format_set(&fmt, 0, 44100, 2, 176400,
+			       OUTPUT_SAMPLE_S16, TRUE);
+	core = output_core_new(&busy_ops, &bs);
+	output_core_set_formats(core, &fmt, &fmt, &fmt);
+	g_assert_true(output_core_start(core, 4096, 0, 0, 100, FALSE,
+					FALSE));
+	g_assert_true(output_core_write(core, data, sizeof(data)));
+
+	while (output_core_used(core) > 0 && guard++ < 10)
+		output_core_pump_once(core);
+
+	g_assert_cmpint(bs.calls, ==, 2);
+	g_assert_cmpint(output_core_used(core), ==, 0);
+	g_assert_false(output_core_failed(core));
+	g_assert_true(output_core_is_going(core));
+	output_core_stop(core);
+	output_core_destroy(core);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
+	g_test_add_func("/output-drain/busy-write-retries",
+			test_busy_write_retries_without_failure);
 	g_test_add_func("/output-drain/returns-on-failed-write",
 			test_drain_returns_when_write_fails);
 	g_test_add_func("/output-drain/reports-success",

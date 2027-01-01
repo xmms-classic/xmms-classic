@@ -171,35 +171,36 @@ static void alsa_flush_pcm(void *ctx)
 	pthread_mutex_unlock(&alsa_mutex);
 }
 
-static int alsa_device_buffer_used(void *ctx)
+/* alsa_mutex must be held with the device open. Classifies the device:
+   the gone sentinel on terminal errors or dead states, buffered bytes
+   on a usable measurement, -1 unknown. Terminal errors re-latch the
+   gone memory; a successful measurement clears it. */
+static int alsa_device_used_locked(void)
 {
 	snd_pcm_sframes_t delay;
 	int err, used = -1;
+
+	err = snd_pcm_delay(alsa_pcm, &delay);
+	if (err == -ENODEV || err == -EBADFD)
+		alsa_gone = TRUE;
+	else if (!err && delay >= 0)
+		alsa_gone = FALSE;
+	if (err == -ENODEV || err == -EBADFD ||
+	    snd_pcm_state(alsa_pcm) == SND_PCM_STATE_SETUP ||
+	    snd_pcm_state(alsa_pcm) == SND_PCM_STATE_DISCONNECTED)
+		used = OUTPUT_CORE_DEVICE_GONE;
+	else if (!err && delay >= 0)
+		used = snd_pcm_frames_to_bytes(alsa_pcm, delay);
+	return used;
+}
+
+static int alsa_device_buffer_used(void *ctx)
+{
+	int used = -1;
 	(void) ctx;
 	pthread_mutex_lock(&alsa_mutex);
 	if (alsa_pcm && !paused)
-	{
-		err = snd_pcm_delay(alsa_pcm, &delay);
-		if (err == -ENODEV || err == -EBADFD ||
-		    snd_pcm_state(alsa_pcm) == SND_PCM_STATE_SETUP ||
-		    snd_pcm_state(alsa_pcm) == SND_PCM_STATE_DISCONNECTED)
-		{
-			/* Remember the terminal error so the wait lets the
-			   failing write publish the failure. Errors re-latch
-			   it; a successful measurement clears it. */
-			if (err == -ENODEV || err == -EBADFD)
-				alsa_gone = TRUE;
-			used = OUTPUT_CORE_DEVICE_GONE;
-		}
-		else if (!err && delay >= 0)
-		{
-			/* A successful negative delay is an unusable
-			   measurement, not an empty device: keep it unknown
-			   so it cannot reach the gone-byte sentinel. */
-			alsa_gone = FALSE;
-			used = snd_pcm_frames_to_bytes(alsa_pcm, delay);
-		}
-	}
+		used = alsa_device_used_locked();
 	pthread_mutex_unlock(&alsa_mutex);
 	return used;
 }
@@ -276,6 +277,7 @@ static int alsa_write_chunk(void *ctx, const char *data, int length)
 	snd_pcm_sframes_t written_frames;
 	const char *src = data;
 	char *scaled = NULL;
+	gboolean busy = FALSE;
 	int total = 0;
 	(void) ctx;
 	pthread_mutex_lock(&alsa_mutex);
@@ -313,6 +315,14 @@ static int alsa_write_chunk(void *ctx, const char *data, int length)
 			int err = alsa_handle_error((int) written_frames);
 			if (err < 0)
 			{
+				/* Backpressure on a live device is not a failure. */
+				if (err == -EAGAIN && total == 0 &&
+				    snd_pcm_state(alsa_pcm) == SND_PCM_STATE_RUNNING &&
+				    alsa_device_used_locked() >= 0)
+				{
+					busy = TRUE;
+					break;
+				}
 				g_warning("alsa_write_chunk(): write error: %s",
 					  snd_strerror(-err));
 				break;
@@ -321,7 +331,7 @@ static int alsa_write_chunk(void *ctx, const char *data, int length)
 	}
 	g_free(scaled);
 	pthread_mutex_unlock(&alsa_mutex);
-	return total;
+	return busy ? OUTPUT_CORE_WRITE_BUSY : total;
 }
 
 static gboolean alsa_wait_writable(void *ctx, int timeout_us)
@@ -392,15 +402,12 @@ static void alsa_unpause(void *ctx)
 }
 
 /* The ring emptied with a prepared device holding audio below its start
-   threshold, so starting is the intended action: a transient delay
-   failure must not strand the track, and the bounded start path contains
-   a start that cannot succeed. Only a successful zero delay keeps a
-   genuinely empty device unstarted; negative delays follow that path. */
+   threshold: a transient delay failure must not strand the track; only
+   a successful zero delay keeps a genuinely empty device unstarted. */
 static void alsa_after_drain(void *ctx)
 {
-	snd_pcm_sframes_t delay = 0;
-	int err = 0;
-	int attempt;
+	int used = -1;
+	int attempt, err = -1;
 	(void) ctx;
 	pthread_mutex_lock(&alsa_mutex);
 	if (alsa_pcm && snd_pcm_state(alsa_pcm) == SND_PCM_STATE_PREPARED)
@@ -409,20 +416,13 @@ static void alsa_after_drain(void *ctx)
 		{
 			if (attempt > 0)
 				g_usleep(200);
-			err = snd_pcm_delay(alsa_pcm, &delay);
-			if (err == 0 && delay < 0)
-				err = -EAGAIN;
-			if (err != -EAGAIN)
+			if ((used = alsa_device_used_locked()) != -1)
 				break;
 		}
-		if (err != 0 || delay > 0)
+		if (used != 0)
 		{
-			for (attempt = 0; attempt < 2; attempt++)
-			{
+			for (attempt = 0; attempt < 2 && err < 0; attempt++)
 				err = snd_pcm_start(alsa_pcm);
-				if (err >= 0)
-					break;
-			}
 			if (err < 0)
 			{
 				g_warning("alsa_after_drain(): snd_pcm_start() "
