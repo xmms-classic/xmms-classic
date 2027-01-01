@@ -1253,3 +1253,53 @@ actionable message and never falls back to a global pytest.
 `XMMS_ARCHIVE_TEST_SELECTION=pr` runs packaging-only checks without player
 tests. See [BUILDING.md](BUILDING.md) for archive details and
 [dev-profiles.md](dev-profiles.md) for the `just dist` workflow.
+
+## Rollback for on-demand builds and pytest
+
+The migration is reversible per layer. Do not leave a partial rollback that
+removes the freshness proof while test targets stay non-default.
+
+Build and on-demand rollback:
+
+- Restore default test targets by removing `build_by_default: false` from the
+  test executables and static libraries in `tests/meson.build` (or revert
+  `bce7aceb` and `fdfb3882`). A clean default build then compiles the test tree
+  again instead of the player and runtime only. Revert `d7ae49ba` to restore
+  repeated test-object compilation.
+- Return test callers to pre-building everything by restoring the pre-batch
+  `tools/dev-just.sh`, `tools/meson-test-selection.sh`, `tools/preflight.sh`,
+  `tools/ensure-test-artifacts.sh`, `tools/test-selection-targets.py` and
+  `tests/meson/run-test.sh` from before `785ad0f3` and `15c300a7`. Remove the
+  freshness contract tests `tests/test-fresh-artifacts.sh` and
+  `tests/test-fresh-callers.sh` together with their inventory entries. Keep
+  the `--no-rebuild` caller audit in this document accurate.
+- Keep the benchmark drivers, raw JSON under `docs/measurements/` and declared
+  thresholds when rolling back behavior. The final verification record in
+  [2027-01-01-tzkp-final-verification.md](measurements/2027-01-01-tzkp-final-verification.md)
+  shows which comparison passes the rollback reverts.
+
+Pytest rollback:
+
+- To stop using pytest without losing coverage, restore the native drivers from
+  the parent of their migration commit and remove the matching pytest
+  registrations, inventory entries, required cases and classification rows in
+  the same change. The migration commits are `5547b917` (B1 launch and
+  enqueue), `8f261d3c` (OpenGL quit and profile coexistence), `025c3ae7` (B3a
+  dialogs and popups), `4cfcef98` (B1/B5 launch and UI), `edc70af6` (B2a
+  windows), `954ffc2b` (live presets, layered on B3a) and `f44b070c` (B2b
+  CoverViewerXP and scale). Re-run the restored native tests and update
+  `docs/test-classification.md` and `.json`; never restore a driver without
+  its failure controls.
+- To remove the pytest foundation, also delete `pyproject.toml`, `uv.lock`,
+  `tests/pytest/`, `tools/provision-pytest-env.sh`,
+  `tools/ci-provision-pytest.sh`, the `test-pytest-*` registrations and
+  inventory entries, and the pytest provisioning and result steps in
+  `.github/workflows/ci.yml`, `release-gates.yml`, `nightly.yml`,
+  `tools/source-archive.sh`, `tests/meson/run-test.sh` and
+  `tools/ci-steps.sh`. Application builds and packages must stay independent
+  of uv and pytest, and a fallback to global pytest stays forbidden.
+- Keep the parity evidence, classification history and measurement records as
+  the record of what the migration proved.
+
+The epic and ticket closeout links are in
+[2027-01-01-tzkp-final-verification.md](measurements/2027-01-01-tzkp-final-verification.md).

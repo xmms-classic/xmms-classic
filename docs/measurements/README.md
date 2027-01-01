@@ -47,6 +47,12 @@ the declared 2x thresholds and records the fixed regressions; raw samples are
 in `2027-01-01-tzkp-post-batch-build.json` and
 `2027-01-01-tzkp-post-batch-workloads.json`. The active summary and
 reproduction commands are in [build-baseline.md](../build-baseline.md).
+[Final verification and closeout](2027-01-01-tzkp-final-verification.md)
+records the final verification matrix, packaging and offline archive evidence,
+default build/run audit, the final comparison with the baseline and post-batch
+measurements, and rollback links for epic `xmms-classic-tzkp`; raw samples are
+in `2027-01-01-tzkp-final-build.json` and
+`2027-01-01-tzkp-final-workloads.json`.
 
 [Visualizer baseline](2026-12-26-visualizers.md) compares classic callbacks,
 direct GL and offscreen EGL. [Raw traces](vis-2026-12-26/) cover all three runs.

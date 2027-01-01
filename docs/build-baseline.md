@@ -110,3 +110,14 @@ against 5 minutes.
 - Full-suite summary counts come from the Meson test log (`Ok: 234`,
   `Fail: 1`). The driver's `suite_summary` regex does not match Meson 1.10's
   `Ok:`/`Fail:` summary format, so those two JSON fields are null.
+
+## Final verification and rollback
+
+The [final verification report](measurements/2027-01-01-tzkp-final-verification.md)
+records the epic closeout matrix, commands, results, timings against this
+baseline and the post-batch report, and the final measurement samples.
+Rollback steps for the on-demand build and pytest changes are in
+[TESTING.md](TESTING.md#rollback-for-on-demand-builds-and-pytest). They keep
+application and package builds independent of uv and pytest, and restore
+retired native drivers from Git history only together with their inventory,
+classification and failure controls.
