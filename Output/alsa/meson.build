@@ -10,6 +10,7 @@ alsa_plugin = shared_module(
     'devices.c',
     'configure.c',
     'init.c',
+    'notify.c',
   ),
   include_directories: include_directories('../..', '../core', '../../xmms'),
   dependencies: [gtk_dep, threads_dep, alsa_dep, m_dep],

@@ -445,7 +445,10 @@ Two details matter for readers of the code:
   decode thread, before samples enter the ring. The worker applies pending
   pause and flush state, ALSA software volume and moves ring chunks to the
   device; it waits for device readiness or an explicit core wake and reuses
-  the adapter poll storage; it never runs plugins. This is the contract
+  the adapter poll storage; it never runs plugins. Output plugins may expose
+  the optional `get_oplugin_notify_v1` extension so `Output/core` wakes a
+  blocked producer when ring space or control state changes; legacy plugins
+  keep the timed condition-wait fallback. This is the contract
   established by
   [ADR-0004](adr/0004-output-core-owns-the-pipeline.md) and covered in depth in
   [processing-pipeline.md](architecture/processing-pipeline.md).
@@ -525,7 +528,7 @@ list from it:
 | Kind | Entry symbol | Vtable | On the PCM path? |
 | --- | --- | --- | --- |
 | Input | `get_iplugin_info` | `InputPlugin` | Yes, source |
-| Output | `get_oplugin_info` | `OutputPlugin` | Yes, sink |
+| Output | `get_oplugin_info`, optional `get_oplugin_notify_v1` | `OutputPlugin` | Yes, sink |
 | Effect | `get_eplugin_info` | `EffectPlugin` | Yes, transform |
 | Visualization | `get_vplugin_info` | `VisPlugin` | Side channel |
 | General | `get_gplugin_info` | `GeneralPlugin` | No |

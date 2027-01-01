@@ -299,6 +299,8 @@ static void add_module_cases(const ModuleCase *module)
 			     module, test_prompt_cancellation);
 }
 
+void audio_output_notify_register_tests(void);
+
 int main(int argc, char **argv)
 {
 	static const ModuleCase ffaudio = { FFAUDIO_MODULE };
@@ -311,5 +313,6 @@ int main(int argc, char **argv)
 	g_test_init(&argc, &argv, G_TEST_OPTION_ISOLATE_DIRS, NULL);
 	if (FFAUDIO_MODULE[0])
 		add_module_cases(&ffaudio);
+	audio_output_notify_register_tests();
 	return g_test_run();
 }

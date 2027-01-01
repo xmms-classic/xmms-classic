@@ -193,6 +193,7 @@ if have_ffmpeg
       files(
         'ffaudio/plugin.c',
         'ffaudio/plugin-utils.c',
+        'ffaudio/notify.c',
         'ffaudio/eq_db.c',
         'ffaudio/network.c',
         'ffaudio/metadata.c',
@@ -213,6 +214,7 @@ if have_ffmpeg
       include_directories: input_include_dirs,
       dependencies: [
         gtk_dep,
+        gmodule_dep,
         ffmpeg_network_dep,
         m_dep,
         replaygain_tags_dep,

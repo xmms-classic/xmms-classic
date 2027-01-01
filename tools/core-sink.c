@@ -10,6 +10,7 @@ extern int output_core_wake_fd(output_core *core)
 #define DEVICE_MS 200
 
 static output_core *core;
+static OutputPlugin sink_plugin;
 static gint64 epoch;
 static gint64 bps;
 static int period_bytes;
@@ -169,9 +170,38 @@ static int sink_written_time(void)
 	return core ? output_core_written_time(core) : 0;
 }
 
+static gboolean sink_notify_register(OutputPlugin *plugin,
+				     XmmsOutputNotifyCallback callback,
+				     gpointer data)
+{
+	if (plugin != &sink_plugin || !callback || !core)
+		return FALSE;
+	output_core_set_notify(core, callback, data);
+	return TRUE;
+}
+
+static void sink_notify_unregister(OutputPlugin *plugin,
+				   XmmsOutputNotifyCallback callback,
+				   gpointer data)
+{
+	(void) callback;
+	(void) data;
+	if (plugin == &sink_plugin && core)
+		output_core_set_notify(core, NULL, NULL);
+}
+
+static const XmmsOutputNotifyV1 sink_notify = {
+	.magic = XMMS_OUTPUT_NOTIFY_V1_MAGIC,
+	.version = XMMS_OUTPUT_NOTIFY_V1_VERSION,
+	.struct_size = sizeof (XmmsOutputNotifyV1),
+	.plugin = &sink_plugin,
+	.register_wait = sink_notify_register,
+	.unregister_wait = sink_notify_unregister,
+};
+
 OutputPlugin *get_oplugin_info(void)
 {
-	static OutputPlugin plugin = {
+	sink_plugin = (OutputPlugin) {
 		.description = "Output core paced discard sink",
 		.open_audio = sink_open,
 		.write_audio = sink_write,
@@ -184,5 +214,12 @@ OutputPlugin *get_oplugin_info(void)
 		.written_time = sink_written_time,
 	};
 
-	return &plugin;
+	return &sink_plugin;
+}
+
+const XmmsOutputNotifyV1 *get_oplugin_notify_v1(OutputPlugin *plugin)
+{
+	if (plugin != &sink_plugin)
+		return NULL;
+	return &sink_notify;
 }

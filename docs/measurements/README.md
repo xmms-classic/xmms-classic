@@ -85,6 +85,11 @@ gating the ~30 Hz in-process visualizer timer; the committed summary is
 before/after `Output/core` worker CPU and wakeups for `xmms-classic-4q1l.2`
 using a paced `core_sink` output plugin; its committed tool summaries are
 `2027-01-01-output-wait-before.json` and `2027-01-01-output-wait-after.json`.
+[ffaudio producer notification wake](2027-01-01-producer-wake.md) records the
+before/after `ffaudio` producer CPU and wakeups for `xmms-classic-4q1l.3`
+using the optional output notification extension and the same paced sink; its
+committed tool summaries are `2027-01-01-producer-wake-before.json` and
+`2027-01-01-producer-wake-after.json`.
 
 [Equalizer decibel migration](2026-12-29-equalizer-db.md) compares mpg123
 with and without equalization against the historical input benchmark after

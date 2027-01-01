@@ -22,6 +22,7 @@ typedef struct
 } OutputCoreFormat;
 
 typedef struct output_core output_core;
+typedef void (*OutputCoreNotifyFunc)(void *ctx);
 
 /* Device-side ops: the core owns ring position and device-buffer
  * bookkeeping; the adapter owns the device write and its lock. */
@@ -99,6 +100,8 @@ gboolean output_core_is_prebuffering(output_core *core);
 gboolean output_core_is_paused(output_core *core);
 void output_core_wake(output_core *core);
 int output_core_wake_fd(output_core *core);
+void output_core_set_notify(output_core *core, OutputCoreNotifyFunc notify,
+			    void *ctx);
 
 void output_core_bswap16(void *data, int len);
 void output_core_swap_sign(void *data, int len, int bits);

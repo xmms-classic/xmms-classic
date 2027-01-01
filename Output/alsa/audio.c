@@ -90,6 +90,11 @@ int alsa_free(void)
 	return core ? output_core_free(core) : 0;
 }
 
+struct output_core *alsa_output_core(void)
+{
+	return core;
+}
+
 static void alsa_do_pause(gboolean p)
 {
 	if (paused == p)

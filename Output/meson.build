@@ -4,8 +4,9 @@ output_plugin_subdir = get_option('one-plugin-dir') ? 'Plugins' : 'Output'
 output_plugin_install_dir = plugindir / output_plugin_subdir
 output_c_args = ['-DHAVE_CONFIG_H']
 
-# Output plugins export only get_oplugin_info (-export-symbols-regex) and
-# carry the unversioned SONAME matching the installed module filename.
+# Output plugins export get_oplugin_info and the optional notification
+# extension get_oplugin_notify_v1, with the unversioned SONAME matching the
+# installed module filename.
 output_plugin_elf = host_machine.system() == 'linux'
 output_plugin_link_args = []
 if output_plugin_elf

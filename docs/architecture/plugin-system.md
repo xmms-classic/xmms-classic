@@ -161,6 +161,17 @@ installed vtable layout is unchanged.
 | `flush` / `pause` | Seek & pause support |
 | `get_volume` / `set_volume` | Hardware or software volume |
 
+Output modules may additionally export the optional `get_oplugin_notify_v1`
+symbol declared with `XmmsOutputNotifyV1` in the installed `xmms/plugin.h`
+header. It returns a validated descriptor for the module's `OutputPlugin` with
+`register_wait` and `unregister_wait` callbacks. The callback is invoked when
+ring space becomes available and when pause, flush, format change, stop or
+failure state changes; bundled ALSA and Disk Writer forward it to
+`Output/core`, which invokes it without holding its locks. Callers without the
+extension, including older third-party output plugins, retain the documented
+timed condition-wait fallback. The installed `OutputPlugin` vtable layout is
+unchanged.
+
 ### EffectPlugin — PCM transform
 
 | Method | Role |
@@ -325,7 +336,9 @@ flowchart TB
         B1[export get_oplugin_info]
         B2[implement open/write/buffer_free/times]
         B3["in write path:<br/>get_current_effect_plugin<br/>mod_samples then h/w write"]
+        B4[optional get_oplugin_notify_v1]
         B1 --> B2 --> B3
+        B1 -.-> B4
     end
 
     subgraph NewEffect["New Effect plugin"]

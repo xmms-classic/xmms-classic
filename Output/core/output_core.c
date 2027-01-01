@@ -41,6 +41,7 @@ output_core *output_core_new(const OutputCoreOps *ops, void *ctx)
 	core = g_malloc0(sizeof(*core));
 	pthread_mutex_init(&core->state_lock, NULL);
 	pthread_mutex_init(&core->pause_lock, NULL);
+	pthread_mutex_init(&core->notify_lock, NULL);
 	pthread_cond_init(&core->state_cond, NULL);
 	output_core_wake_init(core);
 	core->ops = ops;
@@ -60,6 +61,7 @@ void output_core_destroy(output_core *core)
 	pthread_cond_destroy(&core->state_cond);
 	pthread_mutex_destroy(&core->state_lock);
 	pthread_mutex_destroy(&core->pause_lock);
+	pthread_mutex_destroy(&core->notify_lock);
 	g_free(core);
 }
 
@@ -82,6 +84,7 @@ void output_core_set_formats(output_core *core,
 	core->written_bps = effect->bps;
 	pthread_mutex_unlock(&core->state_lock);
 	output_core_wake(core);
+	output_core_notify(core);
 }
 
 void output_core_set_written_bps(output_core *core, int bps)
@@ -166,6 +169,7 @@ void output_core_stop(output_core *core)
 	pthread_cond_broadcast(&core->state_cond);
 	gboolean started = core->thread_started;
 	pthread_mutex_unlock(&core->state_lock);
+	output_core_notify(core);
 	if (started)
 	{
 		pthread_join(core->thread, NULL);
@@ -234,6 +238,7 @@ void output_core_fail(output_core *core)
 	pthread_cond_broadcast(&core->state_cond);
 	pthread_mutex_unlock(&core->state_lock);
 	output_core_wake(core);
+	output_core_notify(core);
 }
 
 void output_core_ring_write(output_core *core, const void *data, int len)
@@ -350,6 +355,7 @@ void output_core_note_format_change(output_core *core)
 	core->busy_count = 0;
 	pthread_mutex_unlock(&core->state_lock);
 	output_core_wake(core);
+	output_core_notify(core);
 }
 
 void output_core_flush_apply(output_core *core, int time, guint64 written,
@@ -371,6 +377,7 @@ void output_core_flush_apply(output_core *core, int time, guint64 written,
 	core->flush = -1;
 	pthread_cond_broadcast(&core->state_cond);
 	pthread_mutex_unlock(&core->state_lock);
+	output_core_notify(core);
 }
 
 void output_core_flush(output_core *core, int time, gboolean defer,
@@ -427,6 +434,7 @@ void output_core_set_prebuffer(output_core *core, gboolean prebuffer)
 	core->prebuffer = prebuffer;
 	pthread_mutex_unlock(&core->state_lock);
 	output_core_wake(core);
+	output_core_notify(core);
 }
 
 gboolean output_core_is_prebuffering(output_core *core)

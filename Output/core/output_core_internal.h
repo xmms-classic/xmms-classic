@@ -60,6 +60,9 @@ struct output_core
 
 	int wake_read;
 	int wake_write;
+	pthread_mutex_t notify_lock;
+	OutputCoreNotifyFunc notify;
+	void *notify_ctx;
 };
 
 static inline int output_core_ring_used_locked(output_core *core)
@@ -85,6 +88,7 @@ void output_core_flush_apply(output_core *core, int time, guint64 written,
 void output_core_wake_init(output_core *core);
 void output_core_wake_close(output_core *core);
 void output_core_wake(output_core *core);
+void output_core_notify(output_core *core);
 void output_core_wake_drain(output_core *core);
 gboolean output_core_wait_event(output_core *core, gint timeout_us);
 gboolean output_core_retry_pending(output_core *core);

@@ -32,6 +32,7 @@ void output_core_pause(output_core *core, short p)
 		core->paused = p;
 	pthread_mutex_unlock(&core->pause_lock);
 	output_core_wake(core);
+	output_core_notify(core);
 }
 
 gboolean output_core_pause_tick(output_core *core)
@@ -54,6 +55,7 @@ gboolean output_core_pause_tick(output_core *core)
 	{
 		if (core->ops->pause_begin)
 			core->ops->pause_begin(core->ctx);
+		output_core_notify(core);
 		return TRUE;
 	}
 	if (unpause)
@@ -64,6 +66,7 @@ gboolean output_core_pause_tick(output_core *core)
 		core->paused = FALSE;
 		core->unpause = FALSE;
 		pthread_mutex_unlock(&core->pause_lock);
+		output_core_notify(core);
 		return TRUE;
 	}
 

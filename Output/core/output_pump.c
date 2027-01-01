@@ -102,6 +102,8 @@ static gboolean read_chunk(output_core *core, int budget)
 			break;
 	}
 
+	if (wrote)
+		output_core_notify(core);
 	return wrote;
 }
 

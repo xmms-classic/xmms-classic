@@ -186,7 +186,8 @@ if path=$(plugin_path Input libwav.so); then
 else
 	ok "retired WAV input plugin libwav.so is absent"
 fi
-check_required_plugin Output libdisk_writer.so get_oplugin_info
+check_required_plugin Output libdisk_writer.so \
+	"$(symbols_expected get_oplugin_info get_oplugin_notify_v1)"
 check_required_plugin Effect libecho.so get_eplugin_info
 check_required_plugin Effect libstereo.so get_eplugin_info
 check_required_plugin Effect libvoice.so get_eplugin_info
@@ -195,7 +196,9 @@ check_required_plugin Visualization libbscope.so get_vplugin_info
 
 if path=$(plugin_path Output libALSA.so); then
 	ok "optional Output plugin libALSA.so exists"
-	check_plugin_path "$path" get_oplugin_info "Output/libALSA.so"
+	check_plugin_path "$path" \
+		"$(symbols_expected get_oplugin_info get_oplugin_notify_v1)" \
+		"Output/libALSA.so"
 fi
 if path=$(plugin_path Visualization libogl_spectrum.so); then
 	ok "optional Visualization plugin libogl_spectrum.so exists"
