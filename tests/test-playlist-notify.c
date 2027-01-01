@@ -7,6 +7,7 @@
 #include "xmms.h"
 #include "playlist_internal.h"
 #include "playlist_notify.h"
+#include "playback_notify.h"
 #include "playlist_transition.h"
 #include "playlist-model-test.h"
 #include "playlist-notify-test.h"
@@ -452,6 +453,21 @@ static void test_notify_preserves_action_transitions(void)
 	meta_capture_free(&capture);
 }
 
+static void test_notify_listener_snapshot_reuse(void)
+{
+	PosCapture first = {0}, second = {0};
+	guint id = playlist_notify_add_position_listener(on_position, &first);
+	guint other = playlist_notify_add_position_listener(on_position, &second);
+	gconstpointer snap = playback_notify_position_listener_snapshot();
+	for (gint i = 0; i < 10; i++)
+		playback_notify_dispatch_position(&(PlaylistNotifyPosition){0});
+	g_assert_true(playback_notify_position_listener_snapshot() == snap);
+	playlist_notify_remove_position_listener(id);
+	playback_notify_dispatch_position(&(PlaylistNotifyPosition){0});
+	playlist_notify_remove_position_listener(other);
+	g_assert_true(first.count == 10 && second.count == 11);
+	g_assert_null(playback_notify_position_listener_snapshot());
+}
 
 void playlist_model_notify_register_tests(GThread *main_thread)
 {
@@ -470,6 +486,8 @@ void playlist_model_notify_register_tests(GThread *main_thread)
 			test_notify_position_coalesces_and_rate_limits);
 	g_test_add_func("/playlist-model/notify-listener-disconnect",
 			test_notify_listener_disconnect);
+	g_test_add_func("/playlist-model/notify-listener-snapshot-reuse",
+			test_notify_listener_snapshot_reuse);
 	g_test_add_func("/playlist-model/notify-transitions-rapid-order",
 			test_notify_transitions_preserve_rapid_order);
 	g_test_add_func("/playlist-model/notify-transition-repeated-track",

@@ -3591,7 +3591,7 @@ exe = executable(
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps + m_deps,
-  c_args: test_common_c_args + have_config,
+  c_args: test_common_c_args + have_config + ['-DXMMS_VIS_FRAME_TEST_HOOK'],
   install: false,
   build_by_default: false,
 )
