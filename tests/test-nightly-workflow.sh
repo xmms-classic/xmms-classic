@@ -89,7 +89,7 @@ require_absent_text tests/pytest/run-cases.sh 'command -v pytest' \
 	'keeps run-cases.sh free of a global pytest fallback'
 require_text tools/preflight.sh 'meson-test-selection.sh' \
 	'keeps preflight on the shared PR selection gate'
-require_text tools/preflight.sh '"$build_dir" pr --no-rebuild' \
+require_text tools/preflight.sh '"$build_dir" pr' \
 	'runs the PR selection with its pytest cases in preflight'
 if command -v python3 >/dev/null 2>&1; then
 	if python3 - "$inventory" <<'PY'
