@@ -150,7 +150,8 @@ def main() -> int:
             except ValueError:
                 continue
             target_id = filenames.get(relative.as_posix())
-            if target_id:
+            # Target id 0 is valid; only a missing entry (None) is skipped.
+            if target_id is not None:
                 depends.append(target_id)
         for target_id in depends:
             output = outputs.get(target_id)
