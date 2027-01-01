@@ -584,7 +584,86 @@ run_profile_tests()
 		shift
 	fi
 	build_profile_for_launch "$_rpt_profile" "$_rpt_owner"
+	# Default builds stay player-only, so the selected tests' executables,
+	# staged plugins and generated fixtures must be built on demand before
+	# the bounded --no-rebuild run.
+	freshen_profile_tests "$_rpt_profile" "$_rpt_owner" "$@"
 	run_built_profile_tests "$_rpt_profile" "$_rpt_label" "$@"
+}
+
+# Build the on-demand artifacts for a named-test or --suite selection through
+# the shared scheduler, per-worktree lock and bounded logs. Delegated pr/full
+# selections freshen inside tools/meson-test-selection.sh instead.
+freshen_profile_tests()
+{
+	_fpt_profile=$1
+	_fpt_owner=$2
+	shift 2
+	_fpt_suites=
+	_fpt_names=
+	while [ "$#" -gt 0 ]; do
+		case $1 in
+			--suite)
+				[ "$#" -ge 2 ] ||
+					{ echo "dev-just: --suite needs a name" >&2; exit 2; }
+				_fpt_suites="$_fpt_suites --suite $2"
+				shift 2
+				;;
+			--*)
+				shift
+				;;
+			*)
+				_fpt_names="$_fpt_names $1"
+				shift
+				;;
+		esac
+	done
+	# shellcheck disable=SC2086
+	set -- $_fpt_names
+	if [ -n "$_fpt_suites" ]; then
+		# shellcheck disable=SC2086
+		set -- "$@" $_fpt_suites
+	elif [ "$#" -eq 0 ]; then
+		return 0
+	fi
+	_fpt_targets=$(python3 "$here/test-selection-targets.py" \
+		"$root/build/$_fpt_profile" "$@") || exit $?
+	[ -n "$_fpt_targets" ] || return 0
+	build_profile_ninja_targets "$_fpt_profile" "freshen:$_fpt_owner" \
+		$_fpt_targets
+}
+
+# build_profile_targets variant for exact build.ninja output paths resolved by
+# tools/test-selection-targets.py; `meson compile` cannot address
+# custom-target stamps (plugin staging, generated fixtures).
+build_profile_ninja_targets()
+{
+	_bpt_profile=$1
+	_bpt_owner_prefix=$2
+	shift 2
+	prepare_worktree_profile
+	dev_meson_check_normal_profile "$_bpt_profile" || exit $?
+	_bpt_owner="$_bpt_owner_prefix:$id:$_bpt_profile"
+	trap release_build_state EXIT
+	trap 'exit 130' INT
+	trap 'exit 143' TERM
+	built_log=$(make_log_path build "$_bpt_profile") || exit 1
+	acquire_worktree_state "$_bpt_owner" 1 || exit $?
+	dev_meson_configure_ccache "$root" "$_bpt_profile" || exit $?
+	_bpt_jobs=$(build_jobs)
+	_bpt_op="meson freshen ($_bpt_profile)"
+	if bounded_log "$XMMS_NATIVE_BUILD_SECS" "$_bpt_op" "$built_log" \
+		"$here/dev-meson.sh" ninja-targets "$_bpt_profile" "$_bpt_jobs" "$@"; then
+		sched_release native
+		release_worktree_lock
+	else
+		_bpt_rc=$?
+		sched_release native
+		release_worktree_lock
+		report_operation_failure "$_bpt_op" "$built_log" "$_bpt_rc" \
+			"$XMMS_NATIVE_BUILD_SECS"
+		exit 1
+	fi
 }
 
 cmd_test()
@@ -961,10 +1040,11 @@ cmd_sanitizer()
 			;;
 	esac
 	if [ "$#" -gt 0 ]; then
-		run_built_profile_tests "$_san_profile" "focused $_san_profile tests" "$@"
+		run_profile_tests "$_san_profile" 'just-'"$_san_profile" \
+			"focused $_san_profile tests" "$@"
 	else
-		run_built_profile_tests "$_san_profile" "$_san_profile smoke suite" \
-			--suite smoke
+		run_profile_tests "$_san_profile" 'just-'"$_san_profile" \
+			"$_san_profile smoke suite" --suite smoke
 	fi
 }
 
@@ -1043,9 +1123,10 @@ cmd_coverage()
 	fi
 	find "$root/build/coverage" -name '*.gcda' -type f -delete 2>/dev/null || :
 	if [ "$#" -gt 0 ]; then
-		run_built_profile_tests coverage 'coverage focused tests' "$@"
+		run_profile_tests coverage just-coverage 'coverage focused tests' "$@"
 	else
-		run_built_profile_tests coverage 'coverage unit suite' --suite unit
+		run_profile_tests coverage just-coverage \
+			'coverage unit suite' --suite unit
 	fi
 	_cov_log=$(make_unique_log_path coverage '') || exit 1
 	_cov_op='coverage reports'

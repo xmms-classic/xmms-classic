@@ -70,6 +70,10 @@ make_fixture()
 	rm -rf "$dest"
 	mkdir -p "$dest/tools" "$dest/tests"
 	cp "$script" "$dest/tools/meson-test-selection.sh"
+	cp "$srcdir/tools/ensure-test-artifacts.sh" \
+		"$dest/tools/ensure-test-artifacts.sh"
+	cp "$srcdir/tools/test-selection-targets.py" \
+		"$dest/tools/test-selection-targets.py"
 	cp "$inventory" "$dest/tests/expected-inventory.json"
 }
 
@@ -92,6 +96,7 @@ entries = [
 path = Path(sys.argv[2])
 path.parent.mkdir(parents=True, exist_ok=True)
 path.write_text(json.dumps(entries), encoding="utf-8")
+path.with_name("intro-targets.json").write_text("[]", encoding="utf-8")
 PY
 }
 

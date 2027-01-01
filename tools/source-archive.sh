@@ -337,6 +337,7 @@ verify_archive()
 		docs/ffaudio-migration.md docs/ffaudio-formats.md \
 		docs/TESTING.md \
 		tools/source-archive.sh tools/meson-test-selection.sh \
+		tools/ensure-test-artifacts.sh tools/test-selection-targets.py \
 		tools/test-report.py \
 		tools/run-c-lint.sh tools/check-cppcheck-suppressions.py \
 		tools/cppcheck-suppressions.txt; do

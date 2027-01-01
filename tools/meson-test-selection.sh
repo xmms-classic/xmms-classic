@@ -1294,6 +1294,14 @@ case $selection in
 		;;
 esac
 
+# Prove freshness for --no-rebuild runs: build the selected tests' on-demand
+# artifacts (executables, staged plugins, generated fixtures) before any
+# `meson test --no-rebuild`. No-op when the selection needs no build products.
+ensure_selection_fresh()
+{
+	sh "$script_dir/ensure-test-artifacts.sh" "$build_dir" "$@"
+}
+
 if [ "$#" -ge 1 ]; then
 	case $1 in
 		--list|--compare)
@@ -1323,7 +1331,10 @@ case $selection in
 	pr)
 		# Keep the PR gate explicit and stable. Full and nightly run the rest.
 		core_tests=$(selection_tool core "$selection" "$build_dir")
+		quarantine_tests=$(selection_tool quarantine "$selection" "$build_dir")
 		echo "meson-test-selection: pr core"
+		# shellcheck disable=SC2086
+		ensure_selection_fresh --suite audio-fast $core_tests $quarantine_tests
 		# shellcheck disable=SC2086
 		run_selection "$build_dir/meson-logs/pr-core.json" \
 			"$@" $core_tests \
@@ -1332,7 +1343,6 @@ case $selection in
 		run_selection "$build_dir/meson-logs/pr-audio-fast.json" \
 			"$@" --suite audio-fast \
 			--print-errorlogs --logbase pr-audio-fast
-		quarantine_tests=$(selection_tool quarantine "$selection" "$build_dir")
 		if [ -n "$quarantine_tests" ]; then
 			echo "meson-test-selection: quarantine (separate, non-blocking)"
 			quarantine_status=0
@@ -1352,6 +1362,7 @@ case $selection in
 		;;
 	full)
 		echo "meson-test-selection: full"
+		ensure_selection_fresh --all
 		run_selection "$build_dir/meson-logs/testlog.json" \
 			"$@" --print-errorlogs
 		;;

@@ -287,6 +287,18 @@ case ${1:-} in
 			printf '#!/bin/sh\nexit 0\n' > "$bdir/tests/$t"
 			chmod +x "$bdir/tests/$t"
 		done
+		mkdir -p "$bdir/meson-info"
+		{
+			printf '['
+			sep=
+			for t in $STUB_TESTS; do
+				printf '%s{"name": "%s", "suite": ["xmms-classic:smoke", "xmms-classic:unit", "xmms-classic:portability"], "depends": []}' \
+					"$sep" "$t"
+				sep=,
+			done
+			printf ']\n'
+		} > "$bdir/meson-info/intro-tests.json"
+		printf '[]\n' > "$bdir/meson-info/intro-targets.json"
 		;;
 	compile)
 		if [ "${STUB_COMPILE_FAIL:-0}" -ne 0 ]; then

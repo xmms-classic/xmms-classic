@@ -40,6 +40,9 @@ meson test -C build/debug --suite plugins
 
 Focused Just tests build the selected profile (`XMMS_PROFILE`, default
 `debug`) through the shared scheduler and run `meson test --no-rebuild`.
+Because default builds stay player-and-runtime-only, every test caller first
+establishes the selected tests' on-demand artifacts; see
+[Fresh on-demand test artifacts](#fresh-on-demand-test-artifacts) below.
 `meson test` also works directly after `meson setup`/`meson compile`; GUI tests
 start their own Xvfb display through `tests/meson/run-test.sh` and do not need
 an outer `xvfb-run`. Tests that need X11 or Xvfb report an explicit skip when
@@ -55,6 +58,46 @@ documented optional feature skips only when the matching feature artifact is
 absent. It leaves user profiles untouched and keeps stress, live services and
 hardware outside the run. See [dev-profiles.md](dev-profiles.md) for the
 focused, routine and final-revision workflow.
+
+## Fresh on-demand test artifacts
+
+Default builds produce player and runtime artifacts only. Every test and
+build caller therefore establishes freshness before relying on `--no-rebuild`:
+
+- `tools/test-selection-targets.py` resolves a test selection (names,
+  `--suite`, or `--all`) against the build directory's Meson introspection
+  and prints the exact build.ninja outputs the selected tests declare via
+  `depends:` — executables, staged plugins and generated fixtures.
+- `tools/ensure-test-artifacts.sh` builds those outputs with `ninja`
+  (no-op when already fresh). It is the freshness proof shared by callers
+  that run `meson test --no-rebuild` directly.
+- `tools/meson-test-selection.sh` freshens the pr selection (core and
+  quarantine tests plus `--suite audio-fast`) or the full selection before
+  running, so preflight and `just test-suite pr|full` are fresh by
+  construction. Unsupported diagnostic selections are rejected earlier by
+  the dev-just name validation; unknown test or suite names fail with a
+  clear error and exit status 2.
+- `tools/dev-just.sh` freshens named tests, suites and diagnostics through
+  the shared scheduler, per-worktree lock and bounded logs before the
+  bounded `--no-rebuild` run.
+- `tools/preflight.sh` freshens `--suite packaging` before its packaging
+  contract suite.
+
+Caller audit for remaining `--no-rebuild` uses:
+
+| Caller | Freshness |
+| --- | --- |
+| `tools/build-appimage.sh` | `meson compile` immediately before `meson install --no-rebuild` |
+| `tools/source-archive.sh` | `meson compile` of the verify tree before `meson install --no-rebuild`; test phase freshens through `meson-test-selection.sh` |
+| `tools/ffmpeg-build-check.sh` | `meson compile -C "$build_dir"` before each test block |
+| `tools/nightly-audio-stress.py` | `meson compile` of the sanitizer build tree before each `--no-rebuild` matrix |
+| `tools/dev-build.sh`, `tools/dev-meson.sh` | Build default targets only; never run tests |
+| `tools/classify-changes.sh` | Does not run Meson builds or tests |
+| `.github/workflows/*.yml` | Run builds and tests through the helpers above |
+
+`--no-rebuild` without a preceding build or freshness proof remains an
+explicit expert override: `meson test --no-rebuild` invoked by hand after a
+known-fresh build.
 
 ## Python tests with uv and pytest
 
