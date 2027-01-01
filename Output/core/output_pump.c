@@ -37,6 +37,14 @@ static gboolean read_chunk(output_core *core, int budget)
 
 		written = core->ops->write_chunk(core->ctx,
 						 core->buffer + rd, span);
+		if (written == OUTPUT_CORE_WRITE_BUSY)
+		{
+			/* Backpressure: retry through wait_writable. */
+			pthread_mutex_lock(&core->state_lock);
+			core->transfer_pending = FALSE;
+			pthread_mutex_unlock(&core->state_lock);
+			break;
+		}
 		if (written <= 0)
 		{
 			output_core_fail(core);

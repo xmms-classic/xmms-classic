@@ -39,6 +39,7 @@ typedef struct
 } OutputCoreOps;
 
 #define OUTPUT_CORE_DEVICE_GONE (-2)
+#define OUTPUT_CORE_WRITE_BUSY (-4096)
 
 /* Producer-side effect chain, implemented on top of the xmms effect API.
  * The core never includes plugin.h. */

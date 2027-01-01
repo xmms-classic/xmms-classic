@@ -655,6 +655,7 @@
       ],
       "required_cases": [
         "/alsa-volume/disconnected-final-drain-reports-failure",
+        "/alsa-volume/drain-start-clears-gone-latch",
         "/alsa-volume/dropped-device-holds-position",
         "/alsa-volume/dropped-empty-ring-reports-failure",
         "/alsa-volume/fail-publication-reports-failure",
@@ -671,6 +672,8 @@
         "/alsa-volume/short-tail-holds-position",
         "/alsa-volume/soft-volume-at-device-write",
         "/alsa-volume/stale-fallback-holds-position",
+        "/alsa-volume/stale-gone-write-reports-busy",
+        "/alsa-volume/stale-gone-write-reports-busy-ebadfd",
         "/alsa-volume/temporary-unavailable-still-freezes",
         "/alsa-volume/terminal-error-writes-fail-promptly",
         "/alsa-volume/threaded-playing-pause-snapshot",
@@ -3438,6 +3441,7 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/output-drain/busy-write-retries",
         "/output-drain/reports-success",
         "/output-drain/returns-on-failed-write",
         "/output-drain/stale-final-sample-clamps"

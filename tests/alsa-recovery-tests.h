@@ -1,0 +1,115 @@
+#ifndef ALSA_RECOVERY_TESTS_H
+#define ALSA_RECOVERY_TESTS_H
+
+#include "alsa-threshold-fixture.h"
+
+/* One terminal measurement latches the gone memory while the device
+   stays healthy and full, so the readiness bypass forces a write into
+   the full buffer: the write must recheck and report busy. */
+static void stale_gone_write_scenario(int once_errno)
+{
+	AlsaThresholdDevice device;
+	char *data;
+	int total = 0;
+	int guard = 0;
+
+	threshold_device_init(&device, 44100, 2);
+	data = g_malloc(device.buffer_bytes + 2048);
+	memset(data, 0x5a, device.buffer_bytes + 2048);
+	threshold_core_start(&device);
+	output_core_free(core);
+	output_core_free(core);
+	while (device.queued_bytes < device.buffer_bytes && guard++ < 200)
+	{
+		g_assert_true(output_core_write(core, data + total, 8820));
+		total += 8820;
+		output_core_pump_once(core);
+	}
+	g_assert_cmpint(device.queued_bytes, ==, device.buffer_bytes);
+	g_assert_cmpint(device.state, ==, SND_PCM_STATE_RUNNING);
+	g_assert_true(output_core_write(core, data + total, 2048));
+	g_assert_cmpint(output_core_used(core), ==, 2048);
+
+	device.delay_errno = once_errno;
+	g_assert_cmpint(alsa_get_output_time(), !=, -2);
+	device.delay_errno = 0;
+	guard = 0;
+	while (output_core_used(core) > 0 && guard++ < 100)
+	{
+		output_core_pump_once(core);
+		g_assert_false(output_core_failed(core));
+		g_assert_false(alsa_gone);
+		threshold_device_play(&device, 8820);
+	}
+	g_assert_cmpint(output_core_used(core), ==, 0);
+	g_assert_true(output_core_is_going(core));
+	g_assert_false(output_core_failed(core));
+	g_assert_cmpint(alsa_get_output_time(), !=, -2);
+	threshold_core_stop(&device);
+	g_free(data);
+}
+
+static void test_stale_gone_write_reports_busy(void)
+{
+	stale_gone_write_scenario(-ENODEV);
+}
+
+static void test_stale_gone_write_reports_busy_ebadfd(void)
+{
+	stale_gone_write_scenario(-EBADFD);
+}
+
+/* A usable start-decision measurement must clear the latch. */
+static void test_drain_start_clears_gone_latch(void)
+{
+	AlsaThresholdDevice device;
+	char *data;
+	int total = 0;
+	int guard = 0;
+
+	threshold_device_init(&device, 44100, 2);
+	data = g_malloc(device.buffer_bytes + 2048);
+	memset(data, 0x5a, device.buffer_bytes + 2048);
+	threshold_core_start(&device);
+	g_assert_true(output_core_write(core, data, 8820));
+	output_core_free(core);
+	output_core_free(core);
+
+	device.delay_errno = -ENODEV;
+	g_assert_cmpint(alsa_get_output_time(), !=, -2);
+	/* The query latches; the disarmed device is healthy at write time. */
+	device.delay_errno = 0;
+
+	guard = 0;
+	while (output_core_used(core) > 0 && guard++ < 100)
+	{
+		output_core_pump_once(core);
+		g_assert_false(output_core_failed(core));
+	}
+	g_assert_cmpint(device.starts, ==, 1);
+	g_assert_cmpint(device.state, ==, SND_PCM_STATE_RUNNING);
+	g_assert_false(alsa_gone);
+
+	while (device.queued_bytes < device.buffer_bytes && guard++ < 200)
+	{
+		g_assert_true(output_core_write(core, data + total, 8820));
+		total += 8820;
+		output_core_pump_once(core);
+	}
+	g_assert_true(output_core_write(core, data + total, 2048));
+	g_assert_cmpint(output_core_used(core), ==, 2048);
+	guard = 0;
+	while (output_core_used(core) > 0 && guard++ < 100)
+	{
+		output_core_pump_once(core);
+		g_assert_false(output_core_failed(core));
+		threshold_device_play(&device, 8820);
+	}
+	g_assert_cmpint(output_core_used(core), ==, 0);
+	g_assert_true(output_core_is_going(core));
+	g_assert_false(output_core_failed(core));
+	threshold_core_stop(&device);
+	g_free(data);
+}
+
+#endif
