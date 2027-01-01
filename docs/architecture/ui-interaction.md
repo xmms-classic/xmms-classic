@@ -434,6 +434,19 @@ holds and is removed when the visualizer is off, hidden, stop is requested or
 no consumer exists. Playback checks remain at the 10 Hz heartbeat even when
 every window is hidden, so end-of-track and output failures stay bounded.
 
+Title scrolling (`textbox.c` and `textbox_scroll.c`) keeps its own timer
+separate from the heartbeat. The timer exists only while the title is
+scrollable, scrolling is enabled and allowed, the widget is visible and the
+owning skinned window is mapped and visible. Skinned-window map/unmap and
+widget show/hide notifications update `Widget.owner_visible` and re-evaluate
+the timer. Hidden or unmapped windows, windowshade (which hides the main
+title), fit-to-width text and disabled autoscroll remove the timer, so title
+scrolling adds no main-loop wakeups in those states. Restoring visibility
+resumes from the current offset. Smooth scrolling steps by 2 px every 60 ms and
+non-smooth scrolling by 5 px every 200 ms. Pressing the title pauses the timer
+while drag updates redraw only when the offset changes, and releasing resumes
+the configured mode. Text filtering and display truncation are unchanged.
+
 Control commands are not processed from this timer. The reader thread wakes
 the main context when ready model or UI work is queued; the owner dispatch
 runs a detached batch on the GTK thread at idle priority and yields to input
@@ -581,7 +594,7 @@ A simplified startup order when reading `main.c`:
 | Want to change… | Start in |
 | --- | --- |
 | Play/pause/stop buttons | `mainwin_controls.c` callbacks → `playlist.c` / `input.c` |
-| Title scroll / time display | `mainwin_view.c` + `textbox.c` + `idle_func` in `mainwin_idle.c` |
+| Title scroll / time display | `mainwin_view.c`, `textbox.c`, `textbox_scroll.c`, visibility notifications from `skinnedwin_paint.c` / `widget.c`; time display uses `idle_func` in `mainwin_idle.c` |
 | Playlist look & selection | `playlistwin.c`, `playlist_list.c` |
 | Playlist data structure | `playlist.c` |
 | EQ sliders | `equalizer_window.c`, `eq_slider.c` |

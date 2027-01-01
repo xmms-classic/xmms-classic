@@ -79,11 +79,15 @@ void widget_root_to_local(GtkWidget * widget, gdouble x_root, gdouble y_root,
 
 typedef void (*WidgetDirtyNotify) (void *widget);
 
+typedef void (*WidgetVisibilityNotify) (void *widget);
+
 typedef struct _Widget
 {
 	cairo_surface_t *parent;
 	void *owner;
 	WidgetDirtyNotify dirty_notify;
+	WidgetVisibilityNotify visibility_cb;
+	gboolean owner_visible;
 	gint x, y, width, height, visible;
 	void (*button_press_cb) (GtkWidget *, WidgetEvent *, gpointer);
 	void (*button_release_cb) (GtkWidget *, WidgetEvent *, gpointer);
@@ -98,6 +102,7 @@ typedef void (*WidgetAttachNotify) (GList ** list, void *widget);
 
 void widget_set_dirty_notify(WidgetDirtyNotify notify);
 void widget_set_attach_notify(WidgetAttachNotify notify);
+void widget_list_set_owner_visible(GList * wlist, gboolean visible);
 
 int inside_widget(gint x, gint y, void *w);
 void show_widget(void *w);

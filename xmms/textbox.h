@@ -23,7 +23,8 @@
 #include "bitmapfont.h"
 
 #define	TEXTBOX_SCROLL_TIMEOUT	200
-#define TEXTBOX_SCROLL_SMOOTH_TIMEOUT 30
+#define TEXTBOX_SCROLL_SMOOTH_TIMEOUT 60
+#define TEXTBOX_SCROLL_SMOOTH_STEP 2
 
 typedef struct
 {

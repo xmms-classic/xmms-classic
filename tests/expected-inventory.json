@@ -148,6 +148,7 @@
       "test-eq-state",
       "test-jtf-search",
       "test-text-filter",
+      "test-title-scroll",
       "test-util-header",
       "test-vis-frame",
       "test-xentry",
@@ -4608,6 +4609,21 @@
         "/text/handles-null",
         "/text/leaves-other-text-untouched"
       ]
+    },
+    "test-title-scroll": {
+      "suites": [
+        "ui",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/title-scroll/cadence-constants",
+        "/title-scroll/fit-and-visibility-gating",
+        "/title-scroll/free-stops-timer",
+        "/title-scroll/scroll-disabled-and-drag",
+        "/title-scroll/smooth-and-non-smooth-steps"
+      ],
+      "exact_cases": true
     },
     "test-two-core-launch": {
       "suites": [

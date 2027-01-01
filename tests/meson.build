@@ -6574,6 +6574,32 @@ test(
 )
 
 exe = executable(
+  'test-title-scroll',
+  files(
+    'test-title-scroll.c',
+    '../xmms/textbox.c',
+    '../xmms/textbox_scroll.c',
+    '../xmms/widget.c',
+    '../xmms/util_text.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep, threads_dep],
+  c_args: test_common_c_args,
+  install: false,
+  build_by_default: false,
+)
+test(
+  'test-title-scroll',
+  test_runner,
+  args: [tests_build_dir / 'test-title-scroll'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['ui', 'unit'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
   'test-jtf-search',
   files(
     'test-jtf-search.c',
