@@ -59,9 +59,10 @@ and the tool is not a CI timing gate.
 ## Steady-state CPU and wakeups
 
 Median (min-max) over five 10-second runs per workload. Runtime CPU is from
-per-thread `schedstat` as a percentage of one core; the `xmms-classic` and
-`ffaudio` columns are that thread's runtime in milliseconds over 10 seconds.
-The switch column is the process voluntary context-switch total.
+per-thread `schedstat` as a percentage of one core; the `xmms-classic` column
+is the main thread (tid equal to the player pid) and the `ffaudio` column is
+the decoder thread. Both are runtime in milliseconds over 10 seconds. The
+switch column is the process voluntary context-switch total.
 
 | Workload | Runtime CPU % before | Runtime CPU % after | `xmms-classic` ms before | `xmms-classic` ms after | `ffaudio` ms before | `ffaudio` ms after | Switches before | After |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

@@ -65,13 +65,15 @@ reports were `late=0 ahead=0 worst_ms=0`.
 
 | Run | Workload | Total runtime CPU s | CPU % of one core | Tick CPU s | `ffaudio` ms | `xmms-classic` ms | `ffaudio` voluntary | `xmms-classic` voluntary |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| before | short-title | 0.0878 (0.0665-0.1170) | 0.878 | 0.08 (0.06-0.09) | 48.1 (35.7-63.8) | 39.7 | 1151 | 978 |
-| before | eq-flat | 0.0944 (0.0941-0.0976) | 0.944 | 0.08 (0.07-0.09) | 63.1 (62.6-66.3) | 31.5 | 1149 | 1022 |
-| after | short-title | 0.0967 (0.0664-0.1160) | 0.967 | 0.09 (0.05-0.10) | 52.7 (35.4-63.8) | 44.0 | 1153 | 981 |
-| after | eq-flat | 0.0691 (0.0634-0.0766) | 0.691 | 0.06 (0.05-0.07) | 37.9 (34.8-41.9) | 31.3 | 1151 | 1021 |
+| before | short-title | 0.0878 (0.0665-0.1170) | 0.878 | 0.08 (0.06-0.09) | 48.1 (35.7-63.8) | 35.8 | 1151 | 759 |
+| before | eq-flat | 0.0944 (0.0941-0.0976) | 0.944 | 0.08 (0.07-0.09) | 63.1 (62.6-66.3) | 28.6 | 1149 | 803 |
+| after | short-title | 0.0967 (0.0664-0.1160) | 0.967 | 0.09 (0.05-0.10) | 52.7 (35.4-63.8) | 39.6 | 1153 | 762 |
+| after | eq-flat | 0.0691 (0.0634-0.0766) | 0.691 | 0.06 (0.05-0.07) | 37.9 (34.8-41.9) | 28.6 | 1151 | 802 |
 
-Before the change, flat active equalizer raised the `ffaudio` thread from 48.1
-to 63.1 ms per 10 seconds while the UI thread stayed near 31 ms. After the
+`xmms-classic` values are the main thread (tid equal to the player pid),
+excluding same-name helper threads. Before the change, flat active equalizer
+raised the `ffaudio` thread from 48.1 to 63.1 ms per 10 seconds while the UI
+thread stayed near 29 ms. After the
 change, flat active `ffaudio` runtime is 37.9 ms and total CPU is 0.691% of one
 core, within the short-title EQ-off run variation. Wakeup counts are unchanged
 because this slice only removes per-sample filter work; it does not alter the

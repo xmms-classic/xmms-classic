@@ -34,12 +34,14 @@ after run (`4.53, 2.64, 2.02` to `2.40, 2.39, 1.98` for the before run).
 ```sh
 just setup debugoptimized
 just build debugoptimized
+meson compile -C build/debugoptimized core_sink
 python3 tools/measure-playback.py fixtures \
   --dir build/playback-measure/fixtures --duration 30
 git archive 62a1901f0d63c0cc1aa11cb1b243c216ddd266c4 |
   tar -x -C /tmp/opencode/base-4q1l2
 # configure build/debugoptimized in that tree, copy tools/core-sink.c there,
-# build the player, libxmms, vis_sink and core_sink, then:
+# build the player and libxmms, then compile core_sink on demand:
+meson compile -C /tmp/opencode/base-4q1l2/build/debugoptimized core_sink
 python3 tools/measure-playback.py run \
   --build /tmp/opencode/base-4q1l2/build/debugoptimized \
   --fixtures build/playback-measure/fixtures \

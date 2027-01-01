@@ -33,6 +33,7 @@ before run (`2.99, 3.69, 3.22` to `2.45, 3.34, 3.13` for the after run).
 ```sh
 just setup debugoptimized
 just build debugoptimized
+meson compile -C build/debugoptimized core_sink
 python3 tools/measure-playback.py fixtures \
   --dir build/playback-measure/fixtures --duration 30
 git worktree add --detach /tmp/opencode/producer-driver 7cb881c1
@@ -40,6 +41,7 @@ git archive 7cb881c1 | tar -x -C /tmp/opencode/base-4q1l3
 meson setup /tmp/opencode/base-4q1l3/build/debugoptimized \
   /tmp/opencode/base-4q1l3 -Dbuildtype=debugoptimized -Dgtk-mcp=disabled
 ninja -C /tmp/opencode/base-4q1l3/build/debugoptimized
+meson compile -C /tmp/opencode/base-4q1l3/build/debugoptimized core_sink
 python3 /tmp/opencode/producer-driver/tools/measure-playback.py run \
   --build /tmp/opencode/base-4q1l3/build/debugoptimized \
   --fixtures "$PWD/build/playback-measure/fixtures" \

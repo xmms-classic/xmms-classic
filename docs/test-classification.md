@@ -1,6 +1,6 @@
 # Test classification and native test policy
 
-Every configured test name from `tests/meson.build` (237 `test()`
+Every configured test name from `tests/meson.build` (238 `test()`
 registrations, joined with `tests/expected-inventory.json` by name) appears
 once below with its classification and a reason. Machine-readable copy:
 [test-classification.json](test-classification.json). The classification was

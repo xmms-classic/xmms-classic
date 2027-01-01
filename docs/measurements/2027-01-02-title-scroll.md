@@ -54,16 +54,17 @@ timing gate.
 
 Median (min-max) over five 10-second runs. Runtime CPU is total process runtime
 from per-thread `schedstat` as a percentage of one core; `xmms-classic` is the
-main thread runtime and its voluntary context switches.
+main thread (tid equal to the player pid): its runtime and voluntary context
+switches, excluding same-name helper threads.
 
 | Metric | Before | After |
 | --- | ---: | ---: |
 | Total runtime CPU % of one core | 2.017 (1.959-2.745) | 1.350 (1.279-1.398) |
 | Total process runtime ms | 201.8 (195.9-274.6) | 135.1 (127.9-139.9) |
-| `xmms-classic` runtime ms | 159.7 (153.9-211.9) | 95.7 (90.6-97.1) |
-| `xmms-classic` voluntary switches | 1765 (1726-1768) | 1222 (1222-1229) |
+| `xmms-classic` main runtime ms | 156.0 (150.7-206.3) | 92.3 (87.3-93.5) |
+| `xmms-classic` main voluntary switches | 1546 (1507-1549) | 1003 (1003-1010) |
 | Total voluntary switches | 2914 (2875-2917) | 2371 (2371-2378) |
-| `ffaudio` runtime ms | 43.4 (42.1-62.8) | 39.6 (38.8-40.0) |
+| `ffaudio` runtime ms | 43.4 (42.1-62.8) | 39.6 (36.4-43.2) |
 
 `ffaudio` voluntary switches stayed at 1149 in both runs, so the audio path
 was unchanged. Wall time was 10.003 s per trial.
@@ -80,10 +81,10 @@ runs. `player.tick` is `player.tick.begin`.
 | `input.draw` | 65 (65-66) | 36 (34-36) |
 | `input.paint` | 65 (65-66) | 36 (34-36) |
 
-The heartbeat stayed at 10 Hz, while main-thread runtime fell about 40%,
-`input.draw` and `input.paint` fell about 45%, and `xmms-classic` voluntary
-switches fell about 31%. The remaining title redraws are the visible smooth
-scroll at 60 ms cadence. Hidden, unmapped, shaded, fit-to-width, disabled and
+The heartbeat stayed at 10 Hz, while main-thread runtime fell about 41%,
+`input.draw` and `input.paint` fell about 45%, and main-thread `xmms-classic`
+voluntary switches fell about 35%. The remaining title redraws are the visible
+smooth scroll at 60 ms cadence. Hidden, unmapped, shaded, fit-to-width, disabled and
 dragging title states are covered by the timer lifecycle test rather than the
 visible long-title workload.
 
