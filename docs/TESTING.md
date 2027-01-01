@@ -460,9 +460,10 @@ reproduction.
 
 The runner now closes fd 9 without redirecting stderr, and
 `test-runner-xvfb` checks that a `--xvfb` child's stderr reaches the caller.
-`test-bare-launch.sh` traces captured stderr, reports its phase, failure
-count, child exit status and renderer logs through an exit trap, and logs
-the failing command when a probe aborts unexpectedly. The shared
+The bare-launch contract now runs as pytest cases (`tests/pytest/
+test_bare_launch.py` plus `test_profile_launch.py`) with node IDs preserved
+in TAP diagnostics; the historical shell driver traced its phase, failure
+count, child exit status and renderer logs through an exit trap. The shared
 `tools/meson-test-selection.sh` helper also prints the failed test's full
 stdout and stderr from Meson's JSON test log on any failure, falling back to
 the `result` field for Meson versions before `is_fail` was added, so Meson's
