@@ -145,6 +145,7 @@ guint64 playlist_notify_playback_id(void);
 void playlist_notify_playback_position(gint time_ms);
 void playlist_notify_set_position_clock(PlaylistNotifyClock clock);
 guint playlist_notify_position_scheduled_delay_ms(void);
+guint playlist_notify_position_source_id(void);
 void playlist_notify_playback_seek(void);
 void playlist_notify_playback_start(void);
 void playlist_notify_playback_started(const char *filename);
