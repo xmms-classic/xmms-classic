@@ -1333,8 +1333,9 @@ case $selection in
 		core_tests=$(selection_tool core "$selection" "$build_dir")
 		quarantine_tests=$(selection_tool quarantine "$selection" "$build_dir")
 		echo "meson-test-selection: pr core"
+		ensure_selection_fresh --suite audio-fast
 		# shellcheck disable=SC2086
-		ensure_selection_fresh --suite audio-fast $core_tests $quarantine_tests
+		ensure_selection_fresh $core_tests $quarantine_tests
 		# shellcheck disable=SC2086
 		run_selection "$build_dir/meson-logs/pr-core.json" \
 			"$@" $core_tests \
