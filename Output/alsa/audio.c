@@ -39,6 +39,8 @@ static struct xmms_convert_buffers *convertb;
 
 static pthread_mutex_t alsa_mutex = PTHREAD_MUTEX_INITIALIZER;
 
+#include "wait.h"
+
 int alsa_playing(void)
 {
 	gboolean paused_snapshot;
@@ -121,7 +123,13 @@ void alsa_close(void)
 		core = NULL;
 	}
 	else
+	{
+		pthread_mutex_lock(&alsa_mutex);
+		alsa_wake_waiter_locked();
 		alsa_close_pcm();
+		pthread_mutex_unlock(&alsa_mutex);
+	}
+	alsa_poll_cleanup();
 	alsa_cleanup_mixer();
 	xmms_convert_buffers_destroy(convertb);
 	convertb = NULL;
@@ -137,6 +145,7 @@ static gboolean alsa_reopen(void *ctx)
 	(void) ctx;
 	pthread_mutex_lock(&alsa_mutex);
 	output_core_note_format_change(core);
+	alsa_wake_waiter_locked();
 	alsa_close_pcm();
 	if (alsa_setup(alsa_effectf) < 0)
 	{
@@ -154,9 +163,6 @@ void alsa_flush(int time)
 	if (!core)
 		return;
 	output_core_flush(core, time, TRUE, TRUE, TRUE);
-	while (output_core_flush_pending(core) &&
-	       output_core_is_going(core) && !output_core_failed(core))
-		xmms_usleep(10000);
 }
 
 static void alsa_flush_pcm(void *ctx)
@@ -335,55 +341,6 @@ static int alsa_write_chunk(void *ctx, const char *data, int length)
 	return busy ? output_core_write_busy(core, used) : total;
 }
 
-static gboolean alsa_wait_writable(void *ctx, int timeout_us)
-{
-	gboolean ready = FALSE;
-	struct pollfd *pfds;
-	unsigned short *revents;
-	int npfds, i, timeout_ms;
-	(void) ctx;
-	timeout_ms = MAX(timeout_us / 1000, 1);
-	pthread_mutex_lock(&alsa_mutex);
-	if (!alsa_pcm)
-		goto out;
-	/* Bypass polling for underruns, dead states and a remembered
-	   error: the write rechecks whether the device has recovered. */
-	if (alsa_gone || snd_pcm_state(alsa_pcm) == SND_PCM_STATE_PREPARED ||
-	    snd_pcm_state(alsa_pcm) == SND_PCM_STATE_SETUP ||
-	    snd_pcm_state(alsa_pcm) == SND_PCM_STATE_XRUN ||
-	    snd_pcm_state(alsa_pcm) == SND_PCM_STATE_DISCONNECTED) {
-		ready = TRUE;
-		goto out;
-	}
-
-	npfds = snd_pcm_poll_descriptors_count(alsa_pcm);
-	if (npfds <= 0)
-	{
-		ready = TRUE;
-		goto out;
-	}
-
-	pfds = g_new0(struct pollfd, npfds);
-	revents = g_new0(unsigned short, npfds);
-	snd_pcm_poll_descriptors(alsa_pcm, pfds, npfds);
-	if (poll(pfds, npfds, timeout_ms) > 0)
-	{
-		snd_pcm_poll_descriptors_revents(alsa_pcm, pfds, npfds,
-						 revents);
-		for (i = 0; i < npfds; i++)
-			if (revents[i] & POLLOUT)
-			{
-				ready = TRUE;
-				break;
-			}
-	}
-	g_free(pfds);
-	g_free(revents);
-out:
-	pthread_mutex_unlock(&alsa_mutex);
-	return ready;
-}
-
 static void alsa_pause_begin(void *ctx)
 {
 	(void) ctx;
@@ -438,6 +395,7 @@ static void alsa_close_device(void *ctx)
 {
 	(void) ctx;
 	pthread_mutex_lock(&alsa_mutex);
+	alsa_wake_waiter_locked();
 	alsa_close_pcm();
 	pthread_mutex_unlock(&alsa_mutex);
 }

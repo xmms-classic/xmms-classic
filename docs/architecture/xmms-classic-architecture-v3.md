@@ -86,7 +86,7 @@ A **ring buffer** is a fixed area of memory with a write position advanced by th
 
 ### How the decoder and output worker share a buffer
 
-During playback the decoder thread converts samples and runs producer-side output stages before writing into the shared ring. The output worker on its own thread takes bytes from the read end and writes them to the ALSA device or WAV sink at whatever rate the sink accepts. The two threads synchronize on ring positions rather than on GTK. Because buffered samples can still be sounding after the decoder reaches the last input byte, end-of-track detection has to watch output state, not just decoder end-of-file.
+During playback the decoder thread converts samples and runs producer-side output stages before writing into the shared ring. The output worker on its own thread waits for ring work, device readiness or an explicit core wake, then takes bytes from the read end and writes them to the ALSA device or WAV sink at whatever rate the sink accepts. The two threads synchronize on ring positions rather than on GTK. Because buffered samples can still be sounding after the decoder reaches the last input byte, end-of-track detection has to watch output state, not just decoder end-of-file.
 
 ### One decoder for several formats
 

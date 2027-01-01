@@ -716,6 +716,8 @@
         }
       ],
       "required_cases": [
+        "/alsa-volume/busy-pause-recovery",
+        "/alsa-volume/busy-recheck-progress",
         "/alsa-volume/disconnected-final-drain-reports-failure",
         "/alsa-volume/drain-start-clears-gone-latch",
         "/alsa-volume/dropped-device-holds-position",
@@ -730,14 +732,13 @@
         "/alsa-volume/paused-tail-holds-position",
         "/alsa-volume/pending-resume-keeps-queued-audio",
         "/alsa-volume/pending-resume-snapshot-race",
+        "/alsa-volume/poll-storage-reused-event-wait",
+        "/alsa-volume/poll-wakes-on-control-event",
         "/alsa-volume/recovered-device-resumes-polling",
-        "/alsa-volume/underrun-poll-error-still-recovers",
         "/alsa-volume/short-tail-holds-position",
         "/alsa-volume/soft-volume-at-device-write",
         "/alsa-volume/stale-fallback-holds-position",
         "/alsa-volume/stale-gone-unknown-recheck",
-        "/alsa-volume/busy-recheck-progress",
-        "/alsa-volume/busy-pause-recovery",
         "/alsa-volume/stale-gone-write-reports-busy",
         "/alsa-volume/stale-gone-write-reports-busy-ebadfd",
         "/alsa-volume/temporary-unavailable-still-freezes",
@@ -751,6 +752,7 @@
         "/alsa-volume/threshold-transfer-mid-query-time",
         "/alsa-volume/threshold-transient-delay-start",
         "/alsa-volume/threshold-transition",
+        "/alsa-volume/underrun-poll-error-still-recovers",
         "/alsa-volume/volume-step-underrun-recovers-without-loss"
       ]
     },
@@ -3560,6 +3562,7 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/output-core/event-wait-controls",
         "/output-core/flush",
         "/output-core/format-change-accounting",
         "/output-core/output-time",
@@ -3575,6 +3578,7 @@
         "/output-core/ring-used-free-and-wrap",
         "/output-core/start-stop-contract",
         "/output-core/threaded-pause-transition",
+        "/output-core/wait-writable-indefinite",
         "/output-core/write-and-drain",
         "/output-core/written-time"
       ]

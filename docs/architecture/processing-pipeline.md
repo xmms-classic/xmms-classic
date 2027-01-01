@@ -179,7 +179,11 @@ flowchart TB
 Effects and conversion run **before** the ring, on the decode thread, inside
 `output_core_write()`. The worker thread applies pending pause/flush state and
 adapter soft volume, then moves ring chunks to the device, so the input never
-touches device APIs and the worker never runs plugins.
+touches device APIs and the worker never runs plugins. The worker waits for
+ring work, device readiness or an explicit core wake instead of a periodic
+timeout; stop, pause, flush, reopen, format change and failure wake it
+promptly. The ALSA adapter includes the core wake descriptor in its wait and
+reuses its poll descriptor storage without per-wait allocation.
 
 ### Back-pressure contract
 
