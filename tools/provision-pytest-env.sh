@@ -110,7 +110,9 @@ fi
 # environment at once or observe it before the stamp is written.
 mkdir -p "$(dirname -- "$venv_dir")" ||
 	die "cannot create the parent directory for $venv_dir"
-lock_path=${venv_dir}.lock
+lock_id=$(printf '%s\n' "$venv_dir" | sha256sum | cut -d' ' -f1) ||
+	die "cannot fingerprint the environment path"
+lock_path=${TMPDIR:-/tmp}/xmms-pytest-env-$lock_id.lock
 exec 9>>"$lock_path" || die "cannot open provisioning lock at $lock_path"
 flock -w 600 9 ||
 	die "timed out waiting for provisioning lock at $lock_path"
