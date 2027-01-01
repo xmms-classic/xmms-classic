@@ -17,6 +17,9 @@
 /.pi/npm/
 .repomix/
 
+# uv-managed pytest environment (worktree-local, never committed)
+/.venv/
+
 # Beads / Dolt files (added by bd init)
 .beads/issues.jsonl
 .dolt/

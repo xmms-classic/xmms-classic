@@ -56,6 +56,47 @@ absent. It leaves user profiles untouched and keeps stress, live services and
 hardware outside the run. See [dev-profiles.md](dev-profiles.md) for the
 focused, routine and final-revision workflow.
 
+## Python tests with uv and pytest
+
+Python-side tests live under `tests/pytest/`. The application build and the
+native test suites stay independent of uv and pytest; ADR 0011 keeps Meson
+and Ninja authoritative, and Meson still selects and schedules everything.
+`tests/meson/run-test.sh` keeps ownership of profiles, displays, deadlines
+and descendant cleanup.
+
+Provision the worktree-local environment (`.venv/`, gitignored):
+
+```sh
+tools/provision-pytest-env.sh             # first provision; may download
+tools/provision-pytest-env.sh --offline   # warm run; no network access
+tools/provision-pytest-env.sh --check     # validate without changing
+```
+
+`uv.lock` is committed and must never change during a test run. Warm runs
+work fully offline: they download no Python and no packages and use no
+global pytest. Missing uv, a missing or stale environment, or a wrong
+interpreter fails with an actionable message instead of falling back.
+
+Run pytest through the TAP launcher, always with the environment
+interpreter:
+
+```sh
+.venv/bin/python tests/pytest/tap_runner.py tests/pytest/test-sample-cases.py
+```
+
+stdout carries TAP with one stable slash-prefixed path per pytest
+parameter (for example `ok 1 /cli/help/short`); the pytest node IDs and
+captured output stay in the `# ` diagnostic blocks. Collection errors,
+setup and teardown failures surface as `not ok` results and a non-zero
+exit; run-test.sh keeps reporting timeouts through its own diagnostics.
+
+Reusable fixtures (isolated HOME, test profile, temporary sockets, child
+process groups with deadlines, generated WAV files) live in
+`tests/pytest/fixture_support.py` and are exposed by
+`tests/pytest/conftest.py`. The guard tests
+(`meson test -C build/debug test-pytest-env-guard test-pytest-tap-mapping`)
+cover the TAP mapping and the provisioning refusals.
+
 ## Audio selections
 
 The audio recipes build the selected profile and then use

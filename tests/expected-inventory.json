@@ -2,6 +2,7 @@
   "version": 1,
   "smoke": [
     "test-charset-repair",
+    "test-pytest-cli-cases",
     "test-ctrlproto",
     "test-ctrlsocket-address",
     "test-eq-state",
@@ -140,6 +141,7 @@
   "pr": {
     "core": [
       "test-charset-repair",
+      "test-pytest-cli-cases",
       "test-ctrlproto",
       "test-ctrlsocket-address",
       "test-eq-state",
@@ -605,6 +607,55 @@
       "policy": "required"
     },
     "test-architecture-guard": {
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required"
+    },
+    "test-pytest-env-guard": {
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required"
+    },
+    "test-pytest-sample-cases": {
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required",
+      "exact_cases": true,
+      "required_cases": [
+        "/sample/cases/passes",
+        "/sample/cases/parametrized/long",
+        "/sample/cases/parametrized/short",
+        "/sample/cases/writes/wav"
+      ]
+    },
+    "test-pytest-cli-cases": {
+      "suites": [
+        "smoke",
+        "unit"
+      ],
+      "policy": "required",
+      "exact_cases": true,
+      "required_cases": [
+        "/cli/help/long",
+        "/cli/help/short",
+        "/cli/version/long",
+        "/cli/version/short"
+      ]
+    },
+    "test-pytest-wiring": {
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required"
+    },
+    "test-pytest-tap-mapping": {
       "suites": [
         "portability",
         "unit"
@@ -5296,6 +5347,13 @@
       ]
     },
     "test-ui-schedule": {
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required"
+    },
+    "test-build-target-audit": {
       "suites": [
         "portability",
         "unit"
