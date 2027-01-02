@@ -449,7 +449,7 @@ widget show/hide notifications update `Widget.owner_visible` and re-evaluate
 the timer. Hidden or unmapped windows, windowshade (which hides the main
 title), fit-to-width text and disabled autoscroll remove the timer, so title
 scrolling adds no main-loop wakeups in those states. Restoring visibility
-resumes from the current offset. Smooth scrolling steps by 2 px every 60 ms and
+resumes from the current offset. Smooth scrolling steps by 1 px every 30 ms and
 non-smooth scrolling by 5 px every 200 ms. Pressing the title pauses the timer
 while drag updates redraw only when the offset changes, and releasing resumes
 the configured mode. Text filtering and display truncation are unchanged.
