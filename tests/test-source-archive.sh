@@ -6,6 +6,7 @@
 set -eu
 
 unset XMMS_ARCHIVE_TEST_SELECTION XMMS_ARCHIVE_LOG_DIR
+unset PYTHONDONTWRITEBYTECODE PYTHONPYCACHEPREFIX
 srcdir=$(CDPATH='' cd -- "${1:-.}" && pwd -P)
 tools=$srcdir/tools
 failures=0
@@ -87,6 +88,8 @@ require_text Justfile 'tools/source-archive.sh' 'routes just dist through the ar
 require_text meson.build 'project(' 'defines the Meson project'
 require_text tools/source-archive.sh 'SOURCE_DATE_EPOCH' \
 	'supports SOURCE_DATE_EPOCH in the helper'
+require_text tools/source-archive.sh 'PYTHONDONTWRITEBYTECODE=1' \
+	'prevents Python bytecode writes during archive verification'
 require_text tools/source-archive.sh '--mtime="@$epoch"' \
 	'pins archive timestamps to SOURCE_DATE_EPOCH'
 require_text tools/source-archive.sh 'gzip -n' \
@@ -171,8 +174,9 @@ require_text tests/expected-inventory.json '"test-source-archive"' \
 if ! command -v tar >/dev/null 2>&1 ||
 	! command -v gzip >/dev/null 2>&1 ||
 	! command -v meson >/dev/null 2>&1 ||
-	! command -v ninja >/dev/null 2>&1; then
-	ok "source archive verification passes a clean fixture (skipped: host tools not available)"
+	! command -v ninja >/dev/null 2>&1 ||
+	! command -v python3 >/dev/null 2>&1; then
+	ok "source archive verification passes a clean fixture with a Python import (skipped: host tools not available)"
 	ok "full archive verification rejects a failing drag test (skipped: host tools not available)"
 	ok "source archive verification accepts the PR selection (skipped: host tools not available)"
 	ok "PR archive rejects a missing installed resource (skipped: host tools not available)"
@@ -225,6 +229,8 @@ EOF
 	printf '# fixture migration\n' > "$root/docs/ffaudio-migration.md"
 	printf '# fixture format matrix\n' > "$root/docs/ffaudio-formats.md"
 	printf '# fixture testing\n' > "$root/docs/TESTING.md"
+	# Plain python3 keeps bytecode writes inside the extracted tree observable;
+	# the locked uv environment lives outside it.
 	cat > "$root/meson.build" <<'EOF'
 project(
   'xmms-classic',
@@ -236,7 +242,8 @@ subdir('wmxmms')
 subdir('prefs')
 subdir('vis')
 subdir('libxmms')
-test('fixture-test', find_program('true'), suite: 'audio-fast')
+test('fixture-python-import', find_program('python3'),
+  args: [files('tests/import_fixture.py')], suite: 'audio-fast')
 install_subdir('fixture-install', install_dir: '/', strip_directory: true)
 EOF
 	cat > "$root/Justfile" <<'EOF'
@@ -264,6 +271,14 @@ EOF
 	cp "$tools/provision-pytest-env.sh" "$root/tools/provision-pytest-env.sh"
 	mkdir -p "$root/tests/pytest"
 	cp "$srcdir/tests/pytest/tap_runner.py" "$root/tests/pytest/tap_runner.py"
+	printf 'VALUE = 42\n' > "$root/tools/fixture_module.py"
+	cat > "$root/tests/import_fixture.py" <<'EOF'
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+import fixture_module
+assert fixture_module.VALUE == 42
+EOF
 	chmod +x "$root/tools/run-c-lint.sh" "$root/tools/source-archive.sh" \
 		"$root/tools/meson-test-selection.sh" \
 		"$root/tools/ensure-test-artifacts.sh" \
@@ -345,9 +360,9 @@ if [ "$rc" -eq 0 ] &&
 	printf '%s\n' "$out" | grep -q 'build cleanup restored source integrity' &&
 	printf '%s\n' "$out" | grep -q 'archive good.tar.gz sha256' &&
 	printf '%s\n' "$out" | grep -q 'verify OK (xmms-0.1.0)'; then
-	ok "source archive verification passes a clean fixture"
+	ok "source archive verification passes a clean fixture with a Python import"
 else
-	not_ok "source archive verification passes a clean fixture (rc $rc)"
+	not_ok "source archive verification passes a clean fixture with a Python import (rc $rc)"
 	printf '%s\n' "$out" >&2
 fi
 
@@ -357,7 +372,7 @@ import json, sys
 with open(sys.argv[1]) as handle:
 	json.load(handle)
 ' "$preserved_testlog" 2>/dev/null &&
-	grep -Fq 'fixture-test' "$preserved_testlog"; then
+	grep -Fq 'fixture-python-import' "$preserved_testlog"; then
 	ok 'successful archive verification preserves meson-logs/testlog.json'
 else
 	not_ok 'successful archive verification preserves meson-logs/testlog.json'

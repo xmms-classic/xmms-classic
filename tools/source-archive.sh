@@ -314,6 +314,10 @@ verify_archive()
 	trap 'exit 130' INT
 	trap 'exit 143' TERM
 
+	# Keep Python subprocesses from writing __pycache__ into the extracted source.
+	PYTHONDONTWRITEBYTECODE=1
+	export PYTHONDONTWRITEBYTECODE
+
 	phase_begin extraction
 	gzip -t "$verify_archive_path" || die "not a gzip archive: $verify_archive_path"
 	tar -tzf "$verify_archive_path" > "$verify_tmp/entries" || \
