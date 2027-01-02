@@ -19,6 +19,26 @@
 #include "window_layout.h"
 #include <glib.h>
 
+void window_layout_scale_device(WindowRect *rects, const WindowLayoutSize *sizes,
+				gint pixel_step, const gboolean *present,
+				gdouble ratio)
+{
+	gint w[WINDOW_LAYOUT_ROLE_COUNT], h[WINDOW_LAYOUT_ROLE_COUNT];
+
+	g_return_if_fail(pixel_step > 0);
+	/* Match GTK's whole logical pixels before testing and restoring contacts. */
+	for (gint i = 0; i < WINDOW_LAYOUT_ROLE_COUNT; i++) {
+		if (!present[i])
+			continue;
+		rects[i].width -= rects[i].width % pixel_step;
+		rects[i].height -= rects[i].height % pixel_step;
+		w[i] = sizes[i].width - sizes[i].width % pixel_step;
+		h[i] = sizes[i].height - sizes[i].height % pixel_step;
+	}
+	window_geometry_scale_layout(rects, w, h, present,
+				     WINDOW_LAYOUT_ROLE_COUNT, ratio);
+}
+
 static gint axis_shift(gint start, gint extent, gint wa_start, gint wa_extent)
 {
 	gint wa_end = wa_start + wa_extent;

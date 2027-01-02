@@ -18,6 +18,7 @@
 
 #include "main_internal.h"
 #include "dock.h"
+#include "util_scale.h"
 #include "window_positions.h"
 #include <string.h>
 
@@ -126,17 +127,12 @@ void window_positions_set_display(struct Config *cfg,
 static gboolean monitor_workarea(GdkMonitor *monitor, WindowRect *rect,
 				 gchar **connector)
 {
-	GdkRectangle geometry = { 0, 0, 0, 0 };
-	GdkRectangle area = { 0, 0, 0, 0 };
+	GdkRectangle area;
 	const gchar *name;
 
 	if (!monitor)
 		return FALSE;
-	gdk_monitor_get_geometry(monitor, &geometry);
-	if (GDK_IS_X11_MONITOR(monitor))
-		gdk_x11_monitor_get_workarea(monitor, &area);
-	if (area.width <= 0 || area.height <= 0)
-		area = geometry;
+	area = util_monitor_device_workarea(monitor, NULL);
 	if (area.width <= 0 || area.height <= 0)
 		return FALSE;
 	*rect = (WindowRect) { area.x, area.y, area.width, area.height };
@@ -350,7 +346,15 @@ static gboolean resolve_hint(gint abs_x, gint abs_y, const gchar *monitor,
 
 			if (monitor_workarea(m, &wa, &conn))
 			{
+				gint scale = gdk_monitor_get_scale_factor(m);
+
 				g_free(conn);
+				/* Older hints subtracted the logical work-area origin. */
+				if (scale > 1 && abs_x - rel_x == wa.x / scale &&
+				    abs_y - rel_y == wa.y / scale) {
+					rel_x = abs_x - wa.x;
+					rel_y = abs_y - wa.y;
+				}
 				*out_x = wa.x + rel_x;
 				*out_y = wa.y + rel_y;
 				g_clear_object(&m);
@@ -359,8 +363,6 @@ static gboolean resolve_hint(gint abs_x, gint abs_y, const gchar *monitor,
 		}
 		g_clear_object(&m);
 	}
-	(void) abs_x;
-	(void) abs_y;
 	return FALSE;
 }
 

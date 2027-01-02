@@ -25,6 +25,7 @@
 struct Config;
 
 gboolean window_startup_apply_saved_layout(struct Config *c, gint scale);
+void window_startup_repair_stack(struct Config *c, gint scale);
 void window_startup_apply_default_layout(struct Config *c, gint scale,
 					 const WindowRect *wa,
 					 gboolean cover_layout);

@@ -5518,7 +5518,10 @@
       "required_cases": [
         "/enlarge/wm/layout/ctrl/d/works/from/cover/window",
         "/enlarge/wm/layout/gdk/scale2/entry/and/restore",
-        "/enlarge/wm/layout/rapid/toggles/converge"
+        "/enlarge/wm/layout/rapid/toggles/converge",
+        "/enlarge/wm/layout/restart/after/workarea/change",
+        "/enlarge/wm/layout/restart/obscured/stack",
+        "/enlarge/wm/layout/scaled/workarea"
       ],
       "exact_cases": true
     },

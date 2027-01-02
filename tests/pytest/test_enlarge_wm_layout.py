@@ -1,20 +1,18 @@
 """Window-manager aware enlarged layout scenarios (xmms-classic-tzkp.3.7).
 
-Covers the former native layout scenario over 6144x3456 with GDK_SCALE=2 and the
-mini window manager: entering enlarged layout docks the windows into a scale
-3 arrangement, toggles converge, and Ctrl+D works from the cover window.
-
-TAP paths: /enlarge/wm/layout/gdk/scale2/entry/and/restore,
-/enlarge/wm/layout/rapid/toggles/converge,
-/enlarge/wm/layout/ctrl/d/works/from/cover/window.
+Exercise the mini window manager at GDK_SCALE=2, including a display with
+reserved desktop space and a saved layout that obscures the controls.
 """
+from ctypes import c_ulong
 import time
 
 from scale_scenario import (
     Box, launch_mini_wm, require_display, write_config,
 )
+from window_support import assert_config_int
 from x11_support import (
-    X11, reset_x_errors, spawn, terminate_process, x_error_count,
+    Display, X11, XA_ATOM, XA_CARDINAL, XA_WINDOW, XDisplay, Xvfb,
+    reset_x_errors, spawn, terminate_process, x_error_count,
 )
 
 W_MAIN, W_EQ, W_PL, W_CVR = 0, 1, 2, 3
@@ -48,6 +46,7 @@ class Case:
         self.x = None
         self.player = None
         self.wm = None
+        self.desktop = None
         self.log_path = runtime / "player.log"
         self.win = [0, 0, 0, 0]
 
@@ -98,15 +97,33 @@ def find_windows(case):
     assert all(case.win), "window timeout: %s" % got
 
 
-def start_case(runtime):
-    display = require_display()
+def set_workarea(x, area):
+    def prop(window, name, kind, *values):
+        data = (c_ulong * len(values))(*values)
+        x.change_property(window, x.intern_atom(name), kind, 32, data, len(data))
+
+    wm = x.create_simple_window(0, 0, 1, 1)
+    for window in (x.root, wm):
+        prop(window, "_NET_SUPPORTING_WM_CHECK", XA_WINDOW, wm)
+    prop(x.root, "_NET_SUPPORTED", XA_ATOM, x.intern_atom("_NET_WORKAREA"),
+         x.intern_atom("_NET_CURRENT_DESKTOP"))
+    prop(x.root, "_NET_CURRENT_DESKTOP", XA_CARDINAL, 0)
+    prop(x.root, "_NET_WORKAREA", XA_CARDINAL, *area)
+    x.sync()
+
+
+def start_case(runtime, config=CASE_CONFIG, display=None, area=None):
+    display = display or require_display()
     runtime.mkdir(parents=True, exist_ok=True)
-    write_config(runtime, CASE_CONFIG)
+    write_config(runtime, config)
     case = Case(runtime)
     case.x = X11(display)
     reset_x_errors()
     case.wm = launch_mini_wm(display, runtime)
     assert case.wm.poll() is None, "mini-wm exited immediately"
+    if area:
+        case.desktop = XDisplay(display)
+        set_workarea(case.desktop, area)
     case.player = spawn_player(case, display)
     find_windows(case)
     time.sleep(1.5)
@@ -125,6 +142,8 @@ def stop_case(case):
     if case.x is not None:
         case.x.close()
         case.x = None
+    if case.desktop:
+        case.desktop.close()
 
 
 def send_ctrl_d_to(case, target):
@@ -227,10 +246,101 @@ def test_gdk_scale2_entry_and_restore(tmp_path):
         send_ctrl_d_to(case, case.win[W_MAIN])
         want = wait_for_entry(case)
         assert entry_matches(want)
+        assert (want[W_MAIN].x, want[W_MAIN].y) == (
+            (6144 - 1650) // 2, (3456 - 1392) // 2)
         send_ctrl_d_to(case, case.win[W_MAIN])
         wait_for_boxes(case, base)
         case.x.sync()
         assert x_error_count() == 0
+    finally:
+        stop_case(case)
+
+
+def test_scaled_workarea(tmp_path):
+    area = (134, 64, 3706, 2336)
+    config = CASE_CONFIG.replace("playlist_x=1000", "playlist_x=3000")
+    with Xvfb("3840x2400x24") as server:
+        case = start_case(tmp_path, config, server.display, area)
+        try:
+            base = measure_all(case)
+            assert base[W_PL].x == 3000
+            send_ctrl_d_to(case, case.win[W_MAIN])
+            main = wait_for_entry(case)[W_MAIN]
+            assert (main.x, main.y) == (1162, 536)
+            send_ctrl_d_to(case, case.win[W_MAIN])
+            wait_for_boxes(case, base)
+        finally:
+            stop_case(case)
+
+
+def test_restart_obscured_stack(tmp_path):
+    config = (
+        "[xmms]\nsave_window_positions=TRUE\neq_doublesize_linked=TRUE\n"
+        "skin_scale=2.0\nskin_autoscale=FALSE\nskin_enlarge=TRUE\nwindow_scale=3\n"
+        "player_visible=TRUE\nequalizer_visible=TRUE\nplaylist_visible=TRUE\n"
+        "player_x=446\nplayer_y=420\nequalizer_x=446\nequalizer_y=768\n"
+        "playlist_x=752\nplaylist_y=504\nplaylist_width=550\nplaylist_height=348\n"
+        "enabled_gplugins=libcoverviewerxp.so\n"
+        "[coverviewerxp]\ncoverviewerxp_default_applied=TRUE\nauto_hide=FALSE\n"
+        "window_x=1370\nwindow_y=64\nwindow_width=275\nwindow_height=230\n"
+    )
+    case = start_case(tmp_path, config)
+    try:
+        repaired = measure_all(case)
+        main, eq, pl, cover = repaired
+        assert (main.x, main.y) == (446, 420)
+        assert eq.y == main.y + main.height and eq.x == main.x
+        assert pl.y == eq.y + eq.height and pl.x == main.x
+        assert cover.x == main.x + main.width and cover.y == main.y
+        assert (pl.width, pl.height, cover.height) == (1650, 1044, 690)
+        send_ctrl_d_to(case, case.win[W_MAIN])
+        base = [
+            Box(main.x, main.y, 550, 232, True),
+            Box(main.x, main.y + 232, 550, 232, True),
+            Box(main.x, main.y + 464, 1100, 696, True),
+            Box(main.x + 550, main.y, 550, 460, True),
+        ]
+        wait_for_boxes(case, base)
+        send_ctrl_d_to(case, case.win[W_MAIN])
+        wait_for_entry(case)
+        with Display() as display:
+            display.send_wm_close(case.win[W_MAIN])
+        assert case.player.wait(timeout=DEADLINE_SECONDS) == 0
+        path = tmp_path / ".xmms" / "config"
+        assert_config_int(path, "coverviewerxp", "window_x", base[W_CVR].x)
+        assert_config_int(path, "coverviewerxp", "window_hint_x", base[W_CVR].x)
+        case.win = [0, 0, 0, 0]
+        case.player = spawn_player(case, require_display())
+        find_windows(case)
+        wait_for_boxes(case, repaired)
+        send_ctrl_d_to(case, case.win[W_MAIN])
+        wait_for_boxes(case, base)
+    finally:
+        stop_case(case)
+
+
+def test_restart_after_workarea_change(tmp_path):
+    # Saved baseline preceded by a 134-pixel dock. The cover still has
+    # a monitor hint from the previous enlarged window.
+    config = (
+        "[xmms]\nsave_window_positions=TRUE\neq_doublesize_linked=TRUE\n"
+        "skin_scale=2.0\nskin_autoscale=FALSE\nskin_enlarge=TRUE\nwindow_scale=2\n"
+        "player_visible=TRUE\nequalizer_visible=TRUE\nplaylist_visible=TRUE\n"
+        "player_x=446\nplayer_y=420\nequalizer_x=446\nequalizer_y=652\n"
+        "playlist_x=446\nplaylist_y=884\nplaylist_width=550\nplaylist_height=232\n"
+        "enabled_gplugins=libcoverviewerxp.so\n"
+        "[coverviewerxp]\ncoverviewerxp_default_applied=TRUE\nauto_hide=FALSE\n"
+        "window_x=996\nwindow_y=420\nwindow_width=275\nwindow_height=232\n"
+        "window_monitor=screen\nwindow_relative=TRUE\n"
+        "window_rel_x=1136\nwindow_rel_y=420\nwindow_hint_x=1270\nwindow_hint_y=420\n"
+    )
+    case = start_case(tmp_path, config)
+    try:
+        main, eq, pl, cover = measure_all(case)
+        assert main.x == eq.x == pl.x == 446
+        assert eq.y == main.y + main.height
+        assert pl.y == eq.y + eq.height
+        assert cover.x == main.x + main.width and cover.y == main.y
     finally:
         stop_case(case)
 
