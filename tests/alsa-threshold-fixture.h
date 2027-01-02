@@ -21,6 +21,7 @@ typedef struct
 	/* Model hardware poll behavior: an underrun reports POLLERR
 	 * without POLLOUT instead of write readiness. */
 	gboolean poll_err_in_xrun;
+	gboolean stale_running_until_avail;
 	int delay_errno;
 	int delay_errno_once;
 	int delay_frames;
@@ -148,7 +149,7 @@ static gboolean threshold_device_play(AlsaThresholdDevice *device, int bytes)
 			device->queued_bytes - bytes);
 		device->queued_bytes -= bytes;
 	}
-	if (device->queued_bytes == 0)
+	if (device->queued_bytes == 0 && !device->stale_running_until_avail)
 		device->state = SND_PCM_STATE_XRUN;
 	return TRUE;
 }
@@ -156,6 +157,26 @@ static gboolean threshold_device_play(AlsaThresholdDevice *device, int bytes)
 static gboolean threshold_device_play_all(AlsaThresholdDevice *device)
 {
 	return threshold_device_play(device, device->queued_bytes);
+}
+
+static snd_pcm_sframes_t threshold_device_avail_update(
+	AlsaThresholdDevice *device)
+{
+	if (device->stale_running_until_avail &&
+	    device->state == SND_PCM_STATE_RUNNING &&
+	    device->queued_bytes == 0)
+	{
+		device->state = SND_PCM_STATE_XRUN;
+		return -EPIPE;
+	}
+	if (device->state == SND_PCM_STATE_XRUN)
+		return -EPIPE;
+	if (device->state == SND_PCM_STATE_RUNNING ||
+	    device->state == SND_PCM_STATE_PREPARED ||
+	    device->state == SND_PCM_STATE_PAUSED)
+		return (device->buffer_bytes - device->queued_bytes) /
+			device->frame_bytes;
+	return -EBADFD;
 }
 
 #endif

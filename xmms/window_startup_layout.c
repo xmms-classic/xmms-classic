@@ -20,6 +20,8 @@
 #include "window_geometry.h"
 #include "window_layout.h"
 #include "cvr_default.h"
+#include "util_scale.h"
+#include "window_startup.h"
 #include "window_startup_layout.h"
 #include <string.h>
 
@@ -56,6 +58,63 @@ static void startup_role_size(const Config *c, gint scale, gint role,
 	{
 		*width = MAX(c->cover_width, 1) * scale;
 		*height = MAX(c->cover_height, 1) * scale;
+	}
+}
+
+static gboolean overlaps(WindowRect a, WindowRect b)
+{
+	return a.x < b.x + b.width && b.x < a.x + a.width &&
+	       a.y < b.y + b.height && b.y < a.y + a.height;
+}
+
+void window_startup_repair_stack(Config *c, gint scale)
+{
+	WindowRect player = {.x = c->player_x, .y = c->player_y};
+	WindowRect eq = {.x = c->equalizer_x, .y = c->equalizer_y};
+	WindowRect pl = {.x = c->playlist_x, .y = c->playlist_y};
+	WindowRect cover = {.x = c->cover_x, .y = c->cover_y};
+	WindowRect slots[4], wa;
+	gboolean present[4] = {TRUE, TRUE, TRUE, FALSE};
+	gint step = util_device_scale();
+
+	if (c->window_scale <= 0 || !c->player_visible || !c->equalizer_visible ||
+	    !c->playlist_visible || player.x != eq.x)
+		return;
+	startup_role_size(c, scale, WINDOW_LAYOUT_ROLE_PLAYER, &player.width, &player.height);
+	startup_role_size(c, scale, WINDOW_LAYOUT_ROLE_EQUALIZER, &eq.width, &eq.height);
+	startup_role_size(c, scale, WINDOW_LAYOUT_ROLE_PLAYLIST, &pl.width, &pl.height);
+	player.width -= player.width % step;
+	if (eq.y != player.y + player.height ||
+	    !overlaps(pl, player) || !overlaps(pl, eq))
+		return;
+
+	/* A playlist straddling the docked seam obscures both control panels. */
+	slots[0] = player;
+	slots[1] = eq;
+	slots[2] = (WindowRect){player.x, eq.y + eq.height, pl.width, pl.height};
+	if (c->cover_geometry_state == WINDOW_GEOMETRY_VALID &&
+	    cvr_default_plugin_listed(c->enabled_gplugins)) {
+		startup_role_size(c, scale, WINDOW_LAYOUT_ROLE_COVER,
+				  &cover.width, &cover.height);
+		if (overlaps(cover, pl) || overlaps(cover, slots[2])) {
+			present[3] = TRUE;
+			cover.x = player.x + player.width;
+			cover.y = player.y;
+			slots[3] = cover;
+			slots[2].y = MAX(slots[2].y, cover.y + cover.height);
+		}
+	}
+	wa = window_startup_workarea(&player);
+	window_layout_fit_workarea(slots, present, 4, NULL, &wa);
+	c->player_x = slots[0].x;
+	c->player_y = slots[0].y;
+	c->equalizer_x = slots[1].x;
+	c->equalizer_y = slots[1].y;
+	c->playlist_x = slots[2].x;
+	c->playlist_y = slots[2].y;
+	if (present[3]) {
+		c->cover_x = c->cover_override_x = slots[3].x;
+		c->cover_y = c->cover_override_y = slots[3].y;
 	}
 }
 

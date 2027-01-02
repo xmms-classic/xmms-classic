@@ -21,6 +21,7 @@
 #include "cvr_default.h"
 #include "cvr_layout_common.h"
 #include "dock.h"
+#include "util_scale.h"
 #include "libxmms/configfile.h"
 #include "libxmms/xmms_paths.h"
 
@@ -105,11 +106,7 @@ static CvrUpgradeRect monitor_workarea_for_main(const CvrUpgradeRect *main_rect)
 
 			if (!m)
 				continue;
-			gdk_monitor_get_geometry(m, &g);
-			if (GDK_IS_X11_MONITOR(m))
-				gdk_x11_monitor_get_workarea(m, &w);
-			else
-				w = g;
+			w = util_monitor_device_workarea(m, &g);
 			g_object_unref(m);
 			monitors[i] = (CvrUpgradeRect) { g.x, g.y, g.width, g.height };
 			workareas[i] = (CvrUpgradeRect) { w.x, w.y, w.width, w.height };

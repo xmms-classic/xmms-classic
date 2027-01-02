@@ -6,6 +6,7 @@ xmms_prefs = executable(
     'main.c',
     'prefplugin.c',
     'prefplugin_async.c',
+    'prefplugin_list.c',
     'prefs_about.c',
     'prefs_async_state.c',
     'prefs_client.c',

@@ -1,4 +1,5 @@
 #include "xmms.h"
+#include "util_scale.h"
 #include <X11/extensions/shape.h>
 
 typedef struct
@@ -195,9 +196,8 @@ static gint drag_screen_top(GtkWidget *owner)
 
 	if (!GDK_IS_X11_MONITOR(monitor))
 		return 0;
-	gdk_monitor_get_geometry(monitor, &geometry);
-	gdk_x11_monitor_get_workarea(monitor, &area);
-	return geometry.y == 0 ? area.y * gdk_monitor_get_scale_factor(monitor) : 0;
+	area = util_monitor_device_workarea(monitor, &geometry);
+	return geometry.y == 0 ? area.y : 0;
 }
 
 static void drag_limits(GList *list, DragAxis *x, DragAxis *y)

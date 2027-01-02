@@ -104,7 +104,7 @@ and X11 `WM_CLASS`. Modules and hosts built against the original buffer-only
 structs keep working.
 
 The player core records whether `configure` and `about` are present without
-calling them. Preferences shows Configure and About for the selected Wayland
+calling them. Preferences shows Configure and About for the selected vis host
 visualization, and the core launches `xmms-vis --plugin PATH --configure` or
 `--about` so the dialog stays in the vis client process.
 
