@@ -100,6 +100,11 @@ long-title main-thread CPU, context switches and `input.draw`/`input.paint`
 counts before and after gating the scroll timer and slowing smooth steps; its
 tool summaries are `2027-01-02-title-scroll-before.json` and
 `2027-01-02-title-scroll-after.json`.
+[Smooth title-scroll cadence restoration](2027-01-02-title-scroll-smooth.md)
+records the same long-title workload after restoring 30 ms one-pixel smooth
+steps with the visibility gating unchanged; its tool summaries are
+`2027-01-02-title-scroll-smooth-before.json` and
+`2027-01-02-title-scroll-smooth-after.json`.
 
 [Equalizer decibel migration](2026-12-29-equalizer-db.md) compares mpg123
 with and without equalization against the historical input benchmark after
