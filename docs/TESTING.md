@@ -921,7 +921,10 @@ against Meson introspection or `meson test --list` and against
   `case`/`reason` pairs for documented optional case skips. Required tests
   cannot skip; required cases cannot skip; undocumented test or case skips,
   duplicate TAP identities, missing required cases and unlisted exact cases
-  fail validation.
+  fail validation. A required feature test still registers in
+  feature-disabled builds so the inventory join matches every
+  configuration; running that registration's skip in a full-selection
+  results validation fails by design.
 - `smoke`: the canonical smoke suite names; must match the tests carrying the
   `smoke` suite.
 - `pr`: `core` required PR tests, `suites` such as `audio-fast`, and

@@ -202,6 +202,12 @@ gboolean pump_until(int position, int opens, gboolean stopped)
 	{
 		while (g_main_context_iteration(NULL, FALSE))
 			;
+		/* Observe the wait condition before driving EOF: a short
+		 * clip can finish between polls. */
+		if ((position < 0 || current_position() == position) &&
+		    (opens < 0 || capture.opens == opens) &&
+		    (!stopped || !get_input_playing()))
+			return TRUE;
 		if (get_input_playing() && input_get_time() == -1)
 		{
 			/* Snapshot once per open index: EOF writes for the
@@ -218,10 +224,6 @@ gboolean pump_until(int position, int opens, gboolean stopped)
 			}
 			playlist_eof_reached();
 		}
-		if ((position < 0 || current_position() == position) &&
-		    (opens < 0 || capture.opens == opens) &&
-		    (!stopped || !get_input_playing()))
-			return TRUE;
 		g_usleep(1000);
 	}
 	return FALSE;

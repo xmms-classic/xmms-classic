@@ -7,8 +7,8 @@
 
 /* One row per fixture entry; lengths mirror the limits fields of
  * tests/test-ffaudio-policy-expected.c at 4800 frames = 100 ms.
- * Header-duration formats report exact metadata; only the mp3/mp2
- * family carries the documented duration_slack_ms 50. */
+ * Header-duration formats report exact metadata; the mp3/mp2 and
+ * WMA families carry the documented duration_slack_ms 50. */
 typedef struct
 {
 	const char *codec;

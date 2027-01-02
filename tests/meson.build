@@ -5773,6 +5773,9 @@ if have_ffaudio
     timeout: test_timeout,
   )
 else
+  # Join compatibility only: this skip is never selected or validated
+  # without ffaudio; a full-selection run of it fails on purpose
+  # because the inventory policy is required.
   test(
     'test-ffaudio-format-playlist',
     test_runner,
