@@ -2950,6 +2950,26 @@
         "/ffaudio-file-info/wma"
       ]
     },
+    "test-ffaudio-format-playlist": {
+      "suites": [
+        "audio",
+        "audio-full",
+        "integration"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-ffaudio-format-playlist: SKIP (ffaudio plugin omitted)",
+          "absent_artifacts": [
+            "Input/libffaudio.so",
+            "plugins/Input/libffaudio.so"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/ffaudio/format-playlist/multi-format-advance"
+      ]
+    },
     "test-ffaudio-bounded": {
       "suites": [
         "audio",
