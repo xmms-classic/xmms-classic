@@ -230,7 +230,7 @@ Outcome: `tests/pytest/test_vis_launch.py` and `tests/pytest/test_playlist_wheel
 | `test-ffaudio-bounded` | tests/test-ffaudio-bounded | audio audio-full integration | optional | - | native | byte-exact audio | - |
 | `test-ffaudio-configure` | tests/test-ffaudio-configure | audio audio-fast audio-full audio-standard integration ui | optional | --xvfb | native | in-process GTK configure dialog | - |
 | `test-ffaudio-file-info` | tests/test-ffaudio-file-info | audio audio-fast audio-full audio-standard integration ui | optional | --xvfb | native | in-process ffaudio File Info dialog | - |
-| `test-ffaudio-format-playlist` | tests/test-ffaudio-format-playlist | audio audio-full integration | optional | - | native | byte-exact audio | - |
+| `test-ffaudio-format-playlist` | tests/test-ffaudio-format-playlist | audio audio-full integration | required | - | native | in-process playlist advance and plugin EOF callbacks | - |
 | `test-ffaudio-format-policy` | tests/test-ffaudio-format-policy | audio-stress | optional | - | native | byte-exact audio | - |
 | `test-ffaudio-network` | tests/test-ffaudio-network | audio audio-fast audio-full audio-standard integration | optional | - | native | byte-exact audio | - |
 | `test-ffaudio-ownership` | tests/test-ffaudio-ownership | audio audio-fast audio-full audio-standard integration ui | optional | --xvfb | native | ownership and registry internals | - |

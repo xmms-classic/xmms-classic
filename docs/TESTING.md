@@ -338,8 +338,9 @@ The audio recipes build the selected profile and then use
   `test-output-convert`, `test-alsa-volume`, `test-alsa-mixer-probe`,
   `test-audio-library`, `test-id3-edit`, `test-disk-writer-naming`, and
   `test-vorbis-fileinfo-async`.
-* Local full (`audio-full`, 30 tests). The standard tests plus
-  `test-ffaudio-bounded` and `test-ffmpeg-builds`. The bounded 30-second
+* Local full (`audio-full`, 31 tests). The standard tests plus
+  `test-ffaudio-format-playlist`, `test-ffaudio-bounded`, and
+  `test-ffmpeg-builds`. The bounded 30-second
   generated clip and its read-byte limits remain outside PR fast. The shared
   variation matrix runs in fast, standard, and full.
 * Damage (`audio-corrupt`, 6 tests). `test-audio-fixtures`,

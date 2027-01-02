@@ -2956,16 +2956,8 @@
         "audio-full",
         "integration"
       ],
-      "policy": "optional",
-      "skip_policies": [
-        {
-          "reason": "test-ffaudio-format-playlist: SKIP (ffaudio plugin omitted)",
-          "absent_artifacts": [
-            "Input/libffaudio.so",
-            "plugins/Input/libffaudio.so"
-          ]
-        }
-      ],
+      "policy": "required",
+      "exact_cases": true,
       "required_cases": [
         "/ffaudio/format-playlist/multi-format-advance"
       ]

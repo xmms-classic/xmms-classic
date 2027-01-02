@@ -4,12 +4,11 @@
 
 #define FORMAT_PLAYLIST_RATE 48000
 #define FORMAT_PLAYLIST_FRAMES 4800
-#define FORMAT_PLAYLIST_FRAME_SLACK_MS(frames) \
-	((gint) (((frames) * 1000 + FORMAT_PLAYLIST_RATE - 1) / \
-		 FORMAT_PLAYLIST_RATE))
 
 /* One row per fixture entry; lengths mirror the limits fields of
- * tests/test-ffaudio-policy-expected.c at 4800 frames = 100 ms. */
+ * tests/test-ffaudio-policy-expected.c at 4800 frames = 100 ms.
+ * Header-duration formats report exact metadata; only the mp3/mp2
+ * family carries the documented duration_slack_ms 50. */
 typedef struct
 {
 	const char *codec;
@@ -17,7 +16,6 @@ typedef struct
 	const char *title;
 	gint length_ms;
 	gint length_slack_ms;
-	gint frame_slack_ms;
 	guint clip_frames;
 } FormatPlaylistExpectation;
 
@@ -37,32 +35,29 @@ static const FormatPlaylistExpectation format_playlist[] = {
 	{ .codec = "pcm_f64le", .demuxer = "wav",
 	  .title = "Format Playlist - pcm_f64le", .length_ms = 100 },
 	{ .codec = "pcm_alaw", .demuxer = "wav",
-	  .title = "Format Playlist - pcm_alaw", .length_ms = 100 },
+	  .title = "Format Playlist - pcm_alaw - wav", .length_ms = 100 },
 	{ .codec = "pcm_mulaw", .demuxer = "wav",
-	  .title = "Format Playlist - pcm_mulaw", .length_ms = 100 },
+	  .title = "Format Playlist - pcm_mulaw - wav", .length_ms = 100 },
 	{ .codec = "flac", .demuxer = "flac",
 	  .title = "Format Playlist - flac", .length_ms = 100 },
 	{ .codec = "mp3", .demuxer = "mp3",
-	  .title = "Format Playlist - mp3", .length_ms = 100,
+	  .title = "Format Playlist - mp3 - mp3", .length_ms = 100,
 	  .length_slack_ms = 50 },
 	{ .codec = "vorbis", .demuxer = "ogg",
-	  .title = "Format Playlist - vorbis", .length_ms = 100,
-	  .frame_slack_ms = FORMAT_PLAYLIST_FRAME_SLACK_MS(
-		  FFAUDIO_VORBIS_FRAME_SLACK) },
+	  .title = "Format Playlist - vorbis", .length_ms = 100 },
 	{ .codec = "opus", .demuxer = "ogg",
 	  .title = "Format Playlist - opus", .length_ms = 100 },
 	{ .codec = "aac", .demuxer = "mov",
-	  .title = "Format Playlist - aac", .length_ms = 100,
-	  .frame_slack_ms = FORMAT_PLAYLIST_FRAME_SLACK_MS(1024) },
+	  .title = "Format Playlist - aac - mov", .length_ms = 100 },
 	{ .codec = "alac", .demuxer = "mov",
 	  .title = "Format Playlist - alac", .length_ms = 100 },
 	{ .codec = "aac", .demuxer = "aac",
-	  .title = "Format Playlist - aac", .length_ms = -1 },
+	  .title = "Format Playlist - aac - aac", .length_ms = -1 },
 	{ .codec = "mp2", .demuxer = "wav",
 	  .title = "Format Playlist - mp2", .length_ms = 100,
 	  .length_slack_ms = 50 },
 	{ .codec = "mp3", .demuxer = "wav",
-	  .title = "Format Playlist - mp3", .length_ms = 100,
+	  .title = "Format Playlist - mp3 - wav", .length_ms = 100,
 	  .length_slack_ms = 50 },
 	{ .codec = "mp2", .demuxer = "mp3", .title = "Rain",
 	  .length_ms = 100, .length_slack_ms = 50 },
@@ -81,9 +76,9 @@ static const FormatPlaylistExpectation format_playlist[] = {
 	{ .codec = "pcm_f64be", .demuxer = "aiff",
 	  .title = "Format Playlist - pcm_f64be", .length_ms = 100 },
 	{ .codec = "pcm_alaw", .demuxer = "aiff",
-	  .title = "Format Playlist - pcm_alaw", .length_ms = 100 },
+	  .title = "Format Playlist - pcm_alaw - aiff", .length_ms = 100 },
 	{ .codec = "pcm_mulaw", .demuxer = "aiff",
-	  .title = "Format Playlist - pcm_mulaw", .length_ms = 100 },
+	  .title = "Format Playlist - pcm_mulaw - aiff", .length_ms = 100 },
 	{ .codec = "wavpack", .demuxer = "wv",
 	  .title = "Format Playlist - wavpack", .length_ms = 100 },
 	{ .codec = "musepack7", .demuxer = "mpc", .title = "Rain",
@@ -125,9 +120,6 @@ static const FormatPlaylistExpectation *format_playlist_expect(
 static void assert_entry_info(const FormatPlaylistExpectation *expected,
 			      PlaylistEntry *entry)
 {
-	gint slack = MAX(expected->length_slack_ms,
-			 expected->frame_slack_ms);
-
 	g_assert_nonnull(entry->title);
 	if (expected->title)
 	{
@@ -142,9 +134,9 @@ static void assert_entry_info(const FormatPlaylistExpectation *expected,
 	}
 	if (expected->length_ms < 0)
 		g_assert_cmpint(entry->length, ==, -1);
-	else if (slack)
+	else if (expected->length_slack_ms)
 		g_assert_cmpint(ABS(entry->length - expected->length_ms),
-				<=, slack);
+				<=, expected->length_slack_ms);
 	else
 		g_assert_cmpint(entry->length, ==, expected->length_ms);
 }
@@ -196,12 +188,18 @@ static void test_multi_format_advance(void)
 				  playlist_entry_at(i));
 	}
 	playlist_play();
-	for (guint i = 1; i < ffaudio_fixture_format_count; i++)
+	for (guint i = 0; i < ffaudio_fixture_format_count; i++)
 	{
 		g_assert_true(pump_until(i, i + 1, FALSE));
 		g_assert_cmpint(advances, ==, i);
 	}
 	g_assert_true(pump_until(-1, -1, TRUE));
+	/* One EOF per entry, each carrying decoded audio: the host
+	 * snapshots writes at EOF, before the next open resets them. */
+	g_assert_cmpint(host_eof_count(), ==,
+			(gint) ffaudio_fixture_format_count);
+	for (guint i = 0; i < ffaudio_fixture_format_count; i++)
+		g_assert_cmpint(host_eof_writes(i), >, 0);
 	g_assert_cmpint(advances, ==, ffaudio_fixture_format_count - 1);
 	g_assert_cmpint(clears, ==, 1);
 	g_assert_cmpuint(capture.opens, ==, ffaudio_fixture_format_count);

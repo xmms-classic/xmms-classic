@@ -26,6 +26,11 @@ static int last_position = -1;
 static int started;
 static int song_rate, song_freq, song_nch;
 
+#define HOST_EOF_MAX 128
+static gint host_eof_opens[HOST_EOF_MAX];
+static gint host_eof_write_counts[HOST_EOF_MAX];
+static gint host_eof_n;
+
 GtkWidget *mainwin;
 GtkWidget *playlistwin;
 SkinnedWindow *main_sw;
@@ -198,7 +203,21 @@ gboolean pump_until(int position, int opens, gboolean stopped)
 		while (g_main_context_iteration(NULL, FALSE))
 			;
 		if (get_input_playing() && input_get_time() == -1)
+		{
+			/* Snapshot once per open index: EOF writes for the
+			 * current entry, still unset before the next open. */
+			if ((host_eof_n == 0 ||
+			     host_eof_opens[host_eof_n - 1] !=
+			     capture.opens) &&
+			    host_eof_n < HOST_EOF_MAX)
+			{
+				host_eof_opens[host_eof_n] = capture.opens;
+				host_eof_write_counts[host_eof_n] =
+					capture.writes;
+				host_eof_n++;
+			}
 			playlist_eof_reached();
+		}
 		if ((position < 0 || current_position() == position) &&
 		    (opens < 0 || capture.opens == opens) &&
 		    (!stopped || !get_input_playing()))
@@ -208,11 +227,24 @@ gboolean pump_until(int position, int opens, gboolean stopped)
 	return FALSE;
 }
 
+gint host_eof_writes(int index)
+{
+	g_assert_cmpint(index, >=, 0);
+	g_assert_cmpint(index, <, host_eof_n);
+	return host_eof_write_counts[index];
+}
+
+gint host_eof_count(void)
+{
+	return host_eof_n;
+}
+
 void setup_host(InputPlugin **plugin)
 {
 	memset(&cfg, 0, sizeof cfg);
 	last_position = -1;
 	advances = clears = started = 0;
+	host_eof_n = 0;
 	song_rate = song_freq = song_nch = 0;
 	playlist_notify_init(pthread_self());
 	ip_data = g_new0(struct InputPluginData, 1);
