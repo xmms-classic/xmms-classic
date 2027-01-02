@@ -59,26 +59,45 @@ static void commit_ready(gboolean ok, const gchar *message, gpointer data)
 		done(canceled ? FALSE : ok, done_data);
 }
 
-static void reload_ready(gboolean ok, const gchar *message, gpointer data)
+typedef struct
 {
-	PageRequest *request = data;
 	PrefPluginPage *page;
-	gboolean canceled = g_cancellable_is_cancelled(request->cancel);
+	GCancellable *cancel;
+	guint pending;
+	gboolean failed;
+	gchar *message;
+} ReloadBatch;
 
+static void reload_source_ready(gboolean ok, const gchar *message,
+				gpointer data)
+{
+	ReloadBatch *batch = data;
+	PrefPluginPage *page;
+	gboolean canceled;
+
+	if (!ok && !batch->failed)
+	{
+		batch->failed = TRUE;
+		batch->message = g_strdup(message);
+	}
+	batch->pending--;
+	if (batch->pending > 0)
+		return;
+	canceled = g_cancellable_is_cancelled(batch->cancel);
 	if (!canceled)
 	{
-		page = request->page;
+		page = batch->page;
 		page->poll_in_flight = FALSE;
-		if (page->poll_cancel == request->cancel)
-		{
+		if (page->poll_cancel == batch->cancel)
 			g_clear_object(&page->poll_cancel);
-		}
-		if (ok)
-			prefplugin_page_refresh(page);
+		if (batch->failed)
+			page_show_error(page, batch->message);
 		else
-			page_show_error(page, message);
+			prefplugin_page_refresh(page);
 	}
-	page_request_free(request);
+	g_clear_object(&batch->cancel);
+	g_free(batch->message);
+	g_free(batch);
 }
 
 static void action_ready(gboolean ok, const gchar *message, gpointer data)
@@ -100,17 +119,37 @@ static void action_ready(gboolean ok, const gchar *message, gpointer data)
 	page_request_free(request);
 }
 
+static gboolean page_has_async_reload(PrefPluginPage *page)
+{
+	guint i;
+
+	for (i = 0; i < page->n_sources; i++)
+		if (page->sources[i]->reload_async)
+			return TRUE;
+	return FALSE;
+}
+static void reload_sync_sources(PrefPluginPage *page)
+{
+	guint i;
+
+	for (i = 0; i < page->n_sources; i++)
+	{
+		const PrefPluginOps *ops = page->sources[i];
+
+		if (!ops->reload_async && ops->reload)
+			ops->reload();
+	}
+}
 static gboolean poll_timeout(gpointer data)
 {
 	PrefPluginPage *page = data;
 
-	if (page->ops->reload_async)
+	if (page_has_async_reload(page))
 	{
 		prefplugin_page_start_reload(page);
 		return G_SOURCE_CONTINUE;
 	}
-	if (page->ops->reload)
-		page->ops->reload();
+	reload_sync_sources(page);
 	prefplugin_page_refresh(page);
 	return G_SOURCE_CONTINUE;
 }
@@ -196,49 +235,81 @@ void prefplugin_page_commit_async(PrefPluginPage *page,
 
 void prefplugin_page_start_reload(PrefPluginPage *page)
 {
-	PageRequest *request;
+	ReloadBatch *batch;
+	guint pending = 0;
+	guint i;
 
 	if (page->poll_in_flight)
 		return;
+	for (i = 0; i < page->n_sources; i++)
+		if (page->sources[i]->reload_async)
+			pending++;
+	if (!pending)
+		return;
+	reload_sync_sources(page);
 	if (!page->poll_cancel)
 		page->poll_cancel = g_cancellable_new();
-	request = g_new0 (PageRequest, 1);
-	request->page = page;
-	request->cancel = g_object_ref(page->poll_cancel);
-	request->kind = REQUEST_RELOAD;
+	batch = g_new0(ReloadBatch, 1);
+	batch->page = page;
+	batch->cancel = g_object_ref(page->poll_cancel);
+	batch->pending = pending;
 	page->poll_in_flight = TRUE;
-	page->ops->reload_async(reload_ready, request, page->poll_cancel);
+	for (i = 0; i < page->n_sources; i++)
+	{
+		const PrefPluginOps *ops = page->sources[i];
+
+		if (ops->reload_async)
+			ops->reload_async(reload_source_ready, batch,
+					  page->poll_cancel);
+	}
 }
 
 void prefplugin_page_start_set_enabled(PrefPluginPage *page, gint index,
 				       gboolean enabled)
 {
-	PageRequest *request = g_new0 (PageRequest, 1);
+	const PrefPluginOps *ops;
+	PageRequest *request;
+	gint local;
 
+	ops = prefplugin_page_source_for_index(page, index, &local);
+	if (!ops || !ops->set_enabled_async)
+		return;
+	request = g_new0 (PageRequest, 1);
 	request->page = page;
 	request->cancel = g_object_ref(page->life_cancel);
 	request->kind = REQUEST_ACTION;
-	page->ops->set_enabled_async(index, enabled, action_ready, request,
-				    page->life_cancel);
+	ops->set_enabled_async(local, enabled, action_ready, request,
+			       page->life_cancel);
 }
 
 void prefplugin_page_start_configure(PrefPluginPage *page, gint index)
 {
-	PageRequest *request = g_new0 (PageRequest, 1);
+	const PrefPluginOps *ops;
+	PageRequest *request;
+	gint local;
 
+	ops = prefplugin_page_source_for_index(page, index, &local);
+	if (!ops || !ops->configure_async)
+		return;
+	request = g_new0 (PageRequest, 1);
 	request->page = page;
 	request->cancel = g_object_ref(page->life_cancel);
 	request->kind = REQUEST_CONFIGURE;
-	page->ops->configure_async(index, action_ready, request,
-				   page->life_cancel);
+	ops->configure_async(local, action_ready, request, page->life_cancel);
 }
 
 void prefplugin_page_start_about(PrefPluginPage *page, gint index)
 {
-	PageRequest *request = g_new0 (PageRequest, 1);
+	const PrefPluginOps *ops;
+	PageRequest *request;
+	gint local;
 
+	ops = prefplugin_page_source_for_index(page, index, &local);
+	if (!ops || !ops->about_async)
+		return;
+	request = g_new0 (PageRequest, 1);
 	request->page = page;
 	request->cancel = g_object_ref(page->life_cancel);
 	request->kind = REQUEST_ABOUT;
-	page->ops->about_async(index, action_ready, request, page->life_cancel);
+	ops->about_async(local, action_ready, request, page->life_cancel);
 }

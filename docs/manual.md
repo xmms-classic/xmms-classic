@@ -607,8 +607,11 @@ closing its window with its close button) keeps it disabled on later runs. See
 #### 3.5.4 Visualization Plugins
 
 The **Visualization** tab controls which visual effects you want to see when
-XMMS is playing your music. See section [3.6.5](#365-visualization-plugins) for
-the plugins shipped with XMMS.
+XMMS is playing your music. The list has a **Type** column: **Classic**
+plugins load inside the player process, while **Vis host** plugins run in the
+separate `xmms-vis` process, which prefers native Wayland and falls back to
+X11. See section [3.6.5](#365-visualization-plugins) for the plugins shipped
+with XMMS.
 
 #### 3.5.5 Options
 

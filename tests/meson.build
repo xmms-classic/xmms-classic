@@ -513,7 +513,11 @@ menu_objects = static_library(
 )
 prefplugin_object = static_library(
   'test-prefplugin-object',
-  files('../prefs/prefplugin.c', '../prefs/prefplugin_async.c'),
+  files(
+    '../prefs/prefplugin.c',
+    '../prefs/prefplugin_async.c',
+    '../prefs/prefplugin_list.c',
+  ),
   include_directories: test_include_dirs,
   dependencies: common_deps,
   c_args: test_common_c_args,
@@ -2004,7 +2008,11 @@ test(
 
 exe = executable(
   'test-prefplugin-vis-client',
-  files('test-prefplugin-vis-client.c', '../prefs/prefs_vis.c'),
+  files(
+    'test-prefplugin-vis-client.c',
+    'test-prefplugin-vis-unified.c',
+    '../prefs/prefs_vis.c',
+  ),
   include_directories: test_include_dirs,
   dependencies: common_deps,
   c_args: test_common_c_args,
@@ -2394,6 +2402,7 @@ exe = executable(
     '../prefs/prefs_vis.c',
     '../prefs/prefplugin.c',
     '../prefs/prefplugin_async.c',
+    '../prefs/prefplugin_list.c',
     '../prefs/prefs_options.c',
     '../prefs/prefs_options_async.c',
     '../prefs/prefs_font.c',
@@ -2447,6 +2456,7 @@ exe = executable(
     '../prefs/prefs_vis.c',
     '../prefs/prefplugin.c',
     '../prefs/prefplugin_async.c',
+    '../prefs/prefplugin_list.c',
     '../prefs/prefs_options.c',
     '../prefs/prefs_options_async.c',
     '../prefs/prefs_font.c',

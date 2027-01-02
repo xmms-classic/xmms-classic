@@ -79,7 +79,7 @@ static void test_plugin_commands(void)
 	g_assert_cmpuint(server.last_index, ==, 5);
 }
 
-/* The Wayland visualization section enumerates through the same
+/* The visualization plugin category enumerates through the same
  * command with the new category, and toggles with the same set-enabled
  * command. */
 static void test_vis_client_category(void)

@@ -226,6 +226,8 @@ static const PrefPluginOps general_ops = {
 
 static const PrefPluginOps vis_ops = {
 	.frame_title = N_("Visualization Plugins"),
+	.type_label = N_("Classic"),
+	.type_tooltip = N_("Runs inside the player process"),
 	.list_spacing = 10,
 	.list_height = 150,
 	.container = PREF_CONTAINER_LIST,
@@ -245,7 +247,9 @@ static const PrefPluginOps vis_ops = {
 };
 
 static const PrefPluginOps vis_client_ops = {
-	.frame_title = N_("Wayland visualization plugins"),
+	.frame_title = N_("Visualization Plugins"),
+	.type_label = N_("Vis host"),
+	.type_tooltip = N_("Runs in the separate xmms-vis process"),
 	.list_spacing = 10,
 	.list_height = 150,
 	.container = PREF_CONTAINER_LIST,

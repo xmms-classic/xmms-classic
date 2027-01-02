@@ -30,6 +30,8 @@ typedef void (*PrefPluginCommitDone)(gboolean ok, gpointer data);
 
 typedef struct {
 	const char *frame_title;
+	const char *type_label;
+	const char *type_tooltip;
 	gint list_spacing;
 	gint list_height;
 	PrefPluginContainer container;
@@ -67,6 +69,8 @@ typedef struct PrefPluginPage PrefPluginPage;
 
 const PrefPluginOps *prefplugin_ops(PrefPluginKind kind);
 PrefPluginPage *prefplugin_page_new(const PrefPluginOps *ops);
+PrefPluginPage *prefplugin_page_new_sources(
+	const PrefPluginOps *const *sources, guint n_sources);
 GtkWidget *prefplugin_page_widget(PrefPluginPage *page);
 void prefplugin_page_refresh(PrefPluginPage *page);
 void prefplugin_page_set_visible(PrefPluginPage *page, gboolean visible);
