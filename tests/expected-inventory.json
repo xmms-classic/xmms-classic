@@ -443,7 +443,7 @@
             "PRs 353 and 354 and local 464fa0af failed scale seam window checks"
           ]
         },
-        "assessment": "Reproduced and fixed in 2b1d5a0a (measurement 2026-12-31-scale-seams-drift.md): stale async config.sync snapshots could overwrite a newer local skin_enlarge state. The 12-case full executable, including the FIFO-gated stale-snapshot regression, remains scheduled outside required PR core until expiry.",
+        "assessment": "Reproduced and fixed in 2b1d5a0a (measurement 2026-12-31-scale-seams-drift.md): stale async config.sync snapshots could overwrite a newer local skin_enlarge state. The hidden-cover fixture write_track_with_cover wrote a truncated WAV without samples, so the track was rejected; it now emits valid PCM samples with matching chunk sizes. The 12-case full executable, including the FIFO-gated stale-snapshot regression, remains scheduled outside required PR core until expiry.",
         "protection": "Full and nightly ui selections run all 12 scale-seam cases including the stale-snapshot regression; PR retains window geometry, layout, recovery and representative UI checks including test-cvr-default-layout-e2e-representative.",
         "local_command": "just test test-scale-seams"
       }
