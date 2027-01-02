@@ -187,6 +187,7 @@ static void test_scroll_disabled_and_drag(void)
 	box->tb_widget.button_press_cb(NULL, &event, box);
 	g_assert_true(box->tb_is_dragging);
 	g_assert_cmpint(box->tb_timeout_tag, ==, 0);
+	clear_widget_list_redraw(fixture.widgets);
 
 	event.x += 12;
 	box->tb_widget.motion_cb(NULL, &event, box);
