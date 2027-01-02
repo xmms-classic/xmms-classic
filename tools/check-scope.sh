@@ -151,6 +151,7 @@ map_tooling_path()
 			;;
 		tools/nightly-status.sh | tools/nightly-stress.sh | \
 			tools/nightly-audio-stress.py | \
+			tools/prune-actions-caches.py | \
 			tests/test-nightly-workflow.sh)
 			add_tooling_check "sh tests/test-nightly-workflow.sh ."
 			;;

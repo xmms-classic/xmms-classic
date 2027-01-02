@@ -1,0 +1,42 @@
+name: Prune Actions caches
+
+# Keep the repository below the 10 GB Actions cache limit by removing old
+# per-commit compiler-cache entries weekly. The 9 GiB target leaves room for
+# the next week's nightly caches before the following prune.
+#
+# The workflow token only needs actions: write for cache list/delete and
+# contents: read for the checked-out pruning script.
+
+on:
+  schedule:
+    - cron: '17 4 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: prune-actions-caches
+  cancel-in-progress: false
+
+jobs:
+  prune:
+    name: Prune stale Actions caches (ubuntu-24.04)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out the pruning script
+        # actions/checkout v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Prune stale Actions caches
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          python3 tools/prune-actions-caches.py \
+            --max-bytes 9663676416 \
+            --keep-per-family 2

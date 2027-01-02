@@ -181,6 +181,7 @@ is_ci_path()
 			tools/check-scope.sh | tools/find-test-targets.py | \
 			tools/meson-test-selection.sh | tools/preflight*.sh | \
 			tools/test-report.py | tools/run-quality.py | \
+			tools/prune-actions-caches.py | \
 			tools/check-*.py | tools/check-*.sh | tools/verify-*.sh | \
 			tests/test-dual-ci.sh | tests/test-verification-gates.sh | \
 			tests/test-ci-wait.sh | tests/test-result-report.sh | \
