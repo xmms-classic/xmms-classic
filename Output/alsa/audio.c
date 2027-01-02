@@ -51,6 +51,8 @@ int alsa_playing(void)
 	{
 		pthread_mutex_lock(&alsa_mutex);
 		paused_snapshot = paused;
+		if (!paused_snapshot)
+			(void) snd_pcm_avail_update(alsa_pcm);
 		state = snd_pcm_state(alsa_pcm);
 		pthread_mutex_unlock(&alsa_mutex);
 		ALSA_AFTER_SNAPSHOT();
@@ -188,18 +190,29 @@ static void alsa_flush_pcm(void *ctx)
    gone memory; a successful measurement clears it. */
 static int alsa_device_used_locked(void)
 {
-	snd_pcm_sframes_t delay;
+	snd_pcm_sframes_t avail, delay;
+	snd_pcm_state_t state;
 	int err, used = -1;
 
+	/* Plugin-backed PCMs such as PipeWire advance the hardware pointer and
+	 * report underrun from avail_update. Without it snd_pcm_delay can keep
+	 * returning a stale positive tail and snd_pcm_state can remain RUNNING
+	 * after the final frame was consumed, so playback never drains. */
+	avail = snd_pcm_avail_update(alsa_pcm);
+	state = snd_pcm_state(alsa_pcm);
 	err = snd_pcm_delay(alsa_pcm, &delay);
-	if (err == -ENODEV || err == -EBADFD)
+	if (avail == -ENODEV || avail == -EBADFD ||
+	    err == -ENODEV || err == -EBADFD)
 		alsa_gone = TRUE;
 	else if (!err && delay >= 0)
 		alsa_gone = FALSE;
-	if (err == -ENODEV || err == -EBADFD ||
-	    snd_pcm_state(alsa_pcm) == SND_PCM_STATE_SETUP ||
-	    snd_pcm_state(alsa_pcm) == SND_PCM_STATE_DISCONNECTED)
+	if (avail == -ENODEV || avail == -EBADFD ||
+	    err == -ENODEV || err == -EBADFD ||
+	    state == SND_PCM_STATE_SETUP ||
+	    state == SND_PCM_STATE_DISCONNECTED)
 		used = OUTPUT_CORE_DEVICE_GONE;
+	else if (state == SND_PCM_STATE_XRUN)
+		used = 0;
 	else if (!err && delay >= 0)
 		used = snd_pcm_frames_to_bytes(alsa_pcm, delay);
 	return used;

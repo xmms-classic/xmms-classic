@@ -31,6 +31,47 @@ static void test_short_tail_holds_position(void)
 	threshold_core_stop(&device);
 }
 
+/* Plugin-backed PCMs report underrun from avail_update; snd_pcm_delay
+   alone can keep a stale positive delay with state still RUNNING. */
+static void stale_running_drain_scenario(gboolean time_first)
+{
+	AlsaThresholdDevice device;
+	char data[44100];
+	int guard = 0;
+
+	memset(data, 0x5a, sizeof data);
+	threshold_device_init(&device, 44100, 2);
+	device.stale_running_until_avail = TRUE;
+	threshold_core_start(&device);
+	g_assert_true(output_core_write(core, data, sizeof data));
+	output_core_free(core);
+	output_core_free(core);
+	while (output_core_used(core) > 0 && guard++ < 100)
+		g_assert_true(output_core_pump_once(core));
+	g_assert_cmpint(device.state, ==, SND_PCM_STATE_RUNNING);
+	g_assert_true(threshold_device_play_all(&device));
+	g_assert_cmpint(device.queued_bytes, ==, 0);
+	g_assert_cmpint(device.state, ==, SND_PCM_STATE_RUNNING);
+	device.delay_frames = 3500;
+
+	if (time_first)
+		g_assert_cmpint(alsa_get_output_time(), ==,
+				alsa_get_written_time());
+	else
+		g_assert_false(alsa_playing());
+	g_assert_cmpint(device.state, ==, SND_PCM_STATE_XRUN);
+	device.delay_frames = 0;
+	g_assert_false(alsa_playing());
+	g_assert_cmpint(alsa_get_output_time(), ==, alsa_get_written_time());
+	threshold_core_stop(&device);
+}
+
+static void test_stale_running_delay_drains_on_avail_update(void)
+{
+	stale_running_drain_scenario(FALSE);
+	stale_running_drain_scenario(TRUE);
+}
+
 static void test_paused_drain_reports_playing(void)
 {
 	AlsaThresholdDevice device;

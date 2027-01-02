@@ -458,6 +458,7 @@ int main(int argc, char **argv)
 			test_dropped_device_holds_position);
 	g_test_add_func("/alsa-volume/short-tail-holds-position",
 			test_short_tail_holds_position);
+	g_test_add_func("/alsa-volume/stale-running-delay-drains-on-avail-update", test_stale_running_delay_drains_on_avail_update);
 	g_test_add_func("/alsa-volume/paused-drain-reports-playing",
 			test_paused_drain_reports_playing);
 	g_test_add_func("/alsa-volume/stale-fallback-holds-position",
