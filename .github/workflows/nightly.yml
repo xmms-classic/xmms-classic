@@ -309,6 +309,7 @@ jobs:
       CCACHE_DIR: ${{ github.workspace }}/.ccache
       CCACHE_BASEDIR: ${{ github.workspace }}
       CCACHE_COMPILERCHECK: content
+      UV_CACHE_DIR: ${{ github.workspace }}/.uv-cache
     steps:
       - name: Check out the tree to build
         # actions/checkout v7.0.1
@@ -322,6 +323,22 @@ jobs:
           key: ${{ runner.os }}-clang-ccache-${{ github.run_id }}
           restore-keys: |
             ${{ runner.os }}-clang-ccache-
+
+      - name: Restore uv cache
+        # actions/cache v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: .uv-cache
+          key: ${{ runner.os }}-uv-cache-${{ hashFiles('uv.lock') }}-v1
+          restore-keys: ${{ runner.os }}-uv-cache-
+
+      - name: Provision the locked pytest environment
+        timeout-minutes: 10
+        run: |
+          set -eu
+          # The full Clang suite includes the migrated pytest scenarios, so
+          # the locked environment must be provisioned before tests run.
+          sh tools/ci-provision-pytest.sh
 
       - name: Install Clang and build dependencies
         timeout-minutes: 15
