@@ -123,8 +123,8 @@ static void dispatch_timer_once(void)
 static void test_cadence_constants(void)
 {
 	g_assert_cmpint(TEXTBOX_SCROLL_TIMEOUT, ==, 200);
-	g_assert_cmpint(TEXTBOX_SCROLL_SMOOTH_TIMEOUT, ==, 60);
-	g_assert_cmpint(TEXTBOX_SCROLL_SMOOTH_STEP, ==, 2);
+	g_assert_cmpint(TEXTBOX_SCROLL_SMOOTH_TIMEOUT, ==, 30);
+	g_assert_cmpint(TEXTBOX_SCROLL_SMOOTH_STEP, ==, 1);
 }
 
 static void test_fit_and_visibility_gating(void)
