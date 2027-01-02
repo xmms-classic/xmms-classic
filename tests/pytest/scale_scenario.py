@@ -446,9 +446,13 @@ def _tiny_png():
 
 
 def write_track_with_cover(fixture):
+    data_bytes = 8000 * 8
     wav = (
-        b"RIFF\xa4\x3e\x00\x00WAVEfmt \x10\x00\x00\x00\x01\x00\x01\x00"
-        b"\x40\x1f\x00\x00\x80\x3e\x00\x00\x02\x00\x10\x00data\x80\x3e\x00\x00"
+        b"RIFF" + struct.pack("<I", 36 + data_bytes) +
+        b"WAVEfmt " + struct.pack("<I", 16) +
+        struct.pack("<HHIIHH", 1, 1, 8000, 8000, 1, 8) +
+        b"data" + struct.pack("<I", data_bytes) +
+        b"\0" * data_bytes
     )
     directory = fixture.runtime_dir / "track"
     directory.mkdir(parents=True, exist_ok=True)
