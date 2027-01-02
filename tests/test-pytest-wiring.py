@@ -189,7 +189,6 @@ class WiringContractTest(unittest.TestCase):
 
     def test_documented_case_skip_is_accepted(self):
         entry = dict(SAMPLE_ENTRY)
-        del entry["exact_cases"]
         entry["allowed_case_skips"] = [
             {"case": "/sample/cases/plugin/absent",
              "reason": "Noalsa output plugin built"},
@@ -205,6 +204,19 @@ class WiringContractTest(unittest.TestCase):
             "ok 5 /sample/cases/plugin/absent # SKIP Noalsa output plugin built\n"
         )
         path = results_file(self.dir, "allowed-skip", "OK", stdout)
+        proc = run_inventory(baseline, results_path=path)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+
+    def test_documented_allowed_case_executing_is_accepted(self):
+        entry = dict(SAMPLE_ENTRY)
+        entry["allowed_case_skips"] = [
+            {"case": "/sample/cases/plugin/absent",
+             "reason": "Noalsa output plugin built"},
+        ]
+        baseline = baseline_file(self.dir,
+                                 {"test-pytest-sample-cases": entry})
+        stdout = good_stdout() + "ok 5 /sample/cases/plugin/absent\n"
+        path = results_file(self.dir, "allowed-execute", "OK", stdout)
         proc = run_inventory(baseline, results_path=path)
         self.assertEqual(proc.returncode, 0, proc.stderr)
 

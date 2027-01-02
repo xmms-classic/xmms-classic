@@ -141,6 +141,7 @@ if ! command -v git >/dev/null 2>&1 ||
 	ok "preflight rejects a required test skip (skipped: git, python3 or host utilities unavailable)"
 	ok "preflight rejects a skip for a built enabled feature (skipped: git, python3 or host utilities unavailable)"
 	ok "preflight accepts a documented skip for an absent optional feature (skipped: git, python3 or host utilities unavailable)"
+	ok "preflight accepts an executed allowed case under exact cases (skipped: git, python3 or host utilities unavailable)"
 	ok "preflight rejects failed tests and missing required cases (skipped: git, python3 or host utilities unavailable)"
 	ok "preflight stops on a failed check and keeps failure logs (skipped: git, python3 or host utilities unavailable)"
 	ok "preflight leaves user profiles untouched on pass and failure (skipped: git, python3 or host utilities unavailable)"
@@ -161,6 +162,19 @@ cp "$tools/worktree-profile.sh" "$repo/tools/worktree-profile.sh"
 cp "$tools/ensure-test-artifacts.sh" "$repo/tools/ensure-test-artifacts.sh"
 cp "$tools/test-selection-targets.py" "$repo/tools/test-selection-targets.py"
 cp "$srcdir/tests/expected-inventory.json" "$repo/tests/expected-inventory.json"
+python3 - "$repo/tests/expected-inventory.json" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+inventory = json.loads(path.read_text(encoding="utf-8"))
+inventory["tests"]["test-bare-launch"].setdefault("allowed_case_skips", []).append({
+    "case": "/profile/launch/archive-only",
+    "reason": "source is not a Git worktree",
+})
+path.write_text(json.dumps(inventory, indent=2) + "\n", encoding="utf-8")
+PY
 chmod +x "$repo/tools/preflight.sh" "$repo/tools/worktree-profile.sh"
 
 for _tool in sh git python3 flock timeout date mkdir rm cat dirname basename \
@@ -264,6 +278,21 @@ def packaging_names():
 def entry(name, index):
     baseline = tests[name]
     mode = args.mode
+    if mode == "allowed-executed" and name == "test-bare-launch":
+        cases = list(baseline.get("required_cases", []))
+        cases.extend(
+            item["case"]
+            for item in baseline.get("allowed_case_skips", [])
+            if item["case"] not in cases
+        )
+        lines = [f"ok {number} {case}" for number, case in enumerate(cases, 1)]
+        return {
+            "name": name,
+            "result": "OK",
+            "stdout": "\n".join(lines) + "\n",
+            "stderr": "",
+            "duration": 0.01,
+        }
     if mode == "required-skip" and name == "test-charset-repair":
         return {
             "name": name,
@@ -539,6 +568,18 @@ if [ "$rc" -ne 0 ] &&
 	ok "preflight rejects a skip for a built enabled feature"
 else
 	not_ok "preflight rejects a skip for a built enabled feature (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+: > "$STUB_LOG"
+rc=0
+PREFLIGHT_FIXTURE_MODE=allowed-executed run_preflight || rc=$?
+out=$(cat "$dir/last.out")
+if [ "$rc" -eq 0 ] &&
+	printf '%s\n' "$out" | grep -q 'preflight: PASSED'; then
+	ok "preflight accepts an executed allowed case under exact cases"
+else
+	not_ok "preflight accepts an executed allowed case under exact cases (rc $rc)"
 	printf '%s\n' "$out" >&2
 fi
 

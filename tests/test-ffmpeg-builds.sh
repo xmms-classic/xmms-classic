@@ -439,6 +439,35 @@ else
 	printf '%s\n' "$out" >&2
 fi
 
+cat > "$dir/exact-allowed-baseline.json" <<'JSON'
+{"tests":{"test-ffaudio":{"suites":["audio-fast"],"required_cases":["/ffaudio/policy/coverage"],"exact_cases":true,"allowed_case_skips":[{"case":"/ffaudio/policy/archive-only","reason":"source is not a Git worktree"}]}}}
+JSON
+cat > "$dir/inventory-exact-allowed-baseline.json" <<'JSON'
+{"smoke":[],"tests":{"test-ffaudio":{"suites":["audio-fast"],"policy":"required","required_cases":["/ffaudio/policy/coverage"],"exact_cases":true,"allowed_case_skips":[{"case":"/ffaudio/policy/archive-only","reason":"source is not a Git worktree"}]}}}
+JSON
+cat > "$dir/exact-allowed.json" <<'JSON'
+{"name":"test-ffaudio","result":"OK","stdout":"1..2\nok 1 /ffaudio/policy/coverage\nok 2 /ffaudio/policy/archive-only\n","stderr":""}
+JSON
+rc=0
+out=$(python3 "$checker" enabled --results "$dir/exact-allowed.json" \
+	--baseline "$dir/exact-allowed-baseline.json" --require test-ffaudio 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] && printf '%s\n' "$out" | grep -q 'enabled results verified'; then
+	ok "result checker accepts an executed allowed case under exact policy"
+else
+	not_ok "result checker accepts an executed allowed case under exact policy (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+rc=0
+out=$(python3 "$tools/check-test-inventory.py" \
+	--baseline "$dir/inventory-exact-allowed-baseline.json" \
+	--results "$dir/exact-allowed.json" 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] && printf '%s\n' "$out" | grep -q 'executed results match'; then
+	ok "inventory checker accepts an executed allowed case under exact policy"
+else
+	not_ok "inventory checker accepts an executed allowed case under exact policy (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
 cat > "$dir/exact-duplicate.json" <<'JSON'
 {"name":"test-ffaudio","result":"OK","stdout":"1..2\nok 1 /ffaudio/policy/coverage\nok 2 /ffaudio/policy/coverage\n","stderr":""}
 JSON
