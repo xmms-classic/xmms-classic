@@ -8,7 +8,7 @@
  */
 #include "dock_snap.h"
 
-#include <gdk/x11/gdkx.h>
+#include "util_scale.h"
 
 #include "xmms/main.h"
 #include "dock.h"
@@ -38,10 +38,7 @@ static ResizeSnapRect widget_workarea(GtkWidget *widget)
 	}
 	if (monitor)
 	{
-		if (GDK_IS_X11_MONITOR(monitor))
-			gdk_x11_monitor_get_workarea(monitor, &area);
-		if (area.width <= 0 || area.height <= 0)
-			gdk_monitor_get_geometry(monitor, &area);
+		area = util_monitor_device_workarea(monitor, NULL);
 		if (owned)
 			g_object_unref(monitor);
 	}

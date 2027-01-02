@@ -22,6 +22,7 @@
 #include "window_positions.h"
 #include "window_geometry.h"
 #include "window_startup.h"
+#include "util_scale.h"
 #include "playlistwin.h"
 #include "skinnedwin_align.h"
 #include <math.h>
@@ -187,6 +188,8 @@ static void sw_apply_layout(gint scale, const WindowRect * rects,
 		{
 			cfg.cover_x = rects[3].x;
 			cfg.cover_y = rects[3].y;
+			if (cfg.save_window_position)
+				window_positions_remember_intended(&cfg, WINDOW_RECOVERY_ROLE_COVER);
 		}
 		else
 		{
@@ -207,10 +210,10 @@ static void sw_apply_layout(gint scale, const WindowRect * rects,
 }
 
 static void sw_scale_recovered_intent(gint old_scale, gint new_scale,
-				     const WindowRect * displayed,
-				     const gboolean * present,
-				     const gint * new_w, const gint * new_h,
-				     gint cover_skin_w, gint cover_skin_h)
+				      const WindowRect *displayed,
+				      const gboolean *present,
+				      const WindowLayoutSize *sizes,
+				      gint cover_skin_w, gint cover_skin_h)
 {
 	WindowRect intended[4] = { { 0 } };
 	gint old_x[4] = { 0 }, old_y[4] = { 0 };
@@ -259,8 +262,8 @@ static void sw_scale_recovered_intent(gint old_scale, gint new_scale,
 				cover_skin_h * old_scale
 			};
 	}
-	window_geometry_scale_layout(intended, new_w, new_h, all_present, 4,
-				     (gdouble) new_scale / old_scale);
+	window_layout_scale_device(intended, sizes, util_device_scale(),
+				   all_present, (gdouble)new_scale / old_scale);
 	for (i = 0; i < 4; i++)
 	{
 		if (!recovered[i])
@@ -392,7 +395,8 @@ void skinnedwin_set_scale_all(gint new_scale)
 	SkinnedWindow *pl_sw = skinnedwin_by_role(SKINNED_ROLE_PLAYLIST);
 	WindowRect rects[4], out[4], workareas[4];
 	gboolean present[4], out_present[4];
-	gint new_w[4], new_h[4], old_scale, eq_scale;
+	WindowLayoutSize sizes[4];
+	gint old_scale, eq_scale;
 	gint cover_skin_w = 0, cover_skin_h = 0;
 	gint i;
 
@@ -427,25 +431,24 @@ void skinnedwin_set_scale_all(gint new_scale)
 	sw_capture_layout(old_scale, rects, present, &cover_skin_w,
 			  &cover_skin_h, FALSE);
 	eq_scale = cfg.eq_doublesize_linked ? new_scale : 1;
-	new_w[0] = skinnedwin_skin_width(main_sw) * new_scale;
-	new_h[0] = skinnedwin_skin_height(main_sw) * new_scale;
-	new_w[1] = skinnedwin_skin_width(eq_sw) * eq_scale;
-	new_h[1] = skinnedwin_skin_height(eq_sw) * eq_scale;
-	new_w[2] = skinnedwin_skin_width(pl_sw) * new_scale;
-	new_h[2] = skinnedwin_skin_height(pl_sw) * new_scale;
-	new_w[3] = cover_skin_w * new_scale;
-	new_h[3] = cover_skin_h * new_scale;
+	sizes[0] = (WindowLayoutSize){skinnedwin_skin_width(main_sw) * new_scale,
+				      skinnedwin_skin_height(main_sw) * new_scale};
+	sizes[1] = (WindowLayoutSize){skinnedwin_skin_width(eq_sw) * eq_scale,
+				      skinnedwin_skin_height(eq_sw) * eq_scale};
+	sizes[2] = (WindowLayoutSize){skinnedwin_skin_width(pl_sw) * new_scale,
+				      skinnedwin_skin_height(pl_sw) * new_scale};
+	sizes[3] = (WindowLayoutSize){cover_skin_w * new_scale, cover_skin_h * new_scale};
 	for (i = 0; i < 4; i++)
 		workareas[i] = window_startup_workarea(
 			present[i] ? &rects[i] :
 			(present[0] ? &rects[0] : NULL));
-	window_geometry_scale_layout(rects, new_w, new_h, present, 4,
-				     (gdouble) new_scale / old_scale);
+	window_layout_scale_device(rects, sizes, util_device_scale(),
+				   present, (gdouble)new_scale / old_scale);
 	memcpy(out, rects, sizeof (out));
 	memcpy(out_present, present, sizeof (out_present));
 	window_layout_fit_workareas(out, out_present, 4, rects, workareas);
 	sw_scale_recovered_intent(old_scale, new_scale, out, present,
-				  new_w, new_h, cover_skin_w, cover_skin_h);
+				  sizes, cover_skin_w, cover_skin_h);
 	sw_apply_layout(new_scale, out, out_present, cover_skin_w,
 			cover_skin_h);
 	skinnedwin_align_start(out, FALSE, cfg.enlarge_view_active);

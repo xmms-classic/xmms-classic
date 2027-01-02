@@ -18,7 +18,9 @@
 
 #include "xmms.h"
 #include "cvr_default.h"
+#include "util_scale.h"
 #include "window_geometry.h"
+#include "window_layout.h"
 #include "window_positions.h"
 #include "window_recovery.h"
 #include "window_recovery_monitor.h"
@@ -39,37 +41,28 @@
 WindowRect window_startup_workarea(const WindowRect *anchor)
 {
 	GdkDisplay *display = gdk_display_get_default();
-	GdkRectangle area = { 0, 0, 1280, 1024 };
-	GdkRectangle best = { 0, 0, 0, 0 };
+	GdkRectangle best = {0, 0, 1280, 1024};
 	gint64 best_score = -1;
 
 	if (display)
 	{
 		GListModel *monitors = gdk_display_get_monitors(display);
+		GdkMonitor *primary = !anchor && GDK_IS_X11_DISPLAY(display) ? gdk_x11_display_get_primary_monitor(display) : NULL;
 		guint n = monitors ? g_list_model_get_n_items(monitors) : 0;
 		guint i;
 
 		for (i = 0; i < n; i++)
 		{
 			GdkMonitor *monitor = g_list_model_get_item(monitors, i);
-			GdkRectangle geometry = { 0, 0, 0, 0 };
-			GdkRectangle workarea = { 0, 0, 0, 0 };
-			gint64 score = 0;
+			GdkRectangle workarea;
+			gint64 score = monitor == primary;
 
 			if (!monitor)
 				continue;
-			gdk_monitor_get_geometry(monitor, &geometry);
-			if (GDK_IS_X11_MONITOR(monitor))
-				gdk_x11_monitor_get_workarea(monitor, &workarea);
-			else
-				workarea = geometry;
-			if (workarea.width <= 0 || workarea.height <= 0)
-				workarea = geometry;
+			workarea = util_monitor_device_workarea(monitor, NULL);
 			g_object_unref(monitor);
 			if (workarea.width <= 0 || workarea.height <= 0)
 				continue;
-			if (!anchor && i > 0)
-				break;
 			if (anchor)
 			{
 				gint left = MAX(anchor->x, workarea.x);
@@ -90,11 +83,7 @@ WindowRect window_startup_workarea(const WindowRect *anchor)
 			}
 		}
 	}
-	if (best.width > 0 && best.height > 0)
-		area = best;
-	if (area.width <= 0 || area.height <= 0)
-		area = (GdkRectangle) { 0, 0, 1280, 1024 };
-	return (WindowRect) { area.x, area.y, area.width, area.height };
+	return (WindowRect){best.x, best.y, best.width, best.height};
 }
 
 static gboolean state_valid(WindowGeometryState state)
@@ -158,7 +147,7 @@ static void resnap_saved_core(Config *c, gint scale)
 {
 	gint old_scale = c->window_scale > 0 ? c->window_scale : 1;
 	WindowRect rects[4] = { { 0 } };
-	gint new_w[4], new_h[4];
+	WindowLayoutSize sizes[4];
 	gboolean present[4];
 	gint old_eq = c->eq_doublesize_linked ? old_scale : 1;
 	gint new_eq = c->eq_doublesize_linked ? scale : 1;
@@ -192,16 +181,15 @@ static void resnap_saved_core(Config *c, gint scale)
 		c->cover_position_override ? c->cover_override_y : c->cover_y,
 		cover_w * old_scale, cover_h * old_scale
 	};
-	new_w[0] = WINDOW_SKIN_MAIN_W * scale;
-	new_h[0] = (c->player_shaded ? 14 : WINDOW_SKIN_MAIN_H) * scale;
-	new_w[1] = WINDOW_SKIN_EQ_W * new_eq;
-	new_h[1] = (c->equalizer_shaded ? 14 : WINDOW_SKIN_EQ_H) * new_eq;
-	new_w[2] = c->playlist_width * scale;
-	new_h[2] = (c->playlist_shaded ? 14 : c->playlist_height) * scale;
-	new_w[3] = cover_w * scale;
-	new_h[3] = cover_h * scale;
-	window_geometry_scale_layout(rects, new_w, new_h, present, 4,
-				     (gdouble) scale / old_scale);
+	sizes[0] = (WindowLayoutSize){WINDOW_SKIN_MAIN_W * scale,
+				      (c->player_shaded ? 14 : WINDOW_SKIN_MAIN_H) * scale};
+	sizes[1] = (WindowLayoutSize){WINDOW_SKIN_EQ_W * new_eq,
+				      (c->equalizer_shaded ? 14 : WINDOW_SKIN_EQ_H) * new_eq};
+	sizes[2] = (WindowLayoutSize){c->playlist_width * scale,
+				      (c->playlist_shaded ? 14 : c->playlist_height) * scale};
+	sizes[3] = (WindowLayoutSize){cover_w * scale, cover_h * scale};
+	window_layout_scale_device(rects, sizes, util_device_scale(),
+				   present, (gdouble)scale / old_scale);
 	for (i = 0; i < 4; i++)
 	{
 		if (!present[i])
@@ -274,8 +262,7 @@ static void place_missing_core(Config *c, gint scale, const WindowRect *wa)
 		window_startup_apply_default_layout(c, scale, wa, FALSE);
 		return;
 	}
-	for (i = 0; i < 3; i++)
-	{
+	for (i = 0; i < 3 && n < (gint)G_N_ELEMENTS(obstacles); i++) {
 		WindowRect rect;
 		gint w, h;
 		WindowPlacementRole role = (WindowPlacementRole) i;
@@ -336,8 +323,7 @@ static void startup_recover(Config *c, gint scale)
 	gboolean cover_present = c->cover_position_override ||
 		state_valid(c->cover_geometry_state);
 
-	window_positions_resolve_intended(c);
-	window_positions_resolve_recoveries(c);
+	window_startup_repair_stack(c, scale);
 	for (i = 0; i < 3; i++)
 	{
 		gint x, y, w, h, left, right;
@@ -438,6 +424,7 @@ static void startup_recover(Config *c, gint scale)
 void window_startup_prepare(gint scale)
 {
 	WindowRect wa = window_startup_workarea(NULL);
+	gboolean saved;
 
 	scale = MAX(scale, 1);
 	if (!cfg.save_window_position)
@@ -451,12 +438,17 @@ void window_startup_prepare(gint scale)
 		cfg.cover_display_y = cfg.cover_override_y;
 		return;
 	}
-	if (window_startup_apply_saved_layout(&cfg, scale))
-		place_missing_core(&cfg, scale, &wa);
-	else
-	{
-		resnap_saved_core(&cfg, scale);
-		place_missing_core(&cfg, scale, &wa);
+	saved = window_startup_apply_saved_layout(&cfg, scale);
+
+	/* Validate monitor hints against the coordinates they were saved with. */
+	window_positions_resolve_intended(&cfg);
+	window_positions_resolve_recoveries(&cfg);
+	if (cfg.cover_position_override) {
+		cfg.cover_override_x = cfg.cover_x;
+		cfg.cover_override_y = cfg.cover_y;
 	}
+	if (!saved)
+		resnap_saved_core(&cfg, scale);
+	place_missing_core(&cfg, scale, &wa);
 	startup_recover(&cfg, scale);
 }

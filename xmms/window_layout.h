@@ -33,6 +33,13 @@ typedef enum
 }
 WindowLayoutRole;
 
+typedef struct {
+	gint width, height;
+} WindowLayoutSize;
+
+void window_layout_scale_device(WindowRect *rects, const WindowLayoutSize *sizes,
+				gint pixel_step, const gboolean *present,
+				gdouble ratio);
 void window_layout_fit_workarea(WindowRect *rects, const gboolean *present,
 				gint count, const WindowRect *group_rects,
 				const WindowRect *workarea);

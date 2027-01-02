@@ -37,6 +37,9 @@ gint util_skin_scale_for_dpi(gint dpi);
 gdouble util_skin_coefficient_for_resolution(gint width, gint height);
 gint util_skin_scale_for_coefficient(gdouble coefficient);
 gint util_skin_scale_for_display(gint width, gint height, gint dpi);
+GdkRectangle util_monitor_device_workarea(GdkMonitor *monitor,
+					  GdkRectangle *bounds);
+gint util_device_scale(void);
 gint util_to_logical(gint device_px);
 gdouble util_to_logical_scale(gdouble skin_scale);
 void util_set_default_window_size(GtkWindow *window, gint device_width,

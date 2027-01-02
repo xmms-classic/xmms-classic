@@ -19,6 +19,7 @@
  */
 #include "util_scale.h"
 
+#include <gdk/x11/gdkx.h>
 #include <X11/Xlib.h>
 #include <X11/Xresource.h>
 
@@ -110,7 +111,33 @@ gint util_skin_scale_for_display(gint width, gint height, gint dpi)
 	return util_skin_scale_for_coefficient(MAX(resolution, by_dpi));
 }
 
-static gint util_device_scale(void)
+static GdkRectangle device_rect(GdkRectangle r, gint scale)
+{
+	return (GdkRectangle){r.x * scale, r.y * scale,
+			      r.width * scale, r.height * scale};
+}
+
+GdkRectangle util_monitor_device_workarea(GdkMonitor *monitor,
+					  GdkRectangle *bounds)
+{
+	GdkRectangle geometry, area = {0};
+	gboolean x11 = GDK_IS_X11_MONITOR(monitor);
+	gint scale = 1;
+
+	gdk_monitor_get_geometry(monitor, &geometry);
+	if (x11) {
+		/* X11 positions and sizes use root pixels, unlike GDK rectangles. */
+		scale = gdk_monitor_get_scale_factor(monitor);
+		gdk_x11_monitor_get_workarea(monitor, &area);
+	}
+	if (area.width <= 0 || area.height <= 0)
+		area = geometry;
+	if (bounds)
+		*bounds = device_rect(geometry, scale);
+	return device_rect(area, scale);
+}
+
+gint util_device_scale(void)
 {
 	GdkDisplay *display = gdk_display_get_default();
 	GListModel *monitors;

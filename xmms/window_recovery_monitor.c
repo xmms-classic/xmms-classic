@@ -20,7 +20,7 @@
 #include "dock.h"
 #include "window_recovery_command.h"
 #include "window_recovery_monitor.h"
-#include <gdk/x11/gdkx.h>
+#include "util_scale.h"
 
 #define RECOVERY_MONITOR_DEBOUNCE_MS 60
 
@@ -30,16 +30,11 @@ static GList *watched_monitors;
 
 static void append_workarea(GArray *areas, GdkMonitor *monitor)
 {
-	GdkRectangle geometry = { 0, 0, 0, 0 };
-	GdkRectangle workarea = { 0, 0, 0, 0 };
+	GdkRectangle workarea;
 
 	if (!monitor)
 		return;
-	gdk_monitor_get_geometry(monitor, &geometry);
-	if (GDK_IS_X11_MONITOR(monitor))
-		gdk_x11_monitor_get_workarea(monitor, &workarea);
-	if (workarea.width <= 0 || workarea.height <= 0)
-		workarea = geometry;
+	workarea = util_monitor_device_workarea(monitor, NULL);
 	if (workarea.width > 0 && workarea.height > 0)
 	{
 		WindowRect rect = {

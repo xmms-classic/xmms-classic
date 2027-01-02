@@ -22,6 +22,7 @@
 #include "cvr_layout_common.h"
 #include "dock.h"
 #include "util_scale.h"
+#include "window_startup.h"
 #include <math.h>
 #include <string.h>
 
@@ -41,28 +42,6 @@ typedef struct
 static FreshLayoutJob layout_job;
 static CvrLayoutPlugin layout_cvr;
 static guint layout_source_id;
-
-static GdkRectangle primary_workarea(void)
-{
-	GdkDisplay *display = gdk_display_get_default();
-	GdkRectangle area = { 0, 0, 1280, 1024 };
-
-	if (display)
-	{
-		GdkMonitor *monitor = g_list_model_get_item(
-			gdk_display_get_monitors(display), 0);
-
-		if (monitor)
-		{
-			if (GDK_IS_X11_MONITOR(monitor))
-				gdk_x11_monitor_get_workarea(monitor, &area);
-			if (area.width <= 0 || area.height <= 0)
-				gdk_monitor_get_geometry(monitor, &area);
-			g_object_unref(monitor);
-		}
-	}
-	return area;
-}
 
 static gboolean window_rect(GtkWidget *window, GdkRectangle *rect)
 {
@@ -109,7 +88,8 @@ static gboolean place_cvr(gint x, gint y, gint skin_w, gint skin_h)
 
 void cvr_first_run_layout_initial(gint scale)
 {
-	GdkRectangle workarea = primary_workarea();
+	WindowRect wa = window_startup_workarea(NULL);
+	GdkRectangle workarea = {wa.x, wa.y, wa.width, wa.height};
 	CvrDefaultLayout layout;
 
 	cvr_default_fresh_layout(scale, cfg.playlist_height, &workarea,

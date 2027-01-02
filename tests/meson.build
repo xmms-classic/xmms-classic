@@ -4651,7 +4651,12 @@ test(
 
 exe = executable(
   'test-dock-move',
-  files('test-dock-move.c', '../xmms/dock.c', '../xmms/widget.c'),
+  files(
+    'test-dock-move.c',
+    '../xmms/dock.c',
+    '../xmms/widget.c',
+    '../xmms/util_scale.c',
+  ),
   include_directories: test_include_dirs,
   dependencies: common_deps + [x11_dep, xext_dep],
   c_args: test_common_c_args,
