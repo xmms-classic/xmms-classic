@@ -746,6 +746,7 @@
         "/alsa-volume/stale-gone-unknown-recheck",
         "/alsa-volume/stale-gone-write-reports-busy",
         "/alsa-volume/stale-gone-write-reports-busy-ebadfd",
+        "/alsa-volume/stale-running-delay-drains-on-avail-update",
         "/alsa-volume/temporary-unavailable-still-freezes",
         "/alsa-volume/terminal-error-writes-fail-promptly",
         "/alsa-volume/threaded-playing-pause-snapshot",

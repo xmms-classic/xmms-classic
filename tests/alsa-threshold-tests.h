@@ -14,6 +14,14 @@ static const OutputCoreOps threshold_ops = {
 	.flush_begin = alsa_flush_pcm,
 };
 
+snd_pcm_sframes_t snd_pcm_avail_update(snd_pcm_t *pcm)
+{
+	(void) pcm;
+	if (threshold_device)
+		return threshold_device_avail_update(threshold_device);
+	return 0;
+}
+
 static void (*threshold_before_device_delay)(void);
 static void (*threshold_after_device_delay)(void);
 
