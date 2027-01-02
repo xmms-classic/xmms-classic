@@ -1566,6 +1566,234 @@ finally:
 print("ok - process group cleanup escalates to SIGKILL for term-ignoring descendants")
 PY
 
+# Compiler caches are keyed by commit and saved before tests so a retried
+# flaky job restores the build objects from the same commit.
+require_text .github/workflows/nightly.yml 'Restore GCC compiler cache' \
+	'restores the GCC nightly compiler cache'
+require_text .github/workflows/nightly.yml 'Restore Clang compiler cache' \
+	'restores the Clang nightly compiler cache'
+require_text .github/workflows/nightly.yml 'actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830' \
+	'uses the restore-only cache action so saves happen before tests'
+require_text .github/workflows/nightly.yml 'actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830' \
+	'saves compiler caches explicitly after a successful build'
+require_text .github/workflows/nightly.yml 'key: ${{ runner.os }}-gcc-ccache-${{ github.sha }}-v1' \
+	'keys the GCC cache by commit for retries'
+require_text .github/workflows/nightly.yml 'key: ${{ runner.os }}-clang-ccache-${{ github.sha }}-v1' \
+	'keys the Clang cache by commit for retries'
+require_text .github/workflows/nightly.yml "if: steps.ccache.outputs.cache-hit != 'true'" \
+	'only saves a cache when the exact commit cache is absent'
+require_text .github/workflows/nightly.yml 'CCACHE_MAXSIZE: 1G' \
+	'bounds each compiler cache entry'
+require_text .github/workflows/nightly.yml 'ccache \' \
+	'installs ccache for the GCC nightly build'
+
+# Weekly cache pruning enforces the repository cache budget while preserving
+# the newest compiler-cache entries and the shared uv cache.
+require_text .github/workflows/cache-cleanup.yml "cron: '17 4 * * 0'" \
+	'schedules weekly Actions cache pruning'
+require_text .github/workflows/cache-cleanup.yml 'workflow_dispatch:' \
+	'offers a manual cache pruning trigger'
+require_text .github/workflows/cache-cleanup.yml 'actions: write' \
+	'grants only the cache-pruning workflow actions write access'
+require_absent_text .github/workflows/cache-cleanup.yml 'contents: write' \
+	'keeps contents read-only in the cache-pruning workflow'
+require_text .github/workflows/cache-cleanup.yml 'python3 tools/prune-actions-caches.py' \
+	'runs the cache-pruning script'
+require_text .github/workflows/cache-cleanup.yml '--max-bytes 9663676416' \
+	'targets 9 GiB to leave headroom below the 10 GB repository limit'
+require_absent_text .github/workflows/cache-cleanup.yml '--all' \
+	'never deletes every cache with gh cache delete --all'
+require_text docs/TESTING.md 'tools/prune-actions-caches.py' \
+	'documents the weekly Actions cache pruning script'
+
+if python3 - "$srcdir" <<'PY'
+import json
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+root = Path(sys.argv[1]).resolve()
+script = root / "tools" / "prune-actions-caches.py"
+caches = [
+    {
+        "id": 1,
+        "key": "Linux-uv-cache-lock-v1",
+        "ref": "refs/heads/main",
+        "sizeInBytes": 500,
+        "createdAt": "2026-01-01T00:00:00Z",
+        "lastAccessedAt": "2026-01-10T00:00:00Z",
+    },
+    {
+        "id": 2,
+        "key": "Linux-gcc-ccache-old-v1",
+        "ref": "refs/heads/main",
+        "sizeInBytes": 400,
+        "createdAt": "2026-01-01T00:00:00Z",
+        "lastAccessedAt": "2026-01-01T00:00:00Z",
+    },
+    {
+        "id": 3,
+        "key": "Linux-gcc-ccache-mid-v1",
+        "ref": "refs/heads/main",
+        "sizeInBytes": 400,
+        "createdAt": "2026-01-02T00:00:00Z",
+        "lastAccessedAt": "2026-01-02T00:00:00Z",
+    },
+    {
+        "id": 4,
+        "key": "Linux-gcc-ccache-new-v1",
+        "ref": "refs/heads/main",
+        "sizeInBytes": 400,
+        "createdAt": "2026-01-03T00:00:00Z",
+        "lastAccessedAt": "2026-01-03T00:00:00Z",
+    },
+    {
+        "id": 5,
+        "key": "Linux-clang-ccache-old-v1",
+        "ref": "refs/heads/main",
+        "sizeInBytes": 300,
+        "createdAt": "2026-01-01T00:00:00Z",
+        "lastAccessedAt": "2026-01-01T00:00:00Z",
+    },
+    {
+        "id": 6,
+        "key": "Linux-clang-ccache-new-v1",
+        "ref": "refs/heads/main",
+        "sizeInBytes": 300,
+        "createdAt": "2026-01-02T00:00:00Z",
+        "lastAccessedAt": "2026-01-02T00:00:00Z",
+    },
+]
+
+
+def run_plan(payload, *extra, env=None):
+    with tempfile.TemporaryDirectory(
+            prefix="xmms-cache-cleanup-", dir="/tmp") as temp:
+        fixture = Path(temp) / "caches.json"
+        fixture.write_text(json.dumps(payload), encoding="utf-8")
+        return subprocess.run(
+            [
+                sys.executable,
+                str(script),
+                "--input",
+                str(fixture),
+                "--json",
+                *extra,
+            ],
+            capture_output=True,
+            text=True,
+            env=env,
+            check=False,
+        )
+
+
+dry = run_plan(caches, "--dry-run", "--max-bytes", "10000",
+               "--keep-per-family", "2")
+assert dry.returncode == 0, (dry.returncode, dry.stderr)
+plan = json.loads(dry.stdout)
+assert [item["id"] for item in plan["deleted"]] == [2], plan
+assert plan["retainedBytes"] == 1900, plan
+assert plan["reclaimBytes"] == 400, plan
+assert plan["dryRun"] is True, plan
+assert plan["failures"] == [], plan
+
+budget_caches = [
+    {
+        "id": 11,
+        "key": "Linux-uv-cache-lock-v1",
+        "sizeInBytes": 1000,
+        "createdAt": "2026-01-01T00:00:00Z",
+        "lastAccessedAt": "2026-01-05T00:00:00Z",
+    },
+    {
+        "id": 12,
+        "key": "Linux-gcc-ccache-a-v1",
+        "sizeInBytes": 100,
+        "createdAt": "2026-01-01T00:00:00Z",
+        "lastAccessedAt": "2026-01-10T00:00:00Z",
+    },
+    {
+        "id": 13,
+        "key": "Linux-gcc-ccache-b-v1",
+        "sizeInBytes": 100,
+        "createdAt": "2026-01-02T00:00:00Z",
+        "lastAccessedAt": "2026-01-09T00:00:00Z",
+    },
+    {
+        "id": 14,
+        "key": "Linux-gcc-ccache-c-v1",
+        "sizeInBytes": 300,
+        "createdAt": "2025-12-01T00:00:00Z",
+        "lastAccessedAt": "2025-12-01T00:00:00Z",
+    },
+    {
+        "id": 15,
+        "key": "Linux-clang-ccache-a-v1",
+        "sizeInBytes": 400,
+        "createdAt": "2026-01-01T00:00:00Z",
+        "lastAccessedAt": "2026-01-01T00:00:00Z",
+    },
+]
+budget = run_plan(budget_caches, "--dry-run", "--max-bytes", "1200",
+                  "--keep-per-family", "2")
+assert budget.returncode == 0, (budget.returncode, budget.stderr)
+budget_plan = json.loads(budget.stdout)
+assert [item["id"] for item in budget_plan["deleted"]] == [14, 15], budget_plan
+assert budget_plan["retainedBytes"] == 1200, budget_plan
+assert budget_plan["retainedBytes"] <= 1200, budget_plan
+
+with tempfile.TemporaryDirectory(
+        prefix="xmms-cache-delete-", dir="/tmp") as temp:
+    temp_dir = Path(temp)
+    fixture = temp_dir / "caches.json"
+    fixture.write_text(json.dumps(budget_caches), encoding="utf-8")
+    log = temp_dir / "deleted.log"
+    fake_bin = temp_dir / "bin"
+    fake_bin.mkdir()
+    gh = fake_bin / "gh"
+    gh.write_text(
+        "#!/bin/sh\n"
+        "printf '%s\\n' \"$*\" >> \"$GH_DELETE_LOG\"\n"
+        "exit 0\n",
+        encoding="utf-8",
+    )
+    gh.chmod(0o755)
+    env = os.environ.copy()
+    env["PATH"] = f"{fake_bin}{os.pathsep}{env.get('PATH', '')}"
+    env["GH_DELETE_LOG"] = str(log)
+    env["GH_REPO"] = "example/project"
+    deleted = subprocess.run(
+        [
+            sys.executable,
+            str(script),
+            "--input",
+            str(fixture),
+            "--max-bytes",
+            "1200",
+            "--keep-per-family",
+            "2",
+        ],
+        capture_output=True,
+        text=True,
+        env=env,
+        check=False,
+    )
+    assert deleted.returncode == 0, (deleted.returncode, deleted.stderr)
+    calls = log.read_text(encoding="utf-8").splitlines()
+    assert calls == [
+        "cache delete 14 --repo example/project",
+        "cache delete 15 --repo example/project",
+    ], calls
+print("ok - prunes stale compiler caches and enforces the cache budget")
+PY
+then
+	:
+else
+	not_ok "prunes stale compiler caches and enforces the cache budget"
+fi
+
 if [ "$failures" -ne 0 ]; then
 	echo "$failures nightly workflow checks failed" >&2
 	exit 1

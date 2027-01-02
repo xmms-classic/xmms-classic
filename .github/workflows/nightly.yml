@@ -80,6 +80,11 @@ jobs:
     timeout-minutes: 60
     env:
       LC_ALL: C.UTF-8
+      XMMS_CI_CCACHE: '1'
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_COMPILERCHECK: content
+      CCACHE_MAXSIZE: 1G
       # Shared uv cache inside the workspace; the cache action below keeps
       # warm runs offline and the archive job reuses the same path.
       UV_CACHE_DIR: ${{ github.workspace }}/.uv-cache
@@ -87,6 +92,16 @@ jobs:
       - name: Check out the tree to build
         # actions/checkout v7.0.1
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Restore GCC compiler cache
+        id: ccache
+        # actions/cache/restore v4.3.0
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: .ccache
+          key: ${{ runner.os }}-gcc-ccache-${{ github.sha }}-v1
+          restore-keys: |
+            ${{ runner.os }}-gcc-ccache-
 
       - name: Record the build identity
         id: identity
@@ -118,6 +133,7 @@ jobs:
             binutils \
             build-essential \
             ca-certificates \
+            ccache \
             cppcheck \
             dbus-x11 \
             debhelper-compat \
@@ -183,6 +199,16 @@ jobs:
         run: |
           set -eu
           sh tools/ci-steps.sh meson-build build/ci
+          ccache --show-stats
+
+      - name: Save GCC compiler cache
+        if: steps.ccache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        # actions/cache/save v4.3.0
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: .ccache
+          key: ${{ runner.os }}-gcc-ccache-${{ github.sha }}-v1
 
       - name: Compare PR and full test selections
         timeout-minutes: 5
@@ -350,6 +376,7 @@ jobs:
       CCACHE_DIR: ${{ github.workspace }}/.ccache
       CCACHE_BASEDIR: ${{ github.workspace }}
       CCACHE_COMPILERCHECK: content
+      CCACHE_MAXSIZE: 1G
       UV_CACHE_DIR: ${{ github.workspace }}/.uv-cache
     steps:
       - name: Check out the tree to build
@@ -357,11 +384,12 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Restore Clang compiler cache
-        # actions/cache v4
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        id: ccache
+        # actions/cache/restore v4.3.0
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
           path: .ccache
-          key: ${{ runner.os }}-clang-ccache-${{ github.run_id }}
+          key: ${{ runner.os }}-clang-ccache-${{ github.sha }}-v1
           restore-keys: |
             ${{ runner.os }}-clang-ccache-
 
@@ -402,6 +430,15 @@ jobs:
           sh tools/ci-steps.sh meson-setup build/ci-clang clang
           sh tools/ci-steps.sh meson-build build/ci-clang
           ccache --show-stats
+
+      - name: Save Clang compiler cache
+        if: steps.ccache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        # actions/cache/save v4.3.0
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: .ccache
+          key: ${{ runner.os }}-clang-ccache-${{ github.sha }}-v1
 
       - name: Clang full test suite
         timeout-minutes: 40

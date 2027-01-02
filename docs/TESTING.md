@@ -561,7 +561,14 @@ expiry checks. Release gates run `--report-quarantine` after the test step even
 when it fails, and nightly runs `--report-quarantine` after deferred coverage.
 
 The Clang worker uses ccache with a restored Actions cache. Cached objects
-do not replace compilation and tests still run on the clean checkout.
+do not replace compilation and tests still run on the clean checkout. The
+nightly GCC and Clang jobs key their compiler caches by commit and save them
+immediately after a successful build, before tests, so retrying a flaky test
+job can restore the compiled objects from the same commit. The weekly
+`.github/workflows/cache-cleanup.yml` workflow runs `tools/prune-actions-caches.py`
+to keep the newest two entries per compiler-cache family and hold total cache
+usage below 9 GiB, leaving headroom under the 10 GB repository limit while
+preserving the shared uv cache.
 
 The PR archive job runs only when build, installation, packaging, archive or
 workflow inputs change. It checks extraction, offline compilation, installed
