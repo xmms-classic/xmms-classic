@@ -204,12 +204,23 @@ write(
     entries(minimal_check.get("selection_tests", ["test-abi-compat"])),
 )
 
+targeted_ids = None
+if effect in ("targeted-stress", "targeted-stress-failed"):
+    targeted_ids = {"stress"}
+elif effect == "targeted-compat":
+    targeted_ids = {"ffmpeg-6-1", "ffmpeg-8", "minimal"}
+elif effect == "targeted-meson-stress":
+    targeted_ids = {"meson", "stress"}
 for check in inventory["nightly"]["checks"]:
     cid = check["id"]
+    if targeted_ids is not None and cid not in targeted_ids:
+        continue
     status = "success"
     if effect == "missing-check" and cid == "stress":
         continue
     if effect == "failed-check" and cid == "ffmpeg-6-1":
+        status = "failure"
+    if effect == "targeted-stress-failed" and cid == "stress":
         status = "failure"
     status_dir = artifacts / f"nightly-status-{cid}"
     status_dir.mkdir(parents=True, exist_ok=True)
@@ -361,6 +372,152 @@ if [ "$rc" -ne 0 ] &&
 	ok "reports a missing moved case and missing selected test"
 else
 	not_ok "reports a missing moved case and missing selected test (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+cat > "$dir/skipped-fallback.json" <<'JSON'
+{"meson":"skipped","clang":"skipped","ffmpeg-compat":"skipped","minimal":"skipped","archive":"skipped","stress":"skipped"}
+JSON
+write_fixture "$dir/targeted-stress" "targeted-stress"
+rc=0
+out=$(python3 "$report" --inventory "$inventory" \
+	--artifacts "$dir/targeted-stress/artifacts" \
+	--fallback-status "$dir/skipped-fallback.json" \
+	--selection stress \
+	--revision 1111111111111111111111111111111111111111 \
+	--last-good-revision 2222222222222222222222222222222222222222 \
+	--json-output "$dir/targeted-stress/report.json" 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	require_out "$out" 'nightly coverage report: nightly target stress' \
+		'labels a targeted nightly report' &&
+	require_out "$out" 'checks passed: 1/1' \
+		'requires only the selected targeted check' &&
+	require_out "$out" 'check stress: status=SUCCESS' \
+		'reports the selected stress check' &&
+	! printf '%s\n' "$out" | grep -Fq 'check meson:'; then
+	ok "reports a green stress-only targeted run without failing unrun jobs"
+else
+	not_ok "reports a green stress-only targeted run without failing unrun jobs (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+write_fixture "$dir/targeted-stress-failed" "targeted-stress-failed"
+rc=0
+out=$(python3 "$report" --inventory "$inventory" \
+	--artifacts "$dir/targeted-stress-failed/artifacts" \
+	--selection stress \
+	--revision 1111111111111111111111111111111111111111 2>&1) || rc=$?
+if [ "$rc" -ne 0 ] &&
+	require_out "$out" 'kind: check-failure' 'fails a targeted stress run when stress fails' &&
+	require_out "$out" 'check: stress' 'names the failed targeted stress check' &&
+	require_out "$out" 'status: FAILURE' 'keeps the targeted job status visible' &&
+	! printf '%s\n' "$out" | grep -Fq 'kind: missing-check'; then
+	ok "fails a targeted run only for its selected failed check"
+else
+	not_ok "fails a targeted run only for its selected failed check (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+write_fixture "$dir/targeted-compat" "targeted-compat"
+rc=0
+out=$(python3 "$report" --inventory "$inventory" \
+	--artifacts "$dir/targeted-compat/artifacts" \
+	--selection compat \
+	--revision 1111111111111111111111111111111111111111 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	require_out "$out" 'checks passed: 3/3' \
+		'expands the compatibility group to its three checks' &&
+	require_out "$out" 'check ffmpeg-6-1: status=SUCCESS' \
+		'reports FFmpeg 6.1 in the compatibility group' &&
+	require_out "$out" 'check ffmpeg-8: status=SUCCESS' \
+		'reports FFmpeg 8 in the compatibility group' &&
+	require_out "$out" 'check minimal: status=SUCCESS' \
+		'reports the minimal check in the compatibility group' &&
+	! printf '%s\n' "$out" | grep -Fq 'check stress:'; then
+	ok "reports a green compatibility group without unrelated checks"
+else
+	not_ok "reports a green compatibility group without unrelated checks (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+write_fixture "$dir/targeted-meson-stress" "targeted-meson-stress"
+rc=0
+out=$(python3 "$report" --inventory "$inventory" \
+	--artifacts "$dir/targeted-meson-stress/artifacts" \
+	--selection "meson,stress" \
+	--revision 1111111111111111111111111111111111111111 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	require_out "$out" 'checks passed: 2/2' \
+		'allows a comma-separated targeted selection' &&
+	require_out "$out" 'check meson: status=SUCCESS' \
+		'reports the selected full-selection job' &&
+	require_out "$out" 'check stress: status=SUCCESS' \
+		'reports the selected stress job'; then
+	ok "reports multiple selected nightly jobs"
+else
+	not_ok "reports multiple selected nightly jobs (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+rc=0
+out=$(python3 "$report" --inventory "$inventory" \
+	--selection "meson, stress" \
+	--revision 1111111111111111111111111111111111111111 2>&1) || rc=$?
+if [ "$rc" -eq 2 ] &&
+	require_out "$out" 'comma-separated without spaces' \
+		'rejects whitespace in nightly selections like the workflow'; then
+	ok "rejects whitespace in nightly selection input"
+else
+	not_ok "rejects whitespace in nightly selection input (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+write_fixture "$dir/targeted-all" ""
+rc=0
+out=$(python3 "$report" --inventory "$inventory" \
+	--artifacts "$dir/targeted-all/artifacts" \
+	--selection all \
+	--revision 1111111111111111111111111111111111111111 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	require_out "$out" 'nightly coverage report: nightly full' \
+		'keeps the full report label for an explicit all selection' &&
+	require_out "$out" 'checks passed: 7/7' \
+		'keeps the complete nightly matrix for the all selection'; then
+	ok "keeps full-run reporting for the all selection"
+else
+	not_ok "keeps full-run reporting for the all selection (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+write_fixture "$dir/targeted-composite" ""
+rc=0
+out=$(python3 "$report" --inventory "$inventory" \
+	--artifacts "$dir/targeted-composite/artifacts" \
+	--selection "all,stress" \
+	--revision 1111111111111111111111111111111111111111 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	require_out "$out" 'nightly coverage report: nightly target all,stress' \
+		'labels composite selections as targeted like the workflow run name' &&
+	require_out "$out" 'checks passed: 7/7' \
+		'still verifies every selected check in a composite selection'; then
+	ok "aligns composite targeted labels with workflow baseline eligibility"
+else
+	not_ok "aligns composite targeted labels with workflow baseline eligibility (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+rc=0
+out=$(python3 "$report" --inventory "$inventory" \
+	--selection bogus \
+	--revision 1111111111111111111111111111111111111111 2>&1) || rc=$?
+if [ "$rc" -eq 2 ] &&
+	require_out "$out" 'unknown nightly selection token' \
+		'rejects an unknown nightly selection token' &&
+	require_out "$out" 'valid selections: all, full, build, compat' \
+		'lists valid nightly selection tokens'; then
+	ok "rejects an invalid nightly selection"
+else
+	not_ok "rejects an invalid nightly selection (rc $rc)"
 	printf '%s\n' "$out" >&2
 fi
 

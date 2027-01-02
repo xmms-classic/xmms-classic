@@ -1,4 +1,5 @@
 name: Nightly development build
+run-name: Nightly ${{ (github.event_name == 'schedule' || !github.event.inputs.jobs || github.event.inputs.jobs == 'all' || github.event.inputs.jobs == 'full') && 'full' || format('target {0}', github.event.inputs.jobs) }}
 
 # Scheduled development builds (xmms-classic-9bj.9.5, Meson-only after the
 # xmms-classic-9bj.11.1 cutover) and comprehensive nightly coverage
@@ -26,9 +27,15 @@ name: Nightly development build
 # previous successful nightly revision for the coverage report.
 #
 # Cron triggers are evaluated only on the default branch, so the
-# schedule takes effect once this file lands there. Once it has, a
-# manual dispatch rehearses any ref:
+# schedule takes effect once this file lands there and always runs the
+# complete nightly pipeline. Manual dispatch rehearses any ref and can
+# select specific jobs or groups without running the whole matrix:
 #   gh workflow run nightly.yml --ref <branch>
+#   gh workflow run nightly.yml --ref <branch> -f jobs=stress
+#   gh workflow run nightly.yml --ref <branch> -f jobs=meson,stress
+#   gh workflow run nightly.yml --ref <branch> -f jobs=compat
+# The default jobs=all preserves full-run behavior; the coverage report
+# validates only the selected checks on targeted runs.
 # Meson is the only build definition after the xmms-classic-9bj.11.1
 # cutover (docs/BUILD-MIGRATION.md, ADR 0011).
 
@@ -36,19 +43,39 @@ on:
   schedule:
     - cron: '23 3 * * *'
   workflow_dispatch:
+    inputs:
+      jobs:
+        description: >-
+          Comma-separated (no spaces) nightly jobs or groups to run: all
+          (default), build, compat, meson, archive, clang-cache,
+          ffmpeg-compat, minimal, stress, sanitizers, ffmpeg, clang. The
+          coverage report always runs for the selected checks.
+        required: false
+        default: all
+        type: string
 
 permissions:
   contents: read
   actions: read
   packages: read
 
+# Keep scheduled full runs separate from targeted manual dispatches so a
+# stress-only fix attempt never cancels the nightly matrix. Repeated manual
+# dispatches for the same ref and jobs input still cancel older attempts.
 concurrency:
-  group: nightly-${{ github.ref }}
+  group: nightly-${{ github.ref }}-${{ github.event_name }}-${{ github.event.inputs.jobs || 'all' }}
   cancel-in-progress: true
 
 jobs:
   meson:
     name: Nightly Meson build (ubuntu-24.04)
+    if: >-
+      github.event_name == 'schedule' ||
+      !github.event.inputs.jobs ||
+      contains(format(',{0},', github.event.inputs.jobs || ''), ',all,') ||
+      contains(format(',{0},', github.event.inputs.jobs || ''), ',full,') ||
+      contains(format(',{0},', github.event.inputs.jobs || ''), ',build,') ||
+      contains(format(',{0},', github.event.inputs.jobs || ''), ',meson,')
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
@@ -227,6 +254,12 @@ jobs:
 
   archive:
     name: Nightly offline archive (ubuntu-24.04)
+    if: >-
+      github.event_name == 'schedule' ||
+      !github.event.inputs.jobs ||
+      contains(format(',{0},', github.event.inputs.jobs || ''), ',all,') ||
+      contains(format(',{0},', github.event.inputs.jobs || ''), ',full,') ||
+      contains(format(',{0},', github.event.inputs.jobs || ''), ',archive,')
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -301,6 +334,14 @@ jobs:
 
   clang-cache:
     name: Nightly Clang full suite (ubuntu-24.04)
+    if: >-
+      github.event_name == 'schedule' ||
+      !github.event.inputs.jobs ||
+      contains(format(',{0},', github.event.inputs.jobs || ''), ',all,') ||
+      contains(format(',{0},', github.event.inputs.jobs || ''), ',full,') ||
+      contains(format(',{0},', github.event.inputs.jobs || ''), ',build,') ||
+      contains(format(',{0},', github.event.inputs.jobs || ''), ',clang-cache,') ||
+      contains(format(',{0},', github.event.inputs.jobs || ''), ',clang,')
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     env:
@@ -398,6 +439,14 @@ jobs:
 
   ffmpeg-compat:
     name: Nightly FFmpeg ${{ matrix.series }} enabled (${{ matrix.os }})
+    if: >-
+      github.event_name == 'schedule' ||
+      !github.event.inputs.jobs ||
+      contains(format(',{0},', github.event.inputs.jobs || ''), ',all,') ||
+      contains(format(',{0},', github.event.inputs.jobs || ''), ',full,') ||
+      contains(format(',{0},', github.event.inputs.jobs || ''), ',compat,') ||
+      contains(format(',{0},', github.event.inputs.jobs || ''), ',ffmpeg-compat,') ||
+      contains(format(',{0},', github.event.inputs.jobs || ''), ',ffmpeg,')
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     strategy:
@@ -501,6 +550,13 @@ jobs:
 
   minimal:
     name: Nightly minimal dependencies (ubuntu-24.04)
+    if: >-
+      github.event_name == 'schedule' ||
+      !github.event.inputs.jobs ||
+      contains(format(',{0},', github.event.inputs.jobs || ''), ',all,') ||
+      contains(format(',{0},', github.event.inputs.jobs || ''), ',full,') ||
+      contains(format(',{0},', github.event.inputs.jobs || ''), ',compat,') ||
+      contains(format(',{0},', github.event.inputs.jobs || ''), ',minimal,')
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
@@ -584,6 +640,13 @@ jobs:
 
   stress:
     name: Nightly stress and sanitizers (ubuntu-24.04)
+    if: >-
+      github.event_name == 'schedule' ||
+      !github.event.inputs.jobs ||
+      contains(format(',{0},', github.event.inputs.jobs || ''), ',all,') ||
+      contains(format(',{0},', github.event.inputs.jobs || ''), ',full,') ||
+      contains(format(',{0},', github.event.inputs.jobs || ''), ',stress,') ||
+      contains(format(',{0},', github.event.inputs.jobs || ''), ',sanitizers,')
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
@@ -697,11 +760,14 @@ jobs:
           revision=""
           source="unknown (no previous successful nightly run)"
           if command -v gh >/dev/null 2>&1; then
+            # Targeted manual dispatches are named "target ..." and run only
+            # a subset of jobs. Successful scheduled and full manual runs
+            # remain eligible as the full-nightly baseline.
             found=$(gh run list --repo "$GITHUB_REPOSITORY" \
               --workflow nightly.yml --branch "${{ github.ref_name }}" \
-              --status success --limit 1 \
-              --json headSha,createdAt,url \
-              --jq '.[0] // empty | "\(.headSha)|\(.createdAt)|\(.url)"' \
+              --status success --limit 50 \
+              --json displayTitle,headSha,createdAt,url \
+              --jq '[.[] | select((.displayTitle // "") | test("target"; "i") | not)][0] // empty | "\(.headSha)|\(.createdAt)|\(.url)"' \
               2>/dev/null || true)
             if [ -n "$found" ]; then
               revision=$(printf '%s' "$found" | cut -d'|' -f1)
@@ -750,6 +816,7 @@ jobs:
         env:
           LAST_GOOD_REVISION: ${{ steps.last_good.outputs.revision }}
           LAST_GOOD_SOURCE: ${{ steps.last_good.outputs.source }}
+          NIGHTLY_SELECTION: ${{ github.event.inputs.jobs || 'all' }}
         run: |
           set -uo pipefail
           mkdir -p nightly
@@ -758,6 +825,7 @@ jobs:
             --inventory tests/expected-inventory.json \
             --artifacts nightly/artifacts \
             --fallback-status nightly/job-results.json \
+            --selection "$NIGHTLY_SELECTION" \
             --revision "$GITHUB_SHA" \
             --last-good-revision "$LAST_GOOD_REVISION" \
             --last-good-source "$LAST_GOOD_SOURCE" \

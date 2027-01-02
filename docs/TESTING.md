@@ -1107,6 +1107,49 @@ command. The report step exits non-zero when anything is missing or failed.
 Owners and tracking paths come from the inventory `nightly.checks` metadata
 and the active `quarantine` entries.
 
+### Targeted manual nightly dispatch
+
+The scheduled cron always runs the complete nightly pipeline. Manual
+`workflow_dispatch` defaults to `jobs=all` and accepts a comma-separated list
+of job names or groups (write it without spaces):
+
+- `all` / `full`: every nightly job and the full coverage report (default).
+- `build`: `meson` and `clang-cache`; `compat`: `ffmpeg-compat` and `minimal`.
+- Individual jobs: `meson`, `archive`, `clang-cache` (alias `clang`),
+  `ffmpeg-compat` (alias `ffmpeg`), `minimal`, `stress` (alias `sanitizers`).
+
+To iterate on stress/sanitizer fixes against a branch without waiting for the
+rest of the matrix:
+
+```sh
+gh workflow run nightly.yml --ref <branch> -f jobs=stress
+```
+
+Other dispatch examples:
+
+```sh
+gh workflow run nightly.yml --ref <branch>                         # jobs=all
+gh workflow run nightly.yml --ref <branch> -f jobs=all             # explicit full pipeline
+gh workflow run nightly.yml --ref <branch> -f jobs=meson,stress    # selected jobs
+gh workflow run nightly.yml --ref <branch> -f jobs=compat          # FFmpeg 6.1/8 and minimal
+```
+
+Targeted runs skip unrelated jobs; a stress-only dispatch runs the stress job
+and coverage report without depending on any other nightly job. Every
+selected job still uploads its short-lived `nightly-status-<id>` and log
+artifacts. The coverage report still runs with `if: always()` and passes the
+selection to `tools/nightly-report.py`, which requires and reports only the
+selected checks, so unrun jobs are not falsely reported as failures while
+failures in selected jobs still fail the report. Full scheduled runs keep
+requiring the complete seven-check matrix and the moved-case/full-selection
+reporting contract. The concurrency group includes the event name and
+selection input, so targeted dispatches do not cancel the scheduled full run,
+and same-ref manual reruns with the same `jobs` input still cancel older
+attempts. The last-good nightly baseline lookup ignores runs named
+`Nightly target ...` and keeps successful scheduled and full manual runs
+(`jobs=all` or `full`) eligible, so a targeted manual success cannot become
+the full-nightly baseline.
+
 Inspect or replay the report locally against saved logs:
 
 ```sh
@@ -1210,7 +1253,9 @@ PR representative `required_cases` and `pr.core` mapping in
 `sh tools/meson-test-selection.sh --check-quarantine`,
 `sh tests/test-ui-schedule.sh .`, and the strict PR result check with
 `XMMS_PR_REQUIRE_RESULTS=1`, then dispatch
-`gh workflow run nightly.yml --ref <branch>` to confirm nightly execution.
+`gh workflow run nightly.yml --ref <branch>` to confirm nightly execution,
+or `gh workflow run nightly.yml --ref <branch> -f jobs=stress` for a
+stress/sanitizer-only check while iterating on a nightly fix.
 
 When a regression escapes to nightly, compare the report and
 `tools/verification-metrics.py --nightly-report` with the last good revision,
