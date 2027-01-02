@@ -232,6 +232,14 @@ require_text .github/workflows/nightly.yml 'nightly-stress-logs' \
 require_text .github/workflows/nightly.yml 'needs: [meson, archive, clang-cache, ffmpeg-compat, minimal, stress]' \
 	'aggregates every nightly coverage check in the report job'
 
+provision_jobs=$(grep -c 'sh tools/ci-provision-pytest.sh' .github/workflows/nightly.yml || :)
+uv_cache_jobs=$(grep -c 'path: .uv-cache' .github/workflows/nightly.yml || :)
+if [ "$provision_jobs" -ge 3 ] && [ "$uv_cache_jobs" -ge 3 ]; then
+	ok "provisions the locked pytest environment for every nightly job that runs tests"
+else
+	not_ok "provisions the locked pytest environment for every nightly job that runs tests (provision $provision_jobs, cache $uv_cache_jobs)"
+fi
+
 # Development artifacts stay separate from releases and remain read-only.
 require_text .github/workflows/nightly.yml 'contents: read' \
 	'keeps workflow contents permission read-only'
