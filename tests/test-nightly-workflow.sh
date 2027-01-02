@@ -232,6 +232,96 @@ require_text .github/workflows/nightly.yml 'nightly-stress-logs' \
 require_text .github/workflows/nightly.yml 'needs: [meson, archive, clang-cache, ffmpeg-compat, minimal, stress]' \
 	'aggregates every nightly coverage check in the report job'
 
+# Selective manual dispatch: schedule remains the complete pipeline, while
+# workflow_dispatch selects jobs/groups and the report requires only them.
+require_text .github/workflows/nightly.yml "cron: '23 3 * * *'" \
+	'keeps the scheduled nightly trigger unchanged'
+require_text .github/workflows/nightly.yml 'default: all' \
+	'defaults manual nightly dispatch to the complete pipeline'
+require_text .github/workflows/nightly.yml "group: nightly-\${{ github.ref }}-\${{ github.event_name }}-\${{ github.event.inputs.jobs || 'all' }}" \
+	'separates scheduled and targeted nightly concurrency groups'
+require_text .github/workflows/nightly.yml 'NIGHTLY_SELECTION: ${{ github.event.inputs.jobs || '\''all'\'' }}' \
+	'passes the manual nightly selection to the coverage report'
+require_text .github/workflows/nightly.yml '--selection "$NIGHTLY_SELECTION"' \
+	'limits targeted report requirements to selected checks'
+require_text .github/workflows/nightly.yml 'run-name: Nightly ${{' \
+	'names full and targeted nightly runs for baseline lookup'
+require_text .github/workflows/nightly.yml '--json displayTitle,headSha,createdAt,url' \
+	'filters last good nightly baseline runs by display title'
+require_text .github/workflows/nightly.yml 'test("target"; "i")' \
+	'excludes targeted manual runs from the last good baseline'
+require_absent_text .github/workflows/nightly.yml 'replace(' \
+	'uses only GitHub Actions expression functions'
+python3 - "$workflow" <<'PY' || failures=$((failures + 1))
+import re
+import sys
+from pathlib import Path
+
+text = Path(sys.argv[1]).read_text(encoding="utf-8")
+assert "schedule:\n    - cron: '23 3 * * *'" in text, "schedule trigger changed"
+assert text.index("  schedule:") < text.index("  workflow_dispatch:"), (
+    "schedule must remain alongside workflow_dispatch")
+jobs_text = text.split("\njobs:\n", 1)[1]
+parts = re.split(r"(?m)^  ([a-z0-9-]+):\s*$", jobs_text)
+jobs = {parts[i]: parts[i + 1] for i in range(1, len(parts), 2)}
+expected_tokens = {
+    "meson": (",meson,", ",build,"),
+    "archive": (",archive,",),
+    "clang-cache": (",clang-cache,", ",clang,", ",build,"),
+    "ffmpeg-compat": (",ffmpeg-compat,", ",ffmpeg,", ",compat,"),
+    "minimal": (",minimal,", ",compat,"),
+    "stress": (",stress,", ",sanitizers,"),
+}
+for name, tokens in expected_tokens.items():
+    body = jobs[name]
+    assert "if: >-" in body, f"{name} job lacks a dispatch condition"
+    condition = body.split("runs-on:", 1)[0]
+    assert "github.event_name == 'schedule'" in condition, (
+        f"{name} must run on schedule")
+    assert "!github.event.inputs.jobs" in condition, (
+        f"{name} must default to all when no selection is supplied")
+    assert "',all,'" in condition and "',full,'" in condition, (
+        f"{name} must run for all/full selections")
+    for token in tokens:
+        assert token in condition, f"{name} is missing selection token {token}"
+    assert "needs:" not in body, f"{name} must not depend on unrelated jobs"
+stress = jobs["stress"]
+assert "if: >-" in stress, "stress job lacks a dispatch condition"
+assert "',stress,'" in stress and "',sanitizers,'" in stress, (
+    "stress-only dispatch must select the stress job")
+assert "needs:" not in stress, "stress-only dispatch must not need other jobs"
+report = jobs["report"]
+assert "if: always()" in report, "report must still run after selected jobs"
+assert "NIGHTLY_SELECTION" in report, "report must receive the selection"
+assert '--selection "$NIGHTLY_SELECTION"' in report, (
+    "report must pass the selection to nightly-report.py")
+assert "needs: [meson, archive, clang-cache, ffmpeg-compat, minimal, stress]" in report, (
+    "report must aggregate every job but allow targeted runs")
+assert "displayTitle" in report and 'test("target"; "i")' in report, (
+    "last good baseline must exclude targeted manual runs")
+assert "run-name: Nightly ${{" in text, (
+    "workflow run names must distinguish full and targeted runs")
+assert "  workflow_dispatch:\n    inputs:\n      jobs:\n" in text, (
+    "workflow_dispatch must expose a jobs input")
+assert "        required: false\n        default: all\n        type: string" in text, (
+    "jobs input must be optional and default to all")
+print("ok - selective manual nightly dispatch keeps schedule full and stress independent")
+PY
+
+# Targeted nightly dispatch documentation and concurrency/report behavior.
+require_text docs/TESTING.md 'gh workflow run nightly.yml --ref <branch> -f jobs=stress' \
+	'documents the stress/sanitizer-only nightly dispatch command'
+require_text docs/TESTING.md 'gh workflow run nightly.yml --ref <branch> -f jobs=meson,stress' \
+	'documents multi-job targeted nightly dispatch'
+require_text docs/TESTING.md 'gh workflow run nightly.yml --ref <branch> -f jobs=compat' \
+	'documents the compatibility nightly group'
+require_text docs/TESTING.md 'scheduled' \
+	'documents scheduled full nightly behavior'
+require_text docs/TESTING.md 'unrun' \
+	'documents that targeted reports do not fail on unrun jobs'
+require_text docs/TESTING.md 'jobs=all' \
+	'documents the full-run default selection'
+
 provision_jobs=$(grep -c 'sh tools/ci-provision-pytest.sh' .github/workflows/nightly.yml || :)
 uv_cache_jobs=$(grep -c 'path: .uv-cache' .github/workflows/nightly.yml || :)
 if [ "$provision_jobs" -ge 3 ] && [ "$uv_cache_jobs" -ge 3 ]; then

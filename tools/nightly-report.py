@@ -6,7 +6,10 @@ evidence, owner and tracking path.
 The report reads the expected inventory and nightly metadata, downloaded
 nightly artifacts (status files and Meson JSON logs), and optional fallback
 workflow job results. Missing checks, missing results and moved cases that did
-not execute become visible failures instead of being inferred away.
+not execute become visible failures instead of being inferred away. Targeted
+manual nightly runs pass a selection of job names or groups; only selected
+checks are required and reported, while the default full selection keeps the
+complete nightly contract.
 """
 from __future__ import annotations
 
@@ -20,6 +23,65 @@ from pathlib import Path
 TAP_CASE_RE = re.compile(
     r"^(ok|not ok)\s+(?:\d+\s+)?(/\S+)(?:\s+#\s*(SKIP|TODO)\b\s*(.*))?$"
 )
+
+# Manual workflow_dispatch selection tokens mapped to inventory check ids.
+# The job-level if expressions in .github/workflows/nightly.yml mirror these
+# names and groups; tests/test-nightly-workflow.sh keeps them in sync.
+SELECTION_GROUPS = {
+    "build": ("meson", "clang"),
+    "compat": ("ffmpeg-6-1", "ffmpeg-8", "minimal"),
+}
+SELECTION_ALIASES = {
+    "meson": ("meson",),
+    "archive": ("archive",),
+    "clang": ("clang",),
+    "clang-cache": ("clang",),
+    "ffmpeg": ("ffmpeg-6-1", "ffmpeg-8"),
+    "ffmpeg-compat": ("ffmpeg-6-1", "ffmpeg-8"),
+    "minimal": ("minimal",),
+    "stress": ("stress",),
+    "sanitizers": ("stress",),
+}
+SELECTION_DESCRIPTION = (
+    "all, full, build, compat, meson, archive, clang-cache, clang, "
+    "ffmpeg-compat, ffmpeg, minimal, stress, sanitizers"
+)
+
+
+def parse_selection(value, available_ids):
+    raw_value = str(value or "")
+    if any(char.isspace() for char in raw_value):
+        raise ValueError(
+            "nightly selection must be comma-separated without spaces")
+    raw = raw_value or "all"
+    tokens = [token.lower() for token in raw.split(",") if token]
+    if not tokens:
+        tokens = ["all"]
+    selected = set()
+    normalized = []
+    available = set(available_ids)
+    for token in tokens:
+        if token in ("all", "full"):
+            selected.update(available)
+            normalized.append("all")
+        elif token in SELECTION_GROUPS:
+            selected.update(SELECTION_GROUPS[token])
+            normalized.append(token)
+        elif token in SELECTION_ALIASES:
+            selected.update(SELECTION_ALIASES[token])
+            normalized.append(token)
+        else:
+            raise ValueError(
+                f"unknown nightly selection token {token!r}; "
+                f"valid selections: {SELECTION_DESCRIPTION}")
+    unknown = selected - available
+    if unknown:
+        raise ValueError(
+            f"nightly selection references unknown checks: "
+            f"{', '.join(sorted(unknown))}")
+    if not selected:
+        raise ValueError("nightly selection chooses no checks")
+    return selected, normalized
 
 
 def short_test(name):
@@ -696,6 +758,9 @@ def main(argv=None):
                         help="nightly check status JSON file")
     parser.add_argument("--fallback-status",
                         help="JSON mapping check id to workflow job result")
+    parser.add_argument("--selection", default="all",
+                        help="comma-separated nightly jobs/groups to require "
+                             f"({SELECTION_DESCRIPTION})")
     parser.add_argument("--revision",
                         default=__import__("os").environ.get("GITHUB_SHA", "unknown"))
     parser.add_argument("--last-good-revision", default="")
@@ -724,6 +789,19 @@ def main(argv=None):
         print("nightly-report: inventory nightly metadata has no checks",
               file=sys.stderr)
         return 2
+    available_ids = {
+        check.get("id") for check in checks_meta if check.get("id")
+    }
+    try:
+        selected_ids, selection_tokens = parse_selection(
+            args.selection, available_ids)
+    except ValueError as exc:
+        print(f"nightly-report: {exc}", file=sys.stderr)
+        return 2
+    selected_checks = [
+        check for check in checks_meta if check.get("id") in selected_ids
+    ]
+    full_run = str(args.selection or "").lower() in ("", "all", "full")
     artifacts = Path(args.artifacts) if args.artifacts else None
     fallback = read_json(args.fallback_status) if args.fallback_status else {}
     if not isinstance(fallback, dict):
@@ -742,7 +820,7 @@ def main(argv=None):
     full_ids = {
         check["id"] for check in checks_meta if check.get("full_selection")
     }
-    for check in checks_meta:
+    for check in selected_checks:
         cid = check["id"]
         status_info = statuses.get(cid)
         status = "missing"
@@ -821,9 +899,14 @@ def main(argv=None):
         last_good = None
     else:
         last_good_source = args.last_good_source or "recorded"
+    label = "nightly full"
+    if not full_run:
+        label = "nightly target " + ",".join(selection_tokens)
     report = {
         "schema": 1,
-        "label": "nightly full",
+        "label": label,
+        "targeted": not full_run,
+        "selection": [check["id"] for check in selected_checks],
         "status": status,
         "generated_at": datetime.now(timezone.utc).strftime(
             "%Y-%m-%dT%H:%M:%SZ"),
