@@ -741,7 +741,9 @@ def check_ok_entry(name, entry, baseline, errors, reject_case_skips=True):
         elif cases[case][0] == "skip":
             fail(errors, f"{name}: required TAP case skipped {case}")
     if baseline.get("exact_cases"):
-        for case in sorted(set(cases) - set(baseline.get("required_cases", []))):
+        listed_cases = set(baseline.get("required_cases", []))
+        listed_cases.update(allowed_case_skips)
+        for case in sorted(set(cases) - listed_cases):
             fail(errors, f"{name}: unlisted executed TAP case {case}")
     return True
 

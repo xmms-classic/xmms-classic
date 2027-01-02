@@ -3,7 +3,8 @@
 
 The baseline records every expected test ID, its canonical suites, and any
 documented feature-dependent skip policy. An exact_cases entry also rejects
-unlisted executed TAP cases. Registered tests are read from a Meson build
+executed TAP cases outside required_cases and allowed_case_skips. Registered
+tests are read from a Meson build
 directory or a `meson test --list` output file. Executed results are read from
 Meson's testlog.json.
 """
@@ -357,9 +358,9 @@ def check_results(baseline, results, feature_root, errors):
                     f"{tap_cases[case][1]}",
                 )
         if entry.get("exact_cases"):
-            for case in sorted(
-                set(tap_cases) - set(entry.get("required_cases", []))
-            ):
+            listed_cases = set(entry.get("required_cases", []))
+            listed_cases.update(allowed_case_skips)
+            for case in sorted(set(tap_cases) - listed_cases):
                 fail(errors, f"{test_id}: unlisted executed case {case}")
     return skip_count, case_skip_count
 
