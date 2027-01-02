@@ -21,9 +21,10 @@ redraws. Title filtering and truncation are unchanged.
 
 Host: AMD Ryzen 5 3600 (6 cores, 12 logical CPUs), 31,734,200 kB RAM,
 Linux 7.3.0-27-generic x86_64, glibc 2.44, GCC 15.3.0. The host is shared and
-used no CPU pinning. Recorded 1-minute load averages were `4.44, 1.96, 0.97`
-to `1.53, 1.61, 0.93` for the before run and `1.62, 1.63, 1.02` to
-`0.81, 1.35, 0.98` for the after run. The fixture is the local 30-second
+used no CPU pinning. Recorded 1-, 5- and 15-minute load averages were
+`4.44, 1.96, 0.97` to `1.53, 1.61, 0.93` for the before run and
+`1.62, 1.63, 1.02` to `0.81, 1.35, 0.98` for the after run. The fixture is the
+local 30-second
 stereo 44.1 kHz 440 Hz MP3 (481,225 bytes, SHA-256 `f3dfd03c...`) with title
 `Long Track Title That Scrolls Smoothly Across The Player Window Without
 Stopping`.
@@ -57,7 +58,7 @@ switches, excluding same-name helper threads.
 
 | Metric | Before | After |
 | --- | ---: | ---: |
-| Total runtime CPU % of one core | 1.000 (0.900-1.200) | 1.600 (1.200-1.799) |
+| Total runtime CPU % of one core | 1.139 (0.985-1.185) | 1.712 (1.352-1.751) |
 | Total process runtime ms | 114.0 (98.5-118.5) | 171.2 (135.2-175.1) |
 | `xmms-classic` main runtime ms | 79.2 (66.2-82.7) | 135.8 (102.7-140.0) |
 | `xmms-classic` main voluntary switches | 950 (840-1002) | 1551 (1200-1566) |
@@ -84,7 +85,9 @@ The heartbeat stayed at 10 Hz. `input.draw` and `input.paint` rose from about
 18 Hz to about 33 Hz as smooth scrolling returned to 1 px every 30 ms; the
 third after trace trial recorded 46 draws and 17 ticks in its window.
 Main-thread runtime and voluntary switches rose with the doubled redraw
-cadence and stayed below the pre-gating baseline recorded in
+cadence. Main-thread runtime exceeded the pre-gating long-title baseline
+(135.8 ms versus 118.8 ms), while voluntary switches stayed slightly below it
+(1551 versus 1628) in
 [2027-01-01-playback-baseline.json](2027-01-01-playback-baseline.json).
 Hidden, unmapped, shaded, fit-to-width, disabled and dragging title states are
 covered by the timer lifecycle test rather than the visible long-title
