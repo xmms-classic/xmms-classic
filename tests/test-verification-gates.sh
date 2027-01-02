@@ -1101,7 +1101,13 @@ with path.open("w", encoding="utf-8") as stream:
                 "stderr": reason + "\n",
             }
         else:
-            cases = entry_data.get("required_cases", [])
+            cases = list(entry_data.get("required_cases", []))
+            if mode == "allowed-executed" and name == "test-profile-coexistence":
+                cases.extend(
+                    item["case"]
+                    for item in entry_data.get("allowed_case_skips", [])
+                    if item["case"] not in cases
+                )
             lines = [
                 f"ok {number} {case}"
                 for number, case in enumerate(cases, 1)
@@ -1141,6 +1147,20 @@ PY
 		ok 'deferred coverage accepts a documented optional feature skip'
 	else
 		not_ok "deferred coverage accepts a documented optional feature skip (rc $rc)"
+		printf '%s\n' "$out" >&2
+	fi
+
+	allowed_case_build=$dir/selection-allowed-executed
+	write_full_log "$allowed_case_build" allowed-executed
+	rc=0
+	out=$(PATH="$realbin" sh "$tools/meson-test-selection.sh" \
+		"$allowed_case_build" full --check-deferred 2>&1) || rc=$?
+	if [ "$rc" -eq 0 ] &&
+		printf '%s\n' "$out" | grep -q "deferred coverage OK: $exp_deferred deferred tests" &&
+		! printf '%s\n' "$out" | grep -q 'unlisted executed TAP case'; then
+		ok 'deferred coverage accepts an executed allowed case under exact cases'
+	else
+		not_ok "deferred coverage accepts an executed allowed case under exact cases (rc $rc)"
 		printf '%s\n' "$out" >&2
 	fi
 

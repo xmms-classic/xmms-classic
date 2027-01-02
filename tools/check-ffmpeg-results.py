@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Verify FFmpeg-enabled and FFmpeg-minimal CI test results.
 
-Enabled builds must execute every named FFmpeg test and required TAP case
-without any test or case skip. Duplicate TAP identities fail, and inventory
-entries with exact_cases also reject unlisted executed cases. Minimal builds
-must report the documented optional skips and still pass the required ABI and
+Enabled builds require every named FFmpeg test and required TAP case with no
+test or case skips. Duplicate TAP identities fail. Inventory entries with
+exact_cases accept executed cases listed in required_cases or
+allowed_case_skips and reject unlisted executed cases. Minimal builds must
+report the documented optional skips and still pass the required ABI and
 linkage checks.
 """
 import argparse
@@ -125,7 +126,11 @@ def check_ok(name, entry, baseline_tests, errors):
         elif cases[case][0] == "skip":
             errors.append(f"{name}: required TAP case skipped {case}")
     if baseline.get("exact_cases"):
-        for case in sorted(set(cases) - set(expected)):
+        listed_cases = set(expected)
+        listed_cases.update(
+            item["case"] for item in baseline.get("allowed_case_skips", [])
+        )
+        for case in sorted(set(cases) - listed_cases):
             errors.append(f"{name}: unlisted executed TAP case {case}")
 
 
