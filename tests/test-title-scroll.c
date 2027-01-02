@@ -123,8 +123,8 @@ static void dispatch_timer_once(void)
 static void test_cadence_constants(void)
 {
 	g_assert_cmpint(TEXTBOX_SCROLL_TIMEOUT, ==, 200);
-	g_assert_cmpint(TEXTBOX_SCROLL_SMOOTH_TIMEOUT, ==, 60);
-	g_assert_cmpint(TEXTBOX_SCROLL_SMOOTH_STEP, ==, 2);
+	g_assert_cmpint(TEXTBOX_SCROLL_SMOOTH_TIMEOUT, ==, 30);
+	g_assert_cmpint(TEXTBOX_SCROLL_SMOOTH_STEP, ==, 1);
 }
 
 static void test_fit_and_visibility_gating(void)
@@ -167,6 +167,7 @@ static void test_scroll_disabled_and_drag(void)
 	TextBox *box;
 	WidgetEvent event;
 	gint dragged;
+	gboolean redraw;
 
 	fixture_init(&fixture);
 	box = fixture.box;
@@ -186,14 +187,20 @@ static void test_scroll_disabled_and_drag(void)
 	box->tb_widget.button_press_cb(NULL, &event, box);
 	g_assert_true(box->tb_is_dragging);
 	g_assert_cmpint(box->tb_timeout_tag, ==, 0);
+	clear_widget_list_redraw(fixture.widgets);
 
 	event.x += 12;
 	box->tb_widget.motion_cb(NULL, &event, box);
 	dragged = box->tb_offset;
 	g_assert_cmpint(dragged, !=, 0);
+	draw_widget_list(fixture.widgets, &redraw, FALSE);
+	g_assert_true(redraw);
+	clear_widget_list_redraw(fixture.widgets);
 
 	box->tb_widget.motion_cb(NULL, &event, box);
 	g_assert_cmpint(box->tb_offset, ==, dragged);
+	draw_widget_list(fixture.widgets, &redraw, FALSE);
+	g_assert_false(redraw);
 
 	event.button = 1;
 	box->tb_widget.button_release_cb(NULL, &event, box);
