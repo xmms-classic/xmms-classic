@@ -12,47 +12,30 @@
 struct PrefsVisPage
 {
 	GtkWidget *root;
-	PrefPluginPage *vis;
-	PrefPluginPage *client;
-	PrefPluginPage *active;
+	PrefPluginPage *page;
 	GtkWidget *hint;
 	GtkWidget *configure;
 	GtkWidget *about;
-	gboolean syncing;
 };
 
 static void update_actions(PrefsVisPage *page)
 {
-	gboolean selected = page->active &&
-			    prefplugin_page_selected(page->active) >= 0;
+	gboolean selected = page->page &&
+			    prefplugin_page_selected(page->page) >= 0;
 
 	gtk_widget_set_sensitive(page->configure,
 				 selected &&
-				 prefplugin_page_can_configure(page->active));
+				 prefplugin_page_can_configure(page->page));
 	gtk_widget_set_sensitive(page->about,
 				 selected &&
-				 prefplugin_page_can_about(page->active));
+				 prefplugin_page_can_about(page->page));
 	gtk_widget_set_visible(page->hint, !selected);
 }
 
 static void selection_changed(PrefPluginPage *source, gpointer data)
 {
-	PrefsVisPage *page = data;
-	PrefPluginPage *other;
-
-	if (page->syncing)
-		return;
-	if (prefplugin_page_selected(source) >= 0)
-	{
-		page->active = source;
-		other = source == page->vis ? page->client : page->vis;
-		page->syncing = TRUE;
-		prefplugin_page_clear_selection(other);
-		page->syncing = FALSE;
-	}
-	else if (page->active == source)
-		page->active = NULL;
-	update_actions(page);
+	(void) source;
+	update_actions(data);
 }
 
 static void configure_clicked(GtkButton *button, gpointer data)
@@ -60,8 +43,8 @@ static void configure_clicked(GtkButton *button, gpointer data)
 	PrefsVisPage *page = data;
 
 	(void) button;
-	if (page->active)
-		prefplugin_page_configure_selected(page->active);
+	if (page->page)
+		prefplugin_page_configure_selected(page->page);
 }
 
 static void about_clicked(GtkButton *button, gpointer data)
@@ -69,8 +52,8 @@ static void about_clicked(GtkButton *button, gpointer data)
 	PrefsVisPage *page = data;
 
 	(void) button;
-	if (page->active)
-		prefplugin_page_about_selected(page->active);
+	if (page->page)
+		prefplugin_page_about_selected(page->page);
 }
 
 static GtkWidget *action_button(const gchar *label, GCallback callback,
@@ -110,21 +93,13 @@ PrefsVisPage *prefs_vis_page_new(const PrefPluginOps *vis_ops,
 				 const PrefPluginOps *client_ops)
 {
 	PrefsVisPage *page = g_new0(PrefsVisPage, 1);
+	const PrefPluginOps *sources[2] = { vis_ops, client_ops };
 
-	page->root = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
+	page->page = prefplugin_page_new_sources(sources, 2);
+	page->root = prefplugin_page_widget(page->page);
 	gtk_widget_set_vexpand(page->root, TRUE);
-	page->vis = prefplugin_page_new(vis_ops);
-	page->client = prefplugin_page_new(client_ops);
-	gtk_box_append(GTK_BOX(page->root),
-		       prefplugin_page_widget(page->vis));
-	gtk_widget_set_vexpand(prefplugin_page_widget(page->vis), TRUE);
-	gtk_box_append(GTK_BOX(page->root),
-		       prefplugin_page_widget(page->client));
-	gtk_widget_set_vexpand(prefplugin_page_widget(page->client), TRUE);
-	prefplugin_page_append_footer(page->client, action_row(page));
-	prefplugin_page_set_selection_changed(page->vis, selection_changed,
-					      page);
-	prefplugin_page_set_selection_changed(page->client, selection_changed,
+	prefplugin_page_append_footer(page->page, action_row(page));
+	prefplugin_page_set_selection_changed(page->page, selection_changed,
 					      page);
 	g_object_set_data_full(G_OBJECT(page->root), "prefs-vis-page", page,
 			       g_free);
@@ -139,19 +114,16 @@ GtkWidget *prefs_vis_page_widget(PrefsVisPage *page)
 
 void prefs_vis_page_set_visible(PrefsVisPage *page, gboolean visible)
 {
-	prefplugin_page_set_visible(page->vis, visible);
-	prefplugin_page_set_visible(page->client, visible);
+	prefplugin_page_set_visible(page->page, visible);
 }
 
 void prefs_vis_page_set_poll_enabled(PrefsVisPage *page, gboolean enabled)
 {
-	prefplugin_page_set_poll_enabled(page->vis, enabled);
-	prefplugin_page_set_poll_enabled(page->client, enabled);
+	prefplugin_page_set_poll_enabled(page->page, enabled);
 }
 
 void prefs_vis_page_refresh(PrefsVisPage *page)
 {
-	prefplugin_page_refresh(page->vis);
-	prefplugin_page_refresh(page->client);
+	prefplugin_page_refresh(page->page);
 	update_actions(page);
 }

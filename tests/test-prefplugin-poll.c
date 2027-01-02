@@ -101,7 +101,7 @@ PrefPluginOps make_ops(void)
 {
 	PrefPluginOps ops = { 0 };
 
-	ops.frame_title = "Wayland visualization plugins";
+	ops.frame_title = "Visualization Plugins";
 	ops.list_spacing = 10;
 	ops.container = PREF_CONTAINER_LIST;
 	ops.marker = PREF_MARK_NONE;

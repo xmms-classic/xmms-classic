@@ -6,6 +6,10 @@
 struct PrefPluginPage
 {
 	const PrefPluginOps *ops;
+	const PrefPluginOps **sources;
+	guint n_sources;
+	GtkSizeGroup *type_group;
+	GtkSizeGroup *enable_group;
 	GtkWidget *frame;
 	GtkWidget *scroller;
 	GtkWidget *list;
@@ -23,6 +27,13 @@ struct PrefPluginPage
 	gpointer selection_data;
 };
 
+const PrefPluginOps *prefplugin_page_source_for_index(PrefPluginPage *page,
+						      gint index,
+						      gint *local_index);
+gboolean prefplugin_page_has_type_column(PrefPluginPage *page);
+void prefplugin_page_add_type_header(PrefPluginPage *page, GtkWidget *vbox);
+void prefplugin_page_refresh_list(PrefPluginPage *page);
+void prefplugin_page_refresh_dropdown(PrefPluginPage *page);
 void prefplugin_page_update_status(PrefPluginPage *page);
 void prefplugin_page_poll_stop(PrefPluginPage *page);
 void prefplugin_page_start_reload(PrefPluginPage *page);
