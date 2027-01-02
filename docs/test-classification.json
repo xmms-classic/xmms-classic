@@ -3,7 +3,7 @@
   "ticket": "xmms-classic-tzkp.1.2",
   "basis": "meson introspect --tests (configured build) joined with tests/expected-inventory.json by test name",
   "summary": {
-    "native": 197,
+    "native": 198,
     "pytest": 41,
     "split": 0
   },
@@ -1428,6 +1428,22 @@
       ],
       "classification": "native",
       "reason": "In-process ffaudio File Info dialog and generated metadata fixtures; plugin and GTK widget internals stay native.",
+      "batch": ""
+    },
+    {
+      "name": "test-ffaudio-format-playlist",
+      "target": "build/classify/tests/test-ffaudio-format-playlist",
+      "kind": "binary",
+      "suites": [
+        "audio",
+        "audio-full",
+        "integration"
+      ],
+      "policy": "optional",
+      "timeout": 180,
+      "flags": [],
+      "classification": "native",
+      "reason": "Decoder, format-policy or output pipeline internals with byte-exact audio expectations; native.",
       "batch": ""
     },
     {
