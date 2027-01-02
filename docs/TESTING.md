@@ -339,8 +339,9 @@ The audio recipes build the selected profile and then use
   `test-output-convert`, `test-alsa-volume`, `test-alsa-mixer-probe`,
   `test-audio-library`, `test-id3-edit`, `test-disk-writer-naming`, and
   `test-vorbis-fileinfo-async`.
-* Local full (`audio-full`, 30 tests). The standard tests plus
-  `test-ffaudio-bounded` and `test-ffmpeg-builds`. The bounded 30-second
+* Local full (`audio-full`, 31 tests). The standard tests plus
+  `test-ffaudio-format-playlist`, `test-ffaudio-bounded`, and
+  `test-ffmpeg-builds`. The bounded 30-second
   generated clip and its read-byte limits remain outside PR fast. The shared
   variation matrix runs in fast, standard, and full.
 * Damage (`audio-corrupt`, 6 tests). `test-audio-fixtures`,
@@ -923,7 +924,10 @@ against Meson introspection or `meson test --list` and against
   `case`/`reason` pairs for documented optional case skips. Required tests
   cannot skip; required cases cannot skip; undocumented test or case skips,
   duplicate TAP identities, missing required cases and unlisted exact cases
-  fail validation.
+  fail validation. A required feature test still registers in
+  feature-disabled builds so the inventory join matches every
+  configuration; running that registration's skip in a full-selection
+  results validation fails by design.
 - `smoke`: the canonical smoke suite names; must match the tests carrying the
   `smoke` suite.
 - `pr`: `core` required PR tests, `suites` such as `audio-fast`, and

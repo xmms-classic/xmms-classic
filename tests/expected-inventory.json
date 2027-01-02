@@ -2950,6 +2950,18 @@
         "/ffaudio-file-info/wma"
       ]
     },
+    "test-ffaudio-format-playlist": {
+      "suites": [
+        "audio",
+        "audio-full",
+        "integration"
+      ],
+      "policy": "required",
+      "exact_cases": true,
+      "required_cases": [
+        "/ffaudio/format-playlist/multi-format-advance"
+      ]
+    },
     "test-ffaudio-bounded": {
       "suites": [
         "audio",

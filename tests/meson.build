@@ -5716,6 +5716,82 @@ endif
 
 if have_ffaudio
   exe = executable(
+    'test-ffaudio-format-playlist',
+    files(
+      'test-ffaudio-format-playlist.c',
+      'test-ffaudio-format-playlist-host.c',
+      'test-ffaudio-fixture.c',
+      'test-ffaudio-policy-fixtures.c',
+      'test-ffaudio-fixture-writers.c',
+      'test-ffaudio-ape-fixture.c',
+      'input-harness.c',
+      '../xmms/input.c',
+      '../xmms/output.c',
+      '../xmms/vis_frame.c',
+      '../xmms/vis_format.c',
+      '../xmms/fft.c',
+      '../xmms/mainwin_idle.c',
+      '../xmms/mainwin_refresh.c',
+      '../xmms/playlist.c',
+      '../xmms/playlist_persist.c',
+      '../xmms/playlist_import.c',
+      '../xmms/playlist_dir.c',
+      '../xmms/playlist_sort.c',
+      '../xmms/playlist_playback.c',
+      '../xmms/playlist_api.c',
+      '../xmms/playlist_notify.c',
+      '../xmms/playlist_transition.c',
+      '../xmms/playback_notify.c',
+      '../xmms/playlist_info.c',
+      '../libxmms/charset.c',
+      '../xmms/instance_identity.c',
+    ) + audio_fixture_sources,
+    include_directories: test_include_dirs,
+    dependencies: common_deps + [x11_dep] + dl_deps + m_deps,
+    link_with: [libxmms, xmms_trace],
+    c_args: test_common_c_args + ffs_args + [
+      '-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"',
+    ],
+    link_args: gc_args + [
+      '-Wl,--export-dynamic-symbol=xmms_get_gentitle_format',
+      '-Wl,--export-dynamic-symbol=playlist_notify_playback_identity',
+      '-Wl,--export-dynamic-symbol=playlist_set_info_identity',
+      '-Wl,--export-dynamic-symbol=util_dialog_keypress_cb',
+      '-Wl,--export-dynamic-symbol=widget_connect_key',
+    ],
+    install: false,
+    build_by_default: false,
+  )
+  test(
+    'test-ffaudio-format-playlist',
+    test_runner,
+    args: [tests_build_dir / 'test-ffaudio-format-playlist'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: audio_full_suites + ['integration'],
+    depends: [exe, ffaudio_stage],
+    timeout: test_timeout,
+  )
+else
+  # Join compatibility only: this skip is never selected or validated
+  # without ffaudio; a full-selection run of it fails on purpose
+  # because the inventory policy is required.
+  test(
+    'test-ffaudio-format-playlist',
+    test_runner,
+    args: [
+      '--skip',
+      'test-ffaudio-format-playlist: SKIP (ffaudio plugin omitted)',
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: audio_full_suites + ['integration'],
+    timeout: test_timeout,
+  )
+endif
+
+if have_ffaudio
+  exe = executable(
     'test-ffaudio-bounded',
     files(
       'test-ffaudio-bounded.c',
